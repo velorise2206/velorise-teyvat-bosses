@@ -1,0 +1,8 @@
+{
+  "comparator_output": 15,
+  "description": {
+    "translate": "jukebox_song.velorise_teyvat_bosses.thunder_manifestation_theme"
+  },
+  "length_in_seconds": 146.5,
+  "sound_event": "velorise_teyvat_bosses:music.thunder_manifestation_theme"
+}

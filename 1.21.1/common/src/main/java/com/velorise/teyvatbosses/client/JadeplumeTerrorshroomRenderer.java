@@ -48,6 +48,10 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         float blendStartSec;
         float lastClientSec;
         float lastStateSec;
+        float smoothHorizSpeed;
+        float walkCycleSec;
+        int lastShakeState = -1;
+        int lastShakeTick = -1;
     }
 
     private final Map<JadeplumeTerrorshroomEntity, BlendState> blendStates = new WeakHashMap<>();
@@ -81,10 +85,9 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         float stateSec = (entity.getStateTicks() + partialTicks) / 20.0F;
         float clientSec = (entity.tickCount + partialTicks) / 20.0F;
 
-        String targetClip = entity.getActiveAnimationClip();
         BlendState bst = blendStates.computeIfAbsent(entity, e -> {
             BlendState b = new BlendState();
-            b.curClip = targetClip;
+            b.curClip = entity.getActiveAnimationClip();
             b.blendStartSec = clientSec - BLEND_DURATION_SEC;
             b.lastClientSec = clientSec;
             b.lastStateSec = stateSec;
@@ -92,6 +95,22 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         });
         float bdt = Math.max(0.0F, Math.min(0.15F, clientSec - bst.lastClientSec));
         bst.lastClientSec = clientSec;
+
+        // Smoothly drive running stride animation when chasing/returning in STATE_IDLE instead of sliding
+        double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+        bst.smoothHorizSpeed = Mth.lerp(Math.min(1.0F, bdt * 12.0F), bst.smoothHorizSpeed, (float) hSpeed);
+        boolean idleMoving = entity.getAnimState() == JadeplumeTerrorshroomEntity.STATE_IDLE
+                && bst.smoothHorizSpeed > 0.035F;
+        String targetClip = idleMoving ? "furious_charge" : entity.getActiveAnimationClip();
+        if (idleMoving) {
+            float pace = Mth.clamp(bst.smoothHorizSpeed * 3.8F, 0.55F, 1.55F);
+            bst.walkCycleSec += bdt * pace;
+        }
+        float curClipTime = idleMoving ? bst.walkCycleSec : stateSec;
+
+        // Distance-attenuated cinematic camera shake on heavy boss impacts
+        triggerCombatCameraShake(entity, bst);
+
         if (!targetClip.equals(bst.curClip)) {
             bst.prevClip = bst.curClip;
             bst.prevTimeSec = bst.lastStateSec;
@@ -100,7 +119,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         } else if (bst.prevClip != null) {
             bst.prevTimeSec += bdt;
         }
-        bst.lastStateSec = stateSec;
+        bst.lastStateSec = curClipTime;
 
         float rawBlend = Mth.clamp((clientSec - bst.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
         float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
@@ -113,12 +132,12 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 BedrockAnimationLoader.applyWeighted(bodyModel::getBone, prevClip, bst.prevTimeSec, 1.0F - blend, false);
             }
             if (clip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, stateSec, blend, false);
+                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, curClipTime, blend, false);
             }
         } else {
             bst.prevClip = null;
             if (clip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
+                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, curClipTime, 1.0F, false);
             }
         }
         emissiveModel.copyPoseFrom(bodyModel);
@@ -150,6 +169,29 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
 
         renderTelegraphs(entity, partialTicks, poseStack, buffer);
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+    }
+
+    private static void triggerCombatCameraShake(JadeplumeTerrorshroomEntity entity, BlendState bst) {
+        int st = entity.getAnimState();
+        int t = entity.getStateTicks();
+        if (st == bst.lastShakeState && t == bst.lastShakeTick) return;
+
+        Vec3 pos = entity.position();
+        if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && t == 14) {
+            BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && t == 55) {
+            BossCameraShake.triggerHitstop(pos, 3, 0.65F, 24.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && t == 40) {
+            BossCameraShake.triggerHitstop(pos, 3, 0.72F, 28.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && t == 12) {
+            BossCameraShake.triggerAt(pos, 0.35F, 24.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_DEFEATED && t == 24) {
+            BossCameraShake.triggerAt(pos, 0.55F, 28.0D);
+        } else {
+            return;
+        }
+        bst.lastShakeState = st;
+        bst.lastShakeTick = t;
     }
 
     private static void renderTelegraphs(JadeplumeTerrorshroomEntity entity, float partialTicks,

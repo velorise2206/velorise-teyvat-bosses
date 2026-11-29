@@ -198,5 +198,13 @@
         "stream": true
       }
     ]
+  },
+  "music.thunder_manifestation_theme": {
+    "sounds": [
+      {
+        "name": "velorise_teyvat_bosses:music/thunder_manifestation_theme",
+        "stream": true
+      }
+    ]
   }
 }

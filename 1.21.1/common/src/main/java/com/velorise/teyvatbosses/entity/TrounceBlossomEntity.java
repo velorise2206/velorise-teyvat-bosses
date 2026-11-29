@@ -194,6 +194,14 @@ public class TrounceBlossomEntity extends Entity {
             giveToPlayer(sl, player, new ItemStack(Items.MOSS_BLOCK, 6 + random.nextInt(5)));
             giveToPlayer(sl, player, new ItemStack(Items.EMERALD, 4 + random.nextInt(4)));
             giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
+        } else if (kind == BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION) {
+            if (TeyvatBossesItems.thunderManifestationDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.thunderManifestationDisc()));
+            if (TeyvatBossesItems.stormBeads() != null) {
+                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.stormBeads(), 2 + random.nextInt(3)));
+            }
+            giveToPlayer(sl, player, new ItemStack(Items.AMETHYST_SHARD, 8 + random.nextInt(6)));
+            giveToPlayer(sl, player, new ItemStack(Items.CHORUS_FRUIT, 6 + random.nextInt(5)));
+            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR) {
             if (TeyvatBossesItems.goldflameQucusaurDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.goldflameQucusaurDisc()));
             giveToPlayer(sl, player, new ItemStack(Items.BLAZE_POWDER, 6 + random.nextInt(5)));

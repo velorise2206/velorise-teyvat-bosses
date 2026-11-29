@@ -1,5 +1,7 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.compat.StavesElementBridge;
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -68,10 +70,10 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         Vec3 vel = getDeltaMovement();
         if (isScorched()) {
             vel = vel.add(0.0D, -0.045D, 0.0D);
-        } else if (!level().isClientSide() && homingTarget != null && homingTarget.isAlive() && lifeTicks > 4 && lifeTicks < 65) {
+        } else if (!level().isClientSide() && homingTarget != null && homingTarget.isAlive() && lifeTicks > 6 && lifeTicks < 45) {
             Vec3 desired = homingTarget.position().add(0.0D, homingTarget.getBbHeight() * 0.5D, 0.0D)
                     .subtract(position()).normalize().scale(vel.length());
-            vel = vel.scale(0.88D).add(desired.scale(0.12D));
+            vel = vel.scale(0.93D).add(desired.scale(0.07D));
         }
 
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
@@ -117,7 +119,11 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                 e -> e != owner && e.isAlive());
         for (LivingEntity v : victims) {
             if (v == direct || v.position().distanceTo(position()) <= radius) {
-                v.hurt(damageSources().indirectMagic(this, owner), dmg);
+                LivingEntity livingOwner = (owner instanceof LivingEntity lo) ? lo : null;
+                float scaledDmg = (livingOwner instanceof JadeplumeTerrorshroomEntity)
+                        ? dmg
+                        : TeyvatBossesConfig.scaleDamage(JadeplumeTerrorshroomEntity.BOSS_ID, dmg);
+                StavesElementBridge.dealElementalDamage(v, livingOwner, isScorched() ? "PYRO" : "DENDRO", scaledDmg, 1.0F, false, 0.20F);
                 if (isScorched()) {
                     v.igniteForSeconds(3.0F);
                 } else {

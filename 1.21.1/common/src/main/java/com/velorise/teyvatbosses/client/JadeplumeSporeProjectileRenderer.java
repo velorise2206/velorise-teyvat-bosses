@@ -2,62 +2,76 @@ package com.velorise.teyvatbosses.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
+import com.velorise.teyvatbosses.client.model.JadeplumeSporeModel;
 import com.velorise.teyvatbosses.entity.JadeplumeSporeProjectileEntity;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * Renders {@link JadeplumeSporeProjectileEntity} as a luminous two-shell Dendro Spore Orb
- * (emerald-lime outer + honey-gold core) or a smoldering Scorched Spore Pod (orange-red).
+ * Renders {@link JadeplumeSporeProjectileEntity} using the baked 3D {@link JadeplumeSporeModel}
+ * (Dendro Spore Orb with spinning leaf fins &amp; orbiting specks, or mushroom-shaped Scorched Spore Pod
+ * with molten glowing gills, cracked cap veins, and spiraling flame embers).
  */
 public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSporeProjectileEntity> {
-    private static final ResourceLocation TEX_ORB = TeyvatBossesConstants.id("textures/entity/jadeplume_spore_orb.png");
-    private static final ResourceLocation TEX_POD = TeyvatBossesConstants.id("textures/entity/jadeplume_spore_pod.png");
+    private static final ResourceLocation TEXTURE =
+            TeyvatBossesConstants.id("textures/entity/jadeplume_spore_3d.png");
+    private static final ResourceLocation EMISSIVE_TEXTURE =
+            TeyvatBossesConstants.id("textures/entity/jadeplume_spore_3d_emissive.png");
+
+    private final JadeplumeSporeModel model;
 
     public JadeplumeSporeProjectileRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
-        this.shadowRadius = 0.25F;
+        this.model = new JadeplumeSporeModel(ctx.bakeLayer(JadeplumeSporeModel.LAYER_LOCATION));
+        this.shadowRadius = 0.30F;
     }
 
     @Override
     public ResourceLocation getTextureLocation(JadeplumeSporeProjectileEntity entity) {
-        return entity.isScorched() ? TEX_POD : TEX_ORB;
+        return TEXTURE;
     }
 
     @Override
     public void render(JadeplumeSporeProjectileEntity entity, float entityYaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        float ageTicks = entity.tickCount + partialTicks;
+        boolean scorched = entity.isScorched();
+
         poseStack.pushPose();
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
-        Matrix4f mat = poseStack.last().pose();
-        if (entity.isScorched()) {
-            drawShell(vc, mat, 0.44F, 240, 96, 26, 175);
-            drawShell(vc, mat, 0.24F, 255, 224, 108, 240);
-        } else {
-            drawShell(vc, mat, 0.38F, 92, 224, 76, 170);
-            drawShell(vc, mat, 0.21F, 252, 240, 138, 245);
+        poseStack.translate(0.0D, 0.32D, 0.0D);
+
+        Vec3 vel = entity.getDeltaMovement();
+        if (!scorched && vel.lengthSqr() > 1.0E-4D) {
+            float yawDeg = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+            float pitchDeg = (float) Math.toDegrees(Math.atan2(vel.y, Math.hypot(vel.x, vel.z)));
+            poseStack.mulPose(Axis.YP.rotationDegrees(yawDeg));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
         }
+
+        float scale = scorched ? 1.15F : 0.95F;
+        poseStack.scale(-scale, -scale, scale);
+
+        model.configurePose(scorched, ageTicks);
+
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        model.renderToBuffer(poseStack, bodyVc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+
+        float pulse = 0.78F + 0.22F * Mth.sin(ageTicks * (scorched ? 0.55F : 0.35F));
+        int alpha = Mth.clamp((int) (pulse * 255.0F), 150, 255);
+        int emColor = (alpha << 24) | 0xFFFFFF;
+        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        model.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emColor);
+
         poseStack.popPose();
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
-    }
-
-    private static void drawShell(VertexConsumer vc, Matrix4f mat, float rad, int r, int g, int b, int a) {
-        int segs = 8;
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0) * rad, s0 = Mth.sin(a0) * rad;
-            float c1 = Mth.cos(a1) * rad, s1 = Mth.sin(a1) * rad;
-            vc.addVertex(mat, c0, -rad * 0.5F, s0).setColor(r, g, b, a);
-            vc.addVertex(mat, c1, -rad * 0.5F, s1).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * 0.6F, rad * 0.8F, s1 * 0.6F).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * 0.6F, rad * 0.8F, s0 * 0.6F).setColor(r, g, b, a);
-        }
     }
 }

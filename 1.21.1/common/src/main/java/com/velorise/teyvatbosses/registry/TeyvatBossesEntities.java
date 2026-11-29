@@ -26,6 +26,11 @@ import com.velorise.teyvatbosses.entity.RuinMissileProjectile;
 import com.velorise.teyvatbosses.entity.RuinNautilusEntity;
 import com.velorise.teyvatbosses.entity.RuinSubmersibleEntity;
 import com.velorise.teyvatbosses.entity.RuinTorpedoProjectile;
+import com.velorise.teyvatbosses.entity.ThunderCageEntity;
+import com.velorise.teyvatbosses.entity.ThunderFeatherPlumeEntity;
+import com.velorise.teyvatbosses.entity.ThunderManifestationEntity;
+import com.velorise.teyvatbosses.entity.ThunderStrikeProbeEntity;
+import com.velorise.teyvatbosses.entity.ThunderWallEntity;
 import com.velorise.teyvatbosses.entity.TrounceBlossomEntity;
 import com.velorise.teyvatbosses.entity.WindCurrentEntity;
 import net.minecraft.world.entity.EntityType;
@@ -164,4 +169,28 @@ public final class TeyvatBossesEntities {
     }
     public static EntityType<JadeplumeTerrorshroomEntity> jadeplumeTerrorshroom() { return jadeplumeTerrorshroom.get(); }
     public static EntityType<JadeplumeSporeProjectileEntity> jadeplumeSpore() { return jadeplumeSpore.get(); }
+
+    private static Supplier<EntityType<ThunderManifestationEntity>> thunderManifestation;
+    private static Supplier<EntityType<ThunderFeatherPlumeEntity>> thunderFeatherPlume;
+    private static Supplier<EntityType<ThunderStrikeProbeEntity>> thunderStrikeProbe;
+    private static Supplier<EntityType<ThunderCageEntity>> thunderCage;
+    private static Supplier<EntityType<ThunderWallEntity>> thunderWall;
+    public static void bindThunderManifestation(
+            Supplier<EntityType<ThunderManifestationEntity>> boss,
+            Supplier<EntityType<ThunderFeatherPlumeEntity>> plume,
+            Supplier<EntityType<ThunderStrikeProbeEntity>> probe,
+            Supplier<EntityType<ThunderCageEntity>> cage,
+            Supplier<EntityType<ThunderWallEntity>> wall
+    ) {
+        thunderManifestation = boss;
+        thunderFeatherPlume = plume;
+        thunderStrikeProbe = probe;
+        thunderCage = cage;
+        thunderWall = wall;
+    }
+    public static EntityType<ThunderManifestationEntity> thunderManifestation() { return thunderManifestation.get(); }
+    public static EntityType<ThunderFeatherPlumeEntity> thunderFeatherPlume() { return thunderFeatherPlume.get(); }
+    public static EntityType<ThunderStrikeProbeEntity> thunderStrikeProbe() { return thunderStrikeProbe.get(); }
+    public static EntityType<ThunderCageEntity> thunderCage() { return thunderCage.get(); }
+    public static EntityType<ThunderWallEntity> thunderWall() { return thunderWall.get(); }
 }

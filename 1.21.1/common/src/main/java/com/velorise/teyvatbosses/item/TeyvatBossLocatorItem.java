@@ -59,7 +59,8 @@ public class TeyvatBossLocatorItem extends Item {
             new BossTarget("ruin_nautilus_arena", "entity.velorise_teyvat_bosses.ruin_nautilus", ChatFormatting.DARK_AQUA),
             new BossTarget("primo_geovishap_arena", "entity.velorise_teyvat_bosses.primo_geovishap", ChatFormatting.YELLOW),
             new BossTarget("goldflame_qucusaur_arena", "entity.velorise_teyvat_bosses.goldflame_qucusaur", ChatFormatting.RED),
-            new BossTarget("jadeplume_terrorshroom_arena", "entity.velorise_teyvat_bosses.jadeplume_terrorshroom", ChatFormatting.GREEN)
+            new BossTarget("jadeplume_terrorshroom_arena", "entity.velorise_teyvat_bosses.jadeplume_terrorshroom", ChatFormatting.GREEN),
+            new BossTarget("thunder_manifestation_arena", "entity.velorise_teyvat_bosses.thunder_manifestation", ChatFormatting.LIGHT_PURPLE)
     };
 
     private record CachedScan(@Nullable BlockPos pos, long expiresMs) {}
@@ -148,6 +149,10 @@ public class TeyvatBossLocatorItem extends Item {
 
         if (!level.isClientSide() && level instanceof ServerLevel sl) {
             BossTarget target = TARGETS[idx];
+            if ("thunder_manifestation_arena".equals(target.tagName()) && sl.dimension() != Level.END) {
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.locator.need_end").withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                return InteractionResultHolder.sidedSuccess(stack, false);
+            }
             TagKey<Structure> tagKey = TagKey.create(Registries.STRUCTURE, TeyvatBossesConstants.id(target.tagName()));
             int radiusChunks = TeyvatBossesConfig.get().locatorSearchRadiusChunks;
             int regionX = player.blockPosition().getX() >> 8;

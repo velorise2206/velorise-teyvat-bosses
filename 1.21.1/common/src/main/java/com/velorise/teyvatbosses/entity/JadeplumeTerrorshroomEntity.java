@@ -1,8 +1,11 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -20,6 +23,7 @@ import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -64,8 +68,10 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public static final int ELEMENTAL_ACTIVATED = 1;
     public static final int ELEMENTAL_SCORCHED  = 2;
 
+    public static final String BOSS_ID = "jadeplume_terrorshroom";
     private static final double ARENA_LEASH_RADIUS = 24.0D;
     private static final double AGGRO_RANGE        = 28.0D;
+    private static boolean stavesAuraHooked = false;
 
     private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
             SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.INT);
@@ -85,13 +91,17 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.FLOAT);
 
     private final ServerBossEvent bossEvent;
+    private final BossDamageCap damageCap = new BossDamageCap();
     private Vec3 arenaHome = null;
     private boolean awakened = false;
     private int attackCooldown = 30;
     private int lastAttackState = -1;
     private int furyGauge = 0; // 0..100 -> triggers Activated Fury at 100
+    private boolean currentAttackIsFury = false;
     private boolean blossomSpawned = false;
     private int deathTicks = 0;
+    @Nullable
+    private DamageSource lastDeathCause = null;
     private float lockedAttackYaw = 0.0F;
     private Vec3 chargeDir = Vec3.ZERO;
 
@@ -101,7 +111,25 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         this.bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
         this.bossEvent.setDarkenScreen(false);
         this.setPersistenceRequired();
-        applyConfigStats();
+        TeyvatBossesConfig.applyBossScaling(this, BOSS_ID);
+        ensureStavesAuraHook();
+    }
+
+    private static void ensureStavesAuraHook() {
+        if (stavesAuraHooked) return;
+        stavesAuraHooked = true;
+        StavesElementBridge.registerPreAuraListener((level, target, attacker, element, gaugeUnits) -> {
+            if (target instanceof JadeplumeTerrorshroomEntity boss && boss.isAlive()
+                    && boss.getAnimState() != STATE_EXHAUSTED_STUN
+                    && boss.getAnimState() != STATE_DEFEATED) {
+                if ("PYRO".equalsIgnoreCase(element)) {
+                    boss.triggerScorchedState(level);
+                } else if ("ELECTRO".equalsIgnoreCase(element)) {
+                    boss.addFuryGauge(level, 34);
+                }
+            }
+            return true;
+        });
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -114,12 +142,36 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 .add(Attributes.FOLLOW_RANGE, 42.0D);
     }
 
-    private void applyConfigStats() {
-        double hpMult = Math.max(0.25D, TeyvatBossesConfig.get().globalHealthMultiplier);
-        AttributeInstance maxHp = getAttribute(Attributes.MAX_HEALTH);
-        if (maxHp != null) {
-            maxHp.setBaseValue(460.0D * hpMult);
-            setHealth(getMaxHealth());
+    private void notifyNearbyPlayers(ServerLevel sl, String langKey, ChatFormatting color) {
+        Component msg = Component.translatable(langKey).withStyle(color);
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(this) <= AGGRO_RANGE * AGGRO_RANGE * 1.5D) {
+                p.displayClientMessage(msg, true);
+            }
+        }
+    }
+
+    private void triggerScorchedState(ServerLevel sl) {
+        if (getElementalState() == ELEMENTAL_SCORCHED || getAnimState() != STATE_IDLE) return;
+        furyGauge = 0;
+        setElementalState(ELEMENTAL_SCORCHED);
+        setAnimState(STATE_PROLIFERATING_SPORES);
+        lockTelegraph(position(), getYRot());
+        playScorchedSound(sl);
+        notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.jadeplume_terrorshroom.scorched", ChatFormatting.GOLD);
+    }
+
+    private void addFuryGauge(ServerLevel sl, int delta) {
+        if (getElementalState() != ELEMENTAL_NORMAL) return;
+        furyGauge += delta;
+        if (furyGauge >= 100) {
+            furyGauge = 100;
+            setElementalState(ELEMENTAL_ACTIVATED);
+            playRoarSound(sl);
+            sl.playSound(null, getX(), getY() + 2.0D, getZ(),
+                    SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 0.75F, 1.75F);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 28, 1.4D, 1.2D, 1.4D, 0.2D);
+            notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.jadeplume_terrorshroom.activated", ChatFormatting.LIGHT_PURPLE);
         }
     }
 
@@ -203,37 +255,46 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
 
     @Override
+    public boolean isPushable() { return false; }
+
+    @Override
+    public boolean canBeLeashed() { return false; }
+
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force) { return false; }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        if (effect.getEffect().equals(MobEffects.LEVITATION)
+                || effect.getEffect().equals(MobEffects.POISON)
+                || effect.getEffect().equals(MobEffects.WITHER)
+                || effect.getEffect().equals(MobEffects.MOVEMENT_SLOWDOWN)) {
+            return false;
+        }
+        return super.canBeAffected(effect);
+    }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         if (getAnimState() == STATE_DEFEATED || isDeadOrDying()) return false;
 
-        // Bonus damage while Exhausted/Stunned!
-        float finalDmg = (getAnimState() == STATE_EXHAUSTED_STUN) ? amount * 1.35F : amount;
+        boolean vulnerable = (getAnimState() == STATE_EXHAUSTED_STUN);
+        float rawDmg = vulnerable ? amount * 1.35F : amount;
+        float finalDmg = damageCap.apply(this, source, rawDmg, vulnerable);
+        if (finalDmg <= 0.0F) return false;
+
         boolean ok = super.hurt(source, finalDmg);
         if (!ok || level().isClientSide()) return ok;
 
         // Elemental reaction checks when in Normal combat state
-        if (getAnimState() != STATE_EXHAUSTED_STUN && getAnimState() != STATE_DEFEATED) {
+        if (!vulnerable && getAnimState() != STATE_DEFEATED && level() instanceof ServerLevel sl) {
             boolean isPyro = source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_EXPLOSION);
             boolean isElectro = source.is(DamageTypeTags.IS_LIGHTNING) || source.is(DamageTypeTags.WITCH_RESISTANT_TO);
 
             if (isPyro && getElementalState() != ELEMENTAL_SCORCHED && getAnimState() == STATE_IDLE) {
-                furyGauge = 0;
-                setElementalState(ELEMENTAL_SCORCHED);
-                setAnimState(STATE_PROLIFERATING_SPORES);
-                lockTelegraph(position(), getYRot());
-                playScorchedSound((ServerLevel) level());
+                triggerScorchedState(sl);
             } else if (getElementalState() == ELEMENTAL_NORMAL) {
-                furyGauge += isElectro ? 34 : Math.max(4, (int) (finalDmg * 0.9F));
-                if (furyGauge >= 100) {
-                    furyGauge = 100;
-                    setElementalState(ELEMENTAL_ACTIVATED);
-                    if (level() instanceof ServerLevel sl) {
-                        playRoarSound(sl);
-                        sl.playSound(null, getX(), getY() + 2.0D, getZ(),
-                                SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 0.75F, 1.75F);
-                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 28, 1.4D, 1.2D, 1.4D, 0.2D);
-                    }
-                }
+                addFuryGauge(sl, isElectro ? 34 : Math.max(4, (int) (finalDmg * 0.9F)));
             }
         }
         return true;
@@ -242,6 +303,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     @Override
     public void die(DamageSource cause) {
         if (getAnimState() != STATE_DEFEATED) {
+            this.lastDeathCause = cause;
             setAnimState(STATE_DEFEATED);
             setElementalState(ELEMENTAL_NORMAL);
             setHealth(1.0F);
@@ -282,7 +344,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 spawnRewardAndAnchor(sl);
                 bossEvent.removeAllPlayers();
                 setHealth(0.0F);
-                super.die(damageSources().generic());
+                super.die(lastDeathCause != null ? lastDeathCause : damageSources().generic());
                 discard();
             }
             return;
@@ -358,6 +420,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
         // If Activated Fury gauge is full, launch one of the 3 Activated Fury Ultimates!
         if (getElementalState() == ELEMENTAL_ACTIVATED) {
+            currentAttackIsFury = true;
             int pick = random.nextInt(3);
             int nextState = switch (pick) {
                 case 0 -> STATE_FEATHER_SPREADING;
@@ -367,23 +430,37 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             setAnimState(nextState);
             lockTelegraph(position(), getYRot());
             if (nextState == STATE_FURIOUS_CHARGE) {
-                chargeDir = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ()).normalize();
+                Vec3 dir = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+                chargeDir = dir.lengthSqr() > 0.01D ? dir.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
             }
             return;
         }
 
-        // Normal attack rotation based on distance
+        // Normal attack rotation based on distance (Genshin-authentic pacing)
+        currentAttackIsFury = false;
         int chosen;
         if (dist < 7.5D) {
             chosen = (lastAttackState == STATE_MAJESTIC_DANCE) ? STATE_VOLATILE_SPORE_CLOUD : STATE_MAJESTIC_DANCE;
         } else if (dist < 14.0D) {
-            chosen = (random.nextFloat() < 0.55F) ? STATE_BARRAGE : STATE_MAJESTIC_DANCE;
+            float r = random.nextFloat();
+            if (r < 0.50F && lastAttackState != STATE_MAJESTIC_DANCE) {
+                chosen = STATE_MAJESTIC_DANCE;
+            } else if (r < 0.85F) {
+                chosen = STATE_BARRAGE;
+            } else {
+                chosen = (lastAttackState == STATE_FURIOUS_CHARGE) ? STATE_BARRAGE : STATE_FURIOUS_CHARGE;
+            }
         } else {
-            chosen = STATE_BARRAGE;
+            chosen = (random.nextFloat() < 0.25F && lastAttackState != STATE_FURIOUS_CHARGE)
+                    ? STATE_FURIOUS_CHARGE : STATE_BARRAGE;
         }
         lastAttackState = chosen;
         setAnimState(chosen);
         lockTelegraph(position(), getYRot());
+        if (chosen == STATE_FURIOUS_CHARGE) {
+            Vec3 dir = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+            chargeDir = dir.lengthSqr() > 0.01D ? dir.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
+        }
     }
 
     private void tickSpawnRoar(ServerLevel sl, Player target, int ticks) {
@@ -393,7 +470,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
         if (ticks >= 44) {
             setAnimState(STATE_IDLE);
-            attackCooldown = 18;
+            attackCooldown = 36;
         }
     }
 
@@ -427,7 +504,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
         if (ticks >= 64) {
             setAnimState(STATE_IDLE);
-            attackCooldown = 28;
+            attackCooldown = 48;
         }
     }
 
@@ -447,7 +524,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
         if (ticks >= 60) {
             setAnimState(STATE_IDLE);
-            attackCooldown = 30;
+            attackCooldown = 52;
         }
     }
 
@@ -472,14 +549,10 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                         getX() + Math.cos(ang) * 4.5D, getY() + 1.0D, getZ() + Math.sin(ang) * 4.5D,
                         3, 0.4D, 0.4D, 0.4D, 0.06D);
             }
-            // Spawn 6 outward homing spores
-            for (int i = 0; i < 6; i++) {
-                spawnSporeProjectile(sl, target, i * 60.0F, false);
-            }
         }
         if (ticks >= 56) {
             setAnimState(STATE_IDLE);
-            attackCooldown = 34;
+            attackCooldown = 58;
         }
     }
 
@@ -525,7 +598,12 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             }
         }
         if (ticks >= 44) {
-            enterExhaustedStun(sl);
+            if (currentAttackIsFury) {
+                enterExhaustedStun(sl);
+            } else {
+                setAnimState(STATE_IDLE);
+                attackCooldown = 46;
+            }
         }
     }
 
@@ -561,7 +639,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         if (ticks >= 52) {
             setElementalState(ELEMENTAL_NORMAL);
             setAnimState(STATE_IDLE);
-            attackCooldown = 30;
+            attackCooldown = 50;
         }
     }
 
@@ -571,6 +649,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         setAnimState(STATE_EXHAUSTED_STUN);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 1.2F, 1.15F);
         sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.0D, getZ(), 24, 1.6D, 0.6D, 1.6D, 0.04D);
+        notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.jadeplume_terrorshroom.exhausted", ChatFormatting.GREEN);
     }
 
     private void tickExhaustedStun(ServerLevel sl, int ticks) {
@@ -580,7 +659,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
         if (ticks >= 140) {
             setAnimState(STATE_IDLE);
-            attackCooldown = 20;
+            attackCooldown = 40;
         }
     }
 
@@ -608,7 +687,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 e -> e != this && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
         for (LivingEntity v : victims) {
             if (v.position().distanceTo(center) <= radius) {
-                v.hurt(damageSources().mobAttack(this), dmg);
+                StavesElementBridge.dealElementalDamage(v, this, "DENDRO", dmg, 1.0F, false, 0.25F);
                 Vec3 kb = v.position().subtract(center);
                 if (kb.lengthSqr() > 1.0E-4D) {
                     kb = new Vec3(kb.x, 0.0D, kb.z).normalize().scale(knockback * 0.45D);
@@ -633,7 +712,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             if (d <= range && d > 0.05D) {
                 Vec3 dir = new Vec3(to.x / d, 0.0D, to.z / d);
                 if (dir.dot(forward) >= cosMin) {
-                    v.hurt(damageSources().mobAttack(this), dmg);
+                    StavesElementBridge.dealElementalDamage(v, this, "DENDRO", dmg, 1.0F, false, 0.25F);
                     v.push(dir.x * knockback * 0.45D, 0.24D, dir.z * knockback * 0.45D);
                 }
             }

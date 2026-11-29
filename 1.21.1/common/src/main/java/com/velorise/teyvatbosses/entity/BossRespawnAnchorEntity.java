@@ -32,6 +32,7 @@ public class BossRespawnAnchorEntity extends Entity {
     public static final int BOSS_PRIMO_GEOVISHAP      = 4;
     public static final int BOSS_GOLDFLAME_QUCUSAUR     = 5;
     public static final int BOSS_JADEPLUME_TERRORSHROOM = 6;
+    public static final int BOSS_THUNDER_MANIFESTATION = 7;
     public static final int DEFAULT_RESPAWN_TICKS = 2400;
 
     private static final EntityDataAccessor<Integer> DATA_BOSS_KIND =
@@ -127,6 +128,7 @@ public class BossRespawnAnchorEntity extends Entity {
             case BOSS_RUIN_NAUTILUS -> "entity.velorise_teyvat_bosses.ruin_nautilus";
             case BOSS_GOLDFLAME_QUCUSAUR -> "entity.velorise_teyvat_bosses.goldflame_qucusaur";
             case BOSS_JADEPLUME_TERRORSHROOM -> "entity.velorise_teyvat_bosses.jadeplume_terrorshroom";
+            case BOSS_THUNDER_MANIFESTATION -> "entity.velorise_teyvat_bosses.thunder_manifestation";
             default -> "entity.velorise_teyvat_bosses.primo_geovishap";
         };
         ChatFormatting col = switch (getBossKind()) {
@@ -136,6 +138,7 @@ public class BossRespawnAnchorEntity extends Entity {
             case BOSS_RUIN_NAUTILUS -> ChatFormatting.AQUA;
             case BOSS_GOLDFLAME_QUCUSAUR -> ChatFormatting.RED;
             case BOSS_JADEPLUME_TERRORSHROOM -> ChatFormatting.GREEN;
+            case BOSS_THUNDER_MANIFESTATION -> ChatFormatting.LIGHT_PURPLE;
             default -> ChatFormatting.YELLOW;
         };
         setCustomName(Component.translatable(bossKey)
@@ -176,6 +179,14 @@ public class BossRespawnAnchorEntity extends Entity {
                 sl.addFreshEntity(boss);
                 sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 2.0D, getZ(), 48, 1.8D, 1.6D, 1.8D, 0.08D);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.4F, 1.35F);
+            }
+        } else if (kind == BOSS_THUNDER_MANIFESTATION) {
+            ThunderManifestationEntity boss = TeyvatBossesEntities.thunderManifestation().create(sl);
+            if (boss != null) {
+                boss.moveTo(getX(), getY() + 2.0D, getZ(), savedYaw, 0.0F);
+                sl.addFreshEntity(boss);
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.5D, getZ(), 48, 1.8D, 1.8D, 1.8D, 0.2D);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.8F, 0.85F);
             }
         } else if (kind == BOSS_GOLDFLAME_QUCUSAUR) {
             GoldflameQucusaurEntity boss = TeyvatBossesEntities.goldflameQucusaur().create(sl);

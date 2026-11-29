@@ -24,7 +24,17 @@ import com.velorise.teyvatbosses.client.GoldflameQucusaurRenderer;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
 import com.velorise.teyvatbosses.client.JadeplumeSporeProjectileRenderer;
 import com.velorise.teyvatbosses.client.JadeplumeTerrorshroomRenderer;
+import com.velorise.teyvatbosses.client.ThunderCageRenderer;
+import com.velorise.teyvatbosses.client.ThunderFeatherPlumeRenderer;
+import com.velorise.teyvatbosses.client.ThunderManifestationRenderer;
+import com.velorise.teyvatbosses.client.ThunderStrikeProbeRenderer;
+import com.velorise.teyvatbosses.client.ThunderWallRenderer;
+import com.velorise.teyvatbosses.client.model.JadeplumeSporeModel;
 import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
+import com.velorise.teyvatbosses.client.model.ThunderCagePillarModel;
+import com.velorise.teyvatbosses.client.model.ThunderFeatherPlumeModel;
+import com.velorise.teyvatbosses.client.model.ThunderManifestationModel;
+import com.velorise.teyvatbosses.client.model.ThunderStrikeProbeModel;
 import com.velorise.teyvatbosses.client.PrimoGeovishapPartRenderer;
 import com.velorise.teyvatbosses.client.PrimoGeovishapRenderer;
 import com.velorise.teyvatbosses.client.PrimoInfusedStoneRenderer;
@@ -99,6 +109,12 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(GoldflameQucusaurModel.LAYER_LOCATION_EMISSIVE, GoldflameQucusaurModel::createEmissiveLayer);
         EntityModelLayerRegistry.registerModelLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION, JadeplumeTerrorshroomModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION_EMISSIVE, JadeplumeTerrorshroomModel::createEmissiveLayer);
+        EntityModelLayerRegistry.registerModelLayer(JadeplumeSporeModel.LAYER_LOCATION, JadeplumeSporeModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ThunderManifestationModel.LAYER_LOCATION, ThunderManifestationModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ThunderManifestationModel.LAYER_LOCATION_EMISSIVE, ThunderManifestationModel::createEmissiveLayer);
+        EntityModelLayerRegistry.registerModelLayer(ThunderCagePillarModel.LAYER_LOCATION, ThunderCagePillarModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ThunderFeatherPlumeModel.LAYER_LOCATION, ThunderFeatherPlumeModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ThunderStrikeProbeModel.LAYER_LOCATION, ThunderStrikeProbeModel::createBodyLayer);
 
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.CRYO_REGISVINE, CryoRegisvineRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.CRYO_ICICLE, CryoIcicleRenderer::new);
@@ -130,6 +146,11 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.GOLDFLAME_FIREBALL, GoldflameFireballRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.JADEPLUME_TERRORSHROOM, JadeplumeTerrorshroomRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.JADEPLUME_SPORE, JadeplumeSporeProjectileRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_MANIFESTATION, ThunderManifestationRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_FEATHER_PLUME, ThunderFeatherPlumeRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_STRIKE_PROBE, ThunderStrikeProbeRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_CAGE, ThunderCageRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_WALL, ThunderWallRenderer::new);
 
         BlockEntityRenderers.register(VeloriseTeyvatBossesFabric.BOSS_TROPHY_BE, BossTrophyRenderer::new);
 
@@ -142,7 +163,8 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
                 VeloriseTeyvatBossesFabric.RUIN_NAUTILUS_COMPASS,
                 VeloriseTeyvatBossesFabric.PRIMO_GEOVISHAP_COMPASS,
                 VeloriseTeyvatBossesFabric.GOLDFLAME_QUCUSAUR_COMPASS,
-                VeloriseTeyvatBossesFabric.JADEPLUME_TERRORSHROOM_COMPASS
+                VeloriseTeyvatBossesFabric.JADEPLUME_TERRORSHROOM_COMPASS,
+                VeloriseTeyvatBossesFabric.THUNDER_MANIFESTATION_COMPASS
         }) {
             ItemProperties.register(compass, ResourceLocation.withDefaultNamespace("angle"), bossCompassProp);
         }

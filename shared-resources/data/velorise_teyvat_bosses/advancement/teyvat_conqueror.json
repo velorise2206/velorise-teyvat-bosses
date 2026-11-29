@@ -55,6 +55,22 @@
           "type": "velorise_teyvat_bosses:primo_geovishap"
         }
       }
+    },
+    "kill_jadeplume_terrorshroom": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "velorise_teyvat_bosses:jadeplume_terrorshroom"
+        }
+      }
+    },
+    "kill_thunder_manifestation": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "velorise_teyvat_bosses:thunder_manifestation"
+        }
+      }
     }
   },
   "rewards": {

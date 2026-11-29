@@ -48,6 +48,7 @@ public final class TeyvatBossBarRenderer {
     private static final String KEY_PRIMO_GEOVISHAP = "entity.velorise_teyvat_bosses.primo_geovishap";
     private static final String KEY_GOLDFLAME_QUCUSAUR = "entity.velorise_teyvat_bosses.goldflame_qucusaur";
     private static final String KEY_JADEPLUME_TERRORSHROOM = "entity.velorise_teyvat_bosses.jadeplume_terrorshroom";
+    private static final String KEY_THUNDER_MANIFESTATION = "entity.velorise_teyvat_bosses.thunder_manifestation";
 
     private static final Map<UUID, DrainState> DRAIN_STATES = new HashMap<>();
 
@@ -125,6 +126,12 @@ public final class TeyvatBossBarRenderer {
                     tex("jadeplume_terrorshroom_fill.png"),
                     tex("jadeplume_terrorshroom_overlay.png"),
                     0xFFE0FFD6
+            ),
+            KEY_THUNDER_MANIFESTATION, new BossBarStyle(
+                    tex("thunder_manifestation_bg.png"),
+                    tex("thunder_manifestation_fill.png"),
+                    tex("thunder_manifestation_overlay.png"),
+                    0xFFE8C8FF
             ),
             KEY_RUIN_GUARD, new BossBarStyle(
                     tex("ruin_guard_bg.png"),
@@ -264,6 +271,12 @@ public final class TeyvatBossBarRenderer {
             tex("jadeplume_terrorshroom_scorched_overlay.png"),
             0xFFFFE0C0
     );
+    private static final BossBarStyle THUNDER_ENRAGED_STYLE = new BossBarStyle(
+            tex("thunder_manifestation_enraged_bg.png"),
+            tex("thunder_manifestation_enraged_fill.png"),
+            tex("thunder_manifestation_enraged_overlay.png"),
+            0xFFFFB8F0
+    );
 
     private static BossBarStyle resolveStyle(String key, BossBarStyle baseStyle, BossEvent.BossBarColor color) {
         if (KEY_PRIMO_GEOVISHAP.equals(key)) {
@@ -272,6 +285,9 @@ public final class TeyvatBossBarRenderer {
         if (KEY_JADEPLUME_TERRORSHROOM.equals(key)) {
             if (color == BossEvent.BossBarColor.PURPLE) return JADEPLUME_ACTIVATED_STYLE;
             if (color == BossEvent.BossBarColor.RED) return JADEPLUME_SCORCHED_STYLE;
+        }
+        if (KEY_THUNDER_MANIFESTATION.equals(key) && color == BossEvent.BossBarColor.RED) {
+            return THUNDER_ENRAGED_STYLE;
         }
         return baseStyle;
     }

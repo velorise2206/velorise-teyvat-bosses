@@ -1,0 +1,655 @@
+package com.velorise.teyvatbosses.entity;
+
+import com.velorise.teyvatbosses.compat.StavesElementBridge;
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
+import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * Boss #8: Thunder Manifestation — Aerial Electro Spirit of Amakumo Peak (The End).
+ * Drives all 15 synchronized clips in {@code animations/thunder_manifestation.bbmodel}.
+ */
+public class ThunderManifestationEntity extends PathfinderMob {
+
+    public static final String BOSS_ID = "thunder_manifestation";
+
+    public static final int STATE_DORMANT            = 0;
+    public static final int STATE_WAKE_UP            = 1;
+    public static final int STATE_HOVER_IDLE         = 2;
+    public static final int STATE_LIGHTNING_PROBES   = 3;
+    public static final int STATE_LOCK_ON_ROAR       = 4;
+    public static final int STATE_SLICING_STORM      = 5;
+    public static final int STATE_WINGSLASH_LEFT     = 6;
+    public static final int STATE_WINGSLASH_RIGHT    = 7;
+    public static final int STATE_SUNDERING_PLUMES   = 8;
+    public static final int STATE_WALLS_OF_LIGHTNING = 9;
+    public static final int STATE_HOMING_CAGE_CAST   = 10;
+    public static final int STATE_DIVE_BOMB          = 11;
+    public static final int STATE_TORRENTIAL_DESCENT = 12;
+    public static final int STATE_BLINK              = 13;
+    public static final int STATE_DEATH_COLLAPSE     = 14;
+
+    private static final double ARENA_LEASH_RADIUS = 30.0D;
+    private static final double AGGRO_RANGE        = 34.0D;
+    private static final double HOVER_HEIGHT       = 3.4D;
+
+    private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_STATE_TICKS =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_ENRAGED =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_HAS_TARGET =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private final ServerBossEvent bossEvent;
+    private final BossDamageCap damageCap = new BossDamageCap();
+    private Vec3 arenaHome = null;
+    private int attackCooldown = 36;
+    private int lastAttackState = -1;
+    private int deathTicks = 0;
+    private boolean blossomSpawned = false;
+    private Vec3 dashDir = Vec3.ZERO;
+    private Vec3 blinkTarget = Vec3.ZERO;
+    @Nullable
+    private DamageSource lastDeathCause = null;
+
+    public ThunderManifestationEntity(EntityType<? extends PathfinderMob> type, Level level) {
+        super(type, level);
+        this.xpReward = 280;
+        this.setNoGravity(true);
+        this.bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+        this.bossEvent.setDarkenScreen(false);
+        this.setPersistenceRequired();
+        TeyvatBossesConfig.applyBossScaling(this, BOSS_ID);
+        if (!level.isClientSide()) {
+            StavesElementBridge.setInnateElement(this, "ELECTRO");
+        }
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 520.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.36D)
+                .add(Attributes.ATTACK_DAMAGE, 15.0D)
+                .add(Attributes.ARMOR, 10.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
+                .add(Attributes.FOLLOW_RANGE, 48.0D);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ANIM_STATE, STATE_DORMANT);
+        builder.define(DATA_STATE_TICKS, 0);
+        builder.define(DATA_ENRAGED, false);
+        builder.define(DATA_HAS_TARGET, false);
+    }
+
+    public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
+    public int getStateTicks() { return entityData.get(DATA_STATE_TICKS); }
+    public boolean isEnraged() { return entityData.get(DATA_ENRAGED); }
+    public boolean hasCombatTarget() { return entityData.get(DATA_HAS_TARGET); }
+
+    public String getActiveAnimationClip() {
+        return switch (getAnimState()) {
+            case STATE_DORMANT            -> "dormant";
+            case STATE_WAKE_UP            -> "wake_up";
+            case STATE_LIGHTNING_PROBES   -> "lightning_probes";
+            case STATE_LOCK_ON_ROAR       -> "lock_on_roar";
+            case STATE_SLICING_STORM      -> "slicing_storm";
+            case STATE_WINGSLASH_LEFT     -> "wingslash_left";
+            case STATE_WINGSLASH_RIGHT    -> "wingslash_right";
+            case STATE_SUNDERING_PLUMES   -> "sundering_plumes";
+            case STATE_WALLS_OF_LIGHTNING -> "walls_of_lightning";
+            case STATE_HOMING_CAGE_CAST   -> "homing_cage_cast";
+            case STATE_DIVE_BOMB          -> "dive_bomb";
+            case STATE_TORRENTIAL_DESCENT -> "torrential_descent";
+            case STATE_BLINK              -> "blink";
+            case STATE_DEATH_COLLAPSE     -> "death_collapse";
+            default                       -> "hover_idle";
+        };
+    }
+
+    private void setAnimState(int state) {
+        entityData.set(DATA_ANIM_STATE, state);
+        entityData.set(DATA_STATE_TICKS, 0);
+    }
+
+    public void triggerLockOnEnrage(ServerLevel sl) {
+        if (isEnraged() || getAnimState() == STATE_DEATH_COLLAPSE) return;
+        entityData.set(DATA_ENRAGED, true);
+        bossEvent.setColor(BossEvent.BossBarColor.RED);
+        setAnimState(STATE_LOCK_ON_ROAR);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 1.3F, 1.4F);
+        Component msg = Component.translatable("message.velorise_teyvat_bosses.thunder_manifestation.locked_on")
+                .withStyle(ChatFormatting.LIGHT_PURPLE);
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(this) <= AGGRO_RANGE * AGGRO_RANGE * 1.5D) {
+                p.displayClientMessage(msg, true);
+            }
+        }
+    }
+
+    @Override public void startSeenByPlayer(ServerPlayer player) { super.startSeenByPlayer(player); bossEvent.addPlayer(player); }
+    @Override public void stopSeenByPlayer(ServerPlayer player) { super.stopSeenByPlayer(player); bossEvent.removePlayer(player); }
+    @Override public boolean removeWhenFarAway(double dist) { return false; }
+    @Override public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
+    @Override public boolean isPushable() { return false; }
+    @Override public boolean canBeLeashed() { return false; }
+    @Override public boolean startRiding(Entity vehicle, boolean force) { return false; }
+
+    @Override
+    public boolean canBeAffected(MobEffectInstance effect) {
+        if (effect.getEffect().equals(MobEffects.LEVITATION)
+                || effect.getEffect().equals(MobEffects.POISON)
+                || effect.getEffect().equals(MobEffects.WITHER)
+                || effect.getEffect().equals(MobEffects.MOVEMENT_SLOWDOWN)) {
+            return false;
+        }
+        return super.canBeAffected(effect);
+    }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (getAnimState() == STATE_DEATH_COLLAPSE || isDeadOrDying()) return false;
+        if (source.is(DamageTypeTags.IS_LIGHTNING)) return false;
+
+        float capped = damageCap.apply(this, source, amount, false);
+        if (capped <= 0.0F) return false;
+        boolean ok = super.hurt(source, capped);
+        if (ok && !level().isClientSide() && level() instanceof ServerLevel sl) {
+            if (getAnimState() == STATE_DORMANT) {
+                setAnimState(STATE_WAKE_UP);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.8F, 0.85F);
+            }
+            if (!isEnraged() && getHealth() <= getMaxHealth() * 0.72F && getAnimState() == STATE_HOVER_IDLE) {
+                triggerLockOnEnrage(sl);
+            }
+        }
+        return ok;
+    }
+
+    @Override
+    public void die(DamageSource cause) {
+        if (getAnimState() != STATE_DEATH_COLLAPSE) {
+            this.lastDeathCause = cause;
+            setAnimState(STATE_DEATH_COLLAPSE);
+            setHealth(1.0F);
+            deathTicks = 0;
+            if (level() instanceof ServerLevel sl) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_DEATH, SoundSource.HOSTILE, 1.2F, 1.15F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.6F, 0.9F);
+            }
+            return;
+        }
+        super.die(cause);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide()) {
+            if (tickCount % 3 == 0) {
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK,
+                        getX() + (random.nextDouble() - 0.5D) * 2.6D,
+                        getY() + 1.0D + random.nextDouble() * 2.6D,
+                        getZ() + (random.nextDouble() - 0.5D) * 2.6D,
+                        0.0D, 0.04D, 0.0D);
+            }
+            return;
+        }
+        ServerLevel sl = (ServerLevel) level();
+        if (arenaHome == null) {
+            arenaHome = position();
+        }
+        bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
+
+        if (getAnimState() == STATE_DEATH_COLLAPSE) {
+            deathTicks++;
+            entityData.set(DATA_STATE_TICKS, deathTicks);
+            setDeltaMovement(Vec3.ZERO);
+            if (deathTicks == 20) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.4F, 0.85F);
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 48, 2.0D, 1.5D, 2.0D, 0.25D);
+            }
+            if (deathTicks >= 40) {
+                spawnRewardAndAnchor(sl);
+                bossEvent.removeAllPlayers();
+                setHealth(0.0F);
+                super.die(lastDeathCause != null ? lastDeathCause : damageSources().generic());
+                discard();
+            }
+            return;
+        }
+
+        Player target = findBestPlayer(sl);
+        entityData.set(DATA_HAS_TARGET, target != null);
+
+        if (target == null) {
+            if (getAnimState() != STATE_DORMANT) {
+                setAnimState(STATE_DORMANT);
+                entityData.set(DATA_ENRAGED, false);
+                bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
+            }
+            if (getHealth() < getMaxHealth() && tickCount % 40 == 0) {
+                heal(8.0F);
+            }
+            hoverToward(arenaHome.add(0.0D, 1.0D, 0.0D), 0.18D);
+            entityData.set(DATA_STATE_TICKS, getStateTicks() + 1);
+            return;
+        }
+
+        int st = getAnimState();
+        if (st == STATE_DORMANT) {
+            setAnimState(STATE_WAKE_UP);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.8F, 0.85F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.2F, 1.05F);
+            return;
+        }
+
+        int ticks = getStateTicks() + 1;
+        entityData.set(DATA_STATE_TICKS, ticks);
+
+        switch (st) {
+            case STATE_WAKE_UP            -> tickWakeUp(sl, target, ticks);
+            case STATE_HOVER_IDLE         -> tickHoverIdle(sl, target);
+            case STATE_LIGHTNING_PROBES   -> tickLightningProbes(sl, target, ticks);
+            case STATE_LOCK_ON_ROAR       -> tickLockOnRoar(sl, target, ticks);
+            case STATE_SLICING_STORM      -> tickSlicingStorm(sl, target, ticks);
+            case STATE_WINGSLASH_LEFT,
+                 STATE_WINGSLASH_RIGHT    -> tickWingslash(sl, target, ticks);
+            case STATE_SUNDERING_PLUMES   -> tickSunderingPlumes(sl, target, ticks);
+            case STATE_WALLS_OF_LIGHTNING -> tickWallsOfLightning(sl, target, ticks);
+            case STATE_HOMING_CAGE_CAST   -> tickHomingCageCast(sl, target, ticks);
+            case STATE_DIVE_BOMB          -> tickDiveBomb(sl, target, ticks);
+            case STATE_TORRENTIAL_DESCENT -> tickTorrentialDescent(sl, target, ticks);
+            case STATE_BLINK              -> tickBlink(sl, target, ticks);
+        }
+
+        // Arena soft leash
+        if (arenaHome != null && position().distanceTo(arenaHome) > ARENA_LEASH_RADIUS) {
+            hoverToward(arenaHome.add(0.0D, HOVER_HEIGHT, 0.0D), 0.42D);
+        }
+    }
+
+    private void tickWakeUp(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 12.0F);
+        hoverToward(arenaHome.add(0.0D, HOVER_HEIGHT, 0.0D), 0.14D);
+        if (ticks >= 40) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 34;
+        }
+    }
+
+    private void tickHoverIdle(ServerLevel sl, Player target) {
+        faceTarget(target, 12.0F);
+        double desiredY = Math.max(arenaHome.y + HOVER_HEIGHT, target.getY() + 2.8D);
+        double dist = distanceTo(target);
+        if (dist > 11.0D) {
+            Vec3 goal = new Vec3(target.getX(), desiredY, target.getZ());
+            hoverToward(goal, 0.24D);
+        } else {
+            double ang = tickCount * 0.04D;
+            Vec3 orbit = new Vec3(target.getX() + Math.cos(ang) * 9.0D, desiredY, target.getZ() + Math.sin(ang) * 9.0D);
+            hoverToward(orbit, 0.18D);
+        }
+
+        if (attackCooldown > 0) {
+            attackCooldown--;
+            return;
+        }
+
+        int chosen;
+        if (!isEnraged()) {
+            if (dist < 8.0D) {
+                chosen = (lastAttackState == STATE_SLICING_STORM)
+                        ? (random.nextBoolean() ? STATE_WINGSLASH_LEFT : STATE_WINGSLASH_RIGHT)
+                        : STATE_SLICING_STORM;
+            } else if (random.nextFloat() < 0.42F && lastAttackState != STATE_LIGHTNING_PROBES) {
+                chosen = STATE_LIGHTNING_PROBES;
+            } else if (random.nextFloat() < 0.30F) {
+                prepareBlink(target);
+                chosen = STATE_BLINK;
+            } else {
+                chosen = STATE_SUNDERING_PLUMES;
+            }
+        } else {
+            int[] pool = (dist < 9.0D)
+                    ? new int[]{STATE_SLICING_STORM, STATE_WINGSLASH_LEFT, STATE_HOMING_CAGE_CAST, STATE_BLINK}
+                    : new int[]{STATE_SUNDERING_PLUMES, STATE_WALLS_OF_LIGHTNING, STATE_HOMING_CAGE_CAST, STATE_DIVE_BOMB, STATE_TORRENTIAL_DESCENT};
+            chosen = pool[random.nextInt(pool.length)];
+            if (chosen == lastAttackState) {
+                chosen = pool[(random.nextInt(pool.length - 1) + 1) % pool.length];
+            }
+            if (chosen == STATE_BLINK) {
+                prepareBlink(target);
+            }
+        }
+        lastAttackState = chosen;
+        setAnimState(chosen);
+    }
+
+    private void prepareBlink(Player target) {
+        double ang = random.nextDouble() * Math.PI * 2.0D;
+        double r = 9.0D + random.nextDouble() * 5.0D;
+        double tx = Mth.clamp(target.getX() + Math.cos(ang) * r, arenaHome.x - 16.0D, arenaHome.x + 16.0D);
+        double tz = Mth.clamp(target.getZ() + Math.sin(ang) * r, arenaHome.z - 16.0D, arenaHome.z + 16.0D);
+        blinkTarget = new Vec3(tx, arenaHome.y + HOVER_HEIGHT, tz);
+    }
+
+    private void tickBlink(ServerLevel sl, Player target, int ticks) {
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 4) {
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 24, 1.0D, 1.2D, 1.0D, 0.2D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.1F, 1.35F);
+            setPos(blinkTarget.x, blinkTarget.y, blinkTarget.z);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 24, 1.0D, 1.2D, 1.0D, 0.2D);
+        }
+        if (ticks >= 10) {
+            faceTarget(target, 180.0F);
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 18;
+        }
+    }
+
+    private void tickLightningProbes(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 10.0F);
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 20 || ticks == 28 || ticks == 36) {
+            double ang = ((ticks - 20) / 8.0D) * (Math.PI * 2.0D / 3.0D) + random.nextDouble() * 0.4D;
+            double px = target.getX() + Math.cos(ang) * 4.5D;
+            double pz = target.getZ() + Math.sin(ang) * 4.5D;
+            ThunderStrikeProbeEntity probe = new ThunderStrikeProbeEntity(TeyvatBossesEntities.thunderStrikeProbe(), sl, this);
+            probe.setPos(px, target.getY() + 0.1D, pz);
+            sl.addFreshEntity(probe);
+            sl.playSound(null, px, target.getY(), pz, SoundEvents.TRIDENT_HIT_GROUND, SoundSource.HOSTILE, 1.0F, 1.2F);
+            sl.playSound(null, px, target.getY(), pz, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 1.3F);
+        }
+        if (ticks >= 44) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 50;
+        }
+    }
+
+    private void tickLockOnRoar(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 14.0F);
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 22) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.6F, 1.0F);
+            dealCircleDamage(sl, position(), 9.0D, 14.0F, 1.4D);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5D, getZ(), 40, 3.0D, 1.5D, 3.0D, 0.25D);
+        }
+        if (ticks >= 36) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 28;
+        }
+    }
+
+    private void tickSlicingStorm(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 18.0F);
+        if (ticks == 14) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_WHIRL, SoundSource.HOSTILE, 1.3F, 1.15F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.3F, 0.9F);
+            dealCircleDamage(sl, position(), 6.8D, 14.5F, 1.3D);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 32, 2.8D, 0.6D, 2.8D, 0.2D);
+        }
+        if (ticks >= 28) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 44;
+        }
+    }
+
+    private void tickWingslash(ServerLevel sl, Player target, int ticks) {
+        if (ticks < 13) faceTarget(target, 16.0F);
+        if (ticks == 14) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.3F, 0.75F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.1F, 1.1F);
+            dealConeDamage(sl, 7.5D, 70.0D, 15.0F, 1.1D);
+        }
+        if (ticks >= 26) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 42;
+        }
+    }
+
+    private void tickSunderingPlumes(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 14.0F);
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 16 || ticks == 24) {
+            sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.1F, 1.35F);
+            int count = isEnraged() ? 5 : 4;
+            for (int i = 0; i < count; i++) {
+                float spread = (i - (count - 1) * 0.5F) * 14.0F;
+                ThunderFeatherPlumeEntity plume = new ThunderFeatherPlumeEntity(TeyvatBossesEntities.thunderFeatherPlume(), sl, this);
+                plume.setPos(getX(), getY() + 2.0D, getZ());
+                Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(plume.position()).normalize();
+                double rad = Math.toRadians(spread);
+                double vx = to.x * Math.cos(rad) - to.z * Math.sin(rad);
+                double vz = to.x * Math.sin(rad) + to.z * Math.cos(rad);
+                plume.setDeltaMovement(new Vec3(vx, to.y, vz).normalize().scale(1.05D));
+                sl.addFreshEntity(plume);
+            }
+        }
+        if (ticks >= 36) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 48;
+        }
+    }
+
+    private void tickWallsOfLightning(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 12.0F);
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 18) {
+            sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.2F, 1.25F);
+            Vec3 right = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
+            for (int side : new int[]{-1, 1}) {
+                ThunderWallEntity wall = new ThunderWallEntity(TeyvatBossesEntities.thunderWall(), sl, this);
+                Vec3 start = target.position().add(right.scale(side * 8.0D));
+                wall.setPos(start.x, target.getY(), start.z);
+                wall.setMoveDir(right.scale(-side * 0.24D));
+                wall.setYRot(getYRot());
+                sl.addFreshEntity(wall);
+            }
+        }
+        if (ticks >= 44) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 56;
+        }
+    }
+
+    private void tickHomingCageCast(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 12.0F);
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 22) {
+            sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 1.3F, 1.4F);
+            ThunderCageEntity cage = new ThunderCageEntity(TeyvatBossesEntities.thunderCage(), sl, this, target);
+            cage.setPos(target.getX(), target.getY(), target.getZ());
+            sl.addFreshEntity(cage);
+        }
+        if (ticks >= 44) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 58;
+        }
+    }
+
+    private void tickDiveBomb(ServerLevel sl, Player target, int ticks) {
+        if (ticks <= 14) {
+            faceTarget(target, 16.0F);
+            Vec3 to = target.position().add(0.0D, 0.8D, 0.0D).subtract(position());
+            dashDir = to.lengthSqr() > 0.01D ? to.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
+            if (ticks == 14) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.3F, 1.1F);
+            }
+        } else if (ticks <= 34) {
+            setDeltaMovement(dashDir.scale(0.95D));
+            move(MoverType.SELF, getDeltaMovement());
+            if (ticks % 3 == 0) {
+                dealCircleDamage(sl, position(), 3.8D, 16.0F, 1.5D);
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 10, 0.8D, 0.8D, 0.8D, 0.15D);
+            }
+        }
+        if (ticks >= 44) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 52;
+        }
+    }
+
+    private void tickTorrentialDescent(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 14.0F);
+        if (ticks < 16) {
+            hoverToward(new Vec3(target.getX(), target.getY() + 7.0D, target.getZ()), 0.42D);
+        } else if (ticks == 26) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.6F, 1.1F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.1F, 1.2F);
+            dealCircleDamage(sl, new Vec3(getX(), target.getY(), getZ()), 7.8D, 18.0F, 1.6D);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), target.getY() + 1.0D, getZ(), 48, 3.2D, 1.2D, 3.2D, 0.25D);
+        }
+        if (ticks >= 44) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 56;
+        }
+    }
+
+    private void dealCircleDamage(ServerLevel sl, Vec3 center, double radius, float dmg, double knockback) {
+        AABB box = new AABB(center.x - radius, center.y - 3.0D, center.z - radius,
+                center.x + radius, center.y + 4.5D, center.z + radius);
+        List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != this && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+        for (LivingEntity v : victims) {
+            if (v.position().distanceTo(center) <= radius) {
+                StavesElementBridge.dealElementalDamage(v, this, "ELECTRO", dmg, 1.0F, false, 0.25F);
+                Vec3 kb = v.position().subtract(center);
+                if (kb.lengthSqr() > 1.0E-4D) {
+                    kb = new Vec3(kb.x, 0.0D, kb.z).normalize().scale(knockback * 0.45D);
+                    v.push(kb.x, 0.30D, kb.z);
+                }
+            }
+        }
+    }
+
+    private void dealConeDamage(ServerLevel sl, double range, double halfAngleDeg, float dmg, double knockback) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
+        double cosMin = Math.cos(Math.toRadians(halfAngleDeg));
+        AABB box = getBoundingBox().inflate(range, 3.5D, range);
+        List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != this && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+        for (LivingEntity v : victims) {
+            Vec3 to = v.position().subtract(position());
+            double d = Math.hypot(to.x, to.z);
+            if (d <= range && d > 0.05D) {
+                Vec3 dir = new Vec3(to.x / d, 0.0D, to.z / d);
+                if (dir.dot(forward) >= cosMin) {
+                    StavesElementBridge.dealElementalDamage(v, this, "ELECTRO", dmg, 1.0F, false, 0.25F);
+                    v.push(dir.x * knockback * 0.45D, 0.25D, dir.z * knockback * 0.45D);
+                }
+            }
+        }
+    }
+
+    private void spawnRewardAndAnchor(ServerLevel sl) {
+        if (blossomSpawned) return;
+        blossomSpawned = true;
+        Vec3 home = (arenaHome != null) ? arenaHome : position();
+        TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, home.add(0.0D, 0.4D, 0.0D), getYRot());
+        BossRespawnAnchorEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, home, getYRot(),
+                BossRespawnAnchorEntity.DEFAULT_RESPAWN_TICKS);
+    }
+
+    private void hoverToward(Vec3 dest, double speed) {
+        Vec3 diff = dest.subtract(position());
+        double len = diff.length();
+        if (len > 0.25D) {
+            Vec3 v = diff.scale(Math.min(speed, len) / len);
+            setDeltaMovement(v);
+            move(MoverType.SELF, v);
+        } else {
+            setDeltaMovement(Vec3.ZERO);
+        }
+    }
+
+    private void faceTarget(LivingEntity target, float maxTurn) {
+        double dx = target.getX() - getX();
+        double dz = target.getZ() - getZ();
+        float desired = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
+        float next = Mth.approachDegrees(getYRot(), desired, maxTurn);
+        setYRot(next);
+        yBodyRot = next;
+        yHeadRot = next;
+    }
+
+    @Nullable
+    private Player findBestPlayer(ServerLevel sl) {
+        Player best = null;
+        double bestDist = AGGRO_RANGE * AGGRO_RANGE;
+        for (ServerPlayer p : sl.players()) {
+            if (!p.isAlive() || p.isCreative() || p.isSpectator()) continue;
+            double d = p.distanceToSqr(this);
+            if (d < bestDist) {
+                bestDist = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.AMETHYST_CLUSTER_BREAK; }
+    @Override protected SoundEvent getDeathSound() { return SoundEvents.WITHER_DEATH; }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (arenaHome != null) {
+            tag.putDouble("HomeX", arenaHome.x);
+            tag.putDouble("HomeY", arenaHome.y);
+            tag.putDouble("HomeZ", arenaHome.z);
+        }
+        tag.putBoolean("Enraged", isEnraged());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("HomeX")) {
+            arenaHome = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
+        }
+        if (tag.getBoolean("Enraged")) {
+            entityData.set(DATA_ENRAGED, true);
+            bossEvent.setColor(BossEvent.BossBarColor.RED);
+        }
+    }
+}

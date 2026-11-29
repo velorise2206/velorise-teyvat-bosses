@@ -11,6 +11,7 @@ import com.velorise.teyvatbosses.client.model.CryoRegisvineAnimations;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineModel;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
 import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
+import com.velorise.teyvatbosses.client.model.ThunderManifestationModel;
 import com.velorise.teyvatbosses.client.model.PrimoGeovishapAnimations;
 import com.velorise.teyvatbosses.client.model.PrimoGeovishapModel;
 import com.velorise.teyvatbosses.client.model.RuinGuardAnimations;
@@ -49,6 +50,8 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
     private static final ResourceLocation TEX_GOLDFLAME_EM = TeyvatBossesConstants.id("textures/entity/goldflame_qucusaur_emissive.png");
     private static final ResourceLocation TEX_JADEPLUME = TeyvatBossesConstants.id("textures/entity/jadeplume_terrorshroom.png");
     private static final ResourceLocation TEX_JADEPLUME_EM = TeyvatBossesConstants.id("textures/entity/jadeplume_terrorshroom_emissive.png");
+    private static final ResourceLocation TEX_THUNDER = TeyvatBossesConstants.id("textures/entity/thunder_manifestation.png");
+    private static final ResourceLocation TEX_THUNDER_EM = TeyvatBossesConstants.id("textures/entity/thunder_manifestation_emissive.png");
 
     private static final ResourceLocation PED_CRYO = TeyvatBossesConstants.id("textures/block/trophy_pedestal_cryo_regisvine.png");
     private static final ResourceLocation PED_ANEMO = TeyvatBossesConstants.id("textures/block/trophy_pedestal_anemo_hypostasis.png");
@@ -57,6 +60,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
     private static final ResourceLocation PED_PRIMO = TeyvatBossesConstants.id("textures/block/trophy_pedestal_primo_geovishap.png");
     private static final ResourceLocation PED_GOLDFLAME = TeyvatBossesConstants.id("textures/block/trophy_pedestal_goldflame_qucusaur.png");
     private static final ResourceLocation PED_JADEPLUME = TeyvatBossesConstants.id("textures/block/trophy_pedestal_jadeplume_terrorshroom.png");
+    private static final ResourceLocation PED_THUNDER = TeyvatBossesConstants.id("textures/block/trophy_pedestal_thunder_manifestation.png");
 
     private final CryoRegisvineModel<Entity> cryoModel;
     private final AnemoHypostasisModel<Entity> anemoModel;
@@ -68,6 +72,8 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
     private final GoldflameQucusaurModel<Entity> goldflameEmissiveModel;
     private final JadeplumeTerrorshroomModel<Entity> jadeplumeModel;
     private final JadeplumeTerrorshroomModel<Entity> jadeplumeEmissiveModel;
+    private final ThunderManifestationModel<Entity> thunderModel;
+    private final ThunderManifestationModel<Entity> thunderEmissiveModel;
 
     public BossTrophyRenderer(BlockEntityRendererProvider.Context ctx) {
         this.cryoModel = new CryoRegisvineModel<>(ctx.bakeLayer(CryoRegisvineModel.LAYER_LOCATION));
@@ -80,6 +86,8 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
         this.goldflameEmissiveModel = new GoldflameQucusaurModel<>(ctx.bakeLayer(GoldflameQucusaurModel.LAYER_LOCATION_EMISSIVE));
         this.jadeplumeModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION));
         this.jadeplumeEmissiveModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION_EMISSIVE));
+        this.thunderModel = new ThunderManifestationModel<>(ctx.bakeLayer(ThunderManifestationModel.LAYER_LOCATION));
+        this.thunderEmissiveModel = new ThunderManifestationModel<>(ctx.bakeLayer(ThunderManifestationModel.LAYER_LOCATION_EMISSIVE));
 
         CryoRegisvineAnimations.apply(cryoModel, "idle_combat", 0.0F);
         for (String beam : new String[]{"rotary_beam", "lash_beam_r", "lash_beam_l"}) {
@@ -98,6 +106,8 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
         this.goldflameEmissiveModel.resetPose(false);
         this.jadeplumeModel.resetPose();
         this.jadeplumeEmissiveModel.resetPose();
+        this.thunderModel.resetPose();
+        this.thunderEmissiveModel.resetPose();
     }
 
     @Override
@@ -156,6 +166,12 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
                 jadeplumeModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutout(TEX_JADEPLUME)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
                 jadeplumeEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_JADEPLUME_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             }
+            case BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION -> {
+                poseStack.scale(-0.165F, -0.165F, 0.165F);
+                poseStack.translate(0.0D, -1.501D, 0.0D);
+                thunderModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_THUNDER)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                thunderEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_THUNDER_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            }
             default -> {
                 poseStack.scale(-0.195F, -0.195F, 0.195F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
@@ -174,6 +190,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
             case BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS -> PED_NAUTILUS;
             case BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR -> PED_GOLDFLAME;
             case BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM -> PED_JADEPLUME;
+            case BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION -> PED_THUNDER;
             default -> PED_PRIMO;
         };
     }

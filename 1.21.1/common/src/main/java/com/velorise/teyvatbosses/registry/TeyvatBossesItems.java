@@ -157,4 +157,16 @@ public final class TeyvatBossesItems {
     }
     public static Item majesticHookedBeak() { return majesticHookedBeak != null ? majesticHookedBeak.get() : null; }
     public static Item jadeplumeDisc() { return jadeplumeDisc != null ? jadeplumeDisc.get() : null; }
+
+    private static Supplier<Item> stormBeads;
+    private static Supplier<Item> thunderElytra;
+    private static Supplier<Item> thunderManifestationDisc;
+    public static void bindThunderManifestation(Supplier<Item> beads, Supplier<Item> elytra, Supplier<Item> disc) {
+        stormBeads = beads;
+        thunderElytra = elytra;
+        thunderManifestationDisc = disc;
+    }
+    public static Item stormBeads() { return stormBeads != null ? stormBeads.get() : null; }
+    public static Item thunderElytra() { return thunderElytra != null ? thunderElytra.get() : null; }
+    public static Item thunderManifestationDisc() { return thunderManifestationDisc != null ? thunderManifestationDisc.get() : null; }
 }

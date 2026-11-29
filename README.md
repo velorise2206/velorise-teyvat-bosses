@@ -7,7 +7,7 @@
 
 An action-focused Overworld boss & mecha expansion mod across **NeoForge 1.21.1**, **Fabric 1.21.1**, and **Forge 1.20.1**. **Velorise: Teyvat Bosses** works standalone or pairs with **[Velorise's Staves](https://github.com/velorise2206/velorise-staves)** via `StavesElementBridge` for elemental reactions, innate auras, and shield counters.
 
-> **Release Scope Note:** This release focuses on **Minecraft 1.21.1 (Fabric & NeoForge)** (6 World Bosses, Boss Compasses with live 360° needles, Pilotable Mechs & Mounts, Modpack Config, and 6 Overworld/Underground Boss Arenas). The `1.20.1/forge` module is currently an initialization stub (WIP).
+> **Release Scope Note:** This release focuses on **Minecraft 1.21.1 (Fabric & NeoForge)** (8 World Bosses, Boss Compasses with live 360° needles, Pilotable Mechs & Mounts, Modpack Config, and 8 Overworld/Underground/End Boss Arenas). The `1.20.1/forge` module is currently an initialization stub (WIP).
 
 ---
 
@@ -22,6 +22,8 @@ An action-focused Overworld boss & mecha expansion mod across **NeoForge 1.21.1*
 | **Ruin Nautilus**             | `velorise_teyvat_bosses:ruin_nautilus`      | `ruin_nautilus_arena` *(underwater)*                               | Aquatic Ruin boss with Hydro Torpedo barrages, jet-ram charges, and submerged combat; drops Ruin Submersible components, Trophy & *Abyssal Current* Music Disc.                                                             |
 | **Primo Geovishap**           | `velorise_teyvat_bosses:primo_geovishap`    | `primo_geovishap_arena`                                            | Multi-part Geo colossus with elemental infusion (Pyro/Hydro/Cryo/Electro), Primordial Shower blast zones, and shield counter-reflect; drops Geo Tunnel Driller parts, Trophy & *Sovereign of the Ancient Veins* Music Disc. |
 | **Goldflame Qucusaur Tyrant** | `velorise_teyvat_bosses:goldflame_qucusaur` | `goldflame_qucusaur_arena`                                         | Aerial Pyro dragon boss with Golden Flame shield phase, sweeping particle flame breath, and subdue-to-tame at `1 HP` (`STATE_SUBDUED`); drops Trophy & *Goldflame Tyrant* Music Disc.                                       |
+| **Jadeplume Terrorshroom**    | `velorise_teyvat_bosses:jadeplume_terrorshroom` | `jadeplume_terrorshroom_arena`                                     | Sumeru Dendro boss with 3 elemental states (Normal / Activated Fury -> Exhausted Stun / Scorched), leaping Majestic Dance, Furious Charge & spore volleys; drops Majestic Hooked Beak (Verdant Spore Chestplate infusion), Trophy & *Sumeru Fungal Sanctuary* Music Disc. |
+| **Thunder Manifestation**     | `velorise_teyvat_bosses:thunder_manifestation` | `thunder_manifestation_arena` *(floating End arena)*               | Aerial Electro boss in The End with Lightning Strike Probes, Lock-On Enrage, Sundering Plumes, Walls of Lightning, Homing Thunder Cage & Dive Bomb; drops Storm Beads (Thunder Surge Elytra), Trophy & *Tempest of Amakumo Peak* Music Disc. |
 
 ---
 

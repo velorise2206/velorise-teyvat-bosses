@@ -1,0 +1,14 @@
+{
+  "structures": [
+    {
+      "structure": "velorise_teyvat_bosses:thunder_manifestation_arena",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "salt": 738491625,
+    "spacing": 28,
+    "separation": 14
+  }
+}

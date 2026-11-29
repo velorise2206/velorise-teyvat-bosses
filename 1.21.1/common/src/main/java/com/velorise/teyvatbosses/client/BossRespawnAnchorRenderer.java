@@ -37,6 +37,10 @@ public class BossRespawnAnchorRenderer extends EntityRenderer<BossRespawnAnchorE
             r = 107; g = 245; b = 212;
         } else if (kind == BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS) {
             r = 70; g = 195; b = 255;
+        } else if (kind == BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM) {
+            r = 115; g = 235; b = 125;
+        } else if (kind == BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION) {
+            r = 185; g = 95; b = 255;
         } else {
             r = 255; g = 205; b = 85;
         }

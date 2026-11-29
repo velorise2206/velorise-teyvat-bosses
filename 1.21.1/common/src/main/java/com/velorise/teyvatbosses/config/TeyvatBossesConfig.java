@@ -62,6 +62,10 @@ public final class TeyvatBossesConfig {
     public double primoGeovishapDamageMultiplier = 1.0D;
     public double goldflameQucusaurHealthMultiplier = 1.0D;
     public double goldflameQucusaurDamageMultiplier = 1.0D;
+    public double jadeplumeTerrorshroomHealthMultiplier = 1.0D;
+    public double jadeplumeTerrorshroomDamageMultiplier = 1.0D;
+    public double thunderManifestationHealthMultiplier = 1.0D;
+    public double thunderManifestationDamageMultiplier = 1.0D;
     public boolean enableMountFireBlockIgnition = false;
 
     public static TeyvatBossesConfig get() {
@@ -76,6 +80,8 @@ public final class TeyvatBossesConfig {
             case "ruin_nautilus" -> ruinNautilusHealthMultiplier;
             case "primo_geovishap" -> primoGeovishapHealthMultiplier;
             case "goldflame_qucusaur" -> goldflameQucusaurHealthMultiplier;
+            case "jadeplume_terrorshroom" -> jadeplumeTerrorshroomHealthMultiplier;
+            case "thunder_manifestation" -> thunderManifestationHealthMultiplier;
             default -> 1.0D;
         };
         return clampDouble(globalHealthMultiplier * perBoss, 0.1D, 50.0D);
@@ -89,6 +95,8 @@ public final class TeyvatBossesConfig {
             case "ruin_nautilus" -> ruinNautilusDamageMultiplier;
             case "primo_geovishap" -> primoGeovishapDamageMultiplier;
             case "goldflame_qucusaur" -> goldflameQucusaurDamageMultiplier;
+            case "jadeplume_terrorshroom" -> jadeplumeTerrorshroomDamageMultiplier;
+            case "thunder_manifestation" -> thunderManifestationDamageMultiplier;
             default -> 1.0D;
         };
         return clampDouble(globalDamageMultiplier * perBoss, 0.1D, 50.0D);
@@ -191,6 +199,12 @@ public final class TeyvatBossesConfig {
                         case "ruinNautilusDamageMultiplier" -> cfg.ruinNautilusDamageMultiplier = Double.parseDouble(val);
                         case "primoGeovishapHealthMultiplier" -> cfg.primoGeovishapHealthMultiplier = Double.parseDouble(val);
                         case "primoGeovishapDamageMultiplier" -> cfg.primoGeovishapDamageMultiplier = Double.parseDouble(val);
+                        case "goldflameQucusaurHealthMultiplier" -> cfg.goldflameQucusaurHealthMultiplier = Double.parseDouble(val);
+                        case "goldflameQucusaurDamageMultiplier" -> cfg.goldflameQucusaurDamageMultiplier = Double.parseDouble(val);
+                        case "jadeplumeTerrorshroomHealthMultiplier" -> cfg.jadeplumeTerrorshroomHealthMultiplier = Double.parseDouble(val);
+                        case "jadeplumeTerrorshroomDamageMultiplier" -> cfg.jadeplumeTerrorshroomDamageMultiplier = Double.parseDouble(val);
+                        case "thunderManifestationHealthMultiplier" -> cfg.thunderManifestationHealthMultiplier = Double.parseDouble(val);
+                        case "thunderManifestationDamageMultiplier" -> cfg.thunderManifestationDamageMultiplier = Double.parseDouble(val);
                         default -> {}
                     }
                 } catch (NumberFormatException ignored) {
@@ -249,7 +263,13 @@ public final class TeyvatBossesConfig {
                     + "ruinNautilusHealthMultiplier = %.2f%n"
                     + "ruinNautilusDamageMultiplier = %.2f%n"
                     + "primoGeovishapHealthMultiplier = %.2f%n"
-                    + "primoGeovishapDamageMultiplier = %.2f%n",
+                    + "primoGeovishapDamageMultiplier = %.2f%n"
+                    + "goldflameQucusaurHealthMultiplier = %.2f%n"
+                    + "goldflameQucusaurDamageMultiplier = %.2f%n"
+                    + "jadeplumeTerrorshroomHealthMultiplier = %.2f%n"
+                    + "jadeplumeTerrorshroomDamageMultiplier = %.2f%n"
+                    + "thunderManifestationHealthMultiplier = %.2f%n"
+                    + "thunderManifestationDamageMultiplier = %.2f%n",
                     c.enableDamageCap, c.enableRangeCap, c.rangeCapFalloffStart, c.rangeCapImmuneDistance,
                     c.enableAntiMobArmyCap, c.softPerHitCapRatio, c.hardPerHitCapRatio, c.dpsCapPerSecondRatio,
                     c.enableBossBlockBreaking, c.enableCameraShake, c.enableHitstop, c.locatorSearchRadiusChunks,
@@ -258,7 +278,10 @@ public final class TeyvatBossesConfig {
                     c.anemoHypostasisHealthMultiplier, c.anemoHypostasisDamageMultiplier,
                     c.ruinGuardHealthMultiplier, c.ruinGuardDamageMultiplier,
                     c.ruinNautilusHealthMultiplier, c.ruinNautilusDamageMultiplier,
-                    c.primoGeovishapHealthMultiplier, c.primoGeovishapDamageMultiplier
+                    c.primoGeovishapHealthMultiplier, c.primoGeovishapDamageMultiplier,
+                    c.goldflameQucusaurHealthMultiplier, c.goldflameQucusaurDamageMultiplier,
+                    c.jadeplumeTerrorshroomHealthMultiplier, c.jadeplumeTerrorshroomDamageMultiplier,
+                    c.thunderManifestationHealthMultiplier, c.thunderManifestationDamageMultiplier
             );
             try (BufferedWriter bw = Files.newBufferedWriter(CONFIG_PATH, StandardCharsets.UTF_8)) {
                 bw.write(toml);
@@ -288,6 +311,12 @@ public final class TeyvatBossesConfig {
         ruinNautilusDamageMultiplier = clampDouble(ruinNautilusDamageMultiplier, 0.1D, 20.0D);
         primoGeovishapHealthMultiplier = clampDouble(primoGeovishapHealthMultiplier, 0.1D, 20.0D);
         primoGeovishapDamageMultiplier = clampDouble(primoGeovishapDamageMultiplier, 0.1D, 20.0D);
+        goldflameQucusaurHealthMultiplier = clampDouble(goldflameQucusaurHealthMultiplier, 0.1D, 20.0D);
+        goldflameQucusaurDamageMultiplier = clampDouble(goldflameQucusaurDamageMultiplier, 0.1D, 20.0D);
+        jadeplumeTerrorshroomHealthMultiplier = clampDouble(jadeplumeTerrorshroomHealthMultiplier, 0.1D, 20.0D);
+        jadeplumeTerrorshroomDamageMultiplier = clampDouble(jadeplumeTerrorshroomDamageMultiplier, 0.1D, 20.0D);
+        thunderManifestationHealthMultiplier = clampDouble(thunderManifestationHealthMultiplier, 0.1D, 20.0D);
+        thunderManifestationDamageMultiplier = clampDouble(thunderManifestationDamageMultiplier, 0.1D, 20.0D);
     }
 
     private static double clampDouble(double v, double lo, double hi) {

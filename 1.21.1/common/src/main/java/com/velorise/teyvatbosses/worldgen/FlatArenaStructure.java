@@ -53,9 +53,10 @@ public class FlatArenaStructure extends Structure {
                     Codec.intRange(1, 20).fieldOf("max_height_variance").forGetter(s -> s.maxHeightVariance),
                     Codec.intRange(-64, 16).fieldOf("y_offset").forGetter(s -> s.yOffset),
                     Codec.intRange(-64, 256).optionalFieldOf("min_surface_y", 63).forGetter(s -> s.minSurfaceY),
-                    Codec.intRange(4, 20).optionalFieldOf("blend_radius", 12).forGetter(s -> s.blendRadius),
+                    Codec.intRange(0, 20).optionalFieldOf("blend_radius", 12).forGetter(s -> s.blendRadius),
                     Codec.BOOL.optionalFieldOf("underground_cave", false).forGetter(s -> s.undergroundCave),
-                    Codec.intRange(0, 24).optionalFieldOf("clear_interior_radius", 0).forGetter(s -> s.clearInteriorRadius)
+                    Codec.intRange(0, 24).optionalFieldOf("clear_interior_radius", 0).forGetter(s -> s.clearInteriorRadius),
+                    Codec.BOOL.optionalFieldOf("floating_island", false).forGetter(s -> s.floatingIsland)
             ).apply(instance, FlatArenaStructure::new)
     );
 
@@ -67,6 +68,7 @@ public class FlatArenaStructure extends Structure {
     private final int blendRadius;
     private final boolean undergroundCave;
     private final int clearInteriorRadius;
+    private final boolean floatingIsland;
 
     public FlatArenaStructure(
             StructureSettings settings,
@@ -77,7 +79,8 @@ public class FlatArenaStructure extends Structure {
             int minSurfaceY,
             int blendRadius,
             boolean undergroundCave,
-            int clearInteriorRadius
+            int clearInteriorRadius,
+            boolean floatingIsland
     ) {
         super(settings);
         this.startPool = startPool;
@@ -88,6 +91,7 @@ public class FlatArenaStructure extends Structure {
         this.blendRadius = blendRadius;
         this.undergroundCave = undergroundCave;
         this.clearInteriorRadius = clearInteriorRadius;
+        this.floatingIsland = floatingIsland;
     }
 
     @Override
@@ -111,6 +115,31 @@ public class FlatArenaStructure extends Structure {
         int centerSurfaceY = underwaterArena
                 ? centerFloorY
                 : gen.getFirstOccupiedHeight(cx, cz, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, randomState);
+        if (this.floatingIsland) {
+            int checkY = Math.max(this.minSurfaceY, centerSurfaceY);
+            Holder<Biome> centerBiome = context.biomeSource().getNoiseBiome(
+                    QuartPos.fromBlock(cx), QuartPos.fromBlock(checkY), QuartPos.fromBlock(cz),
+                    randomState.sampler());
+            if (!context.validBiome().test(centerBiome)) {
+                return Optional.empty();
+            }
+            int placeY = Math.max(this.minSurfaceY, centerSurfaceY) + this.yOffset;
+            Rotation rotation = Rotation.getRandom(context.random());
+            StructurePoolElement element = this.startPool.value().getRandomTemplate(context.random());
+            if (element == EmptyPoolElement.INSTANCE) return Optional.empty();
+            BoundingBox rawBox = element.getBoundingBox(context.structureTemplateManager(), BlockPos.ZERO, rotation);
+            int rawCenterX = (rawBox.minX() + rawBox.maxX()) / 2;
+            int rawCenterZ = (rawBox.minZ() + rawBox.maxZ()) / 2;
+            BlockPos adjustedOrigin = new BlockPos(cx - rawCenterX, placeY, cz - rawCenterZ);
+            BoundingBox placedBox = element.getBoundingBox(context.structureTemplateManager(), adjustedOrigin, rotation);
+            return Optional.of(new GenerationStub(new BlockPos(cx, placeY + 2, cz), builder -> builder.addPiece(
+                    new PoolElementStructurePiece(
+                            context.structureTemplateManager(), element, adjustedOrigin, 0,
+                            rotation, placedBox, JigsawStructure.DEFAULT_LIQUID_SETTINGS
+                    )
+            )));
+        }
+
         if (underwaterArena) {
             if (centerFloorY < this.minSurfaceY || centerFloorY > gen.getSeaLevel() - 6) {
                 return Optional.empty();
@@ -280,10 +309,12 @@ public class FlatArenaStructure extends Structure {
                 ? Rotation.NONE
                 : pieces.pieces().get(0).getRotation();
 
-        if (this.undergroundCave) {
-            blendUndergroundCave(level, random, chunkBox, pieceBox, centerX, centerZ, placeY, groundY, rotation);
-        } else {
-            blendSurfaceArena(level, random, chunkBox, pieceBox, centerX, centerZ, placeY, groundY);
+        if (!this.floatingIsland) {
+            if (this.undergroundCave) {
+                blendUndergroundCave(level, random, chunkBox, pieceBox, centerX, centerZ, placeY, groundY, rotation);
+            } else {
+                blendSurfaceArena(level, random, chunkBox, pieceBox, centerX, centerZ, placeY, groundY);
+            }
         }
         reconnectWallsAndFences(level, chunkBox, pieceBox);
     }

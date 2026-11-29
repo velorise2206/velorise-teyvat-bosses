@@ -91,16 +91,25 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         // 7. Goldflame Qucusaur Mount Egg & Crest
         addInfo(registration, TeyvatBossesItems.goldflameQucusaurCrest(), "jei.velorise_teyvat_bosses.goldflame_crest");
 
+        // 7b. Jadeplume Terrorshroom Majestic Hooked Beak & Verdant Spore Chestplate Infusion
+        addInfo(registration, TeyvatBossesItems.majesticHookedBeak(), "jei.velorise_teyvat_bosses.majestic_hooked_beak");
+
+        // 7c. Thunder Manifestation Storm Beads & Thunder Surge Elytra
+        addInfo(registration, TeyvatBossesItems.stormBeads(), "jei.velorise_teyvat_bosses.storm_beads");
+        addInfo(registration, TeyvatBossesItems.thunderElytra(), "jei.velorise_teyvat_bosses.storm_beads");
+
         // 8. High-Density Vehicle Fuel Block
         addInfo(registration, TeyvatBossesItems.condensedRedstoneBlock(), "jei.velorise_teyvat_bosses.condensed_redstone");
 
-        // 9. All 6 Boss Music Discs
+        // 9. All 7 Boss Music Discs
         addInfo(registration, TeyvatBossesItems.anemoDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.cryoDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.ruinGuardDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.primoGeovishapDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.ruinNautilusDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.goldflameQucusaurDisc(), "jei.velorise_teyvat_bosses.music_discs");
+        addInfo(registration, TeyvatBossesItems.jadeplumeDisc(), "jei.velorise_teyvat_bosses.music_discs");
+        addInfo(registration, TeyvatBossesItems.thunderManifestationDisc(), "jei.velorise_teyvat_bosses.music_discs");
     }
 
     private static void registerDivingHelmetInfusionPreviews(IRecipeRegistration registration) {

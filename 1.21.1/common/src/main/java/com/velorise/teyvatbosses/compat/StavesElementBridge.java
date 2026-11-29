@@ -136,6 +136,9 @@ public final class StavesElementBridge {
             else if ("RuinGuardEntity".equals(_bCls)) damage = TeyvatBossesConfig.scaleDamage("ruin_guard", damage);
             else if ("RuinNautilusEntity".equals(_bCls)) damage = TeyvatBossesConfig.scaleDamage("ruin_nautilus", damage);
             else if ("PrimoGeovishapEntity".equals(_bCls)) damage = TeyvatBossesConfig.scaleDamage("primo_geovishap", damage);
+            else if ("GoldflameQucusaurEntity".equals(_bCls)) damage = TeyvatBossesConfig.scaleDamage("goldflame_qucusaur", damage);
+            else if ("JadeplumeTerrorshroomEntity".equals(_bCls)) damage = TeyvatBossesConfig.scaleDamage("jadeplume_terrorshroom", damage);
+            else if ("ThunderManifestationEntity".equals(_bCls)) damage = TeyvatBossesConfig.scaleDamage("thunder_manifestation", damage);
         }
         if (target == null || target.level().isClientSide()) return;
         float ratio = Math.max(0.0F, Math.min(0.65F, magicPierceRatio));

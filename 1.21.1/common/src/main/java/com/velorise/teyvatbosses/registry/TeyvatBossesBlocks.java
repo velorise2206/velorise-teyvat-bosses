@@ -19,6 +19,7 @@ public final class TeyvatBossesBlocks {
     private static Supplier<BossTrophyBlock> primoGeovishapTrophy;
     private static Supplier<BossTrophyBlock> goldflameQucusaurTrophy;
     private static Supplier<BossTrophyBlock> jadeplumeTerrorshroomTrophy;
+    private static Supplier<BossTrophyBlock> thunderManifestationTrophy;
     private static Supplier<BlockEntityType<BossTrophyBlockEntity>> bossTrophyBe;
     private static Supplier<Block> condensedRedstoneBlock;
 
@@ -50,6 +51,8 @@ public final class TeyvatBossesBlocks {
     public static BossTrophyBlock goldflameQucusaurTrophy() { return goldflameQucusaurTrophy.get(); }
     public static void bindJadeplumeTrophy(Supplier<BossTrophyBlock> s) { jadeplumeTerrorshroomTrophy = s; }
     public static BossTrophyBlock jadeplumeTerrorshroomTrophy() { return jadeplumeTerrorshroomTrophy.get(); }
+    public static void bindThunderTrophy(Supplier<BossTrophyBlock> s) { thunderManifestationTrophy = s; }
+    public static BossTrophyBlock thunderManifestationTrophy() { return thunderManifestationTrophy.get(); }
     public static BlockEntityType<BossTrophyBlockEntity> bossTrophyBe() { return bossTrophyBe.get(); }
     public static void bindCondensedRedstone(Supplier<Block> supplier) { condensedRedstoneBlock = supplier; }
     public static Block condensedRedstoneBlock() { return condensedRedstoneBlock != null ? condensedRedstoneBlock.get() : null; }
@@ -63,6 +66,7 @@ public final class TeyvatBossesBlocks {
             case BossRespawnAnchorEntity.BOSS_PRIMO_GEOVISHAP -> primoGeovishapTrophy();
             case BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR -> goldflameQucusaurTrophy();
             case BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM -> jadeplumeTerrorshroomTrophy();
+            case BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION -> thunderManifestationTrophy();
             default -> ruinGuardTrophy();
         };
     }
