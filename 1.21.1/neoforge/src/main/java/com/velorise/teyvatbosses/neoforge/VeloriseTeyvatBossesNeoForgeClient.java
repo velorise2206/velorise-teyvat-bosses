@@ -19,7 +19,6 @@ import com.velorise.teyvatbosses.client.FlamewindFeatherRenderer;
 import com.velorise.teyvatbosses.client.GeoDrillerRenderer;
 import com.velorise.teyvatbosses.client.GoldflameFireballRenderer;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurClientController;
-import com.velorise.teyvatbosses.client.GoldflameQucusaurEggRenderer;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurMountRenderer;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurRenderer;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
@@ -110,7 +109,6 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.PRIMO_GEOVISHAP_PART.get(), PrimoGeovishapPartRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.GOLDFLAME_QUCUSAUR.get(), GoldflameQucusaurRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.GOLDFLAME_QUCUSAUR_MOUNT.get(), GoldflameQucusaurMountRenderer::new);
-        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.GOLDFLAME_QUCUSAUR_EGG.get(), GoldflameQucusaurEggRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.FLAMEWIND_FEATHER.get(), FlamewindFeatherRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.GOLDFLAME_FIREBALL.get(), GoldflameFireballRenderer::new);
 

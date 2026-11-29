@@ -44,7 +44,7 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * Ridable fire-breathing Goldflame Qucusaur Mount (hatched from {@link GoldflameQucusaurEggEntity}).
+ * Ridable fire-breathing Goldflame Qucusaur Mount (tamed directly from subdued Goldflame Qucusaur Tyrant).
  * <ul>
  *   <li>Shares the unified {@code goldflame_qucusaur.bbmodel} at {@code 0.62x} scale with toggleable {@code saddle}.</li>
  *   <li>Ground Walk (WASD) + Space Takeoff -> Seamless Flight (Space ascend, Descend key / look down, Sprint Glide Boost).</li>
@@ -227,8 +227,22 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     public boolean removeWhenFarAway(double dist) { return false; }
 
     @Override
+    protected boolean canAddPassenger(Entity passenger) {
+        if (getPassengers().size() >= 2) return false;
+        if (getPassengers().isEmpty()) {
+            // Seat 0 (Driver): strictly owner-only (or Creative)
+            return !(passenger instanceof Player p) || isOwnedBy(p) || p.isCreative();
+        }
+        // Seat 1 (Passenger): allowed only while the owner is already piloting
+        return getControllingPassenger() != null;
+    }
+
+    @Override
     public @Nullable LivingEntity getControllingPassenger() {
         Entity first = getFirstPassenger();
+        if (first instanceof Player p) {
+            return (isOwnedBy(p) || p.isCreative()) ? p : null;
+        }
         return first instanceof LivingEntity le ? le : null;
     }
 
@@ -241,26 +255,31 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     protected void positionRider(Entity passenger, MoveFunction callback) {
         if (!hasPassenger(passenger)) return;
 
-        // Anchor rider to the exact bind-pose saddle cushion; live per-frame animation bob & pitch
-        // are synced 1:1 from the posed saddle bone in GoldflameQucusaurMountRenderer + LivingEntityRendererMixin.
-        double targetH = 1.56D;
-        double targetFwd = 0.125D;
-        smoothSeatH = Mth.lerp(0.25D, smoothSeatH, targetH);
-        smoothSeatFwd = Mth.lerp(0.25D, smoothSeatFwd, targetFwd);
+        // Seat 0 (Owner driver) sits on the main saddle; Seat 1 (Co-passenger) sits neatly behind on the spine.
+        int seatIdx = getPassengers().indexOf(passenger);
+        boolean isCoPassenger = seatIdx > 0;
+        double targetH = isCoPassenger ? 1.50D : 1.56D;
+        double targetFwd = isCoPassenger ? -0.78D : 0.125D;
+        if (!isCoPassenger) {
+            smoothSeatH = Mth.lerp(0.25D, smoothSeatH, targetH);
+            smoothSeatFwd = Mth.lerp(0.25D, smoothSeatFwd, targetFwd);
+        }
+        double seatH = isCoPassenger ? targetH : smoothSeatH;
+        double seatFwd = isCoPassenger ? targetFwd : smoothSeatFwd;
 
         // Exact world transform matching GoldflameQucusaurMountRenderer: R_y(180 - yBodyRot) * R_z(bankRoll)
         float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
         double cosY = Mth.cos(yawRad);
         double sinY = Mth.sin(yawRad);
         double bankRad = isFlying() ? getBankRoll() * Mth.DEG_TO_RAD : 0.0D;
-        double bankSide = smoothSeatH * Math.sin(bankRad);
-        double bankY = smoothSeatH * Math.cos(bankRad);
+        double bankSide = seatH * Math.sin(bankRad);
+        double bankY = seatH * Math.cos(bankRad);
 
         // Player sitting hips sit ~0.56 blocks above passenger entity feet, placing rider flush on saddle_cushion
         double riderSitOffset = 0.56D;
-        double px = getX() - sinY * smoothSeatFwd + cosY * bankSide;
+        double px = getX() - sinY * seatFwd + cosY * bankSide;
         double py = getY() + bankY - riderSitOffset;
-        double pz = getZ() + cosY * smoothSeatFwd + sinY * bankSide;
+        double pz = getZ() + cosY * seatFwd + sinY * bankSide;
         callback.accept(passenger, px, py, pz);
         clampPassengerBody(passenger);
     }
@@ -343,6 +362,17 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         }
 
         if (!isVehicle()) {
+            if (!isOwnedBy(player) && !player.isCreative()) {
+                player.displayClientMessage(
+                        Component.translatable("message.velorise_teyvat_bosses.qucusaur_mount.not_owner")
+                                .withStyle(ChatFormatting.RED),
+                        true);
+                return InteractionResult.CONSUME;
+            }
+            player.startRiding(this);
+            return InteractionResult.CONSUME;
+        }
+        if (getPassengers().size() < 2 && getControllingPassenger() != null) {
             player.startRiding(this);
             return InteractionResult.CONSUME;
         }

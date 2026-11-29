@@ -63,7 +63,6 @@ public final class TeyvatBossesConfig {
     public double goldflameQucusaurHealthMultiplier = 1.0D;
     public double goldflameQucusaurDamageMultiplier = 1.0D;
     public boolean enableMountFireBlockIgnition = false;
-    public int qucusaurEggHatchSeconds = 60;
 
     public static TeyvatBossesConfig get() {
         return instance;

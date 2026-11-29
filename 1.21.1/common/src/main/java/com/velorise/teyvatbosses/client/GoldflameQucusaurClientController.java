@@ -47,7 +47,8 @@ public final class GoldflameQucusaurClientController {
 
     public static GoldflameQucusaurMountEntity getRiddenMount() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.player.getVehicle() instanceof GoldflameQucusaurMountEntity mount) {
+        if (mc.player != null && mc.player.getVehicle() instanceof GoldflameQucusaurMountEntity mount
+                && mount.getControllingPassenger() == mc.player) {
             return mount;
         }
         return null;
