@@ -45,7 +45,6 @@ import com.velorise.teyvatbosses.entity.GoldflameQucusaurEggEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurCrestItem;
-import com.velorise.teyvatbosses.item.PhlogistonFluteItem;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurEggItem;
 import com.velorise.teyvatbosses.network.GeoDrillerControlPayload;
 import com.velorise.teyvatbosses.network.GoldflameQucusaurControlPayload;
@@ -317,15 +316,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final Item RUIN_NAUTILUS_COMPASS = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("ruin_nautilus_compass"),
             new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3));
-    public static final Item MARK_OF_BINDING_BLESSING = Registry.register(
-            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("mark_of_binding_blessing"),
-            new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
     public static final Item GOLDFLAME_QUCUSAUR_EGG_ITEM = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("goldflame_qucusaur_egg"),
             new GoldflameQucusaurEggItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
-    public static final Item PHLOGISTON_SADDLE = Registry.register(
-            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("phlogiston_saddle"),
-            new PhlogistonFluteItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
     public static final Item GOLDFLAME_QUCUSAUR_CREST = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("goldflame_qucusaur_crest"),
             new GoldflameQucusaurCrestItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
@@ -496,9 +489,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(PRIMO_GEOVISHAP_COMPASS);
                         output.accept(GOLDFLAME_QUCUSAUR_COMPASS);
                         output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG);
-                        output.accept(MARK_OF_BINDING_BLESSING);
                         output.accept(GOLDFLAME_QUCUSAUR_EGG_ITEM);
-                        output.accept(PHLOGISTON_SADDLE);
                         output.accept(GOLDFLAME_QUCUSAUR_CREST);
                         output.accept(CRYO_REGISVINE_SPAWN_EGG);
                         output.accept(ANEMO_HYPOSTASIS_SPAWN_EGG);
@@ -555,7 +546,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
         );
         TeyvatBossesEntities.bindPrimoPart(() -> PRIMO_GEOVISHAP_PART);
         TeyvatBossesEntities.bindQucusaur(() -> GOLDFLAME_QUCUSAUR, () -> GOLDFLAME_QUCUSAUR_MOUNT, () -> GOLDFLAME_QUCUSAUR_EGG, () -> FLAMEWIND_FEATHER, () -> GOLDFLAME_FIREBALL);
-        TeyvatBossesItems.bindQucusaur(() -> MARK_OF_BINDING_BLESSING, () -> GOLDFLAME_QUCUSAUR_EGG_ITEM, () -> PHLOGISTON_SADDLE, () -> GOLDFLAME_QUCUSAUR_CREST);
+        TeyvatBossesItems.bindQucusaur(() -> GOLDFLAME_QUCUSAUR_EGG_ITEM, () -> GOLDFLAME_QUCUSAUR_CREST);
         TeyvatBossesItems.bindQucusaurDisc(() -> MUSIC_DISC_GOLDFLAME_QUCUSAUR);
         TeyvatBossesBlocks.bind(
                 () -> CRYO_REGISVINE_TROPHY, () -> ANEMO_HYPOSTASIS_TROPHY,

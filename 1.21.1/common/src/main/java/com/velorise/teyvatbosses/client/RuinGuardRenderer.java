@@ -275,39 +275,36 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         model.renderToBuffer(poseStack, vc, packedLight, overlay, 0xFFFFFFFF);
 
-        // Dynamic Weakpoint Light Telegraph: eye & back-core brightness/color shifts live with weakpoint vulnerability!
-        int bossSt = entity.getBossState();
+        // Strict Weakpoint Light Telegraph: eye & back-core glow ONLY when isWeakpointHittable() is true!
+        // Phase 1 = warm golden-amber; Phase 2 = fierce deep crimson-red.
         int wpState = entity.getWeakpointState();
-        float emissiveAlpha = 1.0F;
-        float tintR = 1.0F, tintG = 1.0F, tintB = 1.0F;
-        if (bossSt == RuinGuardEntity.STATE_DORMANT || bossSt == RuinGuardEntity.STATE_DEATH
-                || wpState == RuinGuardEntity.WP_CLOSED) {
-            emissiveAlpha = 0.0F;
-        } else if (bossSt == RuinGuardEntity.STATE_STUNNED || wpState == RuinGuardEntity.WP_PARALYZED) {
-            if (animId == RuinGuardEntity.ANIM_STUNNED) {
-                emissiveAlpha = (currSec < 0.45F) ? Mth.clamp(1.0F - currSec / 0.45F, 0.0F, 1.0F) : 0.0F;
-            } else if (animId == RuinGuardEntity.ANIM_STUN_RECOVERY) {
-                emissiveAlpha = Mth.clamp((currSec - 0.30F) / 0.80F, 0.0F, 0.24F);
-                tintR = 0.78F; tintG = 0.38F; tintB = 0.28F;
+        boolean phase2 = entity.isPhase2();
+        float emissiveAlpha = 0.0F;
+        float tintR = 1.0F, tintG = 0.94F, tintB = 0.78F;
+        if (entity.isWeakpointHittable()) {
+            if (wpState == RuinGuardEntity.WP_CRACKED) {
+                // Cracked weakpoint (1/2 or 1-2/3): unstable high-contrast flicker signaling more shots will paralyze!
+                if (animId == RuinGuardEntity.ANIM_WEAKPOINT_FLINCH && currSec < 0.35F) {
+                    emissiveAlpha = (currSec < 0.14F) ? 0.30F : Mth.lerp((currSec - 0.14F) / 0.21F, 0.30F, 1.0F);
+                } else {
+                    float flick = 0.62F + 0.38F * Mth.sin(liveTick * 1.65F) * Mth.cos(liveTick * 0.85F);
+                    emissiveAlpha = Mth.clamp(flick, 0.45F, 1.0F);
+                }
+                if (phase2) {
+                    tintR = 1.0F; tintG = 0.24F; tintB = 0.14F;
+                } else {
+                    tintR = 1.0F; tintG = 0.96F; tintB = 0.84F;
+                }
             } else {
-                emissiveAlpha = 0.0F;
+                // WP_EXPOSED: unmistakable live weakpoint glow (Phase 2 = intense crimson-red!)
+                if (phase2) {
+                    emissiveAlpha = 0.93F + 0.07F * Mth.sin(liveTick * 0.38F);
+                    tintR = 1.0F; tintG = 0.15F; tintB = 0.09F;
+                } else {
+                    emissiveAlpha = 0.92F + 0.08F * Mth.sin(liveTick * 0.22F);
+                    tintR = 1.0F; tintG = 0.94F; tintB = 0.78F;
+                }
             }
-        } else if (wpState == RuinGuardEntity.WP_IMMUNE) {
-            // Weakpoint temporarily shielded (post-stun runes or Phase 2 hyper-armor attack): clearly dimmed!
-            emissiveAlpha = 0.16F + 0.04F * Mth.sin(liveTick * 0.25F);
-            tintR = 0.72F; tintG = 0.34F; tintB = 0.26F;
-        } else if (wpState == RuinGuardEntity.WP_CRACKED) {
-            // Cracked weakpoint (1/2 or 1-2/3): unstable high-contrast flicker signaling more shots will paralyze!
-            if (animId == RuinGuardEntity.ANIM_WEAKPOINT_FLINCH && currSec < 0.35F) {
-                emissiveAlpha = (currSec < 0.14F) ? 0.30F : Mth.lerp((currSec - 0.14F) / 0.21F, 0.30F, 1.0F);
-            } else {
-                float flick = 0.62F + 0.38F * Mth.sin(liveTick * 1.65F) * Mth.cos(liveTick * 0.85F);
-                emissiveAlpha = Mth.clamp(flick, 0.45F, 1.0F);
-            }
-            tintR = 1.0F; tintG = 0.96F; tintB = 0.84F;
-        } else {
-            // WP_EXPOSED: bright warm breathing glow — unmistakable live weakpoint!
-            emissiveAlpha = 0.92F + 0.08F * Mth.sin(liveTick * 0.22F);
         }
         if (emissiveAlpha > 0.02F) {
             int er = Mth.clamp((int) (255.0F * emissiveAlpha * tintR), 0, 255);
@@ -589,11 +586,14 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             poseStack.popPose();
         }
 
-        // Pre-attack eye glint telegraph before heavy jump slam / Phase 2 overdrive finisher
-        if (anim == RuinGuardEntity.ANIM_LEAP_SLAM && currSec >= 0.52F && currSec <= 0.88F) {
-            drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D, 1.05D, (currSec - 0.52F) / 0.36F, 255, 190, 75);
-        } else if (anim == RuinGuardEntity.ANIM_OVERDRIVE_FINISHER && currSec >= 0.58F && currSec <= 0.96F) {
-            drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D, 1.05D, (currSec - 0.58F) / 0.38F, 255, 95, 55);
+        // Pre-attack eye glint telegraph ONLY when weakpoint is live/hittable (redder in Phase 2)
+        if (entity.isWeakpointHittable()) {
+            if (anim == RuinGuardEntity.ANIM_LEAP_SLAM && currSec >= 0.52F && currSec <= 0.88F) {
+                int gr = 255, gg = entity.isPhase2() ? 42 : 190, gb = entity.isPhase2() ? 32 : 75;
+                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D, 1.05D, (currSec - 0.52F) / 0.36F, gr, gg, gb);
+            } else if (anim == RuinGuardEntity.ANIM_OVERDRIVE_FINISHER && currSec >= 0.58F && currSec <= 0.96F) {
+                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D, 1.05D, (currSec - 0.58F) / 0.38F, 255, 38, 28);
+            }
         }
 
         if (anim == RuinGuardEntity.ANIM_STOMP_SHOCKWAVE && currSec >= 0.98F && currSec <= 1.46F) {

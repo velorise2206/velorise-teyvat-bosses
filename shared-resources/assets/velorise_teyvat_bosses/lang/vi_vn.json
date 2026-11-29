@@ -187,9 +187,7 @@
   "entity.velorise_teyvat_bosses.goldflame_qucusaur_egg": "Trứng Rồng Qucusaur Lửa Vàng",
   "entity.velorise_teyvat_bosses.flamewind_feather": "Lông Vũ Gió Lửa",
   "entity.velorise_teyvat_bosses.goldflame_fireball": "Cầu Lửa Phlogiston",
-  "item.velorise_teyvat_bosses.mark_of_binding_blessing": "Lông Vũ Lửa Vàng",
   "item.velorise_teyvat_bosses.goldflame_qucusaur_egg": "Trứng Rồng Lửa Vàng",
-  "item.velorise_teyvat_bosses.phlogiston_saddle": "Yên Cưỡi Phlogiston",
   "item.velorise_teyvat_bosses.goldflame_qucusaur_crest": "Huy Hiệu Rồng Lửa Vàng",
   "item.velorise_teyvat_bosses.goldflame_qucusaur_compass": "La Bàn Bạo Chúa Lửa Vàng",
   "item.velorise_teyvat_bosses.goldflame_qucusaur_spawn_egg": "Trứng Sinh Bạo Chúa Qucusaur Lửa Vàng",
@@ -199,12 +197,11 @@
   "message.velorise_teyvat_bosses.qucusaur_egg.need_heat": "Cần đặt trên hoặc cạnh Khối Magma, Lửa hoặc Lửa Trại để ấp!",
   "message.velorise_teyvat_bosses.qucusaur_egg.label_heated": "Trứng Lửa Vàng (%s%%)",
   "message.velorise_teyvat_bosses.qucusaur_egg.label_cold": "Trứng Lửa Vàng (Cần Lửa/Magma)",
-  "message.velorise_teyvat_bosses.qucusaur_egg.hatched": "Rồng Lửa Vàng đã nở! Gắn Yên Cưỡi Phlogiston để bắt đầu cưỡi.",
-  "message.velorise_teyvat_bosses.qucusaur_mount.saddled": "Đã gắn Yên Cưỡi Phlogiston! Chuột phải để lên lưng rồng.",
-  "message.velorise_teyvat_bosses.qucusaur_mount.need_saddle": "Cần gắn Yên Cưỡi Phlogiston trước khi cưỡi Rồng Lửa Vàng.",
+  "message.velorise_teyvat_bosses.qucusaur_egg.hatched": "Rồng Lửa Vàng đã nở! Chuột phải trực tiếp để lên lưng cưỡi ngay.",
   "hud.velorise_teyvat_bosses.qucusaur_phlogiston": "Phlogiston: %s / %s",
   "hud.velorise_teyvat_bosses.qucusaur_hint_ground": "[Space] Cất cánh | [LMB] Khạc/Phun lửa | [RMB] Sóng nhiệt",
   "hud.velorise_teyvat_bosses.qucusaur_hint_air": "[Space/C] Lên/Xuống | [Sprint] Tăng tốc | [LMB] Lửa | [RMB] Bổ nhào",
   "item.velorise_teyvat_bosses.music_disc_goldflame_qucusaur": "Đĩa Nhạc",
-  "jukebox_song.velorise_teyvat_bosses.goldflame_qucusaur_theme": "Velorise — Bạo Chúa Qucusaur Lửa Vàng"
+  "jukebox_song.velorise_teyvat_bosses.goldflame_qucusaur_theme": "Velorise — Bạo Chúa Qucusaur Lửa Vàng",
+  "jei.velorise_teyvat_bosses.goldflame_crest": "Nhận được khi Shift + Chuột phải tay không vào Rồng Lửa Vàng đã nở để thu vào huy hiệu.\n\nLưu giữ HP và Phlogiston của rồng; Chuột phải xuống đất để triệu hồi lại bất cứ lúc nào."
 }

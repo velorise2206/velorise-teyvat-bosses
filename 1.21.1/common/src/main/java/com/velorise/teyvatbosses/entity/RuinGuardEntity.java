@@ -207,6 +207,131 @@ public class RuinGuardEntity extends Monster {
     public boolean isPhase2() { return entityData.get(DATA_PHASE2); }
     public int getWeakpointState() { return entityData.get(DATA_WEAKPOINT_STATE); }
 
+    /**
+     * Single source of truth shared by server hit detection and client eye glow:
+     * returns true ONLY when shooting the eye or back reactor will actually register a weakpoint hit.
+     */
+    public boolean isWeakpointHittable() {
+        if (getBossState() != STATE_COMBAT) return false;
+        int wp = getWeakpointState();
+        return wp == WP_EXPOSED || wp == WP_CRACKED;
+    }
+
+    /**
+     * Computes the exact animated 3D world-space center of the front eye_core (rearCore=false)
+     * or back_reactor (rearCore=true), accounting for body yaw, pelvis crouch/leap, waist twist, and torso pitch.
+     */
+    public Vec3 getWeakpointWorldPos(boolean rearCore) {
+        int anim = getAnimId();
+        float sec = getAnimTick() / 20.0F;
+        double pelvisY = -2.2D;
+        double pelvisZ = 0.0D;
+        double waistYawDeg = 0.0D;
+        double torsoPitchDeg = 7.0D;
+
+        switch (anim) {
+            case ANIM_IDLE -> {
+                double ph = Math.sin((sec / 2.8D) * Math.PI * 2.0D);
+                pelvisY = -2.8D - 0.6D * ph;
+                torsoPitchDeg = 8.5D + 2.0D * ph;
+            }
+            case ANIM_WALK -> {
+                pelvisY = -2.4D;
+                torsoPitchDeg = 10.0D;
+            }
+            case ANIM_MELEE_3HIT -> {
+                if (sec < 0.95F) {
+                    pelvisY = -3.6D; torsoPitchDeg = 10.0D;
+                } else if (sec < 1.85F) {
+                    double u = (sec - 0.95D) / 0.90D;
+                    pelvisY = -3.0D - 1.4D * u; pelvisZ = 1.4D * u;
+                    waistYawDeg = 48.0D * u; torsoPitchDeg = 6.0D;
+                } else if (sec < 2.15F) {
+                    double u = (sec - 1.85D) / 0.30D;
+                    pelvisY = -4.4D - 0.8D * u; pelvisZ = 1.4D - 3.8D * u;
+                    waistYawDeg = 48.0D - 126.0D * u; torsoPitchDeg = 6.0D + 8.0D * u;
+                } else if (sec < 3.25F) {
+                    double u = (sec - 2.15D) / 1.10D;
+                    pelvisY = -5.2D - 1.2D * u; pelvisZ = -2.4D - 0.8D * u;
+                    waistYawDeg = -78.0D - 294.0D * u; torsoPitchDeg = 10.0D + 14.0D * u;
+                } else if (sec < 4.25F) {
+                    double u = (sec - 3.25D) / 1.00D;
+                    pelvisY = -6.4D - 8.2D * u; pelvisZ = -3.2D + 5.8D * u;
+                    torsoPitchDeg = 20.0D + 12.0D * u;
+                } else if (sec < 5.20F) {
+                    double u = (sec - 4.25D) / 0.95D;
+                    double arc = 4.0D * u * (1.0D - u);
+                    pelvisY = -14.6D + 38.6D * arc; pelvisZ = -1.8D;
+                    torsoPitchDeg = -10.0D * arc + 14.0D * u;
+                } else if (sec < 6.45F) {
+                    pelvisY = -17.0D; pelvisZ = -5.4D; torsoPitchDeg = 76.0D;
+                } else {
+                    double u = Math.min(1.0D, (sec - 6.45D) / 1.35D);
+                    pelvisY = -17.0D + 14.8D * u; pelvisZ = -5.4D * (1.0D - u);
+                    torsoPitchDeg = 76.0D - 69.0D * u;
+                }
+            }
+            case ANIM_LEAP_SLAM -> {
+                if (sec < 0.88F) {
+                    double u = sec / 0.88D;
+                    pelvisY = -2.2D - 12.2D * u; pelvisZ = 2.6D * u; torsoPitchDeg = 7.0D + 26.0D * u;
+                } else if (sec < 1.72F) {
+                    double u = (sec - 0.88D) / 0.84D;
+                    double arc = 4.0D * u * (1.0D - u);
+                    pelvisY = 6.4D * arc; torsoPitchDeg = -8.0D * arc + 16.0D * u;
+                } else if (sec < 2.85F) {
+                    pelvisY = -14.8D; pelvisZ = -2.2D; torsoPitchDeg = 52.0D;
+                } else {
+                    double u = Math.min(1.0D, (sec - 2.85D) / 1.05D);
+                    pelvisY = -14.8D + 12.6D * u; pelvisZ = -2.2D * (1.0D - u);
+                    torsoPitchDeg = 52.0D - 45.0D * u;
+                }
+            }
+            case ANIM_DOUBLE_CLAP -> {
+                pelvisY = -3.8D; torsoPitchDeg = 12.0D;
+            }
+            case ANIM_STOMP_SHOCKWAVE -> {
+                pelvisY = -4.0D; torsoPitchDeg = 14.0D;
+            }
+            case ANIM_MISSILE_BARRAGE -> {
+                pelvisY = -6.0D; torsoPitchDeg = 18.0D;
+            }
+            case ANIM_WEAKPOINT_FLINCH -> {
+                pelvisY = -4.5D; torsoPitchDeg = -8.0D;
+            }
+            default -> {
+                pelvisY = -2.5D; torsoPitchDeg = 8.0D;
+            }
+        }
+
+        // Convert Blockbench units (16u = 1 block) to world space anchored at torso origin (Y = 35u = 2.1875 blk)
+        double torsoY = getY() + (35.0D + pelvisY) / 16.0D;
+        double localDy = (rearCore ? 12.0D : 14.0D) / 16.0D;  // back_reactor=47u (+12u), eye_core=49u (+14u)
+        double localFwd = (rearCore ? -11.0D : 12.0D) / 16.0D; // back_reactor=+11u (-fwd), eye_core=-12u (+fwd)
+
+        double pitchRad = Math.toRadians(torsoPitchDeg);
+        double rotFwd = localFwd * Math.cos(pitchRad) + localDy * Math.sin(pitchRad) - (pelvisZ / 16.0D);
+        double rotDy = -localFwd * Math.sin(pitchRad) + localDy * Math.cos(pitchRad);
+
+        float bodyYaw = this.yBodyRot;
+        float effYaw = bodyYaw + (float) waistYawDeg;
+        Vec3 fwdVec = Vec3.directionFromRotation(0.0F, effYaw);
+
+        return new Vec3(
+                getX() + fwdVec.x * rotFwd,
+                torsoY + rotDy,
+                getZ() + fwdVec.z * rotFwd
+        );
+    }
+
+    private static double distSqPointToSegment(Vec3 p, Vec3 a, Vec3 b) {
+        Vec3 ab = b.subtract(a);
+        double lenSq = ab.lengthSqr();
+        if (lenSq < 1.0E-6D) return p.distanceToSqr(a);
+        double t = Mth.clamp(p.subtract(a).dot(ab) / lenSq, 0.0D, 1.0D);
+        return p.distanceToSqr(a.add(ab.scale(t)));
+    }
+
     /** Phase 2 hyper-armor attacks temporarily seal weakpoints so the player must dodge heavy moves first. */
     public boolean isWeakpointLockedByAttack() {
         if (!isPhase2()) return false;
@@ -390,60 +515,71 @@ public class RuinGuardEntity extends Monster {
             return false;
         }
 
-        // Eye & Back-Reactor Weakpoint Detection (Phase 1: 2 hits | Phase 2: 3 hits + shielded during heavy attacks & post-stun cooldown)
+        // Exact 3D Eye & Back-Reactor Weakpoint Detection (ray-segment to animated eye_core / back_reactor sphere)
         if (st == STATE_COMBAT && !level().isClientSide()
                 && source.getDirectEntity() instanceof Projectile proj) {
-            if (proj.getY() >= getY() + 2.25D && proj.getY() <= getY() + 4.15D) {
-                Vec3 toProj = new Vec3(proj.getX() - getX(), 0.0D, proj.getZ() - getZ());
-                Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-                double dot = toProj.lengthSqr() < 0.04D ? 1.0D : toProj.normalize().dot(forward);
-                boolean hitFrontEye = dot >= 0.28D;
-                boolean hitRearCore = dot <= -0.28D;
-                if (hitFrontEye || hitRearCore) {
-                    ServerLevel sl = (ServerLevel) level();
-                    if (weakpointImmuneTicks > 0 || isWeakpointLockedByAttack()) {
-                        sl.playSound(null, getX(), getY() + 3.0D, getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.9F, 1.35F);
-                        sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 3.1D, getZ(), 10, 0.35D, 0.25D, 0.35D, 0.04D);
+            Vec3 frontEye = getWeakpointWorldPos(false);
+            Vec3 rearCore = getWeakpointWorldPos(true);
+
+            Vec3 pPos = proj.position();
+            Vec3 pVel = proj.getDeltaMovement();
+            double velLen = pVel.length();
+            Vec3 rayStep = velLen > 0.05D ? pVel.scale(Math.min(2.4D / velLen, 1.35D)) : Vec3.ZERO;
+            Vec3 segA = pPos.subtract(rayStep);
+            Vec3 segB = pPos.add(rayStep);
+
+            double frontDistSq = distSqPointToSegment(frontEye, segA, segB);
+            double rearDistSq = distSqPointToSegment(rearCore, segA, segB);
+
+            // Precise weakpoint sphere radii centered directly on the glowing eye_core (0.64 blk) & back_reactor (0.60 blk)
+            boolean hitFrontEye = frontDistSq <= (0.64D * 0.64D) && frontDistSq <= rearDistSq;
+            boolean hitRearCore = !hitFrontEye && rearDistSq <= (0.60D * 0.60D);
+
+            if (hitFrontEye || hitRearCore) {
+                Vec3 hitPos = hitFrontEye ? frontEye : rearCore;
+                ServerLevel sl = (ServerLevel) level();
+                if (!isWeakpointHittable()) {
+                    sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.SHIELD_BLOCK, SoundSource.HOSTILE, 0.9F, 1.35F);
+                    sl.sendParticles(ParticleTypes.SMOKE, hitPos.x, hitPos.y, hitPos.z, 10, 0.25D, 0.20D, 0.25D, 0.04D);
+                    if (source.getEntity() instanceof Player p) {
+                        p.displayClientMessage(
+                                Component.translatable("message.velorise_teyvat_bosses.ruin_guard.weakpoint_shielded")
+                                        .withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD),
+                                true);
+                    }
+                } else {
+                    int requiredHits = isPhase2() ? 3 : 2;
+                    eyeHits++;
+                    eyeResetTimer = isPhase2() ? 160 : 140;
+                    sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, (TeyvatBossesSounds.mechMetalClank() != null ? TeyvatBossesSounds.mechMetalClank() : SoundEvents.IRON_GOLEM_DAMAGE), SoundSource.HOSTILE, 1.15F, 1.72F);
+                    sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.95F, 1.35F);
+                    sl.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 26, 0.35D, 0.35D, 0.35D, 0.16D);
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y, hitPos.z, 22, 0.35D, 0.28D, 0.35D, 0.15D);
+                    amount *= 1.35F;
+                    if (eyeHits >= requiredHits) {
+                        weakpointRearHit = false;
+                        triggerEyeStun(sl);
+                    } else {
+                        weakpointRearHit = hitRearCore;
+                        if (source.getEntity() instanceof LivingEntity attacker) {
+                            double dx = attacker.getX() - getX();
+                            double dz = attacker.getZ() - getZ();
+                            weakpointSwivelTargetYaw = (float) (Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
+                        } else {
+                            weakpointSwivelTargetYaw = getYRot() + 180.0F;
+                        }
+                        transitionTo(STATE_COMBAT, ANIM_WEAKPOINT_FLINCH);
                         if (source.getEntity() instanceof Player p) {
+                            String key = hitRearCore
+                                    ? "message.velorise_teyvat_bosses.ruin_guard.weakpoint_cracked_rear"
+                                    : "message.velorise_teyvat_bosses.ruin_guard.weakpoint_cracked_eye";
                             p.displayClientMessage(
-                                    Component.translatable("message.velorise_teyvat_bosses.ruin_guard.weakpoint_shielded")
-                                            .withStyle(ChatFormatting.GRAY, ChatFormatting.BOLD),
+                                    Component.translatable(key, eyeHits, requiredHits)
+                                            .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
                                     true);
                         }
-                    } else {
-                        int requiredHits = isPhase2() ? 3 : 2;
-                        eyeHits++;
-                        eyeResetTimer = isPhase2() ? 160 : 140;
-                        sl.playSound(null, getX(), getY() + 3.0D, getZ(), (TeyvatBossesSounds.mechMetalClank() != null ? TeyvatBossesSounds.mechMetalClank() : SoundEvents.IRON_GOLEM_DAMAGE), SoundSource.HOSTILE, 1.15F, 1.72F);
-                        sl.playSound(null, getX(), getY() + 3.0D, getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.95F, 1.35F);
-                        sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 3.1D, getZ(), 26, 0.45D, 0.45D, 0.45D, 0.16D);
-                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 3.1D, getZ(), 22, 0.45D, 0.35D, 0.45D, 0.15D);
-                        amount *= 1.35F;
-                        if (eyeHits >= requiredHits) {
-                            weakpointRearHit = false;
-                            triggerEyeStun(sl);
-                        } else {
-                            weakpointRearHit = hitRearCore;
-                            if (source.getEntity() instanceof LivingEntity attacker) {
-                                double dx = attacker.getX() - getX();
-                                double dz = attacker.getZ() - getZ();
-                                weakpointSwivelTargetYaw = (float) (Math.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
-                            } else {
-                                weakpointSwivelTargetYaw = getYRot() + 180.0F;
-                            }
-                            transitionTo(STATE_COMBAT, ANIM_WEAKPOINT_FLINCH);
-                            if (source.getEntity() instanceof Player p) {
-                                String key = hitRearCore
-                                        ? "message.velorise_teyvat_bosses.ruin_guard.weakpoint_cracked_rear"
-                                        : "message.velorise_teyvat_bosses.ruin_guard.weakpoint_cracked_eye";
-                                p.displayClientMessage(
-                                        Component.translatable(key, eyeHits, requiredHits)
-                                                .withStyle(ChatFormatting.YELLOW, ChatFormatting.BOLD),
-                                        true);
-                            }
-                        }
-                        syncWeakpointState();
                     }
+                    syncWeakpointState();
                 }
             }
         }

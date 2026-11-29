@@ -44,7 +44,6 @@ import com.velorise.teyvatbosses.entity.GoldflameQucusaurEggEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurCrestItem;
-import com.velorise.teyvatbosses.item.PhlogistonFluteItem;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurEggItem;
 import com.velorise.teyvatbosses.network.GeoDrillerControlPayload;
 import com.velorise.teyvatbosses.network.GoldflameQucusaurControlPayload;
@@ -296,12 +295,8 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("ruin_guard_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 2));
     public static final DeferredHolder<Item, Item> RUIN_NAUTILUS_COMPASS =
             ITEMS.register("ruin_nautilus_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3));
-    public static final DeferredHolder<Item, Item> MARK_OF_BINDING_BLESSING =
-            ITEMS.register("mark_of_binding_blessing", () -> new Item(new Item.Properties().rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_EGG_ITEM =
             ITEMS.register("goldflame_qucusaur_egg", () -> new GoldflameQucusaurEggItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
-    public static final DeferredHolder<Item, Item> PHLOGISTON_SADDLE =
-            ITEMS.register("phlogiston_saddle", () -> new PhlogistonFluteItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant()));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_CREST =
             ITEMS.register("goldflame_qucusaur_crest", () -> new GoldflameQucusaurCrestItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_COMPASS =
@@ -425,9 +420,7 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(PRIMO_GEOVISHAP_COMPASS.get());
                         output.accept(GOLDFLAME_QUCUSAUR_COMPASS.get());
                         output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG.get());
-                        output.accept(MARK_OF_BINDING_BLESSING.get());
                         output.accept(GOLDFLAME_QUCUSAUR_EGG_ITEM.get());
-                        output.accept(PHLOGISTON_SADDLE.get());
                         output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
                         output.accept(CRYO_REGISVINE_SPAWN_EGG.get());
                         output.accept(ANEMO_HYPOSTASIS_SPAWN_EGG.get());
@@ -500,7 +493,7 @@ public class VeloriseTeyvatBossesNeoForge {
         );
         TeyvatBossesEntities.bindPrimoPart(PRIMO_GEOVISHAP_PART);
         TeyvatBossesEntities.bindQucusaur(GOLDFLAME_QUCUSAUR, GOLDFLAME_QUCUSAUR_MOUNT, GOLDFLAME_QUCUSAUR_EGG, FLAMEWIND_FEATHER, GOLDFLAME_FIREBALL);
-        TeyvatBossesItems.bindQucusaur(MARK_OF_BINDING_BLESSING, GOLDFLAME_QUCUSAUR_EGG_ITEM, PHLOGISTON_SADDLE, GOLDFLAME_QUCUSAUR_CREST);
+        TeyvatBossesItems.bindQucusaur(GOLDFLAME_QUCUSAUR_EGG_ITEM, GOLDFLAME_QUCUSAUR_CREST);
         TeyvatBossesItems.bindQucusaurDisc(MUSIC_DISC_GOLDFLAME_QUCUSAUR);
         TeyvatBossesBlocks.bind(
                 CRYO_REGISVINE_TROPHY, ANEMO_HYPOSTASIS_TROPHY,

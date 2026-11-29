@@ -81,11 +81,9 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         addInfo(registration, TeyvatBossesItems.geovishapLeggings(), "jei.velorise_teyvat_bosses.geovishap_armor");
         addInfo(registration, TeyvatBossesItems.geovishapBoots(), "jei.velorise_teyvat_bosses.geovishap_armor");
 
-        // 7. Goldflame Qucusaur Mount Egg, Phlogiston Saddle, Crest & Mark of the Binding Blessing
+        // 7. Goldflame Qucusaur Mount Egg & Crest
         addInfo(registration, TeyvatBossesItems.goldflameQucusaurEgg(), "jei.velorise_teyvat_bosses.goldflame_egg");
-        addInfo(registration, TeyvatBossesItems.phlogistonSaddle(), "jei.velorise_teyvat_bosses.phlogiston_saddle");
         addInfo(registration, TeyvatBossesItems.goldflameQucusaurCrest(), "jei.velorise_teyvat_bosses.goldflame_crest");
-        addInfo(registration, TeyvatBossesItems.markOfBindingBlessing(), "jei.velorise_teyvat_bosses.mark_of_binding");
 
         // 8. High-Density Vehicle Fuel Block
         addInfo(registration, TeyvatBossesItems.condensedRedstoneBlock(), "jei.velorise_teyvat_bosses.condensed_redstone");

@@ -1,11 +1,9 @@
 package com.velorise.teyvatbosses.client;
 
-import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import com.velorise.teyvatbosses.network.GoldflameQucusaurControlPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 
@@ -21,10 +19,6 @@ import java.util.function.Consumer;
  * </ul>
  */
 public final class GoldflameQucusaurClientController {
-    private static final ResourceLocation PHLOGISTON_BG =
-            TeyvatBossesConstants.id("textures/gui/phlogiston_bar_bg.png");
-    private static final ResourceLocation PHLOGISTON_FILL =
-            TeyvatBossesConstants.id("textures/gui/phlogiston_bar_fill.png");
     public static final float THIRD_PERSON_ZOOM_GROUND = 6.8F;
     public static final float THIRD_PERSON_ZOOM_FLY = 7.8F;
     public static final float THIRD_PERSON_ZOOM_BOOST = 8.6F;
@@ -203,29 +197,27 @@ public final class GoldflameQucusaurClientController {
 
         float pct = Mth.clamp(mount.getPhlogiston() / GoldflameQucusaurMountEntity.MAX_PHLOGISTON, 0.0F, 1.0F);
         int fillW = (int) (barW * pct);
-        if (fillW > 2) {
-            // Segmented molten crimson-orange -> warm gold -> bright cream-white gradient fill
-            int segs = 12;
-            for (int i = 0; i < segs; i++) {
-                int sx0 = x + (fillW * i) / segs;
-                int sx1 = x + (fillW * (i + 1)) / segs;
-                if (sx1 <= sx0) continue;
-                float t = (i + 0.5F) / segs;
+        if (fillW > 0) {
+            // True clipped (cropped) gradient: color at pixel px is fixed to full barW,
+            // so draining Phlogiston cuts cleanly from the right instead of squishing/stretching.
+            for (int px = 0; px < fillW; px++) {
+                float t = (px + 0.5F) / (float) barW;
                 int r = (int) Mth.lerp(t, 238, 255);
                 int g = (int) Mth.lerp(t, 82, 232);
                 int b = (int) Mth.lerp(t, 24, 152);
                 int col = 0xFF000000 | (r << 16) | (g << 8) | b;
                 int coreCol = 0xFF000000 | (Math.min(255, r + 14) << 16) | (Math.min(255, g + 26) << 8) | Math.min(255, b + 36);
-                int c0 = Math.max(x + 1, sx0);
-                int c1 = Math.min(x + barW - 1, sx1);
-                if (c1 > c0) {
-                    gui.fill(c0, y, c1, y + barH, col);
+                int sx = x + px;
+                if (px >= 1 && px < barW - 1) {
+                    gui.fill(sx, y, sx + 1, y + barH, col);
                 }
-                gui.fill(sx0, y + 1, sx1, y + barH - 1, coreCol);
+                gui.fill(sx, y + 1, sx + 1, y + barH - 1, coreCol);
             }
-            // Bright glowing leading spark at the fill edge (Genshin Phlogiston highlight)
-            int tipX = Math.min(x + barW - 2, x + fillW - 2);
-            gui.fill(tipX, y, tipX + 2, y + barH, 0xFFFFF8D0);
+            // Subtle glowing leading spark at the clipped right edge
+            if (fillW >= 2) {
+                int tipX = Math.min(x + barW - 2, x + fillW - 1);
+                gui.fill(tipX, y, tipX + 1, y + barH, 0xFFFFF8D0);
+            }
         }
     }
 }
