@@ -1453,7 +1453,6 @@ public class PrimoGeovishapEntity extends Monster {
      * or any active shield/jade MobEffect) so Zhongli's Jade Shield reliably counters Primordial Shower.
      */
     private static boolean hasElementalOrModShield(LivingEntity e) {
-        if (com.velorise.teyvatbosses.item.GeovishapArmorItem.countEquippedPieces(e) >= 2) return true;
         if (StavesElementBridge.hasElementalShield(e)) return true;
         if (e.getAbsorptionAmount() > 0.0F) return true;
         for (net.minecraft.world.effect.MobEffectInstance inst : e.getActiveEffects()) {

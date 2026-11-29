@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "velorise_teyvat_bosses:geovishap_helmet",
+    "velorise_teyvat_bosses:geovishap_chestplate",
+    "velorise_teyvat_bosses:geovishap_leggings",
+    "velorise_teyvat_bosses:geovishap_boots"
+  ]
+}

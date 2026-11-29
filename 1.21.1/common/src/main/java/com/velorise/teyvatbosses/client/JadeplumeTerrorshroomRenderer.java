@@ -129,7 +129,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
         // State-reactive pulsing emissive glow (Normal gold-emerald, Activated neon-lime, Scorched fiery-amber)
@@ -144,7 +144,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             default -> 0xFFFFFF;
         };
         int emissiveColor = (alpha << 24) | rgb;
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE));
+        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
         poseStack.popPose();
 
@@ -163,59 +163,139 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         double ox = tele.x - ex;
         double oy = tele.y - ey;
         double oz = tele.z - ez;
+        float lockedYaw = entity.getSyncedTelegraphYaw();
 
         VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
         if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && ticks <= 40.0F) {
-            drawCircle(poseStack, lvc, ox, oy + 0.06D, oz, 8.8F, Mth.clamp(ticks / 39.0F, 0.0F, 1.0F), 112, 232, 78);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && ticks >= 40.0F && ticks <= 55.0F) {
-            drawCircle(poseStack, lvc, 0.0D, 0.06D, 0.0D, 6.8F, Mth.clamp((ticks - 40.0F) / 15.0F, 0.0F, 1.0F), 146, 240, 88);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && ticks <= 14.0F) {
-            drawChargeLane(poseStack, lvc, entity.getSyncedTelegraphYaw(), 2.8F, 16.0F, Mth.clamp(ticks / 13.0F, 0.0F, 1.0F));
+            drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 8.8F, Mth.clamp(ticks / 40.0F, 0.0F, 1.0F));
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE) {
+            if (ticks <= 18.0F) {
+                drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 6.2F, 110.0F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F));
+            } else if (ticks >= 20.0F && ticks <= 36.0F) {
+                drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 75.0F, Mth.clamp((ticks - 20.0F) / 16.0F, 0.0F, 1.0F));
+            } else if (ticks >= 38.0F && ticks <= 55.0F) {
+                drawWarningCircle(poseStack, lvc, 0.0D, 0.12D, 0.0D, 6.8F, Mth.clamp((ticks - 38.0F) / 17.0F, 0.0F, 1.0F));
+            }
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && ticks <= 16.0F) {
+            drawWarningLane(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 3.4F, 18.0F, Mth.clamp(ticks / 13.0F, 0.0F, 1.0F));
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && ticks <= 40.0F) {
+            float prog;
+            if (ticks <= 16.0F) {
+                prog = Mth.clamp(ticks / 16.0F, 0.0F, 1.0F);
+            } else if (ticks <= 24.0F) {
+                prog = Mth.clamp((ticks - 16.0F) / 8.0F, 0.0F, 1.0F);
+            } else if (ticks <= 32.0F) {
+                prog = Mth.clamp((ticks - 24.0F) / 8.0F, 0.0F, 1.0F);
+            } else {
+                prog = Mth.clamp((ticks - 32.0F) / 8.0F, 0.0F, 1.0F);
+            }
+            drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.5F, 85.0F, prog);
         }
     }
 
-    private static void drawCircle(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
-                                   float radius, float progress, int r, int g, int b) {
+    private static void drawWarningCircle(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
+                                          float radius, float progress) {
         poseStack.pushPose();
         poseStack.translate(ox, oy, oz);
         Matrix4f mat = poseStack.last().pose();
-        int segs = 32;
+        int segs = 40;
         float fillR = Math.max(0.25F, radius * progress);
-        int fillA = (int) (70 + 90 * progress);
+        float rIn = Math.max(0.10F, radius - 0.34F);
+        float leadIn = Math.max(0.10F, fillR - 0.26F);
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (Math.PI * 2.0D * i / segs);
             float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
             float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            float rIn = Math.max(0.1F, radius - 0.35F);
-            vc.addVertex(mat, c0 * rIn, 0.0F, s0 * rIn).setColor(r, g, b, 200);
-            vc.addVertex(mat, c1 * rIn, 0.0F, s1 * rIn).setColor(r, g, b, 200);
-            vc.addVertex(mat, c1 * radius, 0.0F, s1 * radius).setColor(246, 236, 118, 210);
-            vc.addVertex(mat, c0 * radius, 0.0F, s0 * radius).setColor(246, 236, 118, 210);
-            vc.addVertex(mat, 0.0F, 0.01F, 0.0F).setColor(r, g, b, fillA / 2);
-            vc.addVertex(mat, c0 * fillR, 0.01F, s0 * fillR).setColor(r, g, b, fillA);
-            vc.addVertex(mat, c1 * fillR, 0.01F, s1 * fillR).setColor(r, g, b, fillA);
-            vc.addVertex(mat, 0.0F, 0.01F, 0.0F).setColor(r, g, b, fillA / 2);
+            // Outer crisp red border ring
+            addRingQuad(vc, mat, c0, s0, c1, s1, rIn, radius, 0.01F, 235, 28, 36, 225);
+            // Faint full-area danger background
+            addRingQuad(vc, mat, c0, s0, c1, s1, 0.10F, rIn, 0.0F, 200, 18, 24, 42);
+            // Expanding inner warning fill
+            addRingQuad(vc, mat, c0, s0, c1, s1, 0.10F, fillR, 0.015F, 255, 42, 48, 88);
+            // Bright leading edge ring
+            addRingQuad(vc, mat, c0, s0, c1, s1, leadIn, fillR, 0.025F, 255, 85, 78, 210);
         }
         poseStack.popPose();
     }
 
-    private static void drawChargeLane(PoseStack poseStack, VertexConsumer vc, float bodyYaw,
-                                       float halfWidth, float length, float progress) {
+    private static void drawWarningCone(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
+                                        float bodyYaw, float radius, float halfAngleDeg, float progress) {
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.06D, 0.0D);
+        poseStack.translate(ox, oy, oz);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         Matrix4f mat = poseStack.last().pose();
-        float curL = Math.max(1.0F, length * progress);
-        int fillA = (int) (80 + 100 * progress);
-        vc.addVertex(mat, -halfWidth, 0.0F, 0.0F).setColor(172, 255, 78, 120);
-        vc.addVertex(mat,  halfWidth, 0.0F, 0.0F).setColor(172, 255, 78, 120);
-        vc.addVertex(mat,  halfWidth, 0.0F, -length).setColor(224, 148, 255, 160);
-        vc.addVertex(mat, -halfWidth, 0.0F, -length).setColor(224, 148, 255, 160);
-        vc.addVertex(mat, -halfWidth * 0.85F, 0.015F, 0.0F).setColor(172, 255, 78, fillA);
-        vc.addVertex(mat,  halfWidth * 0.85F, 0.015F, 0.0F).setColor(172, 255, 78, fillA);
-        vc.addVertex(mat,  halfWidth * 0.85F, 0.015F, -curL).setColor(255, 248, 152, fillA);
-        vc.addVertex(mat, -halfWidth * 0.85F, 0.015F, -curL).setColor(255, 248, 152, fillA);
+        int segs = 24;
+        float halfRad = (float) Math.toRadians(halfAngleDeg);
+        float fillR = Math.max(0.35F, radius * progress);
+        float rIn = Math.max(0.10F, radius - 0.34F);
+        float leadIn = Math.max(0.10F, fillR - 0.26F);
+        for (int i = 0; i < segs; i++) {
+            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
+            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
+            float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
+            float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
+            // Outer crisp red arc
+            addRingQuad(vc, mat, x0, z0, x1, z1, rIn, radius, 0.01F, 235, 28, 36, 225);
+            // Faint full-area danger sector
+            addRingQuad(vc, mat, x0, z0, x1, z1, 0.10F, rIn, 0.0F, 200, 18, 24, 42);
+            // Expanding inner warning wedge
+            addRingQuad(vc, mat, x0, z0, x1, z1, 0.10F, fillR, 0.015F, 255, 42, 48, 88);
+            // Bright leading edge arc
+            addRingQuad(vc, mat, x0, z0, x1, z1, leadIn, fillR, 0.025F, 255, 85, 78, 210);
+        }
         poseStack.popPose();
+    }
+
+    private static void drawWarningLane(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
+                                        float bodyYaw, float halfWidth, float length, float progress) {
+        poseStack.pushPose();
+        poseStack.translate(ox, oy, oz);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        Matrix4f mat = poseStack.last().pose();
+        float curL = Math.max(0.6F, length * progress);
+        float b = 0.28F;
+        // Faint full lane background
+        vc.addVertex(mat, -halfWidth, 0.0F, 0.0F).setColor(200, 18, 24, 42);
+        vc.addVertex(mat,  halfWidth, 0.0F, 0.0F).setColor(200, 18, 24, 42);
+        vc.addVertex(mat,  halfWidth, 0.0F, -length).setColor(200, 18, 24, 42);
+        vc.addVertex(mat, -halfWidth, 0.0F, -length).setColor(200, 18, 24, 42);
+        // Left & right crisp red border strips
+        vc.addVertex(mat, -halfWidth, 0.01F, 0.0F).setColor(235, 28, 36, 225);
+        vc.addVertex(mat, -halfWidth + b, 0.01F, 0.0F).setColor(235, 28, 36, 225);
+        vc.addVertex(mat, -halfWidth + b, 0.01F, -length).setColor(235, 28, 36, 225);
+        vc.addVertex(mat, -halfWidth, 0.01F, -length).setColor(235, 28, 36, 225);
+
+        vc.addVertex(mat, halfWidth - b, 0.01F, 0.0F).setColor(235, 28, 36, 225);
+        vc.addVertex(mat, halfWidth, 0.01F, 0.0F).setColor(235, 28, 36, 225);
+        vc.addVertex(mat, halfWidth, 0.01F, -length).setColor(235, 28, 36, 225);
+        vc.addVertex(mat, halfWidth - b, 0.01F, -length).setColor(235, 28, 36, 225);
+        // Far end crisp red border
+        vc.addVertex(mat, -halfWidth, 0.01F, -length + b).setColor(235, 28, 36, 225);
+        vc.addVertex(mat,  halfWidth, 0.01F, -length + b).setColor(235, 28, 36, 225);
+        vc.addVertex(mat,  halfWidth, 0.01F, -length).setColor(235, 28, 36, 225);
+        vc.addVertex(mat, -halfWidth, 0.01F, -length).setColor(235, 28, 36, 225);
+        // Advancing charge progress fill
+        vc.addVertex(mat, -halfWidth + b, 0.015F, 0.0F).setColor(255, 42, 48, 88);
+        vc.addVertex(mat,  halfWidth - b, 0.015F, 0.0F).setColor(255, 42, 48, 88);
+        vc.addVertex(mat,  halfWidth - b, 0.015F, -curL).setColor(255, 42, 48, 120);
+        vc.addVertex(mat, -halfWidth + b, 0.015F, -curL).setColor(255, 42, 48, 120);
+        // Bright leading edge bar
+        float leadZ = Math.max(0.0F, curL - b);
+        vc.addVertex(mat, -halfWidth + b, 0.025F, -leadZ).setColor(255, 85, 78, 210);
+        vc.addVertex(mat,  halfWidth - b, 0.025F, -leadZ).setColor(255, 85, 78, 210);
+        vc.addVertex(mat,  halfWidth - b, 0.025F, -curL).setColor(255, 85, 78, 210);
+        vc.addVertex(mat, -halfWidth + b, 0.025F, -curL).setColor(255, 85, 78, 210);
+        poseStack.popPose();
+    }
+
+    private static void addRingQuad(VertexConsumer vc, Matrix4f mat,
+                                    float c0, float s0, float c1, float s1,
+                                    float rIn, float rOut, float y,
+                                    int r, int g, int b, int a) {
+        vc.addVertex(mat, c0 * rIn,  y, s0 * rIn).setColor(r, g, b, a);
+        vc.addVertex(mat, c1 * rIn,  y, s1 * rIn).setColor(r, g, b, a);
+        vc.addVertex(mat, c1 * rOut, y, s1 * rOut).setColor(r, g, b, a);
+        vc.addVertex(mat, c0 * rOut, y, s0 * rOut).setColor(r, g, b, a);
     }
 }

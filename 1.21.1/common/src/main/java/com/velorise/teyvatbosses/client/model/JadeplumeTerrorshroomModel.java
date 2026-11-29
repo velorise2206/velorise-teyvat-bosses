@@ -72,7 +72,7 @@ public class JadeplumeTerrorshroomModel<T extends Entity> extends EntityModel<T>
     }
 
     public static LayerDefinition createBodyLayer() { return createLayer(0.0F); }
-    public static LayerDefinition createEmissiveLayer() { return createLayer(0.06F); }
+    public static LayerDefinition createEmissiveLayer() { return createLayer(0.11F); }
 
     private static LayerDefinition createLayer(float inflate) {
         MeshDefinition mesh = new MeshDefinition();
@@ -135,14 +135,14 @@ public class JadeplumeTerrorshroomModel<T extends Entity> extends EntityModel<T>
     private static PartDefinition build_chest(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("chest", CubeListBuilder.create()
                 , PartPose.offset(0.000F, -3.000F, -6.500F));
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(440, 46).addBox(-2.400F, -9.500F, 0.000F, 4.600F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(7.200F, -1.000F, -4.800F, 0.4887F, -0.6632F, 0.4189F));
-        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(430, 46).addBox(-2.200F, -9.500F, 0.000F, 4.600F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(-7.200F, -1.000F, -4.800F, 0.4887F, 0.6632F, -0.4189F));
-        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(420, 46).addBox(-2.100F, -9.700F, 0.000F, 4.200F, 10.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(3.500F, -2.000F, 4.600F, 0.6283F, -0.4538F, 0.3142F));
-        part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(410, 46).addBox(-2.100F, -9.700F, 0.000F, 4.200F, 10.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(-3.500F, -2.000F, 4.600F, 0.6283F, 0.4538F, -0.3142F));
-        part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(352, 46).addBox(-2.100F, -10.700F, 0.000F, 4.200F, 11.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(3.500F, -2.000F, 0.200F, 0.6283F, -0.4538F, 0.3142F));
-        part.addOrReplaceChild("c_5", CubeListBuilder.create().texOffs(342, 46).addBox(-2.100F, -10.700F, 0.000F, 4.200F, 11.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(-3.500F, -2.000F, 0.200F, 0.6283F, 0.4538F, -0.3142F));
-        part.addOrReplaceChild("c_6", CubeListBuilder.create().texOffs(400, 46).addBox(-2.100F, -10.000F, 0.000F, 4.200F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(3.500F, -2.000F, -4.200F, 0.6283F, -0.4538F, 0.3142F));
-        part.addOrReplaceChild("c_7", CubeListBuilder.create().texOffs(390, 46).addBox(-2.100F, -10.000F, 0.000F, 4.200F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(-3.500F, -2.000F, -4.200F, 0.6283F, 0.4538F, -0.3142F));
+        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(440, 46).addBox(-2.400F, -9.500F, 0.000F, 4.600F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(7.200F, -1.000F, -4.800F, 0.4887F, -0.6632F, 0.4189F));
+        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(430, 46).addBox(-2.200F, -9.500F, 0.000F, 4.600F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(-7.200F, -1.000F, -4.800F, 0.4887F, 0.6632F, -0.4189F));
+        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(420, 46).addBox(-2.100F, -9.700F, 0.000F, 4.200F, 10.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(3.500F, -2.000F, 4.600F, 0.6283F, -0.4538F, 0.3142F));
+        part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(410, 46).addBox(-2.100F, -9.700F, 0.000F, 4.200F, 10.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(-3.500F, -2.000F, 4.600F, 0.6283F, 0.4538F, -0.3142F));
+        part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(352, 46).addBox(-2.100F, -10.700F, 0.000F, 4.200F, 11.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(3.500F, -2.000F, 0.200F, 0.6283F, -0.4538F, 0.3142F));
+        part.addOrReplaceChild("c_5", CubeListBuilder.create().texOffs(342, 46).addBox(-2.100F, -10.700F, 0.000F, 4.200F, 11.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(-3.500F, -2.000F, 0.200F, 0.6283F, 0.4538F, -0.3142F));
+        part.addOrReplaceChild("c_6", CubeListBuilder.create().texOffs(400, 46).addBox(-2.100F, -10.000F, 0.000F, 4.200F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(3.500F, -2.000F, -4.200F, 0.6283F, -0.4538F, 0.3142F));
+        part.addOrReplaceChild("c_7", CubeListBuilder.create().texOffs(390, 46).addBox(-2.100F, -10.000F, 0.000F, 4.200F, 10.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(-3.500F, -2.000F, -4.200F, 0.6283F, 0.4538F, -0.3142F));
         part.addOrReplaceChild("c_8", CubeListBuilder.create().texOffs(710, 28).addBox(-1.600F, -2.400F, -5.000F, 3.200F, 4.800F, 10.000F, new CubeDeformation(inflate + 0.008F)), PartPose.offsetAndRotation(6.400F, 0.400F, -1.500F, -0.2793F, -0.2094F, 0.4887F));
         part.addOrReplaceChild("c_9", CubeListBuilder.create().texOffs(682, 28).addBox(-1.600F, -2.400F, -5.000F, 3.200F, 4.800F, 10.000F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(-6.400F, 0.400F, -1.500F, -0.2793F, 0.2094F, -0.4887F));
         part.addOrReplaceChild("c_10", CubeListBuilder.create().texOffs(522, 28).addBox(-5.400F, -1.800F, -5.600F, 10.800F, 3.600F, 11.200F, new CubeDeformation(inflate + 0.016F)), PartPose.offsetAndRotation(0.000F, -2.000F, -1.600F, -0.2443F, 0.0000F, -0.0000F));
@@ -181,8 +181,8 @@ public class JadeplumeTerrorshroomModel<T extends Entity> extends EntityModel<T>
         PartDefinition part = parent.addOrReplaceChild("head", CubeListBuilder.create()
                 .texOffs(128, 46).addBox(-3.100F, -2.800F, -4.000F, 6.200F, 4.600F, 7.000F, new CubeDeformation(inflate + 0.004F))
                 , PartPose.offset(0.000F, -6.500F, -0.500F));
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(206, 2).addBox(-1.400F, -0.800F, -1.000F, 8.800F, 21.600F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(3.800F, 1.000F, -4.500F, -0.1047F, -0.3840F, 0.1396F));
-        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(188, 2).addBox(-7.400F, -0.800F, -1.000F, 8.800F, 21.600F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.25F)), PartPose.offsetAndRotation(-3.800F, 1.000F, -4.500F, -0.1047F, 0.3840F, -0.1396F));
+        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(206, 2).addBox(-1.400F, -0.800F, -1.000F, 8.800F, 21.600F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(3.800F, 1.000F, -4.500F, -0.1047F, -0.3840F, 0.1396F));
+        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(188, 2).addBox(-7.400F, -0.800F, -1.000F, 8.800F, 21.600F, 0.000F, new CubeDeformation(inflate, inflate, inflate * 0.85F)), PartPose.offsetAndRotation(-3.800F, 1.000F, -4.500F, -0.1047F, 0.3840F, -0.1396F));
         part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(792, 46).addBox(-3.600F, -0.300F, -3.100F, 7.200F, 7.400F, 0.200F, new CubeDeformation(inflate + 0.008F)), PartPose.offsetAndRotation(0.000F, -1.500F, -5.200F, -0.5585F, 0.0000F, -0.0000F));
         part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(586, 46).addBox(-4.400F, -9.100F, -0.100F, 8.800F, 9.800F, 0.200F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(0.000F, -1.500F, -5.200F, 0.3840F, 0.0000F, -0.0000F));
         part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(58, 60).addBox(-0.400F, -0.700F, -1.200F, 0.800F, 1.400F, 2.400F, new CubeDeformation(inflate + 0.016F)), PartPose.offsetAndRotation(3.000F, -0.700F, -2.500F, -0.2094F, -0.1745F, -0.0000F));
@@ -199,8 +199,8 @@ public class JadeplumeTerrorshroomModel<T extends Entity> extends EntityModel<T>
     private static PartDefinition build_crest_cap(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("crest_cap", CubeListBuilder.create()
                 , PartPose.offset(0.000F, -3.000F, 0.500F));
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(84, 2).addBox(0.000F, -9.800F, -0.300F, 0.000F, 11.600F, 13.000F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(2.200F, -1.000F, -0.500F, -0.0000F, 0.3142F, -0.2443F));
-        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(56, 2).addBox(0.000F, -9.800F, -0.300F, 0.000F, 11.600F, 13.000F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(-2.200F, -1.000F, -0.500F, -0.0000F, -0.3142F, 0.2443F));
+        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(84, 2).addBox(0.000F, -9.800F, -0.300F, 0.000F, 11.600F, 13.000F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(2.200F, -1.000F, -0.500F, -0.0000F, 0.3142F, -0.2443F));
+        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(56, 2).addBox(0.000F, -9.800F, -0.300F, 0.000F, 11.600F, 13.000F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(-2.200F, -1.000F, -0.500F, -0.0000F, -0.3142F, 0.2443F));
         part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(998, 28).addBox(-1.000F, -11.000F, -0.300F, 7.000F, 13.000F, 0.200F, new CubeDeformation(inflate + 0.008F)), PartPose.offsetAndRotation(4.200F, 0.500F, -0.500F, 0.2793F, -0.8029F, 0.6632F));
         part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(982, 28).addBox(-6.000F, -11.000F, -0.300F, 7.000F, 13.000F, 0.200F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(-4.200F, 0.500F, -0.500F, 0.2793F, 0.8029F, -0.6632F));
         part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(328, 46).addBox(-1.400F, -9.700F, -0.900F, 6.400F, 11.200F, 0.200F, new CubeDeformation(inflate + 0.016F)), PartPose.offsetAndRotation(3.400F, 0.500F, -2.500F, 0.1745F, -0.4887F, 0.4538F));
@@ -314,19 +314,19 @@ public class JadeplumeTerrorshroomModel<T extends Entity> extends EntityModel<T>
     private static PartDefinition build_leg_l_thigh(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("leg_l_thigh", CubeListBuilder.create()
                 , PartPose.offset(-6.800F, -0.000F, 0.000F));
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(70, 60).addBox(0.550F, -1.000F, -0.900F, -1.100F, 2.000F, 1.800F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(-4.150F, 1.500F, 2.100F, -0.0000F, 0.0000F, -0.3491F));
-        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(64, 60).addBox(0.550F, -1.000F, -0.900F, -1.100F, 2.000F, 1.800F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(-4.150F, 1.700F, -0.900F, -0.0000F, 0.0000F, -0.3491F));
+        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(70, 60).addBox(0.550F, -1.000F, -0.900F, -1.100F, 2.000F, 1.800F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(-4.150F, 1.500F, 2.100F, -0.0000F, 0.0000F, -0.3491F));
+        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(64, 60).addBox(0.550F, -1.000F, -0.900F, -1.100F, 2.000F, 1.800F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(-4.150F, 1.700F, -0.900F, -0.0000F, 0.0000F, -0.3491F));
         part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(858, 28).addBox(-2.800F, -3.200F, -3.600F, 5.600F, 6.400F, 7.200F, new CubeDeformation(inflate + 0.008F)), PartPose.offsetAndRotation(0.000F, 7.500F, 0.000F, -0.3491F, 0.0000F, -0.0000F));
-        part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(738, 28).addBox(1.100F, -3.200F, -4.100F, -2.200F, 6.400F, 8.200F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(-3.300F, 1.500F, 0.100F, -0.2793F, 0.0000F, -0.2793F));
+        part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(738, 28).addBox(1.100F, -3.200F, -4.100F, -2.200F, 6.400F, 8.200F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(-3.300F, 1.500F, 0.100F, -0.2793F, 0.0000F, -0.2793F));
         part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(852, 2).addBox(-3.400F, -3.900F, -5.100F, 6.800F, 7.800F, 10.200F, new CubeDeformation(inflate + 0.016F)), PartPose.offsetAndRotation(0.000F, 1.600F, 0.100F, -0.2793F, 0.0000F, -0.0000F));
         return part;
     }
     private static PartDefinition build_leg_l_shin(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("leg_l_shin", CubeListBuilder.create()
                 , PartPose.offset(0.000F, 10.500F, 0.800F));
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(736, 46).addBox(0.800F, -2.600F, -1.900F, -1.600F, 5.200F, 3.800F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(-2.600F, 2.800F, -2.300F, 0.2094F, 0.0000F, -0.2443F));
+        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(736, 46).addBox(0.800F, -2.600F, -1.900F, -1.600F, 5.200F, 3.800F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(-2.600F, 2.800F, -2.300F, 0.2094F, 0.0000F, -0.2443F));
         part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(640, 46).addBox(-2.800F, -2.600F, -1.600F, 5.600F, 5.200F, 3.200F, new CubeDeformation(inflate + 0.004F)), PartPose.offsetAndRotation(0.000F, 2.200F, -3.200F, 0.2793F, 0.0000F, -0.0000F));
-        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(362, 46).addBox(0.900F, -2.500F, -2.700F, -1.800F, 5.000F, 5.400F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(-2.900F, 8.900F, -1.500F, 0.0698F, 0.0000F, -0.3840F));
+        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(362, 46).addBox(0.900F, -2.500F, -2.700F, -1.800F, 5.000F, 5.400F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(-2.900F, 8.900F, -1.500F, 0.0698F, 0.0000F, -0.3840F));
         part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(808, 46).addBox(-2.400F, -2.500F, -1.300F, 4.800F, 5.000F, 2.600F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(0.000F, 8.900F, -4.300F, -0.3840F, 0.0000F, -0.0000F));
         part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(182, 46).addBox(-2.900F, -2.500F, -3.100F, 5.800F, 5.000F, 6.200F, new CubeDeformation(inflate + 0.016F)), PartPose.offsetAndRotation(0.000F, 7.300F, -1.300F, 0.1047F, 0.0000F, -0.0000F));
         part.addOrReplaceChild("c_5", CubeListBuilder.create().texOffs(274, 46).addBox(-2.300F, -3.300F, -2.500F, 4.600F, 6.600F, 5.000F, new CubeDeformation(inflate + 0.020F)), PartPose.offsetAndRotation(0.000F, 2.500F, -1.100F, 0.2094F, 0.0000F, -0.0000F));
@@ -337,8 +337,8 @@ public class JadeplumeTerrorshroomModel<T extends Entity> extends EntityModel<T>
                 .texOffs(68, 46).addBox(-3.300F, 0.100F, -5.100F, 6.600F, 3.200F, 8.400F, new CubeDeformation(inflate + 0.016F))
                 , PartPose.offset(0.000F, 10.500F, -1.300F));
         part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(20, 60).addBox(-2.600F, -1.200F, -1.400F, 5.200F, 2.400F, 2.800F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(0.000F, 2.300F, 3.300F, 0.2793F, 0.0000F, -0.0000F));
-        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(604, 46).addBox(0.850F, -1.000F, -3.500F, -1.700F, 2.000F, 7.000F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(3.250F, 2.500F, -1.000F, -0.0000F, 0.0000F, 0.2793F));
-        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(546, 46).addBox(1.000F, -1.100F, -3.700F, -2.000F, 2.200F, 7.400F, new CubeDeformation(inflate * 0.25F, inflate, inflate)), PartPose.offsetAndRotation(-3.400F, 2.400F, -1.000F, -0.0000F, 0.0000F, -0.3142F));
+        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(604, 46).addBox(0.850F, -1.000F, -3.500F, -1.700F, 2.000F, 7.000F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(3.250F, 2.500F, -1.000F, -0.0000F, 0.0000F, 0.2793F));
+        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(546, 46).addBox(1.000F, -1.100F, -3.700F, -2.000F, 2.200F, 7.400F, new CubeDeformation(inflate * 0.85F, inflate, inflate)), PartPose.offsetAndRotation(-3.400F, 2.400F, -1.000F, -0.0000F, 0.0000F, -0.3142F));
         part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(996, 46).addBox(-2.800F, -1.200F, -1.600F, 5.600F, 2.400F, 3.200F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(0.000F, 2.300F, -5.300F, -0.2793F, 0.0000F, -0.0000F));
         return part;
     }

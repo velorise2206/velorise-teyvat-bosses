@@ -68,7 +68,7 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
     }
 
     public static LayerDefinition createBodyLayer() { return createLayer(0.0F); }
-    public static LayerDefinition createEmissiveLayer() { return createLayer(0.055F); }
+    public static LayerDefinition createEmissiveLayer() { return createLayer(0.115F); }
 
     private static LayerDefinition createLayer(float inflate) {
         MeshDefinition mesh = new MeshDefinition();

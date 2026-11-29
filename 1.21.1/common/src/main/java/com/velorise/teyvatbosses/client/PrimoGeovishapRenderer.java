@@ -180,7 +180,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         int overlay = entity.hurtTime > 0
                 ? OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(true))
                 : OverlayTexture.NO_OVERLAY;
-        model.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight, overlay, 0xFFFFFFFF);
+        model.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutout(TEXTURE)), packedLight, overlay, 0xFFFFFFFF);
         boolean sleeping = (bossState == PrimoGeovishapEntity.STATE_DORMANT);
 
         boolean chargingUltimate = (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER

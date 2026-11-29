@@ -2,21 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " E ",
-    "MCM",
-    " B "
+    " A ",
+    "GCG",
+    " O "
   ],
   "key": {
-    "E": {
-      "item": "minecraft:ender_eye"
+    "A": {
+      "item": "minecraft:amethyst_shard"
     },
-    "M": {
+    "G": {
       "item": "minecraft:gold_ingot"
     },
     "C": {
       "item": "minecraft:compass"
     },
-    "B": {
+    "O": {
       "item": "minecraft:obsidian"
     }
   },

@@ -2,21 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    " E ",
-    "MCM",
-    " B "
+    " A ",
+    "FCF",
+    " E "
   ],
   "key": {
-    "E": {
-      "item": "minecraft:ender_eye"
+    "A": {
+      "item": "minecraft:amethyst_shard"
     },
-    "M": {
+    "F": {
       "item": "minecraft:feather"
     },
     "C": {
       "item": "minecraft:compass"
     },
-    "B": {
+    "E": {
       "item": "minecraft:emerald"
     }
   },

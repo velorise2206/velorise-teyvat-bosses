@@ -103,7 +103,7 @@ public class FlatArenaStructure extends Structure {
         LevelHeightAccessor heightAccessor = context.heightAccessor();
         RandomState randomState = context.randomState();
         int seaFloorLimit = Math.max(this.minSurfaceY, gen.getSeaLevel() + 1);
-        boolean underwaterArena = !this.undergroundCave && this.minSurfaceY < gen.getSeaLevel();
+        boolean underwaterArena = !this.undergroundCave && this.minSurfaceY <= gen.getSeaLevel() - 10;
 
         // 1. Fast center check (2 heightmap queries + 1 biome check) — rejects >85% of chunks immediately
         int centerFloorY = gen.getFirstOccupiedHeight(
