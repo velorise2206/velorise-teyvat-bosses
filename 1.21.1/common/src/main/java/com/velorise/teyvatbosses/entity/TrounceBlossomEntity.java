@@ -186,6 +186,14 @@ public class TrounceBlossomEntity extends Entity {
             giveToPlayer(sl, player, new ItemStack(Items.SEA_LANTERN, 3 + random.nextInt(3)));
             giveToPlayer(sl, player, new ItemStack(Items.PRISMARINE_BRICKS, 8 + random.nextInt(6)));
             giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
+        } else if (kind == BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM) {
+            if (TeyvatBossesItems.jadeplumeDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.jadeplumeDisc()));
+            if (TeyvatBossesItems.majesticHookedBeak() != null) {
+                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.majesticHookedBeak(), 3 + random.nextInt(2)));
+            }
+            giveToPlayer(sl, player, new ItemStack(Items.MOSS_BLOCK, 6 + random.nextInt(5)));
+            giveToPlayer(sl, player, new ItemStack(Items.EMERALD, 4 + random.nextInt(4)));
+            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR) {
             if (TeyvatBossesItems.goldflameQucusaurDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.goldflameQucusaurDisc()));
             giveToPlayer(sl, player, new ItemStack(Items.BLAZE_POWDER, 6 + random.nextInt(5)));
@@ -325,6 +333,8 @@ public class TrounceBlossomEntity extends Entity {
             case BossRespawnAnchorEntity.BOSS_RUIN_GUARD -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_ruin_guard");
             case BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_ruin_nautilus");
             case BossRespawnAnchorEntity.BOSS_PRIMO_GEOVISHAP -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_primo_geovishap");
+            case BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_goldflame_qucusaur");
+            case BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_jadeplume_terrorshroom");
             default -> null;
         };
     }

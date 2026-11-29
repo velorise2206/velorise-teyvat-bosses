@@ -200,5 +200,22 @@
   "item.velorise_teyvat_bosses.nautilus_gear": "Bánh Răng Hải Thần Cổ Đại",
   "tooltip.velorise_teyvat_bosses.abyssal_diving_helmet": "Lặn Biển Sâu",
   "jei.velorise_teyvat_bosses.nautilus_gear": "Rơi từ Ruin Nautilus (3-4 bánh răng mỗi lần thắng).\n\nMang về Bàn Chế Tạo để ghép các bộ phận Tàu Ngầm Ruin Submersible, HOẶC đặt [Bánh Răng][Mũ Bất Kỳ][Bánh Răng] để cường hóa mũ lặn (Thở Dưới Nước + Nhìn Rõ Đáy Biển vĩnh viễn)!",
-  "block.velorise_teyvat_bosses.goldflame_qucusaur_trophy": "Cúp Bạo Chúa Qucusaur Kim Viêm"
+  "block.velorise_teyvat_bosses.goldflame_qucusaur_trophy": "Cúp Bạo Chúa Qucusaur Kim Viêm",
+  "entity.velorise_teyvat_bosses.jadeplume_terrorshroom": "Nấm Quỷ Thúy Linh",
+  "entity.velorise_teyvat_bosses.jadeplume_spore": "Cầu Bào Tử Thảo",
+  "item.velorise_teyvat_bosses.jadeplume_terrorshroom_spawn_egg": "Trứng Triệu Hồi Nấm Quỷ Thúy Linh",
+  "item.velorise_teyvat_bosses.jadeplume_terrorshroom_compass": "La Bàn Thánh Địa Nấm Quỷ",
+  "item.velorise_teyvat_bosses.majestic_hooked_beak": "Mỏ Nấm Thúy Linh",
+  "item.velorise_teyvat_bosses.music_disc_jadeplume_terrorshroom": "Đĩa Nhạc",
+  "item.velorise_teyvat_bosses.music_disc_jadeplume_terrorshroom.desc": "Thánh Địa Rừng Nấm Sumeru - Nấm Quỷ Thúy Linh",
+  "jukebox_song.velorise_teyvat_bosses.jadeplume_terrorshroom_theme": "Thánh Địa Rừng Nấm Sumeru - Nấm Quỷ Thúy Linh",
+  "block.velorise_teyvat_bosses.jadeplume_terrorshroom_trophy": "Cúp Nấm Quỷ Thúy Linh",
+  "item.velorise_teyvat_bosses.jadeplume_terrorshroom_trophy": "Cúp Nấm Quỷ Thúy Linh",
+  "tooltip.velorise_teyvat_bosses.majestic_hooked_beak": "Ghép [Mỏ Nấm][Áo Giáp Bất Kỳ][Mỏ Nấm] để khảm Giáp Thảo Nguyên",
+  "tooltip.velorise_teyvat_bosses.verdant_spore_chestplate": "Thảo Nguyên",
+  "advancement.velorise_teyvat_bosses.kill_jadeplume_terrorshroom.title": "Chúa Tể Rừng Nấm",
+  "advancement.velorise_teyvat_bosses.kill_jadeplume_terrorshroom.description": "Đánh bại Nấm Quỷ Thúy Linh tại Thánh Địa Rừng Nấm Sumeru",
+  "advancement.velorise_teyvat_bosses.kill_goldflame_qucusaur.title": "Bạo Chúa Lửa Vàng",
+  "advancement.velorise_teyvat_bosses.kill_goldflame_qucusaur.description": "Đánh bại Bạo Chúa Qucusaur Lửa Vàng",
+  "jei.velorise_teyvat_bosses.verdant_chestplate_infusion": "Khảm Áo Giáp Thảo Nguyên"
 }

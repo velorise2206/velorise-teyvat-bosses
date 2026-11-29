@@ -190,5 +190,13 @@
         "stream": true
       }
     ]
+  },
+  "music.jadeplume_terrorshroom_theme": {
+    "sounds": [
+      {
+        "name": "velorise_teyvat_bosses:music/jadeplume_terrorshroom_theme",
+        "stream": true
+      }
+    ]
   }
 }

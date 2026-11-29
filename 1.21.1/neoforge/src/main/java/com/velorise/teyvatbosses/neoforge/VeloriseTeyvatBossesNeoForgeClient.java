@@ -22,6 +22,9 @@ import com.velorise.teyvatbosses.client.GoldflameQucusaurClientController;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurMountRenderer;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurRenderer;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
+import com.velorise.teyvatbosses.client.JadeplumeSporeProjectileRenderer;
+import com.velorise.teyvatbosses.client.JadeplumeTerrorshroomRenderer;
+import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
 import com.velorise.teyvatbosses.client.PrimoGeovishapPartRenderer;
 import com.velorise.teyvatbosses.client.PrimoGeovishapRenderer;
 import com.velorise.teyvatbosses.client.PrimoInfusedStoneRenderer;
@@ -79,6 +82,8 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerLayerDefinition(PrimoInfusedStoneModel.LAYER_LOCATION, PrimoInfusedStoneModel::createBodyLayer);
         event.registerLayerDefinition(GoldflameQucusaurModel.LAYER_LOCATION, GoldflameQucusaurModel::createBodyLayer);
         event.registerLayerDefinition(GoldflameQucusaurModel.LAYER_LOCATION_EMISSIVE, GoldflameQucusaurModel::createEmissiveLayer);
+        event.registerLayerDefinition(JadeplumeTerrorshroomModel.LAYER_LOCATION, JadeplumeTerrorshroomModel::createBodyLayer);
+        event.registerLayerDefinition(JadeplumeTerrorshroomModel.LAYER_LOCATION_EMISSIVE, JadeplumeTerrorshroomModel::createEmissiveLayer);
     }
 
     @SubscribeEvent
@@ -111,6 +116,8 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.GOLDFLAME_QUCUSAUR_MOUNT.get(), GoldflameQucusaurMountRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.FLAMEWIND_FEATHER.get(), FlamewindFeatherRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.GOLDFLAME_FIREBALL.get(), GoldflameFireballRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.JADEPLUME_TERRORSHROOM.get(), JadeplumeTerrorshroomRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.JADEPLUME_SPORE.get(), JadeplumeSporeProjectileRenderer::new);
 
         event.registerBlockEntityRenderer(VeloriseTeyvatBossesNeoForge.BOSS_TROPHY_BE.get(), BossTrophyRenderer::new);
     }
@@ -127,7 +134,8 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
                     VeloriseTeyvatBossesNeoForge.RUIN_GUARD_COMPASS.get(),
                     VeloriseTeyvatBossesNeoForge.RUIN_NAUTILUS_COMPASS.get(),
                     VeloriseTeyvatBossesNeoForge.PRIMO_GEOVISHAP_COMPASS.get(),
-                    VeloriseTeyvatBossesNeoForge.GOLDFLAME_QUCUSAUR_COMPASS.get()
+                    VeloriseTeyvatBossesNeoForge.GOLDFLAME_QUCUSAUR_COMPASS.get(),
+                    VeloriseTeyvatBossesNeoForge.JADEPLUME_TERRORSHROOM_COMPASS.get()
             }) {
                 ItemProperties.register(compass, ResourceLocation.withDefaultNamespace("angle"), bossCompassProp);
             }

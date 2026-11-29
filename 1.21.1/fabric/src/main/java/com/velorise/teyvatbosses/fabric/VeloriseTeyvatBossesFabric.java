@@ -29,8 +29,11 @@ import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.item.AnemoPrismCubeItem;
 import com.velorise.teyvatbosses.network.AnemoDoubleJumpPayload;
 import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
+import com.velorise.teyvatbosses.item.MajesticHookedBeakItem;
+import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.VerdantChestplateInfusionRecipe;
 import com.velorise.teyvatbosses.item.CryoTurretPartItem;
 import com.velorise.teyvatbosses.item.GeoDrillerPartItem;
 import com.velorise.teyvatbosses.item.GeovishapArmorItem;
@@ -45,6 +48,8 @@ import com.velorise.teyvatbosses.entity.FlamewindFeatherEntity;
 import com.velorise.teyvatbosses.entity.GoldflameFireballEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeSporeProjectileEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeTerrorshroomEntity;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurCrestItem;
 import com.velorise.teyvatbosses.network.GeoDrillerControlPayload;
 import com.velorise.teyvatbosses.network.GoldflameQucusaurControlPayload;
@@ -177,6 +182,12 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final EntityType<GoldflameFireballEntity> GOLDFLAME_FIREBALL = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("goldflame_fireball"),
             EntityType.Builder.<GoldflameFireballEntity>of(GoldflameFireballEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).fireImmune().clientTrackingRange(12).build("goldflame_fireball"));
+    public static final EntityType<JadeplumeTerrorshroomEntity> JADEPLUME_TERRORSHROOM = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("jadeplume_terrorshroom"),
+            EntityType.Builder.of(JadeplumeTerrorshroomEntity::new, MobCategory.MONSTER).sized(2.4F, 3.4F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
+    public static final EntityType<JadeplumeSporeProjectileEntity> JADEPLUME_SPORE = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("jadeplume_spore"),
+            EntityType.Builder.<JadeplumeSporeProjectileEntity>of(JadeplumeSporeProjectileEntity::new, MobCategory.MISC).sized(0.75F, 0.75F).clientTrackingRange(12).build("jadeplume_spore"));
     public static final EntityType<PrimoGeovishapPartEntity> PRIMO_GEOVISHAP_PART = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("primo_geovishap_part"),
             EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC).sized(2.4F, 2.2F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
@@ -200,6 +211,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final BossTrophyBlock GOLDFLAME_QUCUSAUR_TROPHY = Registry.register(
             BuiltInRegistries.BLOCK, TeyvatBossesConstants.id("goldflame_qucusaur_trophy"),
             new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR, trophyProps()));
+    public static final BossTrophyBlock JADEPLUME_TERRORSHROOM_TROPHY = Registry.register(
+            BuiltInRegistries.BLOCK, TeyvatBossesConstants.id("jadeplume_terrorshroom_trophy"),
+            new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, trophyProps()));
     public static final Block CONDENSED_REDSTONE_BLOCK = Registry.register(
             BuiltInRegistries.BLOCK, TeyvatBossesConstants.id("condensed_redstone_block"),
             new PoweredBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK).strength(7.0F, 9.0F)));
@@ -208,7 +222,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             BuiltInRegistries.BLOCK_ENTITY_TYPE, TeyvatBossesConstants.id("boss_trophy"),
             BlockEntityType.Builder.of(BossTrophyBlockEntity::new,
                     CRYO_REGISVINE_TROPHY, ANEMO_HYPOSTASIS_TROPHY,
-                    RUIN_GUARD_TROPHY, RUIN_NAUTILUS_TROPHY, PRIMO_GEOVISHAP_TROPHY, GOLDFLAME_QUCUSAUR_TROPHY).build(null));
+                    RUIN_GUARD_TROPHY, RUIN_NAUTILUS_TROPHY, PRIMO_GEOVISHAP_TROPHY, GOLDFLAME_QUCUSAUR_TROPHY, JADEPLUME_TERRORSHROOM_TROPHY).build(null));
 
     // Trophy Block Items
     public static final Item CRYO_REGISVINE_TROPHY_ITEM = Registry.register(
@@ -229,6 +243,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final Item GOLDFLAME_QUCUSAUR_TROPHY_ITEM = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("goldflame_qucusaur_trophy"),
             new BlockItem(GOLDFLAME_QUCUSAUR_TROPHY, new Item.Properties().rarity(Rarity.EPIC)));
+    public static final Item JADEPLUME_TERRORSHROOM_TROPHY_ITEM = Registry.register(
+            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("jadeplume_terrorshroom_trophy"),
+            new BlockItem(JADEPLUME_TERRORSHROOM_TROPHY, new Item.Properties().rarity(Rarity.EPIC)));
     public static final Item CONDENSED_REDSTONE_BLOCK_ITEM = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("condensed_redstone_block"),
             new BlockItem(CONDENSED_REDSTONE_BLOCK, new Item.Properties().rarity(Rarity.UNCOMMON)));
@@ -267,6 +284,12 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final RecipeSerializer<DivingHelmetInfusionRecipe> DIVING_HELMET_INFUSION_SERIALIZER = Registry.register(
             BuiltInRegistries.RECIPE_SERIALIZER, TeyvatBossesConstants.id("diving_helmet_infusion"),
             new SimpleCraftingRecipeSerializer<>(DivingHelmetInfusionRecipe::new));
+    public static final RecipeSerializer<VerdantChestplateInfusionRecipe> VERDANT_CHESTPLATE_INFUSION_SERIALIZER = Registry.register(
+            BuiltInRegistries.RECIPE_SERIALIZER, TeyvatBossesConstants.id("verdant_chestplate_infusion"),
+            new SimpleCraftingRecipeSerializer<>(VerdantChestplateInfusionRecipe::new));
+    public static final Item MAJESTIC_HOOKED_BEAK = Registry.register(
+            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("majestic_hooked_beak"),
+            new MajesticHookedBeakItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final Item NAUTILUS_GEAR = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("nautilus_gear"),
             new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
@@ -334,6 +357,12 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final Item GOLDFLAME_QUCUSAUR_SPAWN_EGG = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("goldflame_qucusaur_spawn_egg"),
             new SpawnEggItem(GOLDFLAME_QUCUSAUR, 0xA81E16, 0xFFAE19, new Item.Properties()));
+    public static final Item JADEPLUME_TERRORSHROOM_COMPASS = Registry.register(
+            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("jadeplume_terrorshroom_compass"),
+            new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 6));
+    public static final Item JADEPLUME_TERRORSHROOM_SPAWN_EGG = Registry.register(
+            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("jadeplume_terrorshroom_spawn_egg"),
+            new SpawnEggItem(JADEPLUME_TERRORSHROOM, 0x2E6F56, 0xF7C143, new Item.Properties()));
     public static final Item PRIMO_GEOVISHAP_COMPASS = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("primo_geovishap_compass"),
             new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 4));
@@ -371,6 +400,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final SoundEvent SOUND_GOLDFLAME_QUCUSAUR_THEME = Registry.register(
             BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id("music.goldflame_qucusaur_theme"),
             SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.goldflame_qucusaur_theme")));
+    public static final SoundEvent SOUND_JADEPLUME_TERRORSHROOM_THEME = Registry.register(
+            BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id("music.jadeplume_terrorshroom_theme"),
+            SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.jadeplume_terrorshroom_theme")));
     public static final SoundEvent SOUND_PRIMO_GEOVISHAP_THEME = Registry.register(
             BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id("music.primo_geovishap_theme"),
             SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.primo_geovishap_theme")));
@@ -472,6 +504,11 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final Item MUSIC_DISC_GOLDFLAME_QUCUSAUR = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("music_disc_goldflame_qucusaur"),
             new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(SONG_GOLDFLAME_QUCUSAUR)));
+    public static final ResourceKey<JukeboxSong> SONG_JADEPLUME_TERRORSHROOM =
+            ResourceKey.create(Registries.JUKEBOX_SONG, TeyvatBossesConstants.id("jadeplume_terrorshroom_theme"));
+    public static final Item MUSIC_DISC_JADEPLUME_TERRORSHROOM = Registry.register(
+            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("music_disc_jadeplume_terrorshroom"),
+            new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(SONG_JADEPLUME_TERRORSHROOM)));
     public static final Item MUSIC_DISC_PRIMO_GEOVISHAP = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("music_disc_primo_geovishap"),
             new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
@@ -494,7 +531,10 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(RUIN_NAUTILUS_COMPASS);
                         output.accept(PRIMO_GEOVISHAP_COMPASS);
                         output.accept(GOLDFLAME_QUCUSAUR_COMPASS);
+                        output.accept(JADEPLUME_TERRORSHROOM_COMPASS);
                         output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG);
+                        output.accept(JADEPLUME_TERRORSHROOM_SPAWN_EGG);
+                        output.accept(MAJESTIC_HOOKED_BEAK);
                                 output.accept(GOLDFLAME_QUCUSAUR_CREST);
                         output.accept(CRYO_REGISVINE_SPAWN_EGG);
                         output.accept(ANEMO_HYPOSTASIS_SPAWN_EGG);
@@ -507,6 +547,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(RUIN_NAUTILUS_TROPHY_ITEM);
                         output.accept(PRIMO_GEOVISHAP_TROPHY_ITEM);
                         output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM);
+                        output.accept(JADEPLUME_TERRORSHROOM_TROPHY_ITEM);
                         output.accept(CONDENSED_REDSTONE_BLOCK_ITEM);
                         output.accept(RUIN_MECH_CORE);
                         output.accept(RUIN_MECH_LEFT_ARM);
@@ -536,6 +577,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(MUSIC_DISC_RUIN_NAUTILUS);
                         output.accept(MUSIC_DISC_PRIMO_GEOVISHAP);
                         output.accept(MUSIC_DISC_GOLDFLAME_QUCUSAUR);
+                        output.accept(MUSIC_DISC_JADEPLUME_TERRORSHROOM);
                     })
                     .build()
     );
@@ -555,6 +597,10 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
         TeyvatBossesEntities.bindQucusaur(() -> GOLDFLAME_QUCUSAUR, () -> GOLDFLAME_QUCUSAUR_MOUNT, () -> FLAMEWIND_FEATHER, () -> GOLDFLAME_FIREBALL);
         TeyvatBossesItems.bindQucusaur(() -> GOLDFLAME_QUCUSAUR_CREST);
         TeyvatBossesItems.bindQucusaurDisc(() -> MUSIC_DISC_GOLDFLAME_QUCUSAUR);
+        TeyvatBossesEntities.bindJadeplume(() -> JADEPLUME_TERRORSHROOM, () -> JADEPLUME_SPORE);
+        TeyvatBossesItems.bindJadeplume(() -> MAJESTIC_HOOKED_BEAK, () -> MUSIC_DISC_JADEPLUME_TERRORSHROOM);
+        TeyvatBossesBlocks.bindJadeplumeTrophy(() -> JADEPLUME_TERRORSHROOM_TROPHY);
+        VerdantChestplateInfusionRecipe.bindSerializer(() -> VERDANT_CHESTPLATE_INFUSION_SERIALIZER);
         TeyvatBossesBlocks.bind(
                 () -> CRYO_REGISVINE_TROPHY, () -> ANEMO_HYPOSTASIS_TROPHY,
                 () -> RUIN_GUARD_TROPHY, () -> RUIN_NAUTILUS_TROPHY, () -> PRIMO_GEOVISHAP_TROPHY, () -> GOLDFLAME_QUCUSAUR_TROPHY, () -> BOSS_TROPHY_BE
@@ -596,6 +642,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
         FabricDefaultAttributeRegistry.register(GEO_DRILLER, GeoDrillerEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(GOLDFLAME_QUCUSAUR, GoldflameQucusaurEntity.createAttributes());
         FabricDefaultAttributeRegistry.register(GOLDFLAME_QUCUSAUR_MOUNT, GoldflameQucusaurMountEntity.createAttributes());
+        FabricDefaultAttributeRegistry.register(JADEPLUME_TERRORSHROOM, JadeplumeTerrorshroomEntity.createAttributes());
 
         PayloadTypeRegistry.playC2S().register(RuinMechSkillPayload.TYPE, RuinMechSkillPayload.STREAM_CODEC);
         PayloadTypeRegistry.playC2S().register(RuinSubControlPayload.TYPE, RuinSubControlPayload.STREAM_CODEC);
@@ -608,6 +655,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             for (ServerPlayer sp : server.getPlayerList().getPlayers()) {
                 AnemoDoubleJumpHelper.tickServerPlayer(sp);
                 AbyssalDivingHelper.tickServerPlayer(sp);
+                VerdantSporeHelper.tickServerPlayer(sp);
             }
         });
         ServerPlayNetworking.registerGlobalReceiver(RuinSubControlPayload.TYPE, (payload, ctx) ->

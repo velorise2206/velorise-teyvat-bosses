@@ -1,0 +1,782 @@
+package com.velorise.teyvatbosses.entity;
+
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
+import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * Boss #7: Jadeplume Terrorshroom — Sumeru Dendro Forest Boss.
+ * <ul>
+ *   <li>Drives all 11 synchronized clips in {@code animations/jadeplume_terrorshroom.bbmodel}.</li>
+ *   <li>Features authentic Genshin Impact 3-state elemental mechanics: Normal (Dendro),
+ *       Activated (Fury ultimate followed by Exhausted Stun), and Scorched (Pyro flinch + Spore Pods).</li>
+ *   <li>Uses 100% layered vanilla Minecraft 1.21.1 {@link SoundEvents} for native combat audio.</li>
+ * </ul>
+ */
+public class JadeplumeTerrorshroomEntity extends PathfinderMob {
+
+    public static final int STATE_IDLE                 = 0;
+    public static final int STATE_SPAWN_ROAR           = 1;
+    public static final int STATE_MAJESTIC_DANCE       = 2;
+    public static final int STATE_BARRAGE              = 3;
+    public static final int STATE_VOLATILE_SPORE_CLOUD = 4;
+    public static final int STATE_FEATHER_SPREADING    = 5;
+    public static final int STATE_FURIOUS_CHARGE       = 6;
+    public static final int STATE_RAPID_PECKS          = 7;
+    public static final int STATE_PROLIFERATING_SPORES = 8;
+    public static final int STATE_EXHAUSTED_STUN       = 9;
+    public static final int STATE_DEFEATED             = 10;
+
+    public static final int ELEMENTAL_NORMAL    = 0;
+    public static final int ELEMENTAL_ACTIVATED = 1;
+    public static final int ELEMENTAL_SCORCHED  = 2;
+
+    private static final double ARENA_LEASH_RADIUS = 24.0D;
+    private static final double AGGRO_RANGE        = 28.0D;
+
+    private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_STATE_TICKS =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_ELEMENTAL_STATE =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_HAS_TARGET =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_TELEGRAPH_X =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TELEGRAPH_Y =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TELEGRAPH_Z =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TELEGRAPH_YAW =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.FLOAT);
+
+    private final ServerBossEvent bossEvent;
+    private Vec3 arenaHome = null;
+    private boolean awakened = false;
+    private int attackCooldown = 30;
+    private int lastAttackState = -1;
+    private int furyGauge = 0; // 0..100 -> triggers Activated Fury at 100
+    private boolean blossomSpawned = false;
+    private int deathTicks = 0;
+    private float lockedAttackYaw = 0.0F;
+    private Vec3 chargeDir = Vec3.ZERO;
+
+    public JadeplumeTerrorshroomEntity(EntityType<? extends PathfinderMob> type, Level level) {
+        super(type, level);
+        this.xpReward = 240;
+        this.bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
+        this.bossEvent.setDarkenScreen(false);
+        this.setPersistenceRequired();
+        applyConfigStats();
+    }
+
+    public static AttributeSupplier.Builder createAttributes() {
+        return Mob.createMobAttributes()
+                .add(Attributes.MAX_HEALTH, 460.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.34D)
+                .add(Attributes.ATTACK_DAMAGE, 14.0D)
+                .add(Attributes.ARMOR, 10.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
+                .add(Attributes.FOLLOW_RANGE, 42.0D);
+    }
+
+    private void applyConfigStats() {
+        double hpMult = Math.max(0.25D, TeyvatBossesConfig.get().globalHealthMultiplier);
+        AttributeInstance maxHp = getAttribute(Attributes.MAX_HEALTH);
+        if (maxHp != null) {
+            maxHp.setBaseValue(460.0D * hpMult);
+            setHealth(getMaxHealth());
+        }
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(DATA_ANIM_STATE, STATE_IDLE);
+        builder.define(DATA_STATE_TICKS, 0);
+        builder.define(DATA_ELEMENTAL_STATE, ELEMENTAL_NORMAL);
+        builder.define(DATA_HAS_TARGET, false);
+        builder.define(DATA_TELEGRAPH_X, 0.0F);
+        builder.define(DATA_TELEGRAPH_Y, 0.0F);
+        builder.define(DATA_TELEGRAPH_Z, 0.0F);
+        builder.define(DATA_TELEGRAPH_YAW, 0.0F);
+    }
+
+    public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
+    public int getStateTicks() { return entityData.get(DATA_STATE_TICKS); }
+    public int getElementalState() { return entityData.get(DATA_ELEMENTAL_STATE); }
+    public boolean hasCombatTarget() { return entityData.get(DATA_HAS_TARGET); }
+    public Vec3 getSyncedTelegraphPos() {
+        return new Vec3(entityData.get(DATA_TELEGRAPH_X), entityData.get(DATA_TELEGRAPH_Y), entityData.get(DATA_TELEGRAPH_Z));
+    }
+    public float getSyncedTelegraphYaw() { return entityData.get(DATA_TELEGRAPH_YAW); }
+
+    public String getActiveAnimationClip() {
+        return switch (getAnimState()) {
+            case STATE_SPAWN_ROAR           -> "spawn_roar";
+            case STATE_MAJESTIC_DANCE       -> "majestic_dance";
+            case STATE_BARRAGE              -> "barrage";
+            case STATE_VOLATILE_SPORE_CLOUD -> "volatile_spore_cloud";
+            case STATE_FEATHER_SPREADING    -> "feather_spreading";
+            case STATE_FURIOUS_CHARGE       -> "furious_charge";
+            case STATE_RAPID_PECKS          -> "rapid_pecks";
+            case STATE_PROLIFERATING_SPORES -> "proliferating_spores";
+            case STATE_EXHAUSTED_STUN       -> "exhausted_stun";
+            case STATE_DEFEATED             -> "defeated";
+            default                         -> "idle";
+        };
+    }
+
+    private void setAnimState(int state) {
+        entityData.set(DATA_ANIM_STATE, state);
+        entityData.set(DATA_STATE_TICKS, 0);
+    }
+
+    private void setElementalState(int elem) {
+        entityData.set(DATA_ELEMENTAL_STATE, elem);
+        BossEvent.BossBarColor col = switch (elem) {
+            case ELEMENTAL_ACTIVATED -> BossEvent.BossBarColor.PURPLE;
+            case ELEMENTAL_SCORCHED  -> BossEvent.BossBarColor.RED;
+            default                  -> BossEvent.BossBarColor.GREEN;
+        };
+        bossEvent.setColor(col);
+    }
+
+    private void lockTelegraph(Vec3 pos, float yaw) {
+        this.lockedAttackYaw = yaw;
+        entityData.set(DATA_TELEGRAPH_X, (float) pos.x);
+        entityData.set(DATA_TELEGRAPH_Y, (float) pos.y);
+        entityData.set(DATA_TELEGRAPH_Z, (float) pos.z);
+        entityData.set(DATA_TELEGRAPH_YAW, yaw);
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        bossEvent.addPlayer(player);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer player) {
+        super.stopSeenByPlayer(player);
+        bossEvent.removePlayer(player);
+    }
+
+    @Override
+    public boolean removeWhenFarAway(double dist) { return false; }
+
+    @Override
+    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (getAnimState() == STATE_DEFEATED || isDeadOrDying()) return false;
+
+        // Bonus damage while Exhausted/Stunned!
+        float finalDmg = (getAnimState() == STATE_EXHAUSTED_STUN) ? amount * 1.35F : amount;
+        boolean ok = super.hurt(source, finalDmg);
+        if (!ok || level().isClientSide()) return ok;
+
+        // Elemental reaction checks when in Normal combat state
+        if (getAnimState() != STATE_EXHAUSTED_STUN && getAnimState() != STATE_DEFEATED) {
+            boolean isPyro = source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_EXPLOSION);
+            boolean isElectro = source.is(DamageTypeTags.IS_LIGHTNING) || source.is(DamageTypeTags.WITCH_RESISTANT_TO);
+
+            if (isPyro && getElementalState() != ELEMENTAL_SCORCHED && getAnimState() == STATE_IDLE) {
+                furyGauge = 0;
+                setElementalState(ELEMENTAL_SCORCHED);
+                setAnimState(STATE_PROLIFERATING_SPORES);
+                lockTelegraph(position(), getYRot());
+                playScorchedSound((ServerLevel) level());
+            } else if (getElementalState() == ELEMENTAL_NORMAL) {
+                furyGauge += isElectro ? 34 : Math.max(4, (int) (finalDmg * 0.9F));
+                if (furyGauge >= 100) {
+                    furyGauge = 100;
+                    setElementalState(ELEMENTAL_ACTIVATED);
+                    if (level() instanceof ServerLevel sl) {
+                        playRoarSound(sl);
+                        sl.playSound(null, getX(), getY() + 2.0D, getZ(),
+                                SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 0.75F, 1.75F);
+                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 28, 1.4D, 1.2D, 1.4D, 0.2D);
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    @Override
+    public void die(DamageSource cause) {
+        if (getAnimState() != STATE_DEFEATED) {
+            setAnimState(STATE_DEFEATED);
+            setElementalState(ELEMENTAL_NORMAL);
+            setHealth(1.0F);
+            deathTicks = 0;
+            if (level() instanceof ServerLevel sl) {
+                playDeathSound(sl);
+            }
+            return;
+        }
+        super.die(cause);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (level().isClientSide()) {
+            spawnClientAmbientParticles();
+            return;
+        }
+        ServerLevel sl = (ServerLevel) level();
+        if (arenaHome == null) {
+            arenaHome = position();
+        }
+
+        bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
+
+        // Handle Defeated Collapse sequence (48 ticks = 2.40s animation)
+        if (getAnimState() == STATE_DEFEATED) {
+            deathTicks++;
+            entityData.set(DATA_STATE_TICKS, deathTicks);
+            setDeltaMovement(Vec3.ZERO);
+            if (deathTicks == 24) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.85F, 0.95F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.4F, 0.8F);
+                sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.2D, getZ(), 40, 2.0D, 0.8D, 2.0D, 0.08D);
+            }
+            if (deathTicks >= 48) {
+                spawnRewardAndAnchor(sl);
+                bossEvent.removeAllPlayers();
+                setHealth(0.0F);
+                super.die(damageSources().generic());
+                discard();
+            }
+            return;
+        }
+
+        // Acquire nearest survival/adventure player within arena range
+        Player target = findBestPlayer(sl);
+        entityData.set(DATA_HAS_TARGET, target != null);
+
+        if (target == null) {
+            // Reset softly to arena home when no player is nearby
+            if (getAnimState() != STATE_IDLE) {
+                setAnimState(STATE_IDLE);
+                setElementalState(ELEMENTAL_NORMAL);
+                furyGauge = 0;
+            }
+            if (getHealth() < getMaxHealth() && tickCount % 40 == 0) {
+                heal(6.0F);
+            }
+            if (position().distanceTo(arenaHome) > 4.0D) {
+                moveToward(arenaHome, 0.26D);
+            }
+            entityData.set(DATA_STATE_TICKS, getStateTicks() + 1);
+            return;
+        }
+
+        // First aggro -> Spawn Roar!
+        if (!awakened) {
+            awakened = true;
+            setAnimState(STATE_SPAWN_ROAR);
+            playRoarSound(sl);
+            return;
+        }
+
+        int st = getAnimState();
+        int ticks = getStateTicks() + 1;
+        entityData.set(DATA_STATE_TICKS, ticks);
+
+        switch (st) {
+            case STATE_IDLE -> tickIdle(sl, target);
+            case STATE_SPAWN_ROAR -> tickSpawnRoar(sl, target, ticks);
+            case STATE_MAJESTIC_DANCE -> tickMajesticDance(sl, target, ticks);
+            case STATE_BARRAGE -> tickBarrage(sl, target, ticks);
+            case STATE_VOLATILE_SPORE_CLOUD -> tickVolatileSporeCloud(sl, target, ticks);
+            case STATE_FEATHER_SPREADING -> tickFeatherSpreading(sl, target, ticks);
+            case STATE_FURIOUS_CHARGE -> tickFuriousCharge(sl, target, ticks);
+            case STATE_RAPID_PECKS -> tickRapidPecks(sl, target, ticks);
+            case STATE_PROLIFERATING_SPORES -> tickProliferatingSpores(sl, target, ticks);
+            case STATE_EXHAUSTED_STUN -> tickExhaustedStun(sl, ticks);
+        }
+
+        // Soft arena tether so boss stays inside its Sumeru sanctuary
+        if (arenaHome != null && position().distanceTo(arenaHome) > ARENA_LEASH_RADIUS) {
+            Vec3 pull = arenaHome.subtract(position()).normalize().scale(0.35D);
+            setDeltaMovement(pull.x, getDeltaMovement().y, pull.z);
+        }
+    }
+
+    private void tickIdle(ServerLevel sl, Player target) {
+        faceTarget(target, 10.0F);
+        double dist = distanceTo(target);
+        if (dist > 6.5D) {
+            moveToward(target.position(), 0.30D);
+            if (tickCount % 12 == 0) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 0.65F, 1.15F);
+            }
+        }
+
+        if (attackCooldown > 0) {
+            attackCooldown--;
+            return;
+        }
+
+        // If Activated Fury gauge is full, launch one of the 3 Activated Fury Ultimates!
+        if (getElementalState() == ELEMENTAL_ACTIVATED) {
+            int pick = random.nextInt(3);
+            int nextState = switch (pick) {
+                case 0 -> STATE_FEATHER_SPREADING;
+                case 1 -> STATE_FURIOUS_CHARGE;
+                default -> STATE_RAPID_PECKS;
+            };
+            setAnimState(nextState);
+            lockTelegraph(position(), getYRot());
+            if (nextState == STATE_FURIOUS_CHARGE) {
+                chargeDir = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ()).normalize();
+            }
+            return;
+        }
+
+        // Normal attack rotation based on distance
+        int chosen;
+        if (dist < 7.5D) {
+            chosen = (lastAttackState == STATE_MAJESTIC_DANCE) ? STATE_VOLATILE_SPORE_CLOUD : STATE_MAJESTIC_DANCE;
+        } else if (dist < 14.0D) {
+            chosen = (random.nextFloat() < 0.55F) ? STATE_BARRAGE : STATE_MAJESTIC_DANCE;
+        } else {
+            chosen = STATE_BARRAGE;
+        }
+        lastAttackState = chosen;
+        setAnimState(chosen);
+        lockTelegraph(position(), getYRot());
+    }
+
+    private void tickSpawnRoar(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 14.0F);
+        if (ticks == 14) {
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 2.5D, getZ(), 28, 1.5D, 1.0D, 1.5D, 0.05D);
+        }
+        if (ticks >= 44) {
+            setAnimState(STATE_IDLE);
+            attackCooldown = 18;
+        }
+    }
+
+    // 3-hit combo: Tail Whip (t=18) -> Head Slam (t=36) -> Airborne Leap & Shockwave Stomp (t=54)
+    private void tickMajesticDance(ServerLevel sl, Player target, int ticks) {
+        if (ticks < 16 || (ticks >= 22 && ticks < 34) || (ticks >= 40 && ticks < 48)) {
+            faceTarget(target, 12.0F);
+            lockTelegraph(position(), getYRot());
+        }
+        if (ticks == 18) {
+            playTailWhipSound(sl);
+            dealConeDamage(sl, 6.2D, 110.0D, 12.0F, 1.2D);
+        } else if (ticks == 36) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.25F, 1.25F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.2F, 0.85F);
+            dealConeDamage(sl, 5.8D, 75.0D, 13.5F, 0.9D);
+        } else if (ticks == 46) {
+            // Leap toward target
+            Vec3 lunge = target.position().subtract(position());
+            Vec3 horiz = new Vec3(lunge.x, 0.0D, lunge.z);
+            if (horiz.lengthSqr() > 0.1D) {
+                horiz = horiz.normalize().scale(Math.min(1.1D, horiz.length() * 0.14D));
+            }
+            setDeltaMovement(horiz.x, 0.58D, horiz.z);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.2F, 1.2F);
+        } else if (ticks == 55) {
+            playSlamSound(sl);
+            dealCircleDamage(sl, position(), 6.8D, 16.0F, 1.4D, true);
+            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5D, getZ(), 6, 2.2D, 0.2D, 2.2D, 0.0D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.8D, getZ(), 36, 3.0D, 0.4D, 3.0D, 0.08D);
+        }
+        if (ticks >= 64) {
+            setAnimState(STATE_IDLE);
+            attackCooldown = 28;
+        }
+    }
+
+    // Sideways tail volley (t=20) + airborne hop volley (t=44)
+    private void tickBarrage(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 14.0F);
+        if (ticks == 20 || ticks == 44) {
+            playBarrageSound(sl);
+            int count = (ticks == 20) ? 4 : 5;
+            for (int i = 0; i < count; i++) {
+                float spread = (i - (count - 1) * 0.5F) * 14.0F;
+                spawnSporeProjectile(sl, target, spread, false);
+            }
+        }
+        if (ticks == 38) {
+            setDeltaMovement(0.0D, 0.42D, 0.0D);
+        }
+        if (ticks >= 60) {
+            setAnimState(STATE_IDLE);
+            attackCooldown = 30;
+        }
+    }
+
+    // Squat charge -> skyward howl -> 3-ring AoE Volatile Spore Cloud burst (t=40)
+    private void tickVolatileSporeCloud(ServerLevel sl, Player target, int ticks) {
+        if (ticks < 34) {
+            faceTarget(target, 8.0F);
+            lockTelegraph(position(), getYRot());
+            if (ticks % 4 == 0) {
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.8D, getZ(), 8, 1.6D, 1.0D, 1.6D, 0.04D);
+            }
+        }
+        if (ticks == 24) {
+            playRoarSound(sl);
+        }
+        if (ticks == 40) {
+            playSporeBurstSound(sl);
+            dealCircleDamage(sl, position(), 8.8D, 18.0F, 1.5D, true);
+            for (int r = 0; r < 24; r++) {
+                double ang = (Math.PI * 2.0D * r) / 24.0D;
+                sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
+                        getX() + Math.cos(ang) * 4.5D, getY() + 1.0D, getZ() + Math.sin(ang) * 4.5D,
+                        3, 0.4D, 0.4D, 0.4D, 0.06D);
+            }
+            // Spawn 6 outward homing spores
+            for (int i = 0; i < 6; i++) {
+                spawnSporeProjectile(sl, target, i * 60.0F, false);
+            }
+        }
+        if (ticks >= 56) {
+            setAnimState(STATE_IDLE);
+            attackCooldown = 34;
+        }
+    }
+
+    // Activated Fury #1: rapid L/R tail-fan spore storm -> Exhausted Stun
+    private void tickFeatherSpreading(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 12.0F);
+        if (ticks == 12) {
+            playRoarSound(sl);
+        }
+        if (ticks >= 18 && ticks <= 46 && ticks % 4 == 0) {
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.0F, 1.4F);
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 0.9F, 1.25F);
+            float baseAng = ((ticks - 18) * 18.0F) - 90.0F;
+            spawnSporeProjectile(sl, target, baseAng, false);
+            spawnSporeProjectile(sl, target, -baseAng, false);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 8, 1.4D, 0.8D, 1.4D, 0.12D);
+        }
+        if (ticks >= 64) {
+            enterExhaustedStun(sl);
+        }
+    }
+
+    // Activated Fury #2: high-speed raptor charge straight through target -> Exhausted Stun
+    private void tickFuriousCharge(ServerLevel sl, Player target, int ticks) {
+        if (ticks <= 12) {
+            faceTarget(target, 16.0F);
+            lockTelegraph(position(), getYRot());
+            chargeDir = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+            if (chargeDir.lengthSqr() > 0.01D) chargeDir = chargeDir.normalize();
+            if (ticks == 10) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.35F, 1.3F);
+            }
+        } else if (ticks <= 36) {
+            double spd = 0.86D;
+            setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
+            move(MoverType.SELF, getDeltaMovement());
+            if (ticks % 4 == 0) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.15F, 1.25F);
+                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.3D, getZ(), 3, 0.5D, 0.1D, 0.5D, 0.02D);
+            }
+            if (ticks % 3 == 0) {
+                dealCircleDamage(sl, position(), 3.4D, 15.0F, 1.7D, false);
+            }
+        }
+        if (ticks >= 44) {
+            enterExhaustedStun(sl);
+        }
+    }
+
+    // Activated Fury #3: 4 alternating marching beak slams -> Exhausted Stun
+    private void tickRapidPecks(ServerLevel sl, Player target, int ticks) {
+        if (ticks < 46) {
+            faceTarget(target, 14.0F);
+            if (distanceTo(target) > 3.2D && ticks >= 14) {
+                moveToward(target.position(), 0.38D);
+            }
+            lockTelegraph(position(), getYRot());
+        }
+        if (ticks == 16 || ticks == 24 || ticks == 32 || ticks == 40) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.25F, 1.35F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.2F, 0.85F);
+            dealConeDamage(sl, 5.5D, 85.0D, 13.0F, 0.9D);
+            Vec3 f = Vec3.directionFromRotation(0.0F, getYRot()).scale(2.8D);
+            sl.sendParticles(ParticleTypes.CRIT, getX() + f.x, getY() + 0.6D, getZ() + f.z, 12, 0.8D, 0.2D, 0.8D, 0.12D);
+        }
+        if (ticks >= 60) {
+            enterExhaustedStun(sl);
+        }
+    }
+
+    // Scorched reaction: flinch + fling 3 fiery Scorched Spore Pods
+    private void tickProliferatingSpores(ServerLevel sl, Player target, int ticks) {
+        faceTarget(target, 10.0F);
+        if (ticks == 26 || ticks == 32 || ticks == 38) {
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.1F, 0.9F);
+            float spread = (ticks == 26) ? -22.0F : (ticks == 32 ? 0.0F : 22.0F);
+            spawnSporeProjectile(sl, target, spread, true);
+        }
+        if (ticks >= 52) {
+            setElementalState(ELEMENTAL_NORMAL);
+            setAnimState(STATE_IDLE);
+            attackCooldown = 30;
+        }
+    }
+
+    private void enterExhaustedStun(ServerLevel sl) {
+        furyGauge = 0;
+        setElementalState(ELEMENTAL_NORMAL);
+        setAnimState(STATE_EXHAUSTED_STUN);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 1.2F, 1.15F);
+        sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.0D, getZ(), 24, 1.6D, 0.6D, 1.6D, 0.04D);
+    }
+
+    private void tickExhaustedStun(ServerLevel sl, int ticks) {
+        setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+        if (ticks % 16 == 0) {
+            sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.2D, getZ(), 4, 0.7D, 0.3D, 0.7D, 0.02D);
+        }
+        if (ticks >= 140) {
+            setAnimState(STATE_IDLE);
+            attackCooldown = 20;
+        }
+    }
+
+    private void spawnSporeProjectile(ServerLevel sl, LivingEntity target, float yawOffsetDeg, boolean scorched) {
+        JadeplumeSporeProjectileEntity proj = new JadeplumeSporeProjectileEntity(
+                TeyvatBossesEntities.jadeplumeSpore(), sl, this, scorched);
+        proj.setPos(getX(), getY() + 2.4D, getZ());
+        Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(proj.position());
+        double horiz = Math.max(0.1D, Math.hypot(to.x, to.z));
+        float baseYaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)) + yawOffsetDeg;
+        double rad = Math.toRadians(baseYaw);
+        double vx = -Math.sin(rad);
+        double vz = Math.cos(rad);
+        double vy = scorched ? 0.42D : Mth.clamp(to.y / horiz, -0.35D, 0.35D);
+        double speed = scorched ? 0.72D : 0.78D;
+        proj.setDeltaMovement(new Vec3(vx, vy, vz).normalize().scale(speed));
+        proj.setHomingTarget(scorched ? null : target);
+        sl.addFreshEntity(proj);
+    }
+
+    private void dealCircleDamage(ServerLevel sl, Vec3 center, double radius, float dmg, double knockback, boolean poison) {
+        AABB box = new AABB(center.x - radius, center.y - 2.0D, center.z - radius,
+                center.x + radius, center.y + 4.0D, center.z + radius);
+        List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != this && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+        for (LivingEntity v : victims) {
+            if (v.position().distanceTo(center) <= radius) {
+                v.hurt(damageSources().mobAttack(this), dmg);
+                Vec3 kb = v.position().subtract(center);
+                if (kb.lengthSqr() > 1.0E-4D) {
+                    kb = new Vec3(kb.x, 0.0D, kb.z).normalize().scale(knockback * 0.45D);
+                    v.push(kb.x, 0.28D, kb.z);
+                }
+                if (poison) {
+                    v.addEffect(new MobEffectInstance(MobEffects.POISON, 80, 0));
+                }
+            }
+        }
+    }
+
+    private void dealConeDamage(ServerLevel sl, double range, double halfAngleDeg, float dmg, double knockback) {
+        Vec3 forward = Vec3.directionFromRotation(0.0F, lockedAttackYaw);
+        double cosMin = Math.cos(Math.toRadians(halfAngleDeg));
+        AABB box = getBoundingBox().inflate(range, 2.5D, range);
+        List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != this && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+        for (LivingEntity v : victims) {
+            Vec3 to = v.position().subtract(position());
+            double d = Math.hypot(to.x, to.z);
+            if (d <= range && d > 0.05D) {
+                Vec3 dir = new Vec3(to.x / d, 0.0D, to.z / d);
+                if (dir.dot(forward) >= cosMin) {
+                    v.hurt(damageSources().mobAttack(this), dmg);
+                    v.push(dir.x * knockback * 0.45D, 0.24D, dir.z * knockback * 0.45D);
+                }
+            }
+        }
+    }
+
+    private void spawnRewardAndAnchor(ServerLevel sl) {
+        if (blossomSpawned) return;
+        blossomSpawned = true;
+        Vec3 home = (arenaHome != null) ? arenaHome : position();
+        int surfY = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(home).getX(), BlockPos.containing(home).getZ());
+        Vec3 safePos = new Vec3(home.x, Math.max(home.y, surfY), home.z);
+        TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, position().add(0.0D, 0.2D, 0.0D), getYRot());
+        BossRespawnAnchorEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, safePos, getYRot(),
+                BossRespawnAnchorEntity.DEFAULT_RESPAWN_TICKS);
+    }
+
+    private void faceTarget(LivingEntity target, float maxTurn) {
+        double dx = target.getX() - getX();
+        double dz = target.getZ() - getZ();
+        float desired = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
+        float next = Mth.approachDegrees(getYRot(), desired, maxTurn);
+        setYRot(next);
+        yBodyRot = next;
+        yHeadRot = next;
+    }
+
+    private void moveToward(Vec3 dest, double speed) {
+        Vec3 diff = dest.subtract(position());
+        double horiz = Math.hypot(diff.x, diff.z);
+        if (horiz > 0.25D) {
+            setDeltaMovement(diff.x / horiz * speed, getDeltaMovement().y, diff.z / horiz * speed);
+            move(MoverType.SELF, getDeltaMovement());
+        }
+    }
+
+    @Nullable
+    private Player findBestPlayer(ServerLevel sl) {
+        List<ServerPlayer> players = sl.players();
+        Player best = null;
+        double bestDist = AGGRO_RANGE * AGGRO_RANGE;
+        for (ServerPlayer p : players) {
+            if (!p.isAlive() || p.isCreative() || p.isSpectator()) continue;
+            double d = p.distanceToSqr(this);
+            if (d < bestDist) {
+                bestDist = d;
+                best = p;
+            }
+        }
+        return best;
+    }
+
+    // Layered vanilla Minecraft 1.21.1 SoundEvents
+    private void playRoarSound(ServerLevel sl) {
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.4F, 1.35F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.PHANTOM_AMBIENT, SoundSource.HOSTILE, 1.1F, 0.72F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 1.15F);
+    }
+
+    private void playTailWhipSound(ServerLevel sl) {
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.4F, 0.65F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.15F, 1.25F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.2F, 0.9F);
+    }
+
+    private void playSlamSound(ServerLevel sl) {
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.35F, 0.75F);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.4F, 0.70F);
+    }
+
+    private void playBarrageSound(ServerLevel sl) {
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.25F, 1.15F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 1.0F, 1.30F);
+    }
+
+    private void playSporeBurstSound(ServerLevel sl) {
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.5F, 0.75F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.4F, 0.75F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.3F, 1.25F);
+    }
+
+    private void playScorchedSound(ServerLevel sl) {
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BLAZE_HURT, SoundSource.HOSTILE, 1.3F, 1.20F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.1F, 1.10F);
+    }
+
+    private void playDeathSound(ServerLevel sl) {
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.RAVAGER_DEATH, SoundSource.HOSTILE, 1.4F, 1.25F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.3F, 0.75F);
+    }
+
+    private void spawnClientAmbientParticles() {
+        if (tickCount % 5 == 0) {
+            int el = getElementalState();
+            if (el == ELEMENTAL_ACTIVATED) {
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK,
+                        getX() + (random.nextDouble() - 0.5D) * 2.6D,
+                        getY() + 1.0D + random.nextDouble() * 2.4D,
+                        getZ() + (random.nextDouble() - 0.5D) * 2.6D,
+                        0.0D, 0.04D, 0.0D);
+            } else if (el == ELEMENTAL_SCORCHED) {
+                level().addParticle(ParticleTypes.FLAME,
+                        getX() + (random.nextDouble() - 0.5D) * 2.4D,
+                        getY() + 0.8D + random.nextDouble() * 2.2D,
+                        getZ() + (random.nextDouble() - 0.5D) * 2.4D,
+                        0.0D, 0.05D, 0.0D);
+            } else {
+                level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR,
+                        getX() + (random.nextDouble() - 0.5D) * 2.8D,
+                        getY() + 1.2D + random.nextDouble() * 2.0D,
+                        getZ() + (random.nextDouble() - 0.5D) * 2.8D,
+                        0.0D, 0.02D, 0.0D);
+            }
+        }
+    }
+
+    @Override
+    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.RAVAGER_HURT; }
+
+    @Override
+    protected SoundEvent getDeathSound() { return SoundEvents.RAVAGER_DEATH; }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        if (arenaHome != null) {
+            tag.putDouble("HomeX", arenaHome.x);
+            tag.putDouble("HomeY", arenaHome.y);
+            tag.putDouble("HomeZ", arenaHome.z);
+        }
+        tag.putBoolean("Awakened", awakened);
+        tag.putInt("FuryGauge", furyGauge);
+        tag.putInt("ElementalState", getElementalState());
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("HomeX")) {
+            arenaHome = new Vec3(tag.getDouble("HomeX"), tag.getDouble("HomeY"), tag.getDouble("HomeZ"));
+        }
+        awakened = tag.getBoolean("Awakened");
+        furyGauge = tag.getInt("FuryGauge");
+        setElementalState(tag.getInt("ElementalState"));
+    }
+}

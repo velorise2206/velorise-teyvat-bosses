@@ -208,5 +208,22 @@
   "item.velorise_teyvat_bosses.nautilus_gear": "Abyssal Clockwork Gear",
   "tooltip.velorise_teyvat_bosses.abyssal_diving_helmet": "Abyssal Diving",
   "jei.velorise_teyvat_bosses.nautilus_gear": "Dropped by Ruin Nautilus (3-4 per clear).\n\nUse at a Crafting Table to craft Ruin Submersible parts (Hull, Propeller, Torpedo Pod) at home, OR place [Gear][Any Helmet][Gear] to infuse permanent Water Breathing & Deep-Sea Vision onto any helmet!",
-  "block.velorise_teyvat_bosses.goldflame_qucusaur_trophy": "Goldflame Qucusaur Tyrant Trophy"
+  "block.velorise_teyvat_bosses.goldflame_qucusaur_trophy": "Goldflame Qucusaur Tyrant Trophy",
+  "entity.velorise_teyvat_bosses.jadeplume_terrorshroom": "Jadeplume Terrorshroom",
+  "entity.velorise_teyvat_bosses.jadeplume_spore": "Dendro Spore Orb",
+  "item.velorise_teyvat_bosses.jadeplume_terrorshroom_spawn_egg": "Jadeplume Terrorshroom Spawn Egg",
+  "item.velorise_teyvat_bosses.jadeplume_terrorshroom_compass": "Jadeplume Sanctuary Compass",
+  "item.velorise_teyvat_bosses.majestic_hooked_beak": "Majestic Hooked Beak",
+  "item.velorise_teyvat_bosses.music_disc_jadeplume_terrorshroom": "Music Disc",
+  "item.velorise_teyvat_bosses.music_disc_jadeplume_terrorshroom.desc": "Sumeru Fungal Sanctuary - Jadeplume Terrorshroom",
+  "jukebox_song.velorise_teyvat_bosses.jadeplume_terrorshroom_theme": "Sumeru Fungal Sanctuary - Jadeplume Terrorshroom",
+  "block.velorise_teyvat_bosses.jadeplume_terrorshroom_trophy": "Jadeplume Terrorshroom Trophy",
+  "item.velorise_teyvat_bosses.jadeplume_terrorshroom_trophy": "Jadeplume Terrorshroom Trophy",
+  "tooltip.velorise_teyvat_bosses.majestic_hooked_beak": "Craft [Beak][Any Chestplate][Beak] to infuse Verdant Spore Armor",
+  "tooltip.velorise_teyvat_bosses.verdant_spore_chestplate": "Verdant Spore",
+  "advancement.velorise_teyvat_bosses.kill_jadeplume_terrorshroom.title": "Lord of the Fungal Canopy",
+  "advancement.velorise_teyvat_bosses.kill_jadeplume_terrorshroom.description": "Defeat the Jadeplume Terrorshroom in the Sumeru Fungal Sanctuary",
+  "advancement.velorise_teyvat_bosses.kill_goldflame_qucusaur.title": "Tyrant of the Golden Flame",
+  "advancement.velorise_teyvat_bosses.kill_goldflame_qucusaur.description": "Defeat the Goldflame Qucusaur Tyrant",
+  "jei.velorise_teyvat_bosses.verdant_chestplate_infusion": "Verdant Spore Chestplate Infusion"
 }

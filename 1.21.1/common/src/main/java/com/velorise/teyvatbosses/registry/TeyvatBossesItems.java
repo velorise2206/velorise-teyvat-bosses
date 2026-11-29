@@ -148,4 +148,13 @@ public final class TeyvatBossesItems {
     public static Item goldflameQucusaurCrest() { return goldflameQucusaurCrest != null ? goldflameQucusaurCrest.get() : null; }
     public static void bindQucusaurDisc(Supplier<Item> s) { goldflameQucusaurDisc = s; }
     public static Item goldflameQucusaurDisc() { return goldflameQucusaurDisc != null ? goldflameQucusaurDisc.get() : null; }
+
+    private static Supplier<Item> majesticHookedBeak;
+    private static Supplier<Item> jadeplumeDisc;
+    public static void bindJadeplume(Supplier<Item> beakSupplier, Supplier<Item> discSupplier) {
+        majesticHookedBeak = beakSupplier;
+        jadeplumeDisc = discSupplier;
+    }
+    public static Item majesticHookedBeak() { return majesticHookedBeak != null ? majesticHookedBeak.get() : null; }
+    public static Item jadeplumeDisc() { return jadeplumeDisc != null ? jadeplumeDisc.get() : null; }
 }

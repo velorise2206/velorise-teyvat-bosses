@@ -1,0 +1,149 @@
+package com.velorise.teyvatbosses.entity;
+
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
+
+import java.util.List;
+
+/**
+ * Dendro Spore Orb (homing) and Scorched Spore Pod (parabolic AoE) launched by {@link JadeplumeTerrorshroomEntity}.
+ */
+public class JadeplumeSporeProjectileEntity extends Projectile {
+
+    private static final EntityDataAccessor<Boolean> DATA_SCORCHED =
+            SynchedEntityData.defineId(JadeplumeSporeProjectileEntity.class, EntityDataSerializers.BOOLEAN);
+
+    private int lifeTicks = 0;
+    @Nullable
+    private LivingEntity homingTarget;
+
+    public JadeplumeSporeProjectileEntity(EntityType<? extends JadeplumeSporeProjectileEntity> type, Level level) {
+        super(type, level);
+    }
+
+    public JadeplumeSporeProjectileEntity(EntityType<? extends JadeplumeSporeProjectileEntity> type, Level level,
+                                          LivingEntity owner, boolean scorched) {
+        super(type, level);
+        this.setOwner(owner);
+        this.entityData.set(DATA_SCORCHED, scorched);
+    }
+
+    public boolean isScorched() { return entityData.get(DATA_SCORCHED); }
+    public void setHomingTarget(@Nullable LivingEntity target) { this.homingTarget = target; }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(DATA_SCORCHED, false);
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        lifeTicks++;
+        if (lifeTicks > 110) {
+            discard();
+            return;
+        }
+
+        Vec3 vel = getDeltaMovement();
+        if (isScorched()) {
+            vel = vel.add(0.0D, -0.045D, 0.0D);
+        } else if (!level().isClientSide() && homingTarget != null && homingTarget.isAlive() && lifeTicks > 4 && lifeTicks < 65) {
+            Vec3 desired = homingTarget.position().add(0.0D, homingTarget.getBbHeight() * 0.5D, 0.0D)
+                    .subtract(position()).normalize().scale(vel.length());
+            vel = vel.scale(0.88D).add(desired.scale(0.12D));
+        }
+
+        HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
+        if (hit.getType() != HitResult.Type.MISS) {
+            onHit(hit);
+            return;
+        }
+
+        setDeltaMovement(vel);
+        setPos(getX() + vel.x, getY() + vel.y, getZ() + vel.z);
+
+        if (level().isClientSide()) {
+            level().addParticle(isScorched() ? ParticleTypes.FLAME : ParticleTypes.SPORE_BLOSSOM_AIR,
+                    getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+        }
+    }
+
+    @Override
+    protected void onHitEntity(EntityHitResult result) {
+        super.onHitEntity(result);
+        Entity target = result.getEntity();
+        if (!level().isClientSide() && target != getOwner()) {
+            explodeAndDiscard((ServerLevel) level(), target);
+        }
+    }
+
+    @Override
+    protected void onHitBlock(BlockHitResult result) {
+        super.onHitBlock(result);
+        if (!level().isClientSide()) {
+            explodeAndDiscard((ServerLevel) level(), null);
+        }
+    }
+
+    private void explodeAndDiscard(ServerLevel sl, @Nullable Entity direct) {
+        double radius = isScorched() ? 3.4D : 2.2D;
+        float dmg = isScorched() ? 11.5F : 8.5F;
+        Entity owner = getOwner();
+
+        AABB box = new AABB(getX() - radius, getY() - radius, getZ() - radius,
+                getX() + radius, getY() + radius, getZ() + radius);
+        List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != owner && e.isAlive());
+        for (LivingEntity v : victims) {
+            if (v == direct || v.position().distanceTo(position()) <= radius) {
+                v.hurt(damageSources().indirectMagic(this, owner), dmg);
+                if (isScorched()) {
+                    v.igniteForSeconds(3.0F);
+                } else {
+                    v.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
+                }
+            }
+        }
+        sl.playSound(null, getX(), getY(), getZ(),
+                isScorched() ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
+                SoundSource.HOSTILE, 0.85F, isScorched() ? 1.1F : 1.35F);
+        sl.sendParticles(isScorched() ? ParticleTypes.FLAME : ParticleTypes.HAPPY_VILLAGER,
+                getX(), getY() + 0.2D, getZ(), 14, 0.6D, 0.4D, 0.6D, 0.08D);
+        discard();
+    }
+
+    @Override
+    protected void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Scorched", isScorched());
+        tag.putInt("LifeTicks", lifeTicks);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        entityData.set(DATA_SCORCHED, tag.getBoolean("Scorched"));
+        lifeTicks = tag.getInt("LifeTicks");
+    }
+}

@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.compat.jei;
 
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
+import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import mezz.jei.api.IModPlugin;
@@ -51,6 +52,7 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         // 0. Register visible Crafting Table recipes for the custom Anemo Boots Infusion ([Cube][Boots][Cube])
         registerAnemoBootsInfusionPreviews(registration);
         registerDivingHelmetInfusionPreviews(registration);
+        registerVerdantChestplateInfusionPreviews(registration);
 
         // 1. Ruin Submersible (3 modular parts)
         addInfo(registration, TeyvatBossesItems.nautilusGear(), "jei.velorise_teyvat_bosses.nautilus_gear");
@@ -124,6 +126,28 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         }
     }
 
+    private static void registerVerdantChestplateInfusionPreviews(IRecipeRegistration registration) {
+        Item beak = TeyvatBossesItems.majesticHookedBeak();
+        if (beak == null) return;
+        Ingredient beakIng = Ingredient.of(beak);
+        Item[] previewChests = {
+                Items.LEATHER_CHESTPLATE, Items.IRON_CHESTPLATE, Items.GOLDEN_CHESTPLATE,
+                Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE
+        };
+        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        int idx = 0;
+        for (Item chest : previewChests) {
+            if (chest == null) continue;
+            ItemStack out = VerdantSporeHelper.infuseChestplate(new ItemStack(chest));
+            NonNullList<Ingredient> ings = NonNullList.of(Ingredient.EMPTY, beakIng, Ingredient.of(chest), beakIng);
+            ShapedRecipePattern pattern = new ShapedRecipePattern(3, 1, ings, Optional.empty());
+            ShapedRecipe shaped = new ShapedRecipe("verdant_chestplate_infusion", CraftingBookCategory.EQUIPMENT, pattern, out);
+            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_verdant_chestplate_infusion_" + (idx++)), shaped));
+        }
+        if (!holders.isEmpty()) {
+            registration.addRecipes(RecipeTypes.CRAFTING, holders);
+        }
+    }
     private static void registerAnemoBootsInfusionPreviews(IRecipeRegistration registration) {
         Item cube = TeyvatBossesItems.anemoPrismCube();
         if (cube == null) return;

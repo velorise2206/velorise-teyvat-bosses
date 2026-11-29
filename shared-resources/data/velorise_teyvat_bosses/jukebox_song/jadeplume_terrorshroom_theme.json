@@ -1,0 +1,8 @@
+{
+  "comparator_output": 15,
+  "description": {
+    "translate": "jukebox_song.velorise_teyvat_bosses.jadeplume_terrorshroom_theme"
+  },
+  "length_in_seconds": 152.2,
+  "sound_event": "velorise_teyvat_bosses:music.jadeplume_terrorshroom_theme"
+}

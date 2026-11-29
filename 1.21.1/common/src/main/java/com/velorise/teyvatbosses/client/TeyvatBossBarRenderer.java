@@ -47,6 +47,7 @@ public final class TeyvatBossBarRenderer {
     private static final String KEY_RUIN_NAUTILUS = "entity.velorise_teyvat_bosses.ruin_nautilus";
     private static final String KEY_PRIMO_GEOVISHAP = "entity.velorise_teyvat_bosses.primo_geovishap";
     private static final String KEY_GOLDFLAME_QUCUSAUR = "entity.velorise_teyvat_bosses.goldflame_qucusaur";
+    private static final String KEY_JADEPLUME_TERRORSHROOM = "entity.velorise_teyvat_bosses.jadeplume_terrorshroom";
 
     private static final Map<UUID, DrainState> DRAIN_STATES = new HashMap<>();
 
@@ -118,6 +119,12 @@ public final class TeyvatBossBarRenderer {
                     tex("goldflame_qucusaur_fill.png"),
                     tex("goldflame_qucusaur_overlay.png"),
                     0xFFFFE4A8
+            ),
+            KEY_JADEPLUME_TERRORSHROOM, new BossBarStyle(
+                    tex("jadeplume_terrorshroom_bg.png"),
+                    tex("jadeplume_terrorshroom_fill.png"),
+                    tex("jadeplume_terrorshroom_overlay.png"),
+                    0xFFE0FFD6
             ),
             KEY_RUIN_GUARD, new BossBarStyle(
                     tex("ruin_guard_bg.png"),
@@ -245,11 +252,28 @@ public final class TeyvatBossBarRenderer {
         }
     }
 
+    private static final BossBarStyle JADEPLUME_ACTIVATED_STYLE = new BossBarStyle(
+            tex("jadeplume_terrorshroom_activated_bg.png"),
+            tex("jadeplume_terrorshroom_activated_fill.png"),
+            tex("jadeplume_terrorshroom_activated_overlay.png"),
+            0xFFF2FFC0
+    );
+    private static final BossBarStyle JADEPLUME_SCORCHED_STYLE = new BossBarStyle(
+            tex("jadeplume_terrorshroom_scorched_bg.png"),
+            tex("jadeplume_terrorshroom_scorched_fill.png"),
+            tex("jadeplume_terrorshroom_scorched_overlay.png"),
+            0xFFFFE0C0
+    );
+
     private static BossBarStyle resolveStyle(String key, BossBarStyle baseStyle, BossEvent.BossBarColor color) {
-        if (!KEY_PRIMO_GEOVISHAP.equals(key)) {
-            return baseStyle;
+        if (KEY_PRIMO_GEOVISHAP.equals(key)) {
+            return PRIMO_ELEMENT_STYLES.getOrDefault(color, baseStyle);
         }
-        return PRIMO_ELEMENT_STYLES.getOrDefault(color, baseStyle);
+        if (KEY_JADEPLUME_TERRORSHROOM.equals(key)) {
+            if (color == BossEvent.BossBarColor.PURPLE) return JADEPLUME_ACTIVATED_STYLE;
+            if (color == BossEvent.BossBarColor.RED) return JADEPLUME_SCORCHED_STYLE;
+        }
+        return baseStyle;
     }
 
     @Nullable
