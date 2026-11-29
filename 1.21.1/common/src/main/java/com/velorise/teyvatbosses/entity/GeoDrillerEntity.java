@@ -8,6 +8,7 @@ import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -127,6 +128,7 @@ public class GeoDrillerEntity extends Mob {
 
     // Client + Server smooth mechanical inertia & partialTick animation state
     public float wheelSpinL = 0.0F, prevWheelSpinL = 0.0F;
+    public float pitchTilt = 0.0F, prevPitchTilt = 0.0F;
     public float wheelSpinR = 0.0F, prevWheelSpinR = 0.0F;
     public float drillSpin = 0.0F, prevDrillSpin = 0.0F;
     public float driveSpool = 0.0F, prevDriveSpool = 0.0F;
@@ -241,11 +243,16 @@ public class GeoDrillerEntity extends Mob {
     @Override
     protected void positionRider(Entity passenger, MoveFunction callback) {
         if (!hasPassenger(passenger)) return;
-        // Place rider directly on the cockpit seat cushion (without double-adding vehicle attachment Y!)
+        // Sync rider seat position cleanly with chassis pitch tilt when boring UP/DOWN
         float rad = this.getYRot() * Mth.DEG_TO_RAD;
-        double seatFwd = 0.16D;
+        float pitchRad = this.pitchTilt * Mth.DEG_TO_RAD;
+        double baseFwd = 0.16D;
+        double baseY = 0.36D;
+        // Rotate seat offset around chassis pitch axis (+pitchTilt lifts front, dips rear slightly)
+        double seatFwd = baseFwd * Mth.cos(pitchRad) - baseY * Mth.sin(pitchRad);
+        double seatY = baseFwd * Mth.sin(pitchRad) + baseY * Mth.cos(pitchRad);
         double px = this.getX() - Mth.sin(rad) * seatFwd;
-        double py = this.getY() + 0.36D;
+        double py = this.getY() + seatY;
         double pz = this.getZ() + Mth.cos(rad) * seatFwd;
         callback.accept(passenger, px, py, pz);
         clampPassengerBody(passenger);
@@ -280,16 +287,15 @@ public class GeoDrillerEntity extends Mob {
             entityData.set(DATA_PAVE_ENABLED, next);
             level().playSound(null, getX(), getY() + 1.1D, getZ(), SoundEvents.STONE_PLACE, SoundSource.PLAYERS, 0.9F, next ? 1.15F : 0.75F);
         } else if (action == GeoDrillerControlPayload.ACTION_DRILL_SURGE) {
-            if (surgeCooldown <= 0 && getFuel() >= 4 && !isSurging()) {
-                entityData.set(DATA_SURGE_TICKS, 12);
-                surgeCooldown = 40;
+            if (getFuel() > 0) {
+                boolean freshStart = !isSurging();
+                entityData.set(DATA_SURGE_TICKS, 6);
                 driveSpool = 1.0F;
-                drillSpool = 1.0F;
-                consumeFuel(4);
-                level().playSound(null, getX(), getY() + 1.1D, getZ(),
-                        TeyvatBossesSounds.drillBoreSpin() != null ? TeyvatBossesSounds.drillBoreSpin() : SoundEvents.PISTON_EXTEND,
-                        SoundSource.PLAYERS, 1.0F, 1.25F);
-                level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.85F, 0.72F);
+                if (isDrillArmed()) drillSpool = Math.max(drillSpool, 0.85F);
+                if (freshStart) {
+                    consumeFuel(1);
+                    level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.PISTON_EXTEND, SoundSource.PLAYERS, 0.75F, 0.85F);
+                }
             }
         }
     }
@@ -304,6 +310,9 @@ public class GeoDrillerEntity extends Mob {
                 int bit = partItem.getPartBit();
                 if ((getPartMask() & bit) == 0) {
                     if (!level().isClientSide() && level() instanceof ServerLevel sl) {
+                        if (bit == PART_DRILL) {
+                            readDrillEnchantsFromStack(sl, stack);
+                        }
                         entityData.set(DATA_PARTS, getPartMask() | bit);
                         if (!player.getAbilities().instabuild) stack.shrink(1);
                         pendingPartClankTicks = 14;
@@ -342,18 +351,6 @@ public class GeoDrillerEntity extends Mob {
                 player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.GREEN), true);
             }
             return InteractionResult.sidedSuccess(level().isClientSide());
-        }
-
-        // 3. Upgrade Bore Head using Vanilla Enchanted Books (Fortune, Silk Touch, Efficiency, Sweeping Edge, Unbreaking)
-        if (stack.is(Items.ENCHANTED_BOOK)) {
-            if (!level().isClientSide() && level() instanceof ServerLevel sl) {
-                if (applyEnchantedBook(sl, stack, player)) {
-                    if (!player.getAbilities().instabuild) stack.shrink(1);
-                    return InteractionResult.CONSUME;
-                }
-                return InteractionResult.PASS;
-            }
-            return InteractionResult.SUCCESS;
         }
 
         // 4. Shift + RMB: dismantle with Pickaxe, or open attached Vanilla Chest (27/54 slots)
@@ -504,6 +501,44 @@ public class GeoDrillerEntity extends Mob {
         super.remove(reason);
     }
 
+    private void readDrillEnchantsFromStack(ServerLevel sl, ItemStack stack) {
+        ItemEnchantments enchs = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        var reg = sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        int fort = enchs.getLevel(reg.getHolderOrThrow(Enchantments.FORTUNE));
+        int silk = enchs.getLevel(reg.getHolderOrThrow(Enchantments.SILK_TOUCH));
+        int eff = enchs.getLevel(reg.getHolderOrThrow(Enchantments.EFFICIENCY));
+        int sweep = enchs.getLevel(reg.getHolderOrThrow(Enchantments.SWEEPING_EDGE));
+        int unb = enchs.getLevel(reg.getHolderOrThrow(Enchantments.UNBREAKING));
+        if (silk > 0) {
+            entityData.set(DATA_SILK, true);
+            entityData.set(DATA_FORTUNE, 0);
+        } else {
+            entityData.set(DATA_SILK, false);
+            entityData.set(DATA_FORTUNE, Mth.clamp(fort, 0, 3));
+        }
+        entityData.set(DATA_EFFICIENCY, Mth.clamp(eff, 0, 5));
+        entityData.set(DATA_SWEEPING, Mth.clamp(sweep, 0, 3));
+        entityData.set(DATA_UNBREAKING, Mth.clamp(unb, 0, 3));
+    }
+
+    private void writeDrillEnchantsToStack(ServerLevel sl, ItemStack stack) {
+        var reg = sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        if (hasSilkTouch()) {
+            stack.enchant(reg.getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+        } else if (getFortuneLevel() > 0) {
+            stack.enchant(reg.getHolderOrThrow(Enchantments.FORTUNE), getFortuneLevel());
+        }
+        if (getEfficiencyLevel() > 0) {
+            stack.enchant(reg.getHolderOrThrow(Enchantments.EFFICIENCY), getEfficiencyLevel());
+        }
+        if (getSweepingLevel() > 0) {
+            stack.enchant(reg.getHolderOrThrow(Enchantments.SWEEPING_EDGE), getSweepingLevel());
+        }
+        if (getUnbreakingLevel() > 0) {
+            stack.enchant(reg.getHolderOrThrow(Enchantments.UNBREAKING), getUnbreakingLevel());
+        }
+    }
+
     private void dropPartsAndCargo(ServerLevel sl) {
         int mask = getPartMask();
         if ((mask & PART_CHASSIS) != 0 && TeyvatBossesItems.geoDrillerChassis() != null) {
@@ -511,8 +546,11 @@ public class GeoDrillerEntity extends Mob {
             DeviceEnergyHelper.applyCoreEnchants(sl, chassisStack, getCapacityLevel(), getConservationLevel());
             spawnAtLocation(chassisStack);
         }
-        if ((mask & PART_DRILL) != 0 && TeyvatBossesItems.geoDrillerDrill() != null)
-            spawnAtLocation(new ItemStack(TeyvatBossesItems.geoDrillerDrill()));
+        if ((mask & PART_DRILL) != 0 && TeyvatBossesItems.geoDrillerDrill() != null) {
+            ItemStack drillStack = new ItemStack(TeyvatBossesItems.geoDrillerDrill());
+            writeDrillEnchantsToStack(sl, drillStack);
+            spawnAtLocation(drillStack);
+        }
         if ((mask & PART_ENGINE) != 0 && TeyvatBossesItems.geoDrillerEngine() != null)
             spawnAtLocation(new ItemStack(TeyvatBossesItems.geoDrillerEngine()));
         if (getChestCount() > 0) {
@@ -533,6 +571,13 @@ public class GeoDrillerEntity extends Mob {
         }
         prevWheelSpinL = wheelSpinL;
         prevWheelSpinR = wheelSpinR;
+        prevPitchTilt = pitchTilt;
+        float targetPitchDeg = switch (getPitchMode()) {
+            case PITCH_DOWN -> -6.5F;
+            case PITCH_UP -> 6.5F;
+            default -> 0.0F;
+        };
+        pitchTilt = Mth.lerp(0.24F, pitchTilt, targetPitchDeg);
         prevDrillSpin = drillSpin;
         prevDriveSpool = driveSpool;
         prevDrillSpool = drillSpool;
@@ -553,7 +598,7 @@ public class GeoDrillerEntity extends Mob {
         boolean engineRunning = isVehicle() && isFullyAssembled() && hasFuel;
         boolean surging = isSurging();
         boolean wantsDrive = engineRunning && (Math.abs(thr) > 0.05F || surging);
-        boolean wantsDrill = isDrilling() || (engineRunning && surging);
+        boolean wantsDrill = isDrilling();
 
         // Heavy mechanical inertia: gradual drive spool-up + weighty ~3.0s drill flywheel coast-down on stop/dismount
         driveSpool = wantsDrive ? Math.min(1.0F, driveSpool + 0.08F) : Math.max(0.0F, driveSpool - 0.10F);
@@ -632,7 +677,7 @@ public class GeoDrillerEntity extends Mob {
         if (mineCooldown > 0) mineCooldown--;
         if (surgeCooldown > 0) surgeCooldown--;
         if (getSurgeTicks() > 0) {
-            entityData.set(DATA_SURGE_TICKS, getSurgeTicks() - 1);
+            entityData.set(DATA_SURGE_TICKS, getFuel() > 0 ? getSurgeTicks() - 1 : 0);
         }
 
         if (isAlive() && isFullyAssembled() && getControllingPassenger() instanceof Player pilot) {
@@ -663,8 +708,8 @@ public class GeoDrillerEntity extends Mob {
                 clearHeadlight(sl);
             }
 
-            // Active drilling & RMB forward surge: bore tunnel, auto-pave when [B] ON, damage mobs in front
-            if (surging) {
+            // Active drilling & RMB forward surge: only mine/bore when Drill [L] is armed and fuel > 0
+            if (surging && hasFuel && isDrillArmed()) {
                 if (mineCooldown <= 0) {
                     mineAndBridge(sl, pilot, fwd);
                     mineCooldown = 1;
@@ -672,7 +717,7 @@ public class GeoDrillerEntity extends Mob {
                 if (tickCount % 3 == 0) {
                     damageEntitiesInDrill(sl, pilot, fwd, 16.0F, 1.15D);
                 }
-            } else if (wantsDrill && drillSpool >= 0.45F) {
+            } else if (wantsDrill && hasFuel && drillSpool >= 0.45F) {
                 if (mineCooldown <= 0) {
                     mineAndBridge(sl, pilot, fwd);
                     mineCooldown = Math.max(2, 5 - getEfficiencyLevel());
@@ -682,7 +727,12 @@ public class GeoDrillerEntity extends Mob {
                 }
             }
 
-            if (wantsDrive && tickCount % 40 == 0) {
+            if (surging && hasFuel) {
+                // Balanced extra fuel burn during continuous RMB turbo boost (~3.3 fuel/s vs 0.5 normal)
+                if (tickCount % 6 == 0) {
+                    consumeFuel(1);
+                }
+            } else if (wantsDrive && tickCount % 40 == 0) {
                 consumeFuel(1);
             }
         } else {
@@ -722,9 +772,12 @@ public class GeoDrillerEntity extends Mob {
                     cancelForwardMomentum(fwdVec);
                     super.travel(Vec3.ZERO);
                 } else {
-                    float surgeFrac = Mth.clamp(getSurgeTicks() / 12.0F, 0.25F, 1.0F);
-                    this.setSpeed(0.56F * surgeFrac);
-                    super.travel(new Vec3(0.0D, travelVector.y, 1.0D));
+                    if (hasFuel) {
+                        this.setSpeed(0.46F);
+                        super.travel(new Vec3(0.0D, travelVector.y, 1.0D));
+                    } else {
+                        super.travel(Vec3.ZERO);
+                    }
                 }
             } else {
                 // Advance driveSpool directly from live pilot input on controlling client so driving never stalls!

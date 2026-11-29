@@ -77,11 +77,11 @@ public class GeoDrillerPartItem extends Item {
 
     @Override
     public boolean isEnchantable(ItemStack stack) {
-        return partBit == GeoDrillerEntity.PART_CHASSIS;
+        return partBit == GeoDrillerEntity.PART_CHASSIS || partBit == GeoDrillerEntity.PART_DRILL;
     }
 
     @Override
     public int getEnchantmentValue() {
-        return partBit == GeoDrillerEntity.PART_CHASSIS ? 15 : 0;
+        return (partBit == GeoDrillerEntity.PART_CHASSIS || partBit == GeoDrillerEntity.PART_DRILL) ? 15 : 0;
     }
 }

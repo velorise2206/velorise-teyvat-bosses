@@ -32,6 +32,7 @@ public final class GeoDrillerClientController {
     private static boolean prevRmb = false;
     private static boolean prevB = false;
     private static boolean prevSpace = false;
+    private static int rmbHoldTick = 0;
     private static float lastDrillerYaw = 0.0F;
     private static boolean wasPiloting = false;
 
@@ -136,8 +137,13 @@ public final class GeoDrillerClientController {
         if ((lmb && !prevLmb) || (keyR && !prevR)) {
             packetSender.accept(new GeoDrillerControlPayload(GeoDrillerControlPayload.ACTION_TOGGLE_DRILL));
         }
-        if (rmb && !prevRmb) {
-            packetSender.accept(new GeoDrillerControlPayload(GeoDrillerControlPayload.ACTION_DRILL_SURGE));
+        if (rmb && driller.getFuel() > 0) {
+            if (!prevRmb || (rmbHoldTick % 3 == 0)) {
+                packetSender.accept(new GeoDrillerControlPayload(GeoDrillerControlPayload.ACTION_DRILL_SURGE));
+            }
+            rmbHoldTick++;
+        } else {
+            rmbHoldTick = 0;
         }
         if (keyB && !prevB) {
             packetSender.accept(new GeoDrillerControlPayload(GeoDrillerControlPayload.ACTION_TOGGLE_PAVE));
@@ -239,26 +245,37 @@ public final class GeoDrillerClientController {
     }
 
     private static void drawSurgeIcon(GuiGraphics g, int x, int y, int col) {
-        g.fill(x + 4, y + 1, x + 7, y + 4, col);
-        g.fill(x + 2, y + 4, x + 8, y + 6, col);
-        g.fill(x + 3, y + 6, x + 6, y + 9, col);
+        // Crisp pixel forward double-chevron speed arrow (>>)
+        // First chevron (>)
+        g.fill(x + 1, y + 2, x + 3, y + 3, col);
+        g.fill(x + 2, y + 3, x + 4, y + 4, col);
+        g.fill(x + 3, y + 4, x + 5, y + 6, col);
+        g.fill(x + 2, y + 6, x + 4, y + 7, col);
+        g.fill(x + 1, y + 7, x + 3, y + 8, col);
+        // Second chevron (>)
+        g.fill(x + 5, y + 2, x + 7, y + 3, col);
+        g.fill(x + 6, y + 3, x + 8, y + 4, col);
+        g.fill(x + 7, y + 4, x + 9, y + 6, col);
+        g.fill(x + 6, y + 6, x + 8, y + 7, col);
+        g.fill(x + 5, y + 7, x + 7, y + 8, col);
     }
 
     private static void drawPitchIcon(GuiGraphics g, int x, int y, int pitch, int col) {
         if (pitch == GeoDrillerEntity.PITCH_DOWN) {
-            g.fill(x + 1, y + 2, x + 3, y + 4, col);
-            g.fill(x + 3, y + 4, x + 5, y + 6, col);
-            g.fill(x + 5, y + 6, x + 8, y + 9, col);
-            g.fill(x + 3, y + 7, x + 8, y + 9, col);
+            // Clean downward pixel arrow (v)
+            g.fill(x + 4, y + 1, x + 6, y + 6, col);
+            g.fill(x + 2, y + 5, x + 8, y + 7, col);
+            g.fill(x + 3, y + 7, x + 7, y + 8, col);
+            g.fill(x + 4, y + 8, x + 6, y + 9, col);
         } else if (pitch == GeoDrillerEntity.PITCH_UP) {
-            g.fill(x + 1, y + 7, x + 3, y + 9, col);
-            g.fill(x + 3, y + 5, x + 5, y + 7, col);
-            g.fill(x + 5, y + 2, x + 8, y + 5, col);
-            g.fill(x + 3, y + 2, x + 8, y + 4, col);
+            // Clean upward pixel arrow (^)
+            g.fill(x + 4, y + 1, x + 6, y + 2, col);
+            g.fill(x + 3, y + 2, x + 7, y + 3, col);
+            g.fill(x + 2, y + 3, x + 8, y + 5, col);
+            g.fill(x + 4, y + 4, x + 6, y + 9, col);
         } else {
-            g.fill(x + 1, y + 4, x + 7, y + 6, col);
-            g.fill(x + 5, y + 2, x + 7, y + 8, col);
-            g.fill(x + 7, y + 4, x + 9, y + 6, col);
+            // Clean horizontal bar (-)
+            g.fill(x + 1, y + 4, x + 9, y + 6, col);
         }
     }
 

@@ -18,7 +18,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.Material;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 
 /**
  * Renders {@link GeoDrillerEntity} with smooth partial-tick interpolated procedural animations:
@@ -28,6 +27,7 @@ import org.joml.Matrix4f;
 public class GeoDrillerRenderer extends EntityRenderer<GeoDrillerEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/geo_driller.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/geo_driller_emissive.png");
+    private static final ResourceLocation BEAM_TEX = ResourceLocation.withDefaultNamespace("textures/entity/beacon_beam.png");
 
     private final GeoDrillerModel<GeoDrillerEntity> model;
     private final ModelPart singleChestModel;
@@ -78,15 +78,12 @@ public class GeoDrillerRenderer extends EntityRenderer<GeoDrillerEntity> {
         float smoothLeverR = Mth.lerp(partialTicks, entity.prevLeverRAngle, entity.leverRAngle);
         float smoothFlapper = Mth.lerp(partialTicks, entity.prevFlapperAngle, entity.flapperAngle);
 
-        // 1. Drill assembly pitch tilt (Level / Down / Up) + smooth high-speed spin
+        // 1. Drill assembly pitch tilt synced 1:1 with chassis & HUD (Mojang Y-down: +xRot tilts -Z nose DOWN, -xRot tilts UP)
+        float smoothPitchDeg = Mth.lerp(partialTicks, entity.prevPitchTilt, entity.pitchTilt);
         ModelPart drillAsm = model.getBone("drill_assembly");
         if (drillAsm != null) {
-            float pitchTilt = switch (entity.getPitchMode()) {
-                case GeoDrillerEntity.PITCH_DOWN -> -0.22F;
-                case GeoDrillerEntity.PITCH_UP -> 0.22F;
-                default -> 0.0F;
-            };
-            drillAsm.xRot += pitchTilt;
+            float drillPitchRad = -(smoothPitchDeg / 6.5F) * 0.26F;
+            drillAsm.xRot += drillPitchRad;
             PartInstallAnimator.applyPush(drillAsm, drillInstallRem, 0.0F, 0.0F, -11.0F);
         }
         ModelPart drillHead = model.getBone("drill_head");
@@ -129,12 +126,8 @@ public class GeoDrillerRenderer extends EntityRenderer<GeoDrillerEntity> {
         float vibY = rumble > 0.05F ? Mth.sin(age * 2.8F) * 0.022F * rumble : 0.0F;
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yRotO, entity.getYRot());
 
-        // Subtle whole-chassis slope tilt when boring UP/DOWN so the driller leans into tunnel grades
-        float slopePitchDeg = switch (entity.getPitchMode()) {
-            case GeoDrillerEntity.PITCH_DOWN -> -5.5F;
-            case GeoDrillerEntity.PITCH_UP -> 5.5F;
-            default -> 0.0F;
-        };
+        // Smooth whole-chassis slope tilt synced 1:1 with drill head and rider seat
+        float slopePitchDeg = smoothPitchDeg;
 
         poseStack.pushPose();
         poseStack.translate(0.0D, vibY, 0.0D);
@@ -169,26 +162,27 @@ public class GeoDrillerRenderer extends EntityRenderer<GeoDrillerEntity> {
             poseStack.popPose();
         }
 
-        // 7. AAA 3D Volumetric Headlight Beam Cone + Spinning Geo Bore-Surge Aura!
+        // 7. Depth-write-free translucent Volumetric Headlight Cones + Spinning Geo Bore-Surge Aura
+        // Uses RenderType.beaconBeam(..., true) so beams NEVER turn black or cut depth holes through ice/water!
         if (entity.isHeadlightOn() || smoothDrillSpool > 0.15F) {
-            VertexConsumer lvc = buf.getBuffer(RenderType.lightning());
-            Matrix4f mat = poseStack.last().pose();
+            VertexConsumer bvc = buf.getBuffer(RenderType.beaconBeam(BEAM_TEX, true));
+            PoseStack.Pose beamPose = poseStack.last();
             if (entity.isHeadlightOn()) {
-                // Twin roof-side floodlight beams (left & right canopy edges) angled gently forward
-                drawDrillerConeAt(lvc, mat, -0.80F, 2.44F, 0.96F, 2.85F, 0.11F, 0.46F, 12, 255, 242, 195, 30);
-                drawDrillerConeAt(lvc, mat,  0.80F, 2.44F, 0.96F, 2.85F, 0.11F, 0.46F, 12, 255, 242, 195, 30);
+                drawTranslucentConeAt(bvc, beamPose, -0.80F, 2.44F, 0.96F, 2.75F, 0.11F, 0.44F, 12, 255, 242, 195, 58);
+                drawTranslucentConeAt(bvc, beamPose,  0.80F, 2.44F, 0.96F, 2.75F, 0.11F, 0.44F, 12, 255, 242, 195, 58);
             }
             if (smoothDrillSpool > 0.15F && hasDrill) {
                 boolean surge = entity.isSurging();
-                int aRing = (int) ((surge ? 185 : 95) * smoothDrillSpool);
+                int aRing = (int) ((surge ? 165 : 85) * smoothDrillSpool);
                 float boreR = surge ? 1.15F : 0.85F;
                 poseStack.pushPose();
                 poseStack.translate(0.0D, 0.85D, -1.75D);
+                poseStack.mulPose(Axis.XP.rotationDegrees(smoothPitchDeg * 1.4F));
                 poseStack.mulPose(Axis.ZP.rotation(smoothDrill * 1.4F));
-                Matrix4f dm = poseStack.last().pose();
-                drawBoreVortexRing(lvc, dm, boreR * 0.55F, boreR, 16, 255, surge ? 225 : 190, surge ? 95 : 55, aRing);
+                PoseStack.Pose dp = poseStack.last();
+                drawTranslucentRing(bvc, dp, boreR * 0.55F, boreR, 16, 255, surge ? 225 : 190, surge ? 95 : 55, aRing);
                 if (surge) {
-                    drawDrillerCone(lvc, dm, 0.0F, 0.0F, 2.6F, 0.95F, 0.15F, 16, 255, 215, 80, 130);
+                    drawTranslucentConeAt(bvc, dp, 0.0F, 0.0F, 0.0F, 2.4F, 0.92F, 0.14F, 16, 255, 215, 80, 105);
                 }
                 poseStack.popPose();
             }
@@ -199,11 +193,11 @@ public class GeoDrillerRenderer extends EntityRenderer<GeoDrillerEntity> {
     }
 
     private void animateTreadBelt(String prefix, float travelUnits) {
-        final float zHalf = 15.5F;
+        final float zHalf = 16.0F;
         final float straightLen = zHalf * 2.0F;
         final float yCenter = -0.25F;
-        final float radY = 6.40F;
-        final float radZ = 4.35F;
+        final float radY = 6.35F;
+        final float radZ = 3.70F;
         final float arcLen = (float) (Math.PI * Math.sqrt(0.5D * (radY * radY + radZ * radZ)));
         final float perim = straightLen * 2.0F + arcLen * 2.0F;
         final int count = GeoDrillerModel.TREAD_PAD_COUNT;
@@ -245,56 +239,36 @@ public class GeoDrillerRenderer extends EntityRenderer<GeoDrillerEntity> {
         }
     }
 
-    private static void drawDrillerConeAt(VertexConsumer vc, Matrix4f mat, float xCenter, float yCenter, float zStart, float zEnd,
-                                          float rStart, float rEnd, int segs, int r, int g, int b, int a) {
+    private static void drawTranslucentConeAt(VertexConsumer vc, PoseStack.Pose pose, float xCenter, float yCenter, float zStart, float zEnd,
+                                              float rStart, float rEnd, int segs, int r, int g, int b, int a) {
         if (a <= 4) return;
         float z0 = -zStart;
         float z1 = -zEnd;
-        float y1 = yCenter - 0.35F;
+        float y1 = yCenter - 0.30F;
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (Math.PI * 2.0D * i / segs);
             float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
             float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, xCenter + c0 * rStart, yCenter + s0 * rStart, z0).setColor(r, g, b, a);
-            vc.addVertex(mat, xCenter + c1 * rStart, yCenter + s1 * rStart, z0).setColor(r, g, b, a);
-            vc.addVertex(mat, xCenter + c1 * rEnd, y1 + s1 * rEnd, z1).setColor(r, g, b, 0);
-            vc.addVertex(mat, xCenter + c0 * rEnd, y1 + s0 * rEnd, z1).setColor(r, g, b, 0);
+            float nx = (c0 + c1) * 0.5F, ny = (s0 + s1) * 0.5F;
+            vc.addVertex(pose, xCenter + c0 * rStart, yCenter + s0 * rStart, z0).setColor(r, g, b, a).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, nx, ny, 0.0F);
+            vc.addVertex(pose, xCenter + c1 * rStart, yCenter + s1 * rStart, z0).setColor(r, g, b, a).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, nx, ny, 0.0F);
+            vc.addVertex(pose, xCenter + c1 * rEnd, y1 + s1 * rEnd, z1).setColor(r, g, b, 0).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, nx, ny, 0.0F);
+            vc.addVertex(pose, xCenter + c0 * rEnd, y1 + s0 * rEnd, z1).setColor(r, g, b, 0).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, nx, ny, 0.0F);
         }
     }
 
-    private static void drawDrillerCone(VertexConsumer vc, Matrix4f mat, float yCenter, float zStart, float zEnd,
-                                        float rStart, float rEnd, int segs, int r, int g, int b, int a) {
-        if (a <= 4) return;
-        float z0 = -zStart;
-        float z1 = -zEnd;
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rStart, yCenter + s0 * rStart, z0).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rStart, yCenter + s1 * rStart, z0).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rEnd, yCenter + s1 * rEnd, z1).setColor(r, g, b, 0);
-            vc.addVertex(mat, c0 * rEnd, yCenter + s0 * rEnd, z1).setColor(r, g, b, 0);
-        }
-    }
-
-    private static void drawBoreVortexRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segs, int r, int g, int b, int a) {
+    private static void drawTranslucentRing(VertexConsumer vc, PoseStack.Pose pose, float rIn, float rOut, int segs, int r, int g, int b, int a) {
         if (a <= 4) return;
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (Math.PI * 2.0D * i / segs);
             float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
             float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn, s0 * rIn, 0.0F).setColor(r, g, b, 0);
-            vc.addVertex(mat, c0 * rOut, s0 * rOut, 0.0F).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rOut, s1 * rOut, 0.0F).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rIn, s1 * rIn, 0.0F).setColor(r, g, b, 0);
-            vc.addVertex(mat, c1 * rIn, s1 * rIn, 0.0F).setColor(r, g, b, 0);
-            vc.addVertex(mat, c1 * rOut, s1 * rOut, 0.0F).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * rOut, s0 * rOut, 0.0F).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * rIn, s0 * rIn, 0.0F).setColor(r, g, b, 0);
+            vc.addVertex(pose, c0 * rIn, s0 * rIn, 0.0F).setColor(r, g, b, 0).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
+            vc.addVertex(pose, c0 * rOut, s0 * rOut, 0.0F).setColor(r, g, b, a).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
+            vc.addVertex(pose, c1 * rOut, s1 * rOut, 0.0F).setColor(r, g, b, a).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
+            vc.addVertex(pose, c1 * rIn, s1 * rIn, 0.0F).setColor(r, g, b, 0).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
         }
     }
 

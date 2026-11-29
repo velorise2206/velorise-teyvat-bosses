@@ -94,7 +94,7 @@ public class GeoDrillerModel<T extends Entity> extends EntityModel<T> {
     private static void addTreadPads(PartDefinition parent, String prefix, int texU, int texV) {
         for (int i = 0; i < TREAD_PAD_COUNT; i++) {
             parent.addOrReplaceChild(prefix + i, CubeListBuilder.create()
-                    .texOffs(texU, texV).addBox(-3.850F, -0.550F, -0.950F, 7.700F, 1.100F, 1.900F),
+                    .texOffs(texU, texV).addBox(-3.950F, -0.650F, -1.050F, 7.900F, 1.300F, 2.100F),
                     PartPose.offset(0.000F, -6.500F, 0.000F));
         }
     }
@@ -117,27 +117,27 @@ public class GeoDrillerModel<T extends Entity> extends EntityModel<T> {
         PartDefinition b_tread_l = b_chassis_main.addOrReplaceChild("tread_l", CubeListBuilder.create()
                 .texOffs(343, 1).addBox(-3.500F, -6.500F, -18.000F, 7.000F, 2.500F, 36.000F)
                 .texOffs(1, 46).addBox(-3.500F, 3.500F, -18.000F, 7.000F, 2.500F, 36.000F)
-                .texOffs(88, 46).addBox(-3.500F, -4.500F, -19.500F, 7.000F, 8.500F, 2.500F)
-                .texOffs(107, 46).addBox(-3.500F, -4.500F, 17.000F, 7.000F, 8.500F, 2.500F)
+                .texOffs(88, 46).addBox(-3.500F, -6.000F, -19.500F, 7.000F, 11.800F, 2.500F)
+                .texOffs(107, 46).addBox(-3.500F, -6.000F, 17.000F, 7.000F, 11.800F, 2.500F)
                 .texOffs(126, 46).addBox(-3.800F, -7.700F, -17.000F, 7.600F, 1.500F, 34.000F),
                 PartPose.offset(-14.500F, 4.000F, 1.000F));
-        addSprocketWheel(b_tread_l, "wheel_l_0", -12.000F, 209, 46, 238, 46);
-        addSprocketWheel(b_tread_l, "wheel_l_1",   0.000F, 261, 46, 290, 46);
-        addSprocketWheel(b_tread_l, "wheel_l_2",  12.000F, 313, 46, 342, 46);
-        addTreadPads(b_tread_l, "tread_pad_l_", 343, 1);
+        addSprocketWheel(b_tread_l, "wheel_l_0", -12.000F, 0, 260, 64, 260);
+        addSprocketWheel(b_tread_l, "wheel_l_1",   0.000F, 0, 260, 64, 260);
+        addSprocketWheel(b_tread_l, "wheel_l_2",  12.000F, 0, 260, 64, 260);
+        addTreadPads(b_tread_l, "tread_pad_l_", 128, 260);
 
         // Right track frame + 3 interlocking 8-tooth sprocket gears
         PartDefinition b_tread_r = b_chassis_main.addOrReplaceChild("tread_r", CubeListBuilder.create()
                 .texOffs(365, 46).addBox(-3.500F, -6.500F, -18.000F, 7.000F, 2.500F, 36.000F)
                 .texOffs(1, 85).addBox(-3.500F, 3.500F, -18.000F, 7.000F, 2.500F, 36.000F)
-                .texOffs(88, 85).addBox(-3.500F, -4.500F, -19.500F, 7.000F, 8.500F, 2.500F)
-                .texOffs(107, 85).addBox(-3.500F, -4.500F, 17.000F, 7.000F, 8.500F, 2.500F)
+                .texOffs(88, 85).addBox(-3.500F, -6.000F, -19.500F, 7.000F, 11.800F, 2.500F)
+                .texOffs(107, 85).addBox(-3.500F, -6.000F, 17.000F, 7.000F, 11.800F, 2.500F)
                 .texOffs(126, 85).addBox(-3.800F, -7.700F, -17.000F, 7.600F, 1.500F, 34.000F),
                 PartPose.offset(14.500F, 4.000F, 1.000F));
-        addSprocketWheel(b_tread_r, "wheel_r_0", -12.000F, 209, 85, 238, 85);
-        addSprocketWheel(b_tread_r, "wheel_r_1",   0.000F, 261, 85, 290, 85);
-        addSprocketWheel(b_tread_r, "wheel_r_2",  12.000F, 313, 85, 342, 85);
-        addTreadPads(b_tread_r, "tread_pad_r_", 365, 46);
+        addSprocketWheel(b_tread_r, "wheel_r_0", -12.000F, 0, 260, 64, 260);
+        addSprocketWheel(b_tread_r, "wheel_r_1",   0.000F, 0, 260, 64, 260);
+        addSprocketWheel(b_tread_r, "wheel_r_2",  12.000F, 0, 260, 64, 260);
+        addTreadPads(b_tread_r, "tread_pad_r_", 128, 260);
 
         // Solidly anchored industrial roll-cage cockpit: zero UV gaps, armored roof canopy, work-lights & instrument dials
         PartDefinition b_cockpit_cage = b_chassis_main.addOrReplaceChild("cockpit_cage", CubeListBuilder.create()
