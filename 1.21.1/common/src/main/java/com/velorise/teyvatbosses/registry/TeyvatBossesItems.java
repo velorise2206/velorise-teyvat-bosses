@@ -26,6 +26,7 @@ public final class TeyvatBossesItems {
     private static Supplier<Item> ruinSubHull;
     private static Supplier<Item> ruinSubPropeller;
     private static Supplier<Item> ruinSubTorpedoPod;
+    private static Supplier<Item> nautilusGear;
     private static Supplier<Item> geoDrillerChassis;
     private static Supplier<Item> geoDrillerDrill;
     private static Supplier<Item> geoDrillerEngine;
@@ -36,7 +37,6 @@ public final class TeyvatBossesItems {
     private static Supplier<Item> geovishapChestplate;
     private static Supplier<Item> geovishapLeggings;
     private static Supplier<Item> geovishapBoots;
-    private static Supplier<Item> goldflameQucusaurEgg;
     private static Supplier<Item> goldflameQucusaurCrest;
     private static Supplier<Item> goldflameQucusaurDisc;
 
@@ -110,6 +110,8 @@ public final class TeyvatBossesItems {
 
     public static Item[] mechPartPool() { return new Item[]{mechCore(), mechLeftArm(), mechRightArm(), mechLeftLeg(), mechRightLeg()}; }
     public static Item[] subPartPool() { return new Item[]{ruinSubHull(), ruinSubPropeller(), ruinSubTorpedoPod()}; }
+    public static void bindNautilusGear(Supplier<Item> s) { nautilusGear = s; }
+    public static Item nautilusGear() { return nautilusGear != null ? nautilusGear.get() : null; }
     public static Item[] cryoTurretPartPool() { return new Item[]{cryoTurretRoot(), cryoTurretStem(), cryoTurretCorolla()}; }
     public static Item[] geoDrillerPartPool() { return new Item[]{geoDrillerChassis(), geoDrillerDrill(), geoDrillerEngine()}; }
     public static void bindCondensedRedstone(Supplier<Item> supplier) { condensedRedstoneBlock = supplier; }
@@ -139,13 +141,10 @@ public final class TeyvatBossesItems {
     public static Item geovishapBoots() { return geovishapBoots != null ? geovishapBoots.get() : null; }
 
     public static void bindQucusaur(
-            Supplier<Item> eggSupplier,
             Supplier<Item> crestSupplier
     ) {
-        goldflameQucusaurEgg = eggSupplier;
         goldflameQucusaurCrest = crestSupplier;
     }
-    public static Item goldflameQucusaurEgg() { return goldflameQucusaurEgg != null ? goldflameQucusaurEgg.get() : null; }
     public static Item goldflameQucusaurCrest() { return goldflameQucusaurCrest != null ? goldflameQucusaurCrest.get() : null; }
     public static void bindQucusaurDisc(Supplier<Item> s) { goldflameQucusaurDisc = s; }
     public static Item goldflameQucusaurDisc() { return goldflameQucusaurDisc != null ? goldflameQucusaurDisc.get() : null; }

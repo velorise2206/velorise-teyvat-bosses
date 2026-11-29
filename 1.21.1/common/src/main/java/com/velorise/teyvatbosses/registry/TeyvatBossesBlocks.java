@@ -17,6 +17,7 @@ public final class TeyvatBossesBlocks {
     private static Supplier<BossTrophyBlock> ruinGuardTrophy;
     private static Supplier<BossTrophyBlock> ruinNautilusTrophy;
     private static Supplier<BossTrophyBlock> primoGeovishapTrophy;
+    private static Supplier<BossTrophyBlock> goldflameQucusaurTrophy;
     private static Supplier<BlockEntityType<BossTrophyBlockEntity>> bossTrophyBe;
     private static Supplier<Block> condensedRedstoneBlock;
 
@@ -28,6 +29,7 @@ public final class TeyvatBossesBlocks {
             Supplier<BossTrophyBlock> ruinGuardTrophySupplier,
             Supplier<BossTrophyBlock> ruinNautilusTrophySupplier,
             Supplier<BossTrophyBlock> primoGeovishapTrophySupplier,
+            Supplier<BossTrophyBlock> goldflameQucusaurTrophySupplier,
             Supplier<BlockEntityType<BossTrophyBlockEntity>> beSupplier
     ) {
         cryoTrophy = cryoTrophySupplier;
@@ -35,6 +37,7 @@ public final class TeyvatBossesBlocks {
         ruinGuardTrophy = ruinGuardTrophySupplier;
         ruinNautilusTrophy = ruinNautilusTrophySupplier;
         primoGeovishapTrophy = primoGeovishapTrophySupplier;
+        goldflameQucusaurTrophy = goldflameQucusaurTrophySupplier;
         bossTrophyBe = beSupplier;
     }
 
@@ -43,6 +46,7 @@ public final class TeyvatBossesBlocks {
     public static BossTrophyBlock ruinGuardTrophy() { return ruinGuardTrophy.get(); }
     public static BossTrophyBlock ruinNautilusTrophy() { return ruinNautilusTrophy.get(); }
     public static BossTrophyBlock primoGeovishapTrophy() { return primoGeovishapTrophy.get(); }
+    public static BossTrophyBlock goldflameQucusaurTrophy() { return goldflameQucusaurTrophy.get(); }
     public static BlockEntityType<BossTrophyBlockEntity> bossTrophyBe() { return bossTrophyBe.get(); }
     public static void bindCondensedRedstone(Supplier<Block> supplier) { condensedRedstoneBlock = supplier; }
     public static Block condensedRedstoneBlock() { return condensedRedstoneBlock != null ? condensedRedstoneBlock.get() : null; }
@@ -54,6 +58,7 @@ public final class TeyvatBossesBlocks {
             case BossRespawnAnchorEntity.BOSS_RUIN_GUARD -> ruinGuardTrophy();
             case BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS -> ruinNautilusTrophy();
             case BossRespawnAnchorEntity.BOSS_PRIMO_GEOVISHAP -> primoGeovishapTrophy();
+            case BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR -> goldflameQucusaurTrophy();
             default -> ruinGuardTrophy();
         };
     }

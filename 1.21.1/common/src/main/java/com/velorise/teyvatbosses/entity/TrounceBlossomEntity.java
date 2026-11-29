@@ -177,12 +177,11 @@ public class TrounceBlossomEntity extends Entity {
             giveToPlayer(sl, player, new ItemStack(Items.IRON_BLOCK, 2 + random.nextInt(3)));
             giveToPlayer(sl, player, new ItemStack(Items.REDSTONE_BLOCK, 2 + random.nextInt(2)));
             giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
-            giveToPlayer(sl, player, new ItemStack(Items.BLAZE_ROD, 4 + random.nextInt(4)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS) {
             if (TeyvatBossesItems.ruinNautilusDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.ruinNautilusDisc()));
-            // Drop all 4 distinct Ruin Submersible parts on first clear so the player can assemble & pilot immediately
-            for (Item subPart : TeyvatBossesItems.subPartPool()) {
-                if (subPart != null) giveToPlayer(sl, player, new ItemStack(subPart));
+            // Drop 3-4 stackable Abyssal Clockwork Gears to craft Ruin Submersible parts or Diving Helmet at home
+            if (TeyvatBossesItems.nautilusGear() != null) {
+                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.nautilusGear(), 3 + random.nextInt(2)));
             }
             giveToPlayer(sl, player, new ItemStack(Items.SEA_LANTERN, 3 + random.nextInt(3)));
             giveToPlayer(sl, player, new ItemStack(Items.PRISMARINE_BRICKS, 8 + random.nextInt(6)));

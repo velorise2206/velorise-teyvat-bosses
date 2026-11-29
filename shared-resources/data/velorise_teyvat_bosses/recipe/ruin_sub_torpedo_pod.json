@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "IRI",
+    "GTG",
+    "IRI"
+  ],
+  "key": {
+    "G": {
+      "item": "velorise_teyvat_bosses:nautilus_gear"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "R": {
+      "item": "minecraft:redstone"
+    },
+    "T": {
+      "item": "minecraft:tnt"
+    }
+  },
+  "result": {
+    "id": "velorise_teyvat_bosses:ruin_sub_torpedo_pod",
+    "count": 1
+  }
+}

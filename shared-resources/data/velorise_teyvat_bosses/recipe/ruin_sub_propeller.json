@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    " I ",
+    "IGI",
+    " I "
+  ],
+  "key": {
+    "G": {
+      "item": "velorise_teyvat_bosses:nautilus_gear"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "velorise_teyvat_bosses:ruin_sub_propeller",
+    "count": 1
+  }
+}

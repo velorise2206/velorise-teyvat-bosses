@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "CGC",
+    "IPI",
+    "C C"
+  ],
+  "key": {
+    "G": {
+      "item": "velorise_teyvat_bosses:nautilus_gear"
+    },
+    "I": {
+      "item": "minecraft:iron_block"
+    },
+    "C": {
+      "item": "minecraft:copper_ingot"
+    },
+    "P": {
+      "item": "minecraft:glass"
+    }
+  },
+  "result": {
+    "id": "velorise_teyvat_bosses:ruin_sub_hull",
+    "count": 1
+  }
+}

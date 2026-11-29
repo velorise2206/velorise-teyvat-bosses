@@ -1,12 +1,14 @@
 package com.velorise.teyvatbosses.compat.jei;
 
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
+import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
+import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -22,6 +24,7 @@ import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * JEI Information &amp; Custom Recipe Display Plugin for Velorise: Teyvat Bosses
@@ -47,8 +50,10 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         // 0. Register visible Crafting Table recipes for the custom Anemo Boots Infusion ([Cube][Boots][Cube])
         registerAnemoBootsInfusionPreviews(registration);
+        registerDivingHelmetInfusionPreviews(registration);
 
         // 1. Ruin Submersible (3 modular parts)
+        addInfo(registration, TeyvatBossesItems.nautilusGear(), "jei.velorise_teyvat_bosses.nautilus_gear");
         addInfo(registration, TeyvatBossesItems.ruinSubHull(), "jei.velorise_teyvat_bosses.ruin_sub");
         addInfo(registration, TeyvatBossesItems.ruinSubPropeller(), "jei.velorise_teyvat_bosses.ruin_sub");
         addInfo(registration, TeyvatBossesItems.ruinSubTorpedoPod(), "jei.velorise_teyvat_bosses.ruin_sub");
@@ -82,7 +87,6 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         addInfo(registration, TeyvatBossesItems.geovishapBoots(), "jei.velorise_teyvat_bosses.geovishap_armor");
 
         // 7. Goldflame Qucusaur Mount Egg & Crest
-        addInfo(registration, TeyvatBossesItems.goldflameQucusaurEgg(), "jei.velorise_teyvat_bosses.goldflame_egg");
         addInfo(registration, TeyvatBossesItems.goldflameQucusaurCrest(), "jei.velorise_teyvat_bosses.goldflame_crest");
 
         // 8. High-Density Vehicle Fuel Block
@@ -95,6 +99,29 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         addInfo(registration, TeyvatBossesItems.primoGeovishapDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.ruinNautilusDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.goldflameQucusaurDisc(), "jei.velorise_teyvat_bosses.music_discs");
+    }
+
+    private static void registerDivingHelmetInfusionPreviews(IRecipeRegistration registration) {
+        Item gear = TeyvatBossesItems.nautilusGear();
+        if (gear == null) return;
+        Ingredient gearIng = Ingredient.of(gear);
+        Item[] previewHelmets = {
+                Items.LEATHER_HELMET, Items.IRON_HELMET, Items.GOLDEN_HELMET,
+                Items.DIAMOND_HELMET, Items.NETHERITE_HELMET, Items.TURTLE_HELMET
+        };
+        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        int idx = 0;
+        for (Item helm : previewHelmets) {
+            if (helm == null) continue;
+            ItemStack out = AbyssalDivingHelper.infuseHelmet(new ItemStack(helm));
+            NonNullList<Ingredient> ings = NonNullList.of(Ingredient.EMPTY, gearIng, Ingredient.of(helm), gearIng);
+            ShapedRecipePattern pattern = new ShapedRecipePattern(3, 1, ings, Optional.empty());
+            ShapedRecipe shaped = new ShapedRecipe("diving_helmet_infusion", CraftingBookCategory.EQUIPMENT, pattern, out);
+            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_diving_helmet_infusion_" + (idx++)), shaped));
+        }
+        if (!holders.isEmpty()) {
+            registration.addRecipes(RecipeTypes.CRAFTING, holders);
+        }
     }
 
     private static void registerAnemoBootsInfusionPreviews(IRecipeRegistration registration) {

@@ -28,7 +28,9 @@ import com.velorise.teyvatbosses.entity.WindCurrentEntity;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.item.AnemoPrismCubeItem;
 import com.velorise.teyvatbosses.network.AnemoDoubleJumpPayload;
+import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
 import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
 import com.velorise.teyvatbosses.item.CryoTurretPartItem;
 import com.velorise.teyvatbosses.item.GeoDrillerPartItem;
 import com.velorise.teyvatbosses.item.GeovishapArmorItem;
@@ -40,11 +42,9 @@ import com.velorise.teyvatbosses.item.RuinSubPartItem;
 import com.velorise.teyvatbosses.item.TeyvatBossLocatorItem;
 import com.velorise.teyvatbosses.entity.FlamewindFeatherEntity;
 import com.velorise.teyvatbosses.entity.GoldflameFireballEntity;
-import com.velorise.teyvatbosses.entity.GoldflameQucusaurEggEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurCrestItem;
-import com.velorise.teyvatbosses.item.GoldflameQucusaurEggItem;
 import com.velorise.teyvatbosses.network.GeoDrillerControlPayload;
 import com.velorise.teyvatbosses.network.GoldflameQucusaurControlPayload;
 import com.velorise.teyvatbosses.network.RuinMechSkillPayload;
@@ -191,8 +191,6 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("goldflame_qucusaur", () -> EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(3.2F, 3.8F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameQucusaurMountEntity>> GOLDFLAME_QUCUSAUR_MOUNT =
             ENTITIES.register("goldflame_qucusaur_mount", () -> EntityType.Builder.of(GoldflameQucusaurMountEntity::new, MobCategory.CREATURE).sized(2.0F, 2.3F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur_mount"));
-    public static final DeferredHolder<EntityType<?>, EntityType<GoldflameQucusaurEggEntity>> GOLDFLAME_QUCUSAUR_EGG =
-            ENTITIES.register("goldflame_qucusaur_egg", () -> EntityType.Builder.<GoldflameQucusaurEggEntity>of(GoldflameQucusaurEggEntity::new, MobCategory.MISC).sized(0.85F, 0.95F).fireImmune().clientTrackingRange(8).build("goldflame_qucusaur_egg"));
     public static final DeferredHolder<EntityType<?>, EntityType<FlamewindFeatherEntity>> FLAMEWIND_FEATHER =
             ENTITIES.register("flamewind_feather", () -> EntityType.Builder.<FlamewindFeatherEntity>of(FlamewindFeatherEntity::new, MobCategory.MISC).sized(1.0F, 2.2F).fireImmune().clientTrackingRange(12).build("flamewind_feather"));
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameFireballEntity>> GOLDFLAME_FIREBALL =
@@ -201,7 +199,7 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("primo_geovishap_part", () -> EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC)
                     .sized(2.4F, 2.2F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
 
-    // 5 3D Miniature Boss Trophy Blocks
+    // 6 3D Miniature Boss Trophy Blocks
     public static final DeferredHolder<Block, BossTrophyBlock> CRYO_REGISVINE_TROPHY =
             BLOCKS.register("cryo_regisvine_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_CRYO_REGISVINE, trophyProps()));
     public static final DeferredHolder<Block, BossTrophyBlock> ANEMO_HYPOSTASIS_TROPHY =
@@ -212,6 +210,8 @@ public class VeloriseTeyvatBossesNeoForge {
             BLOCKS.register("ruin_nautilus_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS, trophyProps()));
     public static final DeferredHolder<Block, BossTrophyBlock> PRIMO_GEOVISHAP_TROPHY =
             BLOCKS.register("primo_geovishap_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_PRIMO_GEOVISHAP, trophyProps()));
+    public static final DeferredHolder<Block, BossTrophyBlock> GOLDFLAME_QUCUSAUR_TROPHY =
+            BLOCKS.register("goldflame_qucusaur_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR, trophyProps()));
     public static final DeferredHolder<Block, Block> CONDENSED_REDSTONE_BLOCK =
             BLOCKS.register("condensed_redstone_block", () -> new PoweredBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK).strength(7.0F, 9.0F)));
 
@@ -219,7 +219,7 @@ public class VeloriseTeyvatBossesNeoForge {
             BLOCK_ENTITIES.register("boss_trophy", () -> BlockEntityType.Builder.of(
                     BossTrophyBlockEntity::new,
                     CRYO_REGISVINE_TROPHY.get(), ANEMO_HYPOSTASIS_TROPHY.get(),
-                    RUIN_GUARD_TROPHY.get(), RUIN_NAUTILUS_TROPHY.get(), PRIMO_GEOVISHAP_TROPHY.get()
+                    RUIN_GUARD_TROPHY.get(), RUIN_NAUTILUS_TROPHY.get(), PRIMO_GEOVISHAP_TROPHY.get(), GOLDFLAME_QUCUSAUR_TROPHY.get()
             ).build(null));
 
     // Boss Trophy Block Items
@@ -233,6 +233,8 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("ruin_nautilus_trophy", () -> new BlockItem(RUIN_NAUTILUS_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> PRIMO_GEOVISHAP_TROPHY_ITEM =
             ITEMS.register("primo_geovishap_trophy", () -> new BlockItem(PRIMO_GEOVISHAP_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_TROPHY_ITEM =
+            ITEMS.register("goldflame_qucusaur_trophy", () -> new BlockItem(GOLDFLAME_QUCUSAUR_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> CONDENSED_REDSTONE_BLOCK_ITEM =
             ITEMS.register("condensed_redstone_block", () -> new BlockItem(CONDENSED_REDSTONE_BLOCK.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
 
@@ -257,6 +259,10 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("anemo_prism_cube", () -> new AnemoPrismCubeItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<AnemoBootsInfusionRecipe>> ANEMO_BOOTS_INFUSION_SERIALIZER =
             RECIPE_SERIALIZERS.register("anemo_boots_infusion", () -> new SimpleCraftingRecipeSerializer<>(AnemoBootsInfusionRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<DivingHelmetInfusionRecipe>> DIVING_HELMET_INFUSION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("diving_helmet_infusion", () -> new SimpleCraftingRecipeSerializer<>(DivingHelmetInfusionRecipe::new));
+    public static final DeferredHolder<Item, Item> NAUTILUS_GEAR =
+            ITEMS.register("nautilus_gear", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> RUIN_SUB_HULL =
             ITEMS.register("ruin_sub_hull", () -> new RuinSubPartItem(RuinSubmersibleEntity.PART_HULL, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> RUIN_SUB_PROPELLER =
@@ -295,8 +301,6 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("ruin_guard_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 2));
     public static final DeferredHolder<Item, Item> RUIN_NAUTILUS_COMPASS =
             ITEMS.register("ruin_nautilus_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3));
-    public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_EGG_ITEM =
-            ITEMS.register("goldflame_qucusaur_egg", () -> new GoldflameQucusaurEggItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_CREST =
             ITEMS.register("goldflame_qucusaur_crest", () -> new GoldflameQucusaurCrestItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_COMPASS =
@@ -420,8 +424,7 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(PRIMO_GEOVISHAP_COMPASS.get());
                         output.accept(GOLDFLAME_QUCUSAUR_COMPASS.get());
                         output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG.get());
-                        output.accept(GOLDFLAME_QUCUSAUR_EGG_ITEM.get());
-                        output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
+                                output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
                         output.accept(CRYO_REGISVINE_SPAWN_EGG.get());
                         output.accept(ANEMO_HYPOSTASIS_SPAWN_EGG.get());
                         output.accept(RUIN_GUARD_SPAWN_EGG.get());
@@ -432,6 +435,7 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(RUIN_GUARD_TROPHY_ITEM.get());
                         output.accept(RUIN_NAUTILUS_TROPHY_ITEM.get());
                         output.accept(PRIMO_GEOVISHAP_TROPHY_ITEM.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM.get());
                         output.accept(CONDENSED_REDSTONE_BLOCK_ITEM.get());
                         output.accept(RUIN_MECH_CORE.get());
                         output.accept(RUIN_MECH_LEFT_ARM.get());
@@ -442,7 +446,8 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(CRYO_TURRET_STEM.get());
                         output.accept(CRYO_TURRET_COROLLA.get());
                         output.accept(ANEMO_PRISM_CUBE.get());
-                        output.accept(RUIN_SUB_HULL.get());
+                        output.accept(NAUTILUS_GEAR.get());
+                output.accept(RUIN_SUB_HULL.get());
                         output.accept(RUIN_SUB_PROPELLER.get());
                         output.accept(RUIN_SUB_TORPEDO_POD.get());
                         output.accept(GEO_DRILLER_CHASSIS.get());
@@ -492,12 +497,12 @@ public class VeloriseTeyvatBossesNeoForge {
                 PRIMO_GEOVISHAP, GEO_DRILLER, PRIMO_INFUSED_STONE
         );
         TeyvatBossesEntities.bindPrimoPart(PRIMO_GEOVISHAP_PART);
-        TeyvatBossesEntities.bindQucusaur(GOLDFLAME_QUCUSAUR, GOLDFLAME_QUCUSAUR_MOUNT, GOLDFLAME_QUCUSAUR_EGG, FLAMEWIND_FEATHER, GOLDFLAME_FIREBALL);
-        TeyvatBossesItems.bindQucusaur(GOLDFLAME_QUCUSAUR_EGG_ITEM, GOLDFLAME_QUCUSAUR_CREST);
+        TeyvatBossesEntities.bindQucusaur(GOLDFLAME_QUCUSAUR, GOLDFLAME_QUCUSAUR_MOUNT, FLAMEWIND_FEATHER, GOLDFLAME_FIREBALL);
+        TeyvatBossesItems.bindQucusaur(GOLDFLAME_QUCUSAUR_CREST);
         TeyvatBossesItems.bindQucusaurDisc(MUSIC_DISC_GOLDFLAME_QUCUSAUR);
         TeyvatBossesBlocks.bind(
                 CRYO_REGISVINE_TROPHY, ANEMO_HYPOSTASIS_TROPHY,
-                RUIN_GUARD_TROPHY, RUIN_NAUTILUS_TROPHY, PRIMO_GEOVISHAP_TROPHY, BOSS_TROPHY_BE
+                RUIN_GUARD_TROPHY, RUIN_NAUTILUS_TROPHY, PRIMO_GEOVISHAP_TROPHY, GOLDFLAME_QUCUSAUR_TROPHY, BOSS_TROPHY_BE
         );
         TeyvatBossesBlocks.bindCondensedRedstone(CONDENSED_REDSTONE_BLOCK);
         TeyvatBossesItems.bindCondensedRedstone(CONDENSED_REDSTONE_BLOCK_ITEM);
@@ -505,9 +510,12 @@ public class VeloriseTeyvatBossesNeoForge {
                 PRIMORDIAL_JADE, PRIMORDIAL_GEO_INGOT,
                 GEOVISHAP_HELMET, GEOVISHAP_CHESTPLATE, GEOVISHAP_LEGGINGS, GEOVISHAP_BOOTS);
         AnemoBootsInfusionRecipe.bindSerializer(ANEMO_BOOTS_INFUSION_SERIALIZER::get);
+        DivingHelmetInfusionRecipe.bindSerializer(DIVING_HELMET_INFUSION_SERIALIZER::get);
+        TeyvatBossesItems.bindNautilusGear(NAUTILUS_GEAR::get);
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post event) -> {
             if (event.getEntity() instanceof ServerPlayer sp) {
                 AnemoDoubleJumpHelper.tickServerPlayer(sp);
+                AbyssalDivingHelper.tickServerPlayer(sp);
             }
         });
         TeyvatBossesItems.bind(
