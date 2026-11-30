@@ -20,8 +20,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Renders the sleek, curved & tapered 3D Electro-infused {@code Thunder Surge Elytra} wings
- * using {@link ThunderElytraModel} (diffuse cutout + inflated zero-Z-fight emissive pass).
+ * Renders the HD 256x256 zero-Z-fighting Electro-infused {@code Thunder Surge Elytra} wings
+ * using {@link ThunderElytraModel} ({@link RenderType#entityCutout} + 0.11F inflated emissive pass).
  */
 public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
     private static final ResourceLocation TEX =
@@ -50,9 +50,11 @@ public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>
         this.getParentModel().copyPropertiesTo(this.elytraModel);
         this.elytraModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(TEX), chest.hasFoil());
+        // Pass 1: Backface-culled cutout on physically separated thin 3D wing blades -> zero Z-fighting!
+        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutout(TEX), chest.hasFoil());
         this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
 
+        // Pass 2: 0.11F inflated translucent emissive glow pass
         this.getParentModel().copyPropertiesTo(this.emissiveModel);
         this.emissiveModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
         VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE, false));

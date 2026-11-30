@@ -1,4 +1,4 @@
-// Sleek, thin, curved & tapered 3D Electro Thunder Elytra Model (128x128 Box-UV + Emissive)
+// HD 256x256 Zero-Z-Fighting Inazuma 'Wings of the Stormstrider' ThunderElytraModel
 package com.velorise.teyvatbosses.client.model;
 
 import com.google.common.collect.ImmutableList;
@@ -29,24 +29,22 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
     }
 
     public static LayerDefinition createBodyLayer() { return createLayer(0.0F); }
-    public static LayerDefinition createEmissiveLayer() { return createLayer(0.04F); }
+    public static LayerDefinition createEmissiveLayer() { return createLayer(0.11F); }
 
     private static LayerDefinition createLayer(float inflate) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
-        PartDefinition left = root.addOrReplaceChild("left_wing", CubeListBuilder.create(), PartPose.offset(5.0F, 0.0F, 0.0F));
-        PartDefinition right = root.addOrReplaceChild("right_wing", CubeListBuilder.create(), PartPose.offset(-5.0F, 0.0F, 0.0F));
-        left.addOrReplaceChild("spar_top_0", CubeListBuilder.create().texOffs(2, 2).addBox(-1.000F, 0.000F, 0.000F, 2.000F, 11.000F, 1.000F, new CubeDeformation(inflate + 0.002F)), PartPose.offsetAndRotation(-0.800F, 0.000F, 0.200F, 0.0698F, -0.0698F, 0.0524F));
-        left.addOrReplaceChild("spar_mid_1", CubeListBuilder.create().texOffs(10, 2).addBox(-0.500F, 0.000F, 0.000F, 1.000F, 9.000F, 1.000F, new CubeDeformation(inflate + 0.002F)), PartPose.offsetAndRotation(-1.700F, 10.200F, 1.000F, 0.1745F, -0.1047F, 0.1571F));
-        left.addOrReplaceChild("blade_upper_2", CubeListBuilder.create().texOffs(16, 2).addBox(-5.000F, 0.000F, 0.000F, 10.000F, 12.000F, 0.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(-4.500F, 0.500F, 0.800F, 0.0873F, -0.1047F, 0.0349F));
-        left.addOrReplaceChild("blade_lower_3", CubeListBuilder.create().texOffs(38, 2).addBox(-5.000F, 0.000F, 0.000F, 10.000F, 13.000F, 0.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(-5.000F, 11.200F, 1.900F, 0.2269F, -0.1571F, 0.1047F));
-        left.addOrReplaceChild("plume_inner_4", CubeListBuilder.create().texOffs(60, 2).addBox(-3.500F, 0.000F, 0.000F, 7.000F, 11.000F, 0.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(-4.100F, 6.800F, 1.600F, 0.1571F, -0.0698F, 0.0524F));
-        right.addOrReplaceChild("spar_top_0", CubeListBuilder.create().texOffs(2, 2).mirror().addBox(-1.000F, 0.000F, 0.000F, 2.000F, 11.000F, 1.000F, new CubeDeformation(inflate + 0.002F)), PartPose.offsetAndRotation(0.800F, 0.000F, 0.200F, 0.0698F, 0.0698F, -0.0524F));
-        right.addOrReplaceChild("spar_mid_1", CubeListBuilder.create().texOffs(10, 2).mirror().addBox(-0.500F, 0.000F, 0.000F, 1.000F, 9.000F, 1.000F, new CubeDeformation(inflate + 0.002F)), PartPose.offsetAndRotation(1.700F, 10.200F, 1.000F, 0.1745F, 0.1047F, -0.1571F));
-        right.addOrReplaceChild("blade_upper_2", CubeListBuilder.create().texOffs(16, 2).mirror().addBox(-5.000F, 0.000F, 0.000F, 10.000F, 12.000F, 0.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(4.500F, 0.500F, 0.800F, 0.0873F, 0.1047F, -0.0349F));
-        right.addOrReplaceChild("blade_lower_3", CubeListBuilder.create().texOffs(38, 2).mirror().addBox(-5.000F, 0.000F, 0.000F, 10.000F, 13.000F, 0.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(5.000F, 11.200F, 1.900F, 0.2269F, 0.1571F, -0.1047F));
-        right.addOrReplaceChild("plume_inner_4", CubeListBuilder.create().texOffs(60, 2).mirror().addBox(-3.500F, 0.000F, 0.000F, 7.000F, 11.000F, 0.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(4.100F, 6.800F, 1.600F, 0.1571F, 0.0698F, -0.0524F));
-        return LayerDefinition.create(mesh, 128, 128);
+        PartDefinition left = root.addOrReplaceChild("left_wing", CubeListBuilder.create(), PartPose.offset(5.0F, -0.5F, 0.0F));
+        PartDefinition right = root.addOrReplaceChild("right_wing", CubeListBuilder.create(), PartPose.offset(-5.0F, -0.5F, 0.0F));
+        left.addOrReplaceChild("spar_top_0", CubeListBuilder.create().texOffs(2, 2).addBox(-1.500F, 0.000F, 0.000F, 3.000F, 24.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-1.500F, -2.000F, 0.200F, 0.0611F, -0.0698F, 0.0524F));
+        left.addOrReplaceChild("spar_mid_1", CubeListBuilder.create().texOffs(12, 2).addBox(-1.000F, 0.000F, 0.000F, 2.000F, 20.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-2.800F, 20.000F, 1.800F, 0.1745F, -0.1047F, 0.1484F));
+        left.addOrReplaceChild("blade_upper_2", CubeListBuilder.create().texOffs(20, 2).addBox(-11.000F, 0.000F, 0.000F, 22.000F, 24.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-11.000F, -1.500F, 1.400F, 0.0785F, -0.0960F, 0.0349F));
+        left.addOrReplaceChild("blade_lower_3", CubeListBuilder.create().texOffs(68, 2).addBox(-11.000F, 0.000F, 0.000F, 22.000F, 28.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-12.000F, 21.000F, 3.600F, 0.2182F, -0.1484F, 0.0960F));
+        right.addOrReplaceChild("spar_top_0", CubeListBuilder.create().texOffs(2, 2).mirror().addBox(-1.500F, 0.000F, 0.000F, 3.000F, 24.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(1.500F, -2.000F, 0.200F, 0.0611F, 0.0698F, -0.0524F));
+        right.addOrReplaceChild("spar_mid_1", CubeListBuilder.create().texOffs(12, 2).mirror().addBox(-1.000F, 0.000F, 0.000F, 2.000F, 20.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(2.800F, 20.000F, 1.800F, 0.1745F, 0.1047F, -0.1484F));
+        right.addOrReplaceChild("blade_upper_2", CubeListBuilder.create().texOffs(20, 2).mirror().addBox(-11.000F, 0.000F, 0.000F, 22.000F, 24.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(11.000F, -1.500F, 1.400F, 0.0785F, 0.0960F, -0.0349F));
+        right.addOrReplaceChild("blade_lower_3", CubeListBuilder.create().texOffs(68, 2).mirror().addBox(-11.000F, 0.000F, 0.000F, 22.000F, 28.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(12.000F, 21.000F, 3.600F, 0.2182F, 0.1484F, -0.0960F));
+        return LayerDefinition.create(mesh, 256, 256);
     }
 
     @Override
@@ -59,7 +57,7 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         float xRot = 0.2617994F;
         float zRot = -0.2617994F;
-        float yOff = 0.0F;
+        float yOff = -0.5F;
         float yRot = 0.0F;
         if (entity.isFallFlying()) {
             float factor = 1.0F;
@@ -73,7 +71,7 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
         } else if (entity.isCrouching()) {
             xRot = 0.6981317F;
             zRot = (-(float) Math.PI / 4.0F);
-            yOff = 3.0F;
+            yOff = 2.5F;
             yRot = 0.08726646F;
         }
         this.leftWing.y = yOff;
@@ -93,7 +91,8 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
         this.rightWing.xRot = this.leftWing.xRot;
         this.rightWing.yRot = -this.leftWing.yRot;
         this.rightWing.zRot = -this.leftWing.zRot;
-        this.leftWing.xScale = 1.48F; this.leftWing.yScale = 1.05F; this.leftWing.zScale = 1.0F;
-        this.rightWing.xScale = 1.48F; this.rightWing.yScale = 1.05F; this.rightWing.zScale = 1.0F;
+        // 0.5x HD pixel-density scale boosted to 1.36x width & 1.12x span (larger than vanilla, razor-thin in Z!)
+        this.leftWing.xScale = 0.68F; this.leftWing.yScale = 0.56F; this.leftWing.zScale = 0.50F;
+        this.rightWing.xScale = 0.68F; this.rightWing.yScale = 0.56F; this.rightWing.zScale = 0.50F;
     }
 }
