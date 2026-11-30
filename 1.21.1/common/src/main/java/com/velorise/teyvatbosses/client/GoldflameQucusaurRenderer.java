@@ -47,6 +47,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         float blendStartSec;
         float lastClientSec;
         float lastStateSec;
+        float clipTimeSec;
+        int lastAnimState = -1;
     }
 
     private final Map<GoldflameQucusaurEntity, BossBlendState> bossBlendStates = new WeakHashMap<>();
@@ -82,8 +84,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                         && entity.getAnimState() != GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE
                 && entity.getAnimState() != GoldflameQucusaurEntity.STATE_SUBDUED);
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
-        float stateSec = (entity.getStateTicks() + partialTicks) / 20.0F;
         float clientSec = (entity.tickCount + partialTicks) / 20.0F;
+        int animState = entity.getAnimState();
 
         String targetClipName = entity.getActiveAnimationClip();
         BossBlendState bst = bossBlendStates.computeIfAbsent(entity, e -> {
@@ -91,11 +93,25 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             b.curClip = targetClipName;
             b.blendStartSec = clientSec - BOSS_BLEND_DURATION_SEC;
             b.lastClientSec = clientSec;
-            b.lastStateSec = stateSec;
+            b.lastStateSec = clientSec;
+            b.lastAnimState = animState;
             return b;
         });
-        float bdt = Math.max(0.0F, Math.min(0.15F, clientSec - bst.lastClientSec));
+        float bdt = Math.max(0.0F, Math.min(0.10F, clientSec - bst.lastClientSec));
         bst.lastClientSec = clientSec;
+        if (animState != bst.lastAnimState) {
+            bst.lastAnimState = animState;
+            bst.clipTimeSec = 0.0F;
+        } else {
+            bst.clipTimeSec += bdt;
+        }
+        boolean isLoop = (animState == GoldflameQucusaurEntity.STATE_IDLE_GROUND
+                || animState == GoldflameQucusaurEntity.STATE_WALK
+                || animState == GoldflameQucusaurEntity.STATE_GOLDEN_FLAME_HOVER
+                || animState == GoldflameQucusaurEntity.STATE_RETURN_FLIGHT
+                || animState == GoldflameQucusaurEntity.STATE_DORMANT
+                || animState == GoldflameQucusaurEntity.STATE_SUBDUED);
+        float stateSec = isLoop ? clientSec : bst.clipTimeSec;
         if (!targetClipName.equals(bst.curClip)) {
             bst.prevClip = bst.curClip;
             bst.prevTimeSec = bst.lastStateSec;
@@ -133,7 +149,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
         // Pulsing molten-gold emissive layer (brightens during Golden Flame form)

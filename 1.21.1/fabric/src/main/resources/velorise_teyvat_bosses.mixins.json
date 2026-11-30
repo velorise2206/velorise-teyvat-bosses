@@ -9,7 +9,8 @@
     "GameRendererMixin",
     "MinecraftMixin",
     "HumanoidModelMixin",
-    "LivingEntityRendererMixin"
+    "LivingEntityRendererMixin",
+    "ElytraLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

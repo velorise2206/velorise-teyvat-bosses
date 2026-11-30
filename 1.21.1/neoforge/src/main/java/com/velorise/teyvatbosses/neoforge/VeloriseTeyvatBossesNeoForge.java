@@ -98,6 +98,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -612,6 +613,14 @@ public class VeloriseTeyvatBossesNeoForge {
         AnemoBootsInfusionRecipe.bindSerializer(ANEMO_BOOTS_INFUSION_SERIALIZER::get);
         DivingHelmetInfusionRecipe.bindSerializer(DIVING_HELMET_INFUSION_SERIALIZER::get);
         TeyvatBossesItems.bindNautilusGear(NAUTILUS_GEAR::get);
+        NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> {
+            float filtered = ThunderElytraHelper.filterIncomingDamage(event.getEntity(), event.getSource(), event.getAmount());
+            if (filtered <= 0.0F) {
+                event.setCanceled(true);
+            } else if (filtered != event.getAmount()) {
+                event.setAmount(filtered);
+            }
+        });
         NeoForge.EVENT_BUS.addListener((PlayerTickEvent.Post event) -> {
             if (event.getEntity() instanceof ServerPlayer sp) {
                 AnemoDoubleJumpHelper.tickServerPlayer(sp);

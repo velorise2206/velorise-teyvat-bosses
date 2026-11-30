@@ -199,7 +199,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(GoldflameQucusaurRenderer.TEXTURE));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(GoldflameQucusaurRenderer.TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
         VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GoldflameQucusaurRenderer.EMISSIVE_TEXTURE));

@@ -11,6 +11,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ElytraItem;
 import net.minecraft.world.item.ItemStack;
@@ -102,6 +105,14 @@ public final class ThunderElytraHelper {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, sp.getX(), sp.getY() + 0.6D, sp.getZ(), 18, 0.6D, 0.4D, 0.6D, 0.15D);
         }
         return true;
+    }
+
+    /** Returns modified damage (0 for lightning immunity, 65% for fly-into-wall kinetic crashes). */
+    public static float filterIncomingDamage(LivingEntity entity, DamageSource source, float amount) {
+        if (!isWearingThunderElytra(entity)) return amount;
+        if (source.is(DamageTypeTags.IS_LIGHTNING)) return 0.0F;
+        if (source.is(DamageTypes.FLY_INTO_WALL)) return amount * 0.65F;
+        return amount;
     }
 
     public static boolean isElytraItem(ItemStack stack) {

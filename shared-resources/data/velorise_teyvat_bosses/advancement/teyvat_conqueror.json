@@ -71,6 +71,14 @@
           "type": "velorise_teyvat_bosses:thunder_manifestation"
         }
       }
+    },
+    "kill_goldflame_qucusaur": {
+      "trigger": "minecraft:player_killed_entity",
+      "conditions": {
+        "entity": {
+          "type": "velorise_teyvat_bosses:goldflame_qucusaur"
+        }
+      }
     }
   },
   "rewards": {

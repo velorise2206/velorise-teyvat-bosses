@@ -49,7 +49,7 @@ public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>
         this.getParentModel().copyPropertiesTo(this.elytraModel);
         this.elytraModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(TEX), chest.hasFoil());
+        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutout(TEX), chest.hasFoil());
         this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
 
         VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE, false));
