@@ -34,7 +34,8 @@ net/
 !wiki/**/*.png
 
 # Materials / Docs scratch
-mats/
+mats/*
+!mats/boss_gifs/
 /isssues.md
 /issues.md
 *.zip
