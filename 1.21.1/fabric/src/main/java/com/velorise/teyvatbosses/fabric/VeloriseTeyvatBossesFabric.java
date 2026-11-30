@@ -582,6 +582,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                     .title(Component.translatable("itemGroup.velorise_teyvat_bosses.main"))
                     .icon(() -> new ItemStack(PRIMO_GEOVISHAP_SPAWN_EGG))
                     .displayItems((params, output) -> {
+                        // 1. Boss Locator Compasses (8)
                         output.accept(CRYO_REGISVINE_COMPASS);
                         output.accept(ANEMO_HYPOSTASIS_COMPASS);
                         output.accept(RUIN_GUARD_COMPASS);
@@ -590,27 +591,32 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(GOLDFLAME_QUCUSAUR_COMPASS);
                         output.accept(JADEPLUME_TERRORSHROOM_COMPASS);
                         output.accept(THUNDER_MANIFESTATION_COMPASS);
-                        output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG);
-                        output.accept(JADEPLUME_TERRORSHROOM_SPAWN_EGG);
-                        output.accept(MAJESTIC_HOOKED_BEAK);
-                        output.accept(THUNDER_MANIFESTATION_SPAWN_EGG);
-                        output.accept(STORM_BEADS);
-                        output.accept(THUNDER_ELYTRA);
-                                output.accept(GOLDFLAME_QUCUSAUR_CREST);
+
+                        // 2. Boss Spawn Eggs (8)
                         output.accept(CRYO_REGISVINE_SPAWN_EGG);
                         output.accept(ANEMO_HYPOSTASIS_SPAWN_EGG);
                         output.accept(RUIN_GUARD_SPAWN_EGG);
                         output.accept(RUIN_NAUTILUS_SPAWN_EGG);
                         output.accept(PRIMO_GEOVISHAP_SPAWN_EGG);
-                        output.accept(CRYO_REGISVINE_TROPHY_ITEM);
-                        output.accept(ANEMO_HYPOSTASIS_TROPHY_ITEM);
-                        output.accept(RUIN_GUARD_TROPHY_ITEM);
-                        output.accept(RUIN_NAUTILUS_TROPHY_ITEM);
-                        output.accept(PRIMO_GEOVISHAP_TROPHY_ITEM);
-                        output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM);
-                        output.accept(JADEPLUME_TERRORSHROOM_TROPHY_ITEM);
-                        output.accept(THUNDER_MANIFESTATION_TROPHY_ITEM);
-                        output.accept(CONDENSED_REDSTONE_BLOCK_ITEM);
+                        output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG);
+                        output.accept(JADEPLUME_TERRORSHROOM_SPAWN_EGG);
+                        output.accept(THUNDER_MANIFESTATION_SPAWN_EGG);
+
+                        // 3. Boss Materials, Upgrades & Armor
+                        output.accept(ANEMO_PRISM_CUBE);
+                        output.accept(NAUTILUS_GEAR);
+                        output.accept(PRIMORDIAL_JADE);
+                        output.accept(PRIMORDIAL_GEO_INGOT);
+                        output.accept(MAJESTIC_HOOKED_BEAK);
+                        output.accept(STORM_BEADS);
+                        output.accept(GOLDFLAME_QUCUSAUR_CREST);
+                        output.accept(THUNDER_ELYTRA);
+                        output.accept(GEOVISHAP_HELMET);
+                        output.accept(GEOVISHAP_CHESTPLATE);
+                        output.accept(GEOVISHAP_LEGGINGS);
+                        output.accept(GEOVISHAP_BOOTS);
+
+                        // 4. Pilotable Mechs, Vehicles, Turrets & Fuel
                         output.accept(RUIN_MECH_CORE);
                         output.accept(RUIN_MECH_LEFT_ARM);
                         output.accept(RUIN_MECH_RIGHT_ARM);
@@ -619,20 +625,25 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(CRYO_TURRET_ROOT);
                         output.accept(CRYO_TURRET_STEM);
                         output.accept(CRYO_TURRET_COROLLA);
-                        output.accept(ANEMO_PRISM_CUBE);
-                        output.accept(NAUTILUS_GEAR);
-                output.accept(RUIN_SUB_HULL);
+                        output.accept(RUIN_SUB_HULL);
                         output.accept(RUIN_SUB_PROPELLER);
                         output.accept(RUIN_SUB_TORPEDO_POD);
                         output.accept(GEO_DRILLER_CHASSIS);
                         output.accept(GEO_DRILLER_DRILL);
                         output.accept(GEO_DRILLER_ENGINE);
-                        output.accept(PRIMORDIAL_JADE);
-                        output.accept(PRIMORDIAL_GEO_INGOT);
-                        output.accept(GEOVISHAP_HELMET);
-                        output.accept(GEOVISHAP_CHESTPLATE);
-                        output.accept(GEOVISHAP_LEGGINGS);
-                        output.accept(GEOVISHAP_BOOTS);
+                        output.accept(CONDENSED_REDSTONE_BLOCK_ITEM);
+
+                        // 5. Boss Trophies (8)
+                        output.accept(CRYO_REGISVINE_TROPHY_ITEM);
+                        output.accept(ANEMO_HYPOSTASIS_TROPHY_ITEM);
+                        output.accept(RUIN_GUARD_TROPHY_ITEM);
+                        output.accept(RUIN_NAUTILUS_TROPHY_ITEM);
+                        output.accept(PRIMO_GEOVISHAP_TROPHY_ITEM);
+                        output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM);
+                        output.accept(JADEPLUME_TERRORSHROOM_TROPHY_ITEM);
+                        output.accept(THUNDER_MANIFESTATION_TROPHY_ITEM);
+
+                        // 6. Boss Music Discs (8)
                         output.accept(MUSIC_DISC_CRYO_REGISVINE);
                         output.accept(MUSIC_DISC_ANEMO_HYPOSTASIS);
                         output.accept(MUSIC_DISC_RUIN_GUARD);

@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.network;
 
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.item.ThunderElytraHelper;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.codec.StreamCodec;
@@ -18,11 +19,13 @@ import net.minecraft.world.phys.Vec3;
  */
 public record AnemoDoubleJumpPayload() implements CustomPacketPayload {
 
+    public static final AnemoDoubleJumpPayload INSTANCE = new AnemoDoubleJumpPayload();
+
     public static final Type<AnemoDoubleJumpPayload> TYPE =
             new Type<>(TeyvatBossesConstants.id("anemo_double_jump"));
 
     public static final StreamCodec<ByteBuf, AnemoDoubleJumpPayload> STREAM_CODEC =
-            StreamCodec.unit(new AnemoDoubleJumpPayload());
+            StreamCodec.unit(INSTANCE);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {
@@ -30,6 +33,10 @@ public record AnemoDoubleJumpPayload() implements CustomPacketPayload {
     }
 
     public static void handleOnServer(AnemoDoubleJumpPayload payload, ServerPlayer player) {
+        if (player.isFallFlying() && ThunderElytraHelper.isWearingThunderElytra(player)) {
+            ThunderElytraHelper.tryElectroBoost(player);
+            return;
+        }
         if (!AnemoDoubleJumpHelper.isWearingInfusedBoots(player)) return;
         if (player.onGround() || player.isInWater() || player.isInLava()
                 || player.onClimbable() || player.isFallFlying()

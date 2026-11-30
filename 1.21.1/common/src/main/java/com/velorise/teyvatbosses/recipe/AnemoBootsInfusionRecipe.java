@@ -3,7 +3,10 @@ package com.velorise.teyvatbosses.recipe;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.item.AnemoPrismCubeItem;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingInput;
@@ -36,8 +39,9 @@ public class AnemoBootsInfusionRecipe extends CustomRecipe {
 
     private static boolean isInfusableBoots(ItemStack stack) {
         return !stack.isEmpty()
-                && stack.getItem() instanceof ArmorItem armor
-                && armor.getType() == ArmorItem.Type.BOOTS
+                && ((stack.getItem() instanceof ArmorItem armor && armor.getType() == ArmorItem.Type.BOOTS)
+                        || (stack.getItem() instanceof Equipable eq && eq.getEquipmentSlot() == EquipmentSlot.FEET)
+                        || stack.is(ItemTags.FOOT_ARMOR))
                 && !AnemoDoubleJumpHelper.hasAnemoDoubleJump(stack);
     }
 

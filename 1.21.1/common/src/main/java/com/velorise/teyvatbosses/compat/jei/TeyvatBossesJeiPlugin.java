@@ -4,6 +4,13 @@ import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
 import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.item.ThunderElytraHelper;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ElytraItem;
+import net.minecraft.world.item.Equipable;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
@@ -53,6 +60,7 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         registerAnemoBootsInfusionPreviews(registration);
         registerDivingHelmetInfusionPreviews(registration);
         registerVerdantChestplateInfusionPreviews(registration);
+        registerThunderElytraInfusionPreviews(registration);
 
         // 1. Ruin Submersible (3 modular parts)
         addInfo(registration, TeyvatBossesItems.nautilusGear(), "jei.velorise_teyvat_bosses.nautilus_gear");
@@ -112,84 +120,101 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         addInfo(registration, TeyvatBossesItems.thunderManifestationDisc(), "jei.velorise_teyvat_bosses.music_discs");
     }
 
+    private static List<Item> collectSlotArmors(ArmorItem.Type armorType, EquipmentSlot slot, net.minecraft.tags.TagKey<Item> tag, Item... priorityItems) {
+        List<Item> list = new ArrayList<>();
+        for (Item it : priorityItems) {
+            if (it != null && !list.contains(it)) list.add(it);
+        }
+        for (Item it : BuiltInRegistries.ITEM) {
+            if (list.size() >= 24) break;
+            if (list.contains(it)) continue;
+            ItemStack probe = new ItemStack(it);
+            boolean match = (it instanceof ArmorItem a && a.getType() == armorType)
+                    || (it instanceof Equipable eq && eq.getEquipmentSlot() == slot && !(it instanceof ElytraItem))
+                    || probe.is(tag);
+            if (match) list.add(it);
+        }
+        return list;
+    }
+
     private static void registerDivingHelmetInfusionPreviews(IRecipeRegistration registration) {
         Item gear = TeyvatBossesItems.nautilusGear();
         if (gear == null) return;
-        Ingredient gearIng = Ingredient.of(gear);
-        Item[] previewHelmets = {
-                Items.LEATHER_HELMET, Items.IRON_HELMET, Items.GOLDEN_HELMET,
-                Items.DIAMOND_HELMET, Items.NETHERITE_HELMET, Items.TURTLE_HELMET
-        };
+        List<Item> helmets = collectSlotArmors(ArmorItem.Type.HELMET, EquipmentSlot.HEAD, ItemTags.HEAD_ARMOR,
+                Items.IRON_HELMET, Items.DIAMOND_HELMET, Items.NETHERITE_HELMET, Items.TURTLE_HELMET, TeyvatBossesItems.geovishapHelmet());
         List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
         int idx = 0;
-        for (Item helm : previewHelmets) {
-            if (helm == null) continue;
+        for (Item helm : helmets) {
+            ShapedRecipePattern pattern = ShapedRecipePattern.of(
+                    Map.of('G', Ingredient.of(gear), 'H', Ingredient.of(helm)),
+                    List.of("GHG")
+            );
             ItemStack out = AbyssalDivingHelper.infuseHelmet(new ItemStack(helm));
-            NonNullList<Ingredient> ings = NonNullList.of(Ingredient.EMPTY, gearIng, Ingredient.of(helm), gearIng);
-            ShapedRecipePattern pattern = new ShapedRecipePattern(3, 1, ings, Optional.empty());
-            ShapedRecipe shaped = new ShapedRecipe("diving_helmet_infusion", CraftingBookCategory.EQUIPMENT, pattern, out);
-            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_diving_helmet_infusion_" + (idx++)), shaped));
+            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_diving_helmet_infusion_" + (idx++)),
+                    new ShapedRecipe("diving_helmet_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
         }
-        if (!holders.isEmpty()) {
-            registration.addRecipes(RecipeTypes.CRAFTING, holders);
-        }
+        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
     }
 
     private static void registerVerdantChestplateInfusionPreviews(IRecipeRegistration registration) {
         Item beak = TeyvatBossesItems.majesticHookedBeak();
         if (beak == null) return;
-        Ingredient beakIng = Ingredient.of(beak);
-        Item[] previewChests = {
-                Items.LEATHER_CHESTPLATE, Items.IRON_CHESTPLATE, Items.GOLDEN_CHESTPLATE,
-                Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE
-        };
+        List<Item> chests = collectSlotArmors(ArmorItem.Type.CHESTPLATE, EquipmentSlot.CHEST, ItemTags.CHEST_ARMOR,
+                Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE, TeyvatBossesItems.geovishapChestplate());
         List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
         int idx = 0;
-        for (Item chest : previewChests) {
-            if (chest == null) continue;
+        for (Item chest : chests) {
+            ShapedRecipePattern pattern = ShapedRecipePattern.of(
+                    Map.of('B', Ingredient.of(beak), 'C', Ingredient.of(chest)),
+                    List.of("BCB")
+            );
             ItemStack out = VerdantSporeHelper.infuseChestplate(new ItemStack(chest));
-            NonNullList<Ingredient> ings = NonNullList.of(Ingredient.EMPTY, beakIng, Ingredient.of(chest), beakIng);
-            ShapedRecipePattern pattern = new ShapedRecipePattern(3, 1, ings, Optional.empty());
-            ShapedRecipe shaped = new ShapedRecipe("verdant_chestplate_infusion", CraftingBookCategory.EQUIPMENT, pattern, out);
-            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_verdant_chestplate_infusion_" + (idx++)), shaped));
+            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_verdant_chestplate_infusion_" + (idx++)),
+                    new ShapedRecipe("verdant_chestplate_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
         }
-        if (!holders.isEmpty()) {
-            registration.addRecipes(RecipeTypes.CRAFTING, holders);
-        }
+        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
     }
+
     private static void registerAnemoBootsInfusionPreviews(IRecipeRegistration registration) {
         Item cube = TeyvatBossesItems.anemoPrismCube();
         if (cube == null) return;
-
-        List<Item> sampleBoots = new ArrayList<>();
-        sampleBoots.add(Items.IRON_BOOTS);
-        sampleBoots.add(Items.DIAMOND_BOOTS);
-        sampleBoots.add(Items.NETHERITE_BOOTS);
-        if (TeyvatBossesItems.geovishapBoots() != null) {
-            sampleBoots.add(TeyvatBossesItems.geovishapBoots());
-        }
-
+        List<Item> bootsList = collectSlotArmors(ArmorItem.Type.BOOTS, EquipmentSlot.FEET, ItemTags.FOOT_ARMOR,
+                Items.IRON_BOOTS, Items.DIAMOND_BOOTS, Items.NETHERITE_BOOTS, TeyvatBossesItems.geovishapBoots());
         List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
         int idx = 0;
-        for (Item boots : sampleBoots) {
+        for (Item boots : bootsList) {
             ShapedRecipePattern pattern = ShapedRecipePattern.of(
-                    Map.of(
-                            'C', Ingredient.of(cube),
-                            'B', Ingredient.of(boots)
-                    ),
+                    Map.of('C', Ingredient.of(cube), 'B', Ingredient.of(boots)),
                     List.of("CBC")
             );
-            ItemStack result = AnemoDoubleJumpHelper.infuseBoots(new ItemStack(boots));
-            ShapedRecipe recipe = new ShapedRecipe(
-                    "anemo_boots_infusion",
-                    CraftingBookCategory.EQUIPMENT,
-                    pattern,
-                    result
+            ItemStack out = AnemoDoubleJumpHelper.infuseBoots(new ItemStack(boots));
+            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_anemo_boots_infusion_" + (idx++)),
+                    new ShapedRecipe("anemo_boots_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
+        }
+        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
+    }
+
+    private static void registerThunderElytraInfusionPreviews(IRecipeRegistration registration) {
+        Item beads = TeyvatBossesItems.stormBeads();
+        if (beads == null) return;
+        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        // 1. Infusion: [Storm Beads][Elytra][Storm Beads] -> Infused Elytra
+        ShapedRecipePattern infPat = ShapedRecipePattern.of(
+                Map.of('S', Ingredient.of(beads), 'E', Ingredient.of(Items.ELYTRA)),
+                List.of("SES")
+        );
+        holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_elytra_infusion_0"),
+                new ShapedRecipe("thunder_elytra_infusion", CraftingBookCategory.EQUIPMENT, infPat,
+                        ThunderElytraHelper.infuseElytra(new ItemStack(Items.ELYTRA)))));
+        // 2. Upgrade: 4 Storm Beads around Elytra -> Standalone Thunder Surge Elytra
+        if (TeyvatBossesItems.thunderElytra() != null) {
+            ShapedRecipePattern upgPat = ShapedRecipePattern.of(
+                    Map.of('S', Ingredient.of(beads), 'E', Ingredient.of(Items.ELYTRA)),
+                    List.of(" S ", "SES", " S ")
             );
-            holders.add(new RecipeHolder<>(
-                    TeyvatBossesConstants.id("jei_anemo_boots_infusion_" + (idx++)),
-                    recipe
-            ));
+            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_elytra_upgrade_0"),
+                    new ShapedRecipe("thunder_elytra_upgrade", CraftingBookCategory.EQUIPMENT, upgPat,
+                            new ItemStack(TeyvatBossesItems.thunderElytra()))));
         }
         registration.addRecipes(RecipeTypes.CRAFTING, holders);
     }

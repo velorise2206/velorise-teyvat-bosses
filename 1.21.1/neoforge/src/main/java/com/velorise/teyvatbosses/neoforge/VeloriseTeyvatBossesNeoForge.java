@@ -486,6 +486,7 @@ public class VeloriseTeyvatBossesNeoForge {
                     .title(Component.translatable("itemGroup.velorise_teyvat_bosses.main"))
                     .icon(() -> new ItemStack(PRIMO_GEOVISHAP_SPAWN_EGG.get()))
                     .displayItems((params, output) -> {
+                        // 1. Boss Locator Compasses (8)
                         output.accept(CRYO_REGISVINE_COMPASS.get());
                         output.accept(ANEMO_HYPOSTASIS_COMPASS.get());
                         output.accept(RUIN_GUARD_COMPASS.get());
@@ -494,27 +495,32 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(GOLDFLAME_QUCUSAUR_COMPASS.get());
                         output.accept(JADEPLUME_TERRORSHROOM_COMPASS.get());
                         output.accept(THUNDER_MANIFESTATION_COMPASS.get());
-                        output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG.get());
-                        output.accept(JADEPLUME_TERRORSHROOM_SPAWN_EGG.get());
-                        output.accept(MAJESTIC_HOOKED_BEAK.get());
-                        output.accept(THUNDER_MANIFESTATION_SPAWN_EGG.get());
-                        output.accept(STORM_BEADS.get());
-                        output.accept(THUNDER_ELYTRA.get());
-                                output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
+
+                        // 2. Boss Spawn Eggs (8)
                         output.accept(CRYO_REGISVINE_SPAWN_EGG.get());
                         output.accept(ANEMO_HYPOSTASIS_SPAWN_EGG.get());
                         output.accept(RUIN_GUARD_SPAWN_EGG.get());
                         output.accept(RUIN_NAUTILUS_SPAWN_EGG.get());
                         output.accept(PRIMO_GEOVISHAP_SPAWN_EGG.get());
-                        output.accept(CRYO_REGISVINE_TROPHY_ITEM.get());
-                        output.accept(ANEMO_HYPOSTASIS_TROPHY_ITEM.get());
-                        output.accept(RUIN_GUARD_TROPHY_ITEM.get());
-                        output.accept(RUIN_NAUTILUS_TROPHY_ITEM.get());
-                        output.accept(PRIMO_GEOVISHAP_TROPHY_ITEM.get());
-                        output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM.get());
-                        output.accept(JADEPLUME_TERRORSHROOM_TROPHY_ITEM.get());
-                        output.accept(THUNDER_MANIFESTATION_TROPHY_ITEM.get());
-                        output.accept(CONDENSED_REDSTONE_BLOCK_ITEM.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG.get());
+                        output.accept(JADEPLUME_TERRORSHROOM_SPAWN_EGG.get());
+                        output.accept(THUNDER_MANIFESTATION_SPAWN_EGG.get());
+
+                        // 3. Boss Materials, Upgrades & Armor
+                        output.accept(ANEMO_PRISM_CUBE.get());
+                        output.accept(NAUTILUS_GEAR.get());
+                        output.accept(PRIMORDIAL_JADE.get());
+                        output.accept(PRIMORDIAL_GEO_INGOT.get());
+                        output.accept(MAJESTIC_HOOKED_BEAK.get());
+                        output.accept(STORM_BEADS.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
+                        output.accept(THUNDER_ELYTRA.get());
+                        output.accept(GEOVISHAP_HELMET.get());
+                        output.accept(GEOVISHAP_CHESTPLATE.get());
+                        output.accept(GEOVISHAP_LEGGINGS.get());
+                        output.accept(GEOVISHAP_BOOTS.get());
+
+                        // 4. Pilotable Mechs, Vehicles, Turrets & Fuel
                         output.accept(RUIN_MECH_CORE.get());
                         output.accept(RUIN_MECH_LEFT_ARM.get());
                         output.accept(RUIN_MECH_RIGHT_ARM.get());
@@ -523,20 +529,25 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(CRYO_TURRET_ROOT.get());
                         output.accept(CRYO_TURRET_STEM.get());
                         output.accept(CRYO_TURRET_COROLLA.get());
-                        output.accept(ANEMO_PRISM_CUBE.get());
-                        output.accept(NAUTILUS_GEAR.get());
-                output.accept(RUIN_SUB_HULL.get());
+                        output.accept(RUIN_SUB_HULL.get());
                         output.accept(RUIN_SUB_PROPELLER.get());
                         output.accept(RUIN_SUB_TORPEDO_POD.get());
                         output.accept(GEO_DRILLER_CHASSIS.get());
                         output.accept(GEO_DRILLER_DRILL.get());
                         output.accept(GEO_DRILLER_ENGINE.get());
-                        output.accept(PRIMORDIAL_JADE.get());
-                        output.accept(PRIMORDIAL_GEO_INGOT.get());
-                        output.accept(GEOVISHAP_HELMET.get());
-                        output.accept(GEOVISHAP_CHESTPLATE.get());
-                        output.accept(GEOVISHAP_LEGGINGS.get());
-                        output.accept(GEOVISHAP_BOOTS.get());
+                        output.accept(CONDENSED_REDSTONE_BLOCK_ITEM.get());
+
+                        // 5. Boss Trophies (8)
+                        output.accept(CRYO_REGISVINE_TROPHY_ITEM.get());
+                        output.accept(ANEMO_HYPOSTASIS_TROPHY_ITEM.get());
+                        output.accept(RUIN_GUARD_TROPHY_ITEM.get());
+                        output.accept(RUIN_NAUTILUS_TROPHY_ITEM.get());
+                        output.accept(PRIMO_GEOVISHAP_TROPHY_ITEM.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM.get());
+                        output.accept(JADEPLUME_TERRORSHROOM_TROPHY_ITEM.get());
+                        output.accept(THUNDER_MANIFESTATION_TROPHY_ITEM.get());
+
+                        // 6. Boss Music Discs (8)
                         output.accept(MUSIC_DISC_CRYO_REGISVINE.get());
                         output.accept(MUSIC_DISC_ANEMO_HYPOSTASIS.get());
                         output.accept(MUSIC_DISC_RUIN_GUARD.get());

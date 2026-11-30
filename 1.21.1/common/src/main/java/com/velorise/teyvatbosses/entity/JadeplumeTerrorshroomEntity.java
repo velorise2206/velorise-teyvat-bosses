@@ -124,7 +124,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                     && boss.getAnimState() != STATE_DEFEATED) {
                 if ("PYRO".equalsIgnoreCase(element)) {
                     boss.triggerScorchedState(level);
-                } else if ("ELECTRO".equalsIgnoreCase(element)) {
+                } else if ("ELECTRO".equalsIgnoreCase(element) || "QUICKEN".equalsIgnoreCase(element)) {
                     boss.addFuryGauge(level, 34);
                 }
             }
@@ -294,7 +294,11 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             if (isPyro && getElementalState() != ELEMENTAL_SCORCHED && getAnimState() == STATE_IDLE) {
                 triggerScorchedState(sl);
             } else if (getElementalState() == ELEMENTAL_NORMAL) {
-                addFuryGauge(sl, isElectro ? 34 : Math.max(4, (int) (finalDmg * 0.9F)));
+                int gain = isElectro ? 34 : Math.max(10, (int) (finalDmg * 1.15F));
+                addFuryGauge(sl, gain);
+                if (furyGauge >= 40 && getElementalState() == ELEMENTAL_NORMAL) {
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 6, 1.0D, 0.9D, 1.0D, 0.08D);
+                }
             }
         }
         return true;
@@ -440,7 +444,12 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         currentAttackIsFury = false;
         int chosen;
         if (dist < 7.5D) {
-            chosen = (lastAttackState == STATE_MAJESTIC_DANCE) ? STATE_VOLATILE_SPORE_CLOUD : STATE_MAJESTIC_DANCE;
+            float r = random.nextFloat();
+            if (r < 0.22F && lastAttackState != STATE_BARRAGE) {
+                chosen = STATE_BARRAGE;
+            } else {
+                chosen = (lastAttackState == STATE_MAJESTIC_DANCE) ? STATE_VOLATILE_SPORE_CLOUD : STATE_MAJESTIC_DANCE;
+            }
         } else if (dist < 14.0D) {
             float r = random.nextFloat();
             if (r < 0.50F && lastAttackState != STATE_MAJESTIC_DANCE) {
@@ -474,33 +483,36 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // 3-hit combo: Tail Whip (t=18) -> Head Slam (t=36) -> Airborne Leap & Shockwave Stomp (t=54)
+    // 3-hit combo synced to majestic_dance.bbmodel: Tail Whip 360 (t=13) -> Head Slam (t=30) -> Leap (t=41) & Stomp (t=50)
     private void tickMajesticDance(ServerLevel sl, Player target, int ticks) {
-        if (ticks < 16 || (ticks >= 22 && ticks < 34) || (ticks >= 40 && ticks < 48)) {
+        if (ticks < 11 || (ticks >= 16 && ticks < 28) || (ticks >= 34 && ticks < 43)) {
             faceTarget(target, 12.0F);
             lockTelegraph(position(), getYRot());
         }
-        if (ticks == 18) {
+        if (ticks == 13) {
             playTailWhipSound(sl);
-            dealConeDamage(sl, 6.2D, 110.0D, 12.0F, 1.2D);
-        } else if (ticks == 36) {
+            dealCircleDamage(sl, position(), 6.2D, 12.0F, 1.2D, false);
+            spawnDendroShockwaveRing(sl, 5.5D, 22);
+        } else if (ticks == 30) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.25F, 1.25F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.2F, 0.85F);
             dealConeDamage(sl, 5.8D, 75.0D, 13.5F, 0.9D);
-        } else if (ticks == 46) {
-            // Leap toward target
+            Vec3 f = Vec3.directionFromRotation(0.0F, lockedAttackYaw).scale(3.0D);
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + f.x, getY() + 0.6D, getZ() + f.z, 18, 1.2D, 0.3D, 1.2D, 0.08D);
+        } else if (ticks == 41) {
+            // Leap toward target (peaks at t=2.22s / tick 44)
             Vec3 lunge = target.position().subtract(position());
             Vec3 horiz = new Vec3(lunge.x, 0.0D, lunge.z);
             if (horiz.lengthSqr() > 0.1D) {
-                horiz = horiz.normalize().scale(Math.min(1.1D, horiz.length() * 0.14D));
+                horiz = horiz.normalize().scale(Math.min(1.15D, horiz.length() * 0.15D));
             }
-            setDeltaMovement(horiz.x, 0.58D, horiz.z);
+            setDeltaMovement(horiz.x, 0.60D, horiz.z);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.2F, 1.2F);
-        } else if (ticks == 55) {
+        } else if (ticks == 50) {
             playSlamSound(sl);
             dealCircleDamage(sl, position(), 6.8D, 16.0F, 1.4D, true);
+            spawnDendroShockwaveRing(sl, 6.5D, 30);
             sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5D, getZ(), 6, 2.2D, 0.2D, 2.2D, 0.0D);
-            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.8D, getZ(), 36, 3.0D, 0.4D, 3.0D, 0.08D);
         }
         if (ticks >= 64) {
             setAnimState(STATE_IDLE);
@@ -508,19 +520,19 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // Sideways tail volley (t=20) + airborne hop volley (t=44)
+    // Sideways tail volley (t=14) + airborne hop (t=30) & aerial volley (t=36) synced to barrage.bbmodel
     private void tickBarrage(ServerLevel sl, Player target, int ticks) {
         faceTarget(target, 14.0F);
-        if (ticks == 20 || ticks == 44) {
+        if (ticks == 14 || ticks == 36) {
             playBarrageSound(sl);
-            int count = (ticks == 20) ? 4 : 5;
+            int count = (ticks == 14) ? 4 : 5;
             for (int i = 0; i < count; i++) {
                 float spread = (i - (count - 1) * 0.5F) * 14.0F;
                 spawnSporeProjectile(sl, target, spread, false);
             }
         }
-        if (ticks == 38) {
-            setDeltaMovement(0.0D, 0.42D, 0.0D);
+        if (ticks == 30) {
+            setDeltaMovement(0.0D, 0.44D, 0.0D);
         }
         if (ticks >= 60) {
             setAnimState(STATE_IDLE);
@@ -528,31 +540,37 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // Squat charge -> skyward howl -> 3-ring AoE Volatile Spore Cloud burst (t=40)
+    // Squat charge (0..26) -> skyward howl (t=27) -> 3 consecutive AoE shockwave bursts (t=35, 40, 45) matching Genshin 50% x3
     private void tickVolatileSporeCloud(ServerLevel sl, Player target, int ticks) {
-        if (ticks < 34) {
+        if (ticks < 28) {
             faceTarget(target, 8.0F);
             lockTelegraph(position(), getYRot());
-            if (ticks % 4 == 0) {
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.8D, getZ(), 8, 1.6D, 1.0D, 1.6D, 0.04D);
+            if (ticks % 3 == 0) {
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.6D, getZ(), 10, 2.2D, 0.8D, 2.2D, 0.04D);
             }
         }
-        if (ticks == 24) {
+        if (ticks == 27) {
             playRoarSound(sl);
         }
-        if (ticks == 40) {
+        if (ticks == 35 || ticks == 40 || ticks == 45) {
             playSporeBurstSound(sl);
-            dealCircleDamage(sl, position(), 8.8D, 18.0F, 1.5D, true);
-            for (int r = 0; r < 24; r++) {
-                double ang = (Math.PI * 2.0D * r) / 24.0D;
-                sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
-                        getX() + Math.cos(ang) * 4.5D, getY() + 1.0D, getZ() + Math.sin(ang) * 4.5D,
-                        3, 0.4D, 0.4D, 0.4D, 0.06D);
-            }
+            double waveRadius = (ticks == 35) ? 6.2D : (ticks == 40 ? 7.6D : 8.8D);
+            dealCircleDamage(sl, position(), waveRadius, 9.0F, 1.1D, ticks == 45);
+            spawnDendroShockwaveRing(sl, waveRadius, 28);
         }
         if (ticks >= 56) {
             setAnimState(STATE_IDLE);
             attackCooldown = 58;
+        }
+    }
+
+    private void spawnDendroShockwaveRing(ServerLevel sl, double radius, int points) {
+        for (int r = 0; r < points; r++) {
+            double ang = (Math.PI * 2.0D * r) / points;
+            double px = getX() + Math.cos(ang) * radius;
+            double pz = getZ() + Math.sin(ang) * radius;
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, px, getY() + 0.5D, pz, 2, 0.25D, 0.2D, 0.25D, 0.04D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, px, getY() + 0.9D, pz, 2, 0.3D, 0.3D, 0.3D, 0.05D);
         }
     }
 
@@ -575,29 +593,33 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // Activated Fury #2: high-speed raptor charge straight through target -> Exhausted Stun
+    // Activated Fury #2: 2-pass raptor charge back and forth across arena -> Exhausted Stun (1-pass when non-fury)
     private void tickFuriousCharge(ServerLevel sl, Player target, int ticks) {
-        if (ticks <= 12) {
-            faceTarget(target, 16.0F);
+        boolean chargingPass1 = (ticks > 12 && ticks <= 34);
+        boolean chargingPass2 = (currentAttackIsFury && ticks > 46 && ticks <= 68);
+        if (ticks <= 12 || (currentAttackIsFury && ticks >= 35 && ticks <= 46)) {
+            faceTarget(target, 18.0F);
             lockTelegraph(position(), getYRot());
             chargeDir = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
             if (chargeDir.lengthSqr() > 0.01D) chargeDir = chargeDir.normalize();
-            if (ticks == 10) {
+            if (ticks == 10 || ticks == 44) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.35F, 1.3F);
             }
-        } else if (ticks <= 36) {
+        } else if (chargingPass1 || chargingPass2) {
             double spd = 0.86D;
             setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
             move(MoverType.SELF, getDeltaMovement());
             if (ticks % 4 == 0) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.15F, 1.25F);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.3D, getZ(), 3, 0.5D, 0.1D, 0.5D, 0.02D);
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4D, getZ(), 4, 0.6D, 0.15D, 0.6D, 0.04D);
             }
             if (ticks % 3 == 0) {
                 dealCircleDamage(sl, position(), 3.4D, 15.0F, 1.7D, false);
             }
         }
-        if (ticks >= 44) {
+        int endTick = currentAttackIsFury ? 72 : 44;
+        if (ticks >= endTick) {
             if (currentAttackIsFury) {
                 enterExhaustedStun(sl);
             } else {

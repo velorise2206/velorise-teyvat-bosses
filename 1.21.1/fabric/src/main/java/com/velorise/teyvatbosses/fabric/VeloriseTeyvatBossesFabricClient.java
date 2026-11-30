@@ -25,6 +25,9 @@ import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
 import com.velorise.teyvatbosses.client.JadeplumeSporeProjectileRenderer;
 import com.velorise.teyvatbosses.client.JadeplumeTerrorshroomRenderer;
 import com.velorise.teyvatbosses.client.ThunderCageRenderer;
+import com.velorise.teyvatbosses.client.ThunderElytraLayer;
+import net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import com.velorise.teyvatbosses.client.ThunderFeatherPlumeRenderer;
 import com.velorise.teyvatbosses.client.ThunderManifestationRenderer;
 import com.velorise.teyvatbosses.client.ThunderStrikeProbeRenderer;
@@ -151,6 +154,11 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_STRIKE_PROBE, ThunderStrikeProbeRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_CAGE, ThunderCageRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_WALL, ThunderWallRenderer::new);
+        LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
+            if (entityRenderer instanceof PlayerRenderer pr) {
+                registrationHelper.register(new ThunderElytraLayer<>(pr, context.getModelSet()));
+            }
+        });
 
         BlockEntityRenderers.register(VeloriseTeyvatBossesFabric.BOSS_TROPHY_BE, BossTrophyRenderer::new);
 

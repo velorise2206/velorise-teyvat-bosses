@@ -75,6 +75,14 @@ public class ThunderManifestationEntity extends PathfinderMob {
             SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_HAS_TARGET =
             SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> DATA_TELE_X =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TELE_Y =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TELE_Z =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_TELE_YAW =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.FLOAT);
 
     private final ServerBossEvent bossEvent;
     private final BossDamageCap damageCap = new BossDamageCap();
@@ -85,6 +93,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
     private boolean blossomSpawned = false;
     private Vec3 dashDir = Vec3.ZERO;
     private Vec3 blinkTarget = Vec3.ZERO;
+    private Vec3 torrentialTarget = Vec3.ZERO;
+    private boolean wingslashComboQueued = false;
     @Nullable
     private DamageSource lastDeathCause = null;
 
@@ -118,6 +128,22 @@ public class ThunderManifestationEntity extends PathfinderMob {
         builder.define(DATA_STATE_TICKS, 0);
         builder.define(DATA_ENRAGED, false);
         builder.define(DATA_HAS_TARGET, false);
+        builder.define(DATA_TELE_X, 0.0F);
+        builder.define(DATA_TELE_Y, 0.0F);
+        builder.define(DATA_TELE_Z, 0.0F);
+        builder.define(DATA_TELE_YAW, 0.0F);
+    }
+
+    public Vec3 getSyncedTelegraphPos() {
+        return new Vec3(entityData.get(DATA_TELE_X), entityData.get(DATA_TELE_Y), entityData.get(DATA_TELE_Z));
+    }
+    public float getSyncedTelegraphYaw() { return entityData.get(DATA_TELE_YAW); }
+
+    private void lockTelegraph(Vec3 pos, float yaw) {
+        entityData.set(DATA_TELE_X, (float) pos.x);
+        entityData.set(DATA_TELE_Y, (float) pos.y);
+        entityData.set(DATA_TELE_Z, (float) pos.z);
+        entityData.set(DATA_TELE_YAW, yaw);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
@@ -387,46 +413,52 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
+    // Genshin 00:05-00:23: wing-slam at t=28 deploys 5 Electro probes around arena -> simultaneous lightning barrage!
     private void tickLightningProbes(ServerLevel sl, Player target, int ticks) {
         faceTarget(target, 10.0F);
         setDeltaMovement(Vec3.ZERO);
-        if (ticks == 20 || ticks == 28 || ticks == 36) {
-            double ang = ((ticks - 20) / 8.0D) * (Math.PI * 2.0D / 3.0D) + random.nextDouble() * 0.4D;
-            double px = target.getX() + Math.cos(ang) * 4.5D;
-            double pz = target.getZ() + Math.sin(ang) * 4.5D;
-            ThunderStrikeProbeEntity probe = new ThunderStrikeProbeEntity(TeyvatBossesEntities.thunderStrikeProbe(), sl, this);
-            probe.setPos(px, target.getY() + 0.1D, pz);
-            sl.addFreshEntity(probe);
-            sl.playSound(null, px, target.getY(), pz, SoundEvents.TRIDENT_HIT_GROUND, SoundSource.HOSTILE, 1.0F, 1.2F);
-            sl.playSound(null, px, target.getY(), pz, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 1.3F);
+        if (ticks == 28) {
+            for (int i = 0; i < 5; i++) {
+                double ang = (Math.PI * 2.0D * i) / 5.0D + random.nextDouble() * 0.25D;
+                double rad = 5.5D + (i % 2) * 2.5D;
+                double px = target.getX() + Math.cos(ang) * rad;
+                double pz = target.getZ() + Math.sin(ang) * rad;
+                ThunderStrikeProbeEntity probe = new ThunderStrikeProbeEntity(TeyvatBossesEntities.thunderStrikeProbe(), sl, this);
+                probe.setPos(px, target.getY() + 0.1D, pz);
+                sl.addFreshEntity(probe);
+            }
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.HOSTILE, 1.2F, 1.2F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.1F, 1.3F);
         }
         if (ticks >= 44) {
             setAnimState(STATE_HOVER_IDLE);
-            attackCooldown = 50;
+            attackCooldown = 52;
         }
     }
 
     private void tickLockOnRoar(ServerLevel sl, Player target, int ticks) {
         faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
-        if (ticks == 22) {
+        if (ticks == 1) lockTelegraph(new Vec3(getX(), target.getY(), getZ()), getYRot());
+        if (ticks == 20) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.6F, 1.0F);
             dealCircleDamage(sl, position(), 9.0D, 14.0F, 1.4D);
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5D, getZ(), 40, 3.0D, 1.5D, 3.0D, 0.25D);
         }
         if (ticks >= 36) {
             setAnimState(STATE_HOVER_IDLE);
-            attackCooldown = 28;
+            attackCooldown = 30;
         }
     }
 
+    // Genshin 00:10: 720-degree dual-revolution slash -> 2 hits at tick 10 and 17
     private void tickSlicingStorm(ServerLevel sl, Player target, int ticks) {
         faceTarget(target, 18.0F);
-        if (ticks == 14) {
+        if (ticks == 10 || ticks == 17) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_WHIRL, SoundSource.HOSTILE, 1.3F, 1.15F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.3F, 0.9F);
-            dealCircleDamage(sl, position(), 6.8D, 14.5F, 1.3D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 32, 2.8D, 0.6D, 2.8D, 0.2D);
+            dealCircleDamage(sl, position(), 7.0D, 10.5F, 1.1D);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 28, 3.0D, 0.6D, 3.0D, 0.2D);
         }
         if (ticks >= 28) {
             setAnimState(STATE_HOVER_IDLE);
@@ -434,16 +466,23 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
+    // Genshin 00:37-00:44: chains Left -> Right slash combo when Enraged
     private void tickWingslash(ServerLevel sl, Player target, int ticks) {
-        if (ticks < 13) faceTarget(target, 16.0F);
-        if (ticks == 14) {
+        if (ticks < 12) faceTarget(target, 16.0F);
+        if (ticks == 13) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.3F, 0.75F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.1F, 1.1F);
-            dealConeDamage(sl, 7.5D, 70.0D, 15.0F, 1.1D);
+            dealConeDamage(sl, 7.5D, 75.0D, 14.0F, 1.1D);
         }
         if (ticks >= 26) {
+            if (isEnraged() && getAnimState() == STATE_WINGSLASH_LEFT && !wingslashComboQueued) {
+                wingslashComboQueued = true;
+                setAnimState(STATE_WINGSLASH_RIGHT);
+                return;
+            }
+            wingslashComboQueued = false;
             setAnimState(STATE_HOVER_IDLE);
-            attackCooldown = 42;
+            attackCooldown = 44;
         }
     }
 
@@ -471,17 +510,18 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
+    // Genshin 00:58-01:03: spawns twin walls at t=17, slams inward when wings close at t=34
     private void tickWallsOfLightning(ServerLevel sl, Player target, int ticks) {
         faceTarget(target, 12.0F);
         setDeltaMovement(Vec3.ZERO);
-        if (ticks == 18) {
+        if (ticks == 17) {
             sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.2F, 1.25F);
             Vec3 right = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
             for (int side : new int[]{-1, 1}) {
                 ThunderWallEntity wall = new ThunderWallEntity(TeyvatBossesEntities.thunderWall(), sl, this);
-                Vec3 start = target.position().add(right.scale(side * 8.0D));
+                Vec3 start = target.position().add(right.scale(side * 8.5D));
                 wall.setPos(start.x, target.getY(), start.z);
-                wall.setMoveDir(right.scale(-side * 0.24D));
+                wall.setMoveDir(right.scale(-side * 0.28D));
                 wall.setYRot(getYRot());
                 sl.addFreshEntity(wall);
             }
@@ -492,10 +532,14 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
+    // Genshin 01:04-01:10: shows lock circle under player (t=1..24) then summons Homing Thunder Cage
     private void tickHomingCageCast(ServerLevel sl, Player target, int ticks) {
         faceTarget(target, 12.0F);
         setDeltaMovement(Vec3.ZERO);
-        if (ticks == 22) {
+        if (ticks <= 24) {
+            lockTelegraph(target.position(), getYRot());
+        }
+        if (ticks == 24) {
             sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 1.3F, 1.4F);
             ThunderCageEntity cage = new ThunderCageEntity(TeyvatBossesEntities.thunderCage(), sl, this, target);
             cage.setPos(target.getX(), target.getY(), target.getZ());
@@ -507,41 +551,59 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
+    // Genshin 01:11-01:22: 2 consecutive high-speed Dive Bomb dashes with rectangular lane telegraphs
     private void tickDiveBomb(ServerLevel sl, Player target, int ticks) {
-        if (ticks <= 14) {
-            faceTarget(target, 16.0F);
+        boolean lockPass1 = (ticks <= 14);
+        boolean dashPass1 = (ticks > 14 && ticks <= 34);
+        boolean lockPass2 = (ticks >= 38 && ticks <= 52);
+        boolean dashPass2 = (ticks > 52 && ticks <= 72);
+
+        if (lockPass1 || lockPass2) {
+            faceTarget(target, 18.0F);
             Vec3 to = target.position().add(0.0D, 0.8D, 0.0D).subtract(position());
             dashDir = to.lengthSqr() > 0.01D ? to.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
-            if (ticks == 14) {
+            lockTelegraph(new Vec3(getX(), target.getY(), getZ()), getYRot());
+            if (ticks == 14 || ticks == 52) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.3F, 1.1F);
             }
-        } else if (ticks <= 34) {
-            setDeltaMovement(dashDir.scale(0.95D));
+        } else if (dashPass1 || dashPass2) {
+            setDeltaMovement(dashDir.scale(0.98D));
             move(MoverType.SELF, getDeltaMovement());
             if (ticks % 3 == 0) {
-                dealCircleDamage(sl, position(), 3.8D, 16.0F, 1.5D);
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 10, 0.8D, 0.8D, 0.8D, 0.15D);
+                dealCircleDamage(sl, position(), 3.8D, 15.0F, 1.5D);
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 12, 0.9D, 0.8D, 0.9D, 0.16D);
             }
         }
-        if (ticks >= 44) {
+        if (ticks >= 78) {
             setAnimState(STATE_HOVER_IDLE);
-            attackCooldown = 52;
+            attackCooldown = 54;
         }
     }
 
+    // Genshin 01:23-01:31: ascends high and calls 5 sequential tracking lightning circles on the player!
     private void tickTorrentialDescent(ServerLevel sl, Player target, int ticks) {
         faceTarget(target, 14.0F);
-        if (ticks < 16) {
-            hoverToward(new Vec3(target.getX(), target.getY() + 7.0D, target.getZ()), 0.42D);
-        } else if (ticks == 26) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.6F, 1.1F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.1F, 1.2F);
-            dealCircleDamage(sl, new Vec3(getX(), target.getY(), getZ()), 7.8D, 18.0F, 1.6D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), target.getY() + 1.0D, getZ(), 48, 3.2D, 1.2D, 3.2D, 0.25D);
+        hoverToward(new Vec3(arenaHome.x, arenaHome.y + 6.5D, arenaHome.z), 0.28D);
+        // Lock a new strike circle every 12 ticks (at 10, 22, 34, 46, 58) and detonate 8 ticks later (18, 30, 42, 54, 66)
+        if (ticks == 10 || ticks == 22 || ticks == 34 || ticks == 46 || ticks == 58) {
+            torrentialTarget = target.position();
+            lockTelegraph(torrentialTarget, getYRot());
+            sl.playSound(null, torrentialTarget.x, torrentialTarget.y, torrentialTarget.z,
+                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 1.5F);
         }
-        if (ticks >= 44) {
+        if (ticks == 18 || ticks == 30 || ticks == 42 || ticks == 54 || ticks == 66) {
+            sl.playSound(null, torrentialTarget.x, torrentialTarget.y, torrentialTarget.z,
+                    SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.4F, 1.1F);
+            dealCircleDamage(sl, torrentialTarget, 3.6D, 12.5F, 1.1D);
+            for (int y = 0; y < 8; y++) {
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK,
+                        torrentialTarget.x, torrentialTarget.y + y * 1.2D, torrentialTarget.z,
+                        6, 0.5D, 0.3D, 0.5D, 0.12D);
+            }
+        }
+        if (ticks >= 74) {
             setAnimState(STATE_HOVER_IDLE);
-            attackCooldown = 56;
+            attackCooldown = 58;
         }
     }
 

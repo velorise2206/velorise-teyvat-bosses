@@ -3,7 +3,10 @@ package com.velorise.teyvatbosses.recipe;
 import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -38,8 +41,9 @@ public class DivingHelmetInfusionRecipe extends CustomRecipe {
 
     private static boolean isInfusableHelmet(ItemStack stack) {
         return !stack.isEmpty()
-                && stack.getItem() instanceof ArmorItem armor
-                && armor.getType() == ArmorItem.Type.HELMET
+                && ((stack.getItem() instanceof ArmorItem armor && armor.getType() == ArmorItem.Type.HELMET)
+                        || (stack.getItem() instanceof Equipable eq && eq.getEquipmentSlot() == EquipmentSlot.HEAD)
+                        || stack.is(ItemTags.HEAD_ARMOR))
                 && !AbyssalDivingHelper.hasAbyssalDiving(stack);
     }
 

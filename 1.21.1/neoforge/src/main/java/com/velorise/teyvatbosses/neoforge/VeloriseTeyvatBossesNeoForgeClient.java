@@ -25,6 +25,9 @@ import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
 import com.velorise.teyvatbosses.client.JadeplumeSporeProjectileRenderer;
 import com.velorise.teyvatbosses.client.JadeplumeTerrorshroomRenderer;
 import com.velorise.teyvatbosses.client.ThunderCageRenderer;
+import com.velorise.teyvatbosses.client.ThunderElytraLayer;
+import net.minecraft.client.renderer.entity.player.PlayerRenderer;
+import net.minecraft.client.resources.PlayerSkin;
 import com.velorise.teyvatbosses.client.ThunderFeatherPlumeRenderer;
 import com.velorise.teyvatbosses.client.ThunderManifestationRenderer;
 import com.velorise.teyvatbosses.client.ThunderStrikeProbeRenderer;
@@ -100,6 +103,15 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerLayerDefinition(ThunderCagePillarModel.LAYER_LOCATION, ThunderCagePillarModel::createBodyLayer);
         event.registerLayerDefinition(ThunderFeatherPlumeModel.LAYER_LOCATION, ThunderFeatherPlumeModel::createBodyLayer);
         event.registerLayerDefinition(ThunderStrikeProbeModel.LAYER_LOCATION, ThunderStrikeProbeModel::createBodyLayer);
+    }
+
+    @SubscribeEvent
+    public static void addLayers(EntityRenderersEvent.AddLayers event) {
+        for (PlayerSkin.Model skin : event.getSkins()) {
+            if (event.getSkin(skin) instanceof PlayerRenderer pr) {
+                pr.addLayer(new ThunderElytraLayer<>(pr, event.getEntityModels()));
+            }
+        }
     }
 
     @SubscribeEvent

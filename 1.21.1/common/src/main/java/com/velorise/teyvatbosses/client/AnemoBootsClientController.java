@@ -1,6 +1,7 @@
 package com.velorise.teyvatbosses.client;
 
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.item.ThunderElytraHelper;
 import com.velorise.teyvatbosses.network.AnemoDoubleJumpPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -18,6 +19,7 @@ public final class AnemoBootsClientController {
 
     private static Consumer<CustomPacketPayload> packetSender;
     private static boolean wasJumpDown = false;
+    private static boolean wasSprintDown = false;
     private static int airJumpsRemaining = 1;
     private static int airborneTicks = 0;
 
@@ -37,6 +39,17 @@ public final class AnemoBootsClientController {
 
         LocalPlayer player = mc.player;
         boolean jumpDown = mc.options.keyJump.isDown();
+        // Thunder Surge Elytra: Sprint (Ctrl) pressed mid-glide triggers Electro Dash Boost (no Space conflict!)
+        boolean sprintDown = mc.options.keySprint.isDown();
+        if (player.isFallFlying() && ThunderElytraHelper.isWearingThunderElytra(player)) {
+            if (sprintDown && !wasSprintDown && packetSender != null) {
+                packetSender.accept(AnemoDoubleJumpPayload.INSTANCE);
+            }
+            wasSprintDown = sprintDown;
+            wasJumpDown = jumpDown;
+            return;
+        }
+        wasSprintDown = sprintDown;
         if (player.onGround() || player.isInWater() || player.isInLava()
                 || player.onClimbable() || player.getAbilities().flying || player.isPassenger()) {
             airJumpsRemaining = 1;

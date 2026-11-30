@@ -26,9 +26,18 @@ def paint_box_net(src_img, dst_img, faces, u, v, dx, dy, dz, net_w, net_h, atlas
     def get_tile(side):
         fd = faces.get(side) or faces.get("north") or next(iter(faces.values()))
         u0, v0, u1, v1 = [int(round(c)) for c in fd["uv"]]
-        if u1 <= u0 or v1 <= v0:
+        flip_x = u1 < u0
+        flip_y = v1 < v0
+        x0, x1 = (u1, u0) if flip_x else (u0, u1)
+        y0, y1 = (v1, v0) if flip_y else (v0, v1)
+        if x1 <= x0 or y1 <= y0:
             return None
-        return src_img.crop((u0, v0, u1, v1))
+        tile = src_img.crop((x0, y0, x1, y1))
+        if flip_x:
+            tile = tile.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
+        if flip_y:
+            tile = tile.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
+        return tile
 
     north_tile = get_tile("north")
     if north_tile is not None:

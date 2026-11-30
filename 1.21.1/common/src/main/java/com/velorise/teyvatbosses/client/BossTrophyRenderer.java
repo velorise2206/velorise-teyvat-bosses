@@ -163,7 +163,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
             case BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM -> {
                 poseStack.scale(-0.195F, -0.195F, 0.195F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
-                jadeplumeModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutout(TEX_JADEPLUME)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                jadeplumeModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_JADEPLUME)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
                 jadeplumeEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_JADEPLUME_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             }
             case BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION -> {
