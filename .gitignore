@@ -31,11 +31,11 @@ net/
 !1.20.1/forge/src/main/resources/assets/velorise_teyvat_bosses/textures/**/*.png
 !1.21.1/common/src/main/resources/data/**
 !docs/**/*.png
+!docs/**/*.gif
 !wiki/**/*.png
 
 # Materials / Docs scratch
-mats/*
-!mats/boss_gifs/
+mats/
 /isssues.md
 /issues.md
 *.zip

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Render 30 FPS 360-degree turntable GIF previews of the current in-code boss models
-into mats/boss_gifs/<boss>.gif.
+into docs/boss_gifs/<boss>.gif.
 
 Parses the live Java *Model.java files directly (including PartPose hierarchy,
 CubeDeformation, per-bone scales in resetPose(), and Mojang box UV mapping) and
@@ -31,7 +31,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_DIR = ROOT / "1.21.1" / "common" / "src" / "main" / "java" / "com" / "velorise" / "teyvatbosses" / "client" / "model"
 TEX_DIR = ROOT / "shared-resources" / "assets" / "velorise_teyvat_bosses" / "textures" / "entity"
-OUT_DIR = ROOT / "mats" / "boss_gifs"
+OUT_DIR = ROOT / "docs" / "boss_gifs"
 
 
 BOSS_CONFIGS = [
