@@ -106,18 +106,21 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         addInfo(registration, TeyvatBossesItems.stormBeads(), "jei.velorise_teyvat_bosses.storm_beads");
         addInfo(registration, TeyvatBossesItems.thunderElytra(), "jei.velorise_teyvat_bosses.storm_beads");
 
+        // 7d. Hydro Tulpa drops -> Abyssal Diving Helmet Infusion
+        addInfo(registration, TeyvatBossesItems.waterThatFailedToTranscend(), "jei.velorise_teyvat_bosses.water_that_failed_to_transcend");
+
         // 8. High-Density Vehicle Fuel Block
         addInfo(registration, TeyvatBossesItems.condensedRedstoneBlock(), "jei.velorise_teyvat_bosses.condensed_redstone");
 
-        // 9. All 7 Boss Music Discs
+        // 9. All 8 Boss Music Discs
         addInfo(registration, TeyvatBossesItems.anemoDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.cryoDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.ruinGuardDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.primoGeovishapDisc(), "jei.velorise_teyvat_bosses.music_discs");
-        addInfo(registration, TeyvatBossesItems.ruinNautilusDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.goldflameQucusaurDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.jadeplumeDisc(), "jei.velorise_teyvat_bosses.music_discs");
         addInfo(registration, TeyvatBossesItems.thunderManifestationDisc(), "jei.velorise_teyvat_bosses.music_discs");
+        addInfo(registration, TeyvatBossesItems.hydroTulpaDisc(), "jei.velorise_teyvat_bosses.music_discs");
     }
 
     private static List<Item> collectSlotArmors(ArmorItem.Type armorType, EquipmentSlot slot, net.minecraft.tags.TagKey<Item> tag, Item... priorityItems) {
@@ -138,15 +141,15 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
     }
 
     private static void registerDivingHelmetInfusionPreviews(IRecipeRegistration registration) {
-        Item gear = TeyvatBossesItems.nautilusGear();
-        if (gear == null) return;
+        Item catalyst = TeyvatBossesItems.waterThatFailedToTranscend();
+        if (catalyst == null) return;
         List<Item> helmets = collectSlotArmors(ArmorItem.Type.HELMET, EquipmentSlot.HEAD, ItemTags.HEAD_ARMOR,
                 Items.IRON_HELMET, Items.DIAMOND_HELMET, Items.NETHERITE_HELMET, Items.TURTLE_HELMET, TeyvatBossesItems.geovishapHelmet());
         List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
         int idx = 0;
         for (Item helm : helmets) {
             ShapedRecipePattern pattern = ShapedRecipePattern.of(
-                    Map.of('G', Ingredient.of(gear), 'H', Ingredient.of(helm)),
+                    Map.of('G', Ingredient.of(catalyst), 'H', Ingredient.of(helm)),
                     List.of("GHG")
             );
             ItemStack out = AbyssalDivingHelper.infuseHelmet(new ItemStack(helm));

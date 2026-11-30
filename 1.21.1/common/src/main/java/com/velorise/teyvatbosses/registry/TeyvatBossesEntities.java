@@ -30,6 +30,11 @@ import com.velorise.teyvatbosses.entity.ThunderCageEntity;
 import com.velorise.teyvatbosses.entity.ThunderFeatherPlumeEntity;
 import com.velorise.teyvatbosses.entity.ThunderManifestationEntity;
 import com.velorise.teyvatbosses.entity.ThunderStrikeProbeEntity;
+import com.velorise.teyvatbosses.entity.HalfTulpaEntity;
+import com.velorise.teyvatbosses.entity.HydroBubbleProjectileEntity;
+import com.velorise.teyvatbosses.entity.HydroSkyLanceEntity;
+import com.velorise.teyvatbosses.entity.HydroSpearProjectileEntity;
+import com.velorise.teyvatbosses.entity.HydroTulpaEntity;
 import com.velorise.teyvatbosses.entity.ThunderWallEntity;
 import com.velorise.teyvatbosses.entity.TrounceBlossomEntity;
 import com.velorise.teyvatbosses.entity.WindCurrentEntity;
@@ -193,4 +198,28 @@ public final class TeyvatBossesEntities {
     public static EntityType<ThunderStrikeProbeEntity> thunderStrikeProbe() { return thunderStrikeProbe.get(); }
     public static EntityType<ThunderCageEntity> thunderCage() { return thunderCage.get(); }
     public static EntityType<ThunderWallEntity> thunderWall() { return thunderWall.get(); }
+
+    private static Supplier<EntityType<HydroTulpaEntity>> hydroTulpa;
+    private static Supplier<EntityType<HalfTulpaEntity>> halfTulpa;
+    private static Supplier<EntityType<HydroSpearProjectileEntity>> hydroSpear;
+    private static Supplier<EntityType<HydroSkyLanceEntity>> hydroSkyLance;
+    private static Supplier<EntityType<HydroBubbleProjectileEntity>> hydroBubble;
+    public static void bindHydroTulpa(
+            Supplier<EntityType<HydroTulpaEntity>> boss,
+            Supplier<EntityType<HalfTulpaEntity>> half,
+            Supplier<EntityType<HydroSpearProjectileEntity>> spear,
+            Supplier<EntityType<HydroSkyLanceEntity>> lance,
+            Supplier<EntityType<HydroBubbleProjectileEntity>> bubble
+    ) {
+        hydroTulpa = boss;
+        halfTulpa = half;
+        hydroSpear = spear;
+        hydroSkyLance = lance;
+        hydroBubble = bubble;
+    }
+    public static EntityType<HydroTulpaEntity> hydroTulpa() { return hydroTulpa.get(); }
+    public static EntityType<HalfTulpaEntity> halfTulpa() { return halfTulpa.get(); }
+    public static EntityType<HydroSpearProjectileEntity> hydroSpear() { return hydroSpear.get(); }
+    public static EntityType<HydroSkyLanceEntity> hydroSkyLance() { return hydroSkyLance.get(); }
+    public static EntityType<HydroBubbleProjectileEntity> hydroBubble() { return hydroBubble.get(); }
 }

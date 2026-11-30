@@ -72,14 +72,6 @@
       }
     ]
   },
-  "music.ruin_nautilus_theme": {
-    "sounds": [
-      {
-        "name": "velorise_teyvat_bosses:music/ruin_nautilus_theme",
-        "stream": true
-      }
-    ]
-  },
   "sfx.sub_propeller_hum": {
     "sounds": [
       "velorise_teyvat_bosses:sfx/sub_propeller_hum"
@@ -203,6 +195,14 @@
     "sounds": [
       {
         "name": "velorise_teyvat_bosses:music/thunder_manifestation_theme",
+        "stream": true
+      }
+    ]
+  },
+  "music.hydro_tulpa_theme": {
+    "sounds": [
+      {
+        "name": "velorise_teyvat_bosses:music/hydro_tulpa_theme",
         "stream": true
       }
     ]

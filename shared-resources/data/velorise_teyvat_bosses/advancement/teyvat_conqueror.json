@@ -40,11 +40,11 @@
         }
       }
     },
-    "kill_ruin_nautilus": {
+    "kill_hydro_tulpa": {
       "trigger": "minecraft:player_killed_entity",
       "conditions": {
         "entity": {
-          "type": "velorise_teyvat_bosses:ruin_nautilus"
+          "type": "velorise_teyvat_bosses:hydro_tulpa"
         }
       }
     },

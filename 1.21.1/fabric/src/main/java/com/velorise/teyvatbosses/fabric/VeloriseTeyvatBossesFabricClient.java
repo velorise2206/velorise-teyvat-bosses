@@ -31,13 +31,25 @@ import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import com.velorise.teyvatbosses.client.ThunderFeatherPlumeRenderer;
 import com.velorise.teyvatbosses.client.ThunderManifestationRenderer;
 import com.velorise.teyvatbosses.client.ThunderStrikeProbeRenderer;
+import com.velorise.teyvatbosses.client.HalfTulpaRenderer;
+import com.velorise.teyvatbosses.client.HydroBubbleRenderer;
+import com.velorise.teyvatbosses.client.HydroSkyLanceRenderer;
+import com.velorise.teyvatbosses.client.HydroSpearRenderer;
+import com.velorise.teyvatbosses.client.HydroTulpaRenderer;
 import com.velorise.teyvatbosses.client.ThunderWallRenderer;
+import net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap;
+import net.minecraft.client.renderer.RenderType;
 import com.velorise.teyvatbosses.client.model.JadeplumeSporeModel;
 import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
 import com.velorise.teyvatbosses.client.model.ThunderCagePillarModel;
 import com.velorise.teyvatbosses.client.model.ThunderFeatherPlumeModel;
 import com.velorise.teyvatbosses.client.model.ThunderManifestationModel;
 import com.velorise.teyvatbosses.client.model.ThunderElytraModel;
+import com.velorise.teyvatbosses.client.model.HalfTulpaModel;
+import com.velorise.teyvatbosses.client.model.HydroBubbleModel;
+import com.velorise.teyvatbosses.client.model.HydroSkyLanceModel;
+import com.velorise.teyvatbosses.client.model.HydroSpearModel;
+import com.velorise.teyvatbosses.client.model.HydroTulpaModel;
 import com.velorise.teyvatbosses.client.model.ThunderStrikeProbeModel;
 import com.velorise.teyvatbosses.client.PrimoGeovishapPartRenderer;
 import com.velorise.teyvatbosses.client.PrimoGeovishapRenderer;
@@ -125,6 +137,13 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(ThunderCagePillarModel.LAYER_LOCATION, ThunderCagePillarModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ThunderFeatherPlumeModel.LAYER_LOCATION, ThunderFeatherPlumeModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ThunderStrikeProbeModel.LAYER_LOCATION, ThunderStrikeProbeModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(HydroTulpaModel.LAYER_LOCATION, HydroTulpaModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(HydroTulpaModel.LAYER_LOCATION_EMISSIVE, HydroTulpaModel::createEmissiveLayer);
+        EntityModelLayerRegistry.registerModelLayer(HalfTulpaModel.LAYER_LOCATION, HalfTulpaModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(HalfTulpaModel.LAYER_LOCATION_EMISSIVE, HalfTulpaModel::createEmissiveLayer);
+        EntityModelLayerRegistry.registerModelLayer(HydroSpearModel.LAYER_LOCATION, HydroSpearModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(HydroSkyLanceModel.LAYER_LOCATION, HydroSkyLanceModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(HydroBubbleModel.LAYER_LOCATION, HydroBubbleModel::createBodyLayer);
 
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.CRYO_REGISVINE, CryoRegisvineRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.CRYO_ICICLE, CryoIcicleRenderer::new);
@@ -161,6 +180,12 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_STRIKE_PROBE, ThunderStrikeProbeRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_CAGE, ThunderCageRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_WALL, ThunderWallRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.HYDRO_TULPA, HydroTulpaRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.HALF_TULPA, HalfTulpaRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.HYDRO_SPEAR, HydroSpearRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.HYDRO_SKY_LANCE, HydroSkyLanceRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.HYDRO_BUBBLE, HydroBubbleRenderer::new);
+        BlockRenderLayerMap.INSTANCE.putBlock(VeloriseTeyvatBossesFabric.HYDRO_MEMBRANE, RenderType.translucent());
         LivingEntityFeatureRendererRegistrationCallback.EVENT.register((entityType, entityRenderer, registrationHelper, context) -> {
             if (entityRenderer instanceof PlayerRenderer pr) {
                 registrationHelper.register(new ThunderElytraLayer<>(pr, context.getModelSet()));
@@ -175,11 +200,11 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
                 VeloriseTeyvatBossesFabric.CRYO_REGISVINE_COMPASS,
                 VeloriseTeyvatBossesFabric.ANEMO_HYPOSTASIS_COMPASS,
                 VeloriseTeyvatBossesFabric.RUIN_GUARD_COMPASS,
-                VeloriseTeyvatBossesFabric.RUIN_NAUTILUS_COMPASS,
                 VeloriseTeyvatBossesFabric.PRIMO_GEOVISHAP_COMPASS,
                 VeloriseTeyvatBossesFabric.GOLDFLAME_QUCUSAUR_COMPASS,
                 VeloriseTeyvatBossesFabric.JADEPLUME_TERRORSHROOM_COMPASS,
-                VeloriseTeyvatBossesFabric.THUNDER_MANIFESTATION_COMPASS
+                VeloriseTeyvatBossesFabric.THUNDER_MANIFESTATION_COMPASS,
+                VeloriseTeyvatBossesFabric.HYDRO_TULPA_COMPASS
         }) {
             ItemProperties.register(compass, ResourceLocation.withDefaultNamespace("angle"), bossCompassProp);
         }

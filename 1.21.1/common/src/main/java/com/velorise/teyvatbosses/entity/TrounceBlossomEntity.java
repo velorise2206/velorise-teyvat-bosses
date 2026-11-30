@@ -177,15 +177,6 @@ public class TrounceBlossomEntity extends Entity {
             giveToPlayer(sl, player, new ItemStack(Items.IRON_BLOCK, 2 + random.nextInt(3)));
             giveToPlayer(sl, player, new ItemStack(Items.REDSTONE_BLOCK, 2 + random.nextInt(2)));
             giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
-        } else if (kind == BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS) {
-            if (TeyvatBossesItems.ruinNautilusDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.ruinNautilusDisc()));
-            // Drop 3-4 stackable Abyssal Clockwork Gears to craft Ruin Submersible parts or Diving Helmet at home
-            if (TeyvatBossesItems.nautilusGear() != null) {
-                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.nautilusGear(), 3 + random.nextInt(2)));
-            }
-            giveToPlayer(sl, player, new ItemStack(Items.SEA_LANTERN, 3 + random.nextInt(3)));
-            giveToPlayer(sl, player, new ItemStack(Items.PRISMARINE_BRICKS, 8 + random.nextInt(6)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM) {
             if (TeyvatBossesItems.jadeplumeDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.jadeplumeDisc()));
             if (TeyvatBossesItems.majesticHookedBeak() != null) {
@@ -194,6 +185,14 @@ public class TrounceBlossomEntity extends Entity {
             giveToPlayer(sl, player, new ItemStack(Items.MOSS_BLOCK, 6 + random.nextInt(5)));
             giveToPlayer(sl, player, new ItemStack(Items.EMERALD, 4 + random.nextInt(4)));
             giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
+        } else if (kind == BossRespawnAnchorEntity.BOSS_HYDRO_TULPA) {
+            if (TeyvatBossesItems.hydroTulpaDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.hydroTulpaDisc()));
+            if (TeyvatBossesItems.waterThatFailedToTranscend() != null) {
+                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.waterThatFailedToTranscend(), 2 + random.nextInt(3)));
+            }
+            giveToPlayer(sl, player, new ItemStack(Items.PRISMARINE_CRYSTALS, 8 + random.nextInt(6)));
+            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 4 + random.nextInt(3)));
+            if (random.nextFloat() < 0.35F) giveToPlayer(sl, player, new ItemStack(Items.HEART_OF_THE_SEA, 1));
         } else if (kind == BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION) {
             if (TeyvatBossesItems.thunderManifestationDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.thunderManifestationDisc()));
             if (TeyvatBossesItems.stormBeads() != null) {
@@ -339,7 +338,6 @@ public class TrounceBlossomEntity extends Entity {
             case BossRespawnAnchorEntity.BOSS_CRYO_REGISVINE -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_cryo_regisvine");
             case BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_anemo_hypostasis");
             case BossRespawnAnchorEntity.BOSS_RUIN_GUARD -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_ruin_guard");
-            case BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_ruin_nautilus");
             case BossRespawnAnchorEntity.BOSS_PRIMO_GEOVISHAP -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_primo_geovishap");
             case BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_goldflame_qucusaur");
             case BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM -> com.velorise.teyvatbosses.TeyvatBossesConstants.id("kill_jadeplume_terrorshroom");

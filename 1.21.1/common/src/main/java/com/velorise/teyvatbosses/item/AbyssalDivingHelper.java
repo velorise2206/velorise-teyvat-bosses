@@ -13,9 +13,9 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 
 /**
- * Shared helper for helmets infused with two Abyssal Clockwork Gears ({@code [Gear][Helmet][Gear]})
- * in a Crafting Table, granting permanent Water Breathing and clear deep-sea Conduit vision on any
- * vanilla or modded helmet via {@link DataComponents#CUSTOM_DATA}.
+ * Shared helper for helmets infused with Hydro Tulpa's Water That Failed to Transcend
+ * ({@code [Catalyst][Helmet][Catalyst]}) in a Crafting Table, granting permanent Water Breathing
+ * and clear deep-sea Conduit vision on any vanilla or modded helmet via {@link DataComponents#CUSTOM_DATA}.
  */
 public final class AbyssalDivingHelper {
 

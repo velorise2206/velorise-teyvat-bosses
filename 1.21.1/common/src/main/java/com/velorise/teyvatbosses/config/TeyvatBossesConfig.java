@@ -66,6 +66,8 @@ public final class TeyvatBossesConfig {
     public double jadeplumeTerrorshroomDamageMultiplier = 1.0D;
     public double thunderManifestationHealthMultiplier = 1.0D;
     public double thunderManifestationDamageMultiplier = 1.0D;
+    public double hydroTulpaHealthMultiplier = 1.0D;
+    public double hydroTulpaDamageMultiplier = 1.0D;
     public boolean enableMountFireBlockIgnition = false;
 
     public static TeyvatBossesConfig get() {
@@ -82,6 +84,7 @@ public final class TeyvatBossesConfig {
             case "goldflame_qucusaur" -> goldflameQucusaurHealthMultiplier;
             case "jadeplume_terrorshroom" -> jadeplumeTerrorshroomHealthMultiplier;
             case "thunder_manifestation" -> thunderManifestationHealthMultiplier;
+            case "hydro_tulpa" -> hydroTulpaHealthMultiplier;
             default -> 1.0D;
         };
         return clampDouble(globalHealthMultiplier * perBoss, 0.1D, 50.0D);
@@ -97,6 +100,7 @@ public final class TeyvatBossesConfig {
             case "goldflame_qucusaur" -> goldflameQucusaurDamageMultiplier;
             case "jadeplume_terrorshroom" -> jadeplumeTerrorshroomDamageMultiplier;
             case "thunder_manifestation" -> thunderManifestationDamageMultiplier;
+            case "hydro_tulpa" -> hydroTulpaDamageMultiplier;
             default -> 1.0D;
         };
         return clampDouble(globalDamageMultiplier * perBoss, 0.1D, 50.0D);
@@ -205,6 +209,8 @@ public final class TeyvatBossesConfig {
                         case "jadeplumeTerrorshroomDamageMultiplier" -> cfg.jadeplumeTerrorshroomDamageMultiplier = Double.parseDouble(val);
                         case "thunderManifestationHealthMultiplier" -> cfg.thunderManifestationHealthMultiplier = Double.parseDouble(val);
                         case "thunderManifestationDamageMultiplier" -> cfg.thunderManifestationDamageMultiplier = Double.parseDouble(val);
+                        case "hydroTulpaHealthMultiplier" -> cfg.hydroTulpaHealthMultiplier = Double.parseDouble(val);
+                        case "hydroTulpaDamageMultiplier" -> cfg.hydroTulpaDamageMultiplier = Double.parseDouble(val);
                         default -> {}
                     }
                 } catch (NumberFormatException ignored) {
@@ -223,7 +229,7 @@ public final class TeyvatBossesConfig {
                     "# Velorise: Teyvat Bosses — Modpack & Server Configuration (Fabric + NeoForge 1.21.1)%n"
                     + "# Edit values below and restart the server/game to apply changes.%n%n"
                     + "[damage_cap]%n"
-                    + "# Master toggle for Cataclysm-style per-hit & DPS caps on all 5 bosses%n"
+                    + "# Master toggle for Cataclysm-style per-hit & DPS caps on World Bosses & Ocean Mini-Boss%n"
                     + "enableDamageCap = %s%n"
                     + "# Reduce/nullify damage from players attacking far outside arena combat range%n"
                     + "enableRangeCap = %s%n"
@@ -253,7 +259,7 @@ public final class TeyvatBossesConfig {
                     + "globalHealthMultiplier = %.2f%n"
                     + "globalDamageMultiplier = %.2f%n%n"
                     + "[per_boss_multipliers]%n"
-                    + "# Per-boss Max Health & Damage multipliers (0.1 - 20.0)%n"
+                    + "# Per-boss & Mini-boss Max Health & Damage multipliers (0.1 - 20.0)%n"
                     + "cryoRegisvineHealthMultiplier = %.2f%n"
                     + "cryoRegisvineDamageMultiplier = %.2f%n"
                     + "anemoHypostasisHealthMultiplier = %.2f%n"
@@ -269,7 +275,9 @@ public final class TeyvatBossesConfig {
                     + "jadeplumeTerrorshroomHealthMultiplier = %.2f%n"
                     + "jadeplumeTerrorshroomDamageMultiplier = %.2f%n"
                     + "thunderManifestationHealthMultiplier = %.2f%n"
-                    + "thunderManifestationDamageMultiplier = %.2f%n",
+                    + "thunderManifestationDamageMultiplier = %.2f%n"
+                    + "hydroTulpaHealthMultiplier = %.2f%n"
+                    + "hydroTulpaDamageMultiplier = %.2f%n",
                     c.enableDamageCap, c.enableRangeCap, c.rangeCapFalloffStart, c.rangeCapImmuneDistance,
                     c.enableAntiMobArmyCap, c.softPerHitCapRatio, c.hardPerHitCapRatio, c.dpsCapPerSecondRatio,
                     c.enableBossBlockBreaking, c.enableCameraShake, c.enableHitstop, c.locatorSearchRadiusChunks,
@@ -281,7 +289,8 @@ public final class TeyvatBossesConfig {
                     c.primoGeovishapHealthMultiplier, c.primoGeovishapDamageMultiplier,
                     c.goldflameQucusaurHealthMultiplier, c.goldflameQucusaurDamageMultiplier,
                     c.jadeplumeTerrorshroomHealthMultiplier, c.jadeplumeTerrorshroomDamageMultiplier,
-                    c.thunderManifestationHealthMultiplier, c.thunderManifestationDamageMultiplier
+                    c.thunderManifestationHealthMultiplier, c.thunderManifestationDamageMultiplier,
+                    c.hydroTulpaHealthMultiplier, c.hydroTulpaDamageMultiplier
             );
             try (BufferedWriter bw = Files.newBufferedWriter(CONFIG_PATH, StandardCharsets.UTF_8)) {
                 bw.write(toml);

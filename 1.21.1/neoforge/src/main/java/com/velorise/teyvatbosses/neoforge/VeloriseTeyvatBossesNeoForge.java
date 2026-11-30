@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.neoforge;
 
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.block.BossTrophyBlock;
+import com.velorise.teyvatbosses.block.HydroMembraneBlock;
 import com.velorise.teyvatbosses.block.BossTrophyBlockEntity;
 import com.velorise.teyvatbosses.entity.AnemoCompanionEntity;
 import com.velorise.teyvatbosses.entity.AnemoHypostasisEntity;
@@ -58,6 +59,11 @@ import com.velorise.teyvatbosses.entity.ThunderCageEntity;
 import com.velorise.teyvatbosses.entity.ThunderFeatherPlumeEntity;
 import com.velorise.teyvatbosses.entity.ThunderManifestationEntity;
 import com.velorise.teyvatbosses.entity.ThunderStrikeProbeEntity;
+import com.velorise.teyvatbosses.entity.HalfTulpaEntity;
+import com.velorise.teyvatbosses.entity.HydroBubbleProjectileEntity;
+import com.velorise.teyvatbosses.entity.HydroSkyLanceEntity;
+import com.velorise.teyvatbosses.entity.HydroSpearProjectileEntity;
+import com.velorise.teyvatbosses.entity.HydroTulpaEntity;
 import com.velorise.teyvatbosses.entity.ThunderWallEntity;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurCrestItem;
 import com.velorise.teyvatbosses.network.GeoDrillerControlPayload;
@@ -77,6 +83,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.CreativeModeTab;
@@ -91,6 +98,7 @@ import net.minecraft.world.level.block.PoweredBlock;
 import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -98,6 +106,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
@@ -225,6 +234,16 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("thunder_cage", () -> EntityType.Builder.<ThunderCageEntity>of(ThunderCageEntity::new, MobCategory.MISC).sized(4.6F, 3.6F).clientTrackingRange(12).build("thunder_cage"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderWallEntity>> THUNDER_WALL =
             ENTITIES.register("thunder_wall", () -> EntityType.Builder.<ThunderWallEntity>of(ThunderWallEntity::new, MobCategory.MISC).sized(4.4F, 3.8F).clientTrackingRange(12).build("thunder_wall"));
+    public static final DeferredHolder<EntityType<?>, EntityType<HydroTulpaEntity>> HYDRO_TULPA =
+            ENTITIES.register("hydro_tulpa", () -> EntityType.Builder.of(HydroTulpaEntity::new, MobCategory.MONSTER).sized(2.8F, 4.4F).clientTrackingRange(16).build("hydro_tulpa"));
+    public static final DeferredHolder<EntityType<?>, EntityType<HalfTulpaEntity>> HALF_TULPA =
+            ENTITIES.register("half_tulpa", () -> EntityType.Builder.of(HalfTulpaEntity::new, MobCategory.MONSTER).sized(1.1F, 1.45F).clientTrackingRange(12).build("half_tulpa"));
+    public static final DeferredHolder<EntityType<?>, EntityType<HydroSpearProjectileEntity>> HYDRO_SPEAR =
+            ENTITIES.register("hydro_spear", () -> EntityType.Builder.<HydroSpearProjectileEntity>of(HydroSpearProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_spear"));
+    public static final DeferredHolder<EntityType<?>, EntityType<HydroSkyLanceEntity>> HYDRO_SKY_LANCE =
+            ENTITIES.register("hydro_sky_lance", () -> EntityType.Builder.<HydroSkyLanceEntity>of(HydroSkyLanceEntity::new, MobCategory.MISC).sized(1.4F, 4.2F).clientTrackingRange(14).build("hydro_sky_lance"));
+    public static final DeferredHolder<EntityType<?>, EntityType<HydroBubbleProjectileEntity>> HYDRO_BUBBLE =
+            ENTITIES.register("hydro_bubble", () -> EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));
     public static final DeferredHolder<EntityType<?>, EntityType<PrimoGeovishapPartEntity>> PRIMO_GEOVISHAP_PART =
             ENTITIES.register("primo_geovishap_part", () -> EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC)
                     .sized(2.4F, 2.2F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
@@ -246,6 +265,10 @@ public class VeloriseTeyvatBossesNeoForge {
             BLOCKS.register("jadeplume_terrorshroom_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, trophyProps()));
     public static final DeferredHolder<Block, BossTrophyBlock> THUNDER_MANIFESTATION_TROPHY =
             BLOCKS.register("thunder_manifestation_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, trophyProps()));
+    public static final DeferredHolder<Block, BossTrophyBlock> HYDRO_TULPA_TROPHY =
+            BLOCKS.register("hydro_tulpa_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_HYDRO_TULPA, trophyProps()));
+    public static final DeferredHolder<Block, Block> HYDRO_MEMBRANE =
+            BLOCKS.register("hydro_membrane", () -> new HydroMembraneBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().strength(-1.0F, 3600000.0F).lightLevel(s -> 7)));
     public static final DeferredHolder<Block, Block> CONDENSED_REDSTONE_BLOCK =
             BLOCKS.register("condensed_redstone_block", () -> new PoweredBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK).strength(7.0F, 9.0F)));
 
@@ -253,7 +276,7 @@ public class VeloriseTeyvatBossesNeoForge {
             BLOCK_ENTITIES.register("boss_trophy", () -> BlockEntityType.Builder.of(
                     BossTrophyBlockEntity::new,
                     CRYO_REGISVINE_TROPHY.get(), ANEMO_HYPOSTASIS_TROPHY.get(),
-                    RUIN_GUARD_TROPHY.get(), RUIN_NAUTILUS_TROPHY.get(), PRIMO_GEOVISHAP_TROPHY.get(), GOLDFLAME_QUCUSAUR_TROPHY.get(), JADEPLUME_TERRORSHROOM_TROPHY.get(), THUNDER_MANIFESTATION_TROPHY.get()
+                    RUIN_GUARD_TROPHY.get(), RUIN_NAUTILUS_TROPHY.get(), PRIMO_GEOVISHAP_TROPHY.get(), GOLDFLAME_QUCUSAUR_TROPHY.get(), JADEPLUME_TERRORSHROOM_TROPHY.get(), THUNDER_MANIFESTATION_TROPHY.get(), HYDRO_TULPA_TROPHY.get()
             ).build(null));
 
     // Boss Trophy Block Items
@@ -273,6 +296,10 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("jadeplume_terrorshroom_trophy", () -> new BlockItem(JADEPLUME_TERRORSHROOM_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> THUNDER_MANIFESTATION_TROPHY_ITEM =
             ITEMS.register("thunder_manifestation_trophy", () -> new BlockItem(THUNDER_MANIFESTATION_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final DeferredHolder<Item, Item> HYDRO_TULPA_TROPHY_ITEM =
+            ITEMS.register("hydro_tulpa_trophy", () -> new BlockItem(HYDRO_TULPA_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final DeferredHolder<Item, Item> HYDRO_MEMBRANE_ITEM =
+            ITEMS.register("hydro_membrane", () -> new BlockItem(HYDRO_MEMBRANE.get(), new Item.Properties().rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> CONDENSED_REDSTONE_BLOCK_ITEM =
             ITEMS.register("condensed_redstone_block", () -> new BlockItem(CONDENSED_REDSTONE_BLOCK.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
 
@@ -309,6 +336,8 @@ public class VeloriseTeyvatBossesNeoForge {
             RECIPE_SERIALIZERS.register("thunder_elytra_upgrade", () -> new SimpleCraftingRecipeSerializer<>(ThunderElytraUpgradeRecipe::new));
     public static final DeferredHolder<Item, Item> STORM_BEADS =
             ITEMS.register("storm_beads", () -> new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
+    public static final DeferredHolder<Item, Item> WATER_THAT_FAILED_TO_TRANSCEND =
+            ITEMS.register("water_that_failed_to_transcend", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> THUNDER_ELYTRA =
             ITEMS.register("thunder_elytra", () -> new ThunderElytraItem(new Item.Properties().durability(2160).rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> NAUTILUS_GEAR =
@@ -349,24 +378,26 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("anemo_hypostasis_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 1));
     public static final DeferredHolder<Item, Item> RUIN_GUARD_COMPASS =
             ITEMS.register("ruin_guard_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 2));
-    public static final DeferredHolder<Item, Item> RUIN_NAUTILUS_COMPASS =
-            ITEMS.register("ruin_nautilus_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_CREST =
             ITEMS.register("goldflame_qucusaur_crest", () -> new GoldflameQucusaurCrestItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_COMPASS =
-            ITEMS.register("goldflame_qucusaur_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), 5));
+            ITEMS.register("goldflame_qucusaur_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), 4));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_SPAWN_EGG =
             ITEMS.register("goldflame_qucusaur_spawn_egg", () -> new DeferredSpawnEggItem(GOLDFLAME_QUCUSAUR, 0xA81E16, 0xFFAE19, new Item.Properties()));
     public static final DeferredHolder<Item, Item> JADEPLUME_TERRORSHROOM_COMPASS =
-            ITEMS.register("jadeplume_terrorshroom_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 6));
+            ITEMS.register("jadeplume_terrorshroom_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 5));
     public static final DeferredHolder<Item, Item> JADEPLUME_TERRORSHROOM_SPAWN_EGG =
             ITEMS.register("jadeplume_terrorshroom_spawn_egg", () -> new DeferredSpawnEggItem(JADEPLUME_TERRORSHROOM, 0x2E6F56, 0xF7C143, new Item.Properties()));
     public static final DeferredHolder<Item, Item> THUNDER_MANIFESTATION_COMPASS =
-            ITEMS.register("thunder_manifestation_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 7));
+            ITEMS.register("thunder_manifestation_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 6));
     public static final DeferredHolder<Item, Item> THUNDER_MANIFESTATION_SPAWN_EGG =
             ITEMS.register("thunder_manifestation_spawn_egg", () -> new DeferredSpawnEggItem(THUNDER_MANIFESTATION, 0x3B186B, 0xD966FF, new Item.Properties()));
+    public static final DeferredHolder<Item, Item> HYDRO_TULPA_COMPASS =
+            ITEMS.register("hydro_tulpa_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 7));
+    public static final DeferredHolder<Item, Item> HYDRO_TULPA_SPAWN_EGG =
+            ITEMS.register("hydro_tulpa_spawn_egg", () -> new DeferredSpawnEggItem(HYDRO_TULPA, 0x0B3D60, 0x4CE8FF, new Item.Properties()));
     public static final DeferredHolder<Item, Item> PRIMO_GEOVISHAP_COMPASS =
-            ITEMS.register("primo_geovishap_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 4));
+            ITEMS.register("primo_geovishap_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3));
 
     // 5 Boss Spawn Eggs
     public static final DeferredHolder<Item, Item> CRYO_REGISVINE_SPAWN_EGG =
@@ -392,14 +423,14 @@ public class VeloriseTeyvatBossesNeoForge {
             SOUNDS.register("music.anemo_hypostasis_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.anemo_hypostasis_theme")));
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_RUIN_GUARD_THEME =
             SOUNDS.register("music.ruin_guard_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.ruin_guard_theme")));
-    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_RUIN_NAUTILUS_THEME =
-            SOUNDS.register("music.ruin_nautilus_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.ruin_nautilus_theme")));
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_GOLDFLAME_QUCUSAUR_THEME =
             SOUNDS.register("music.goldflame_qucusaur_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.goldflame_qucusaur_theme")));
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_JADEPLUME_TERRORSHROOM_THEME =
             SOUNDS.register("music.jadeplume_terrorshroom_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.jadeplume_terrorshroom_theme")));
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_THUNDER_MANIFESTATION_THEME =
             SOUNDS.register("music.thunder_manifestation_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.thunder_manifestation_theme")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_HYDRO_TULPA_THEME =
+            SOUNDS.register("music.hydro_tulpa_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.hydro_tulpa_theme")));
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_PRIMO_GEOVISHAP_THEME =
             SOUNDS.register("music.primo_geovishap_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.primo_geovishap_theme")));
     public static final DeferredHolder<SoundEvent, SoundEvent> SOUND_MECH_ENGINE_HUM =
@@ -463,9 +494,6 @@ public class VeloriseTeyvatBossesNeoForge {
     public static final DeferredHolder<Item, Item> MUSIC_DISC_RUIN_GUARD =
             ITEMS.register("music_disc_ruin_guard", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
                     .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, TeyvatBossesConstants.id("ruin_guard_theme")))));
-    public static final DeferredHolder<Item, Item> MUSIC_DISC_RUIN_NAUTILUS =
-            ITEMS.register("music_disc_ruin_nautilus", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
-                    .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, TeyvatBossesConstants.id("ruin_nautilus_theme")))));
     public static final ResourceKey<JukeboxSong> SONG_GOLDFLAME_QUCUSAUR =
             ResourceKey.create(Registries.JUKEBOX_SONG, TeyvatBossesConstants.id("goldflame_qucusaur_theme"));
     public static final DeferredHolder<Item, Item> MUSIC_DISC_GOLDFLAME_QUCUSAUR =
@@ -478,6 +506,10 @@ public class VeloriseTeyvatBossesNeoForge {
             ResourceKey.create(Registries.JUKEBOX_SONG, TeyvatBossesConstants.id("thunder_manifestation_theme"));
     public static final DeferredHolder<Item, Item> MUSIC_DISC_THUNDER_MANIFESTATION =
             ITEMS.register("music_disc_thunder_manifestation", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(SONG_THUNDER_MANIFESTATION)));
+    public static final ResourceKey<JukeboxSong> SONG_HYDRO_TULPA =
+            ResourceKey.create(Registries.JUKEBOX_SONG, TeyvatBossesConstants.id("hydro_tulpa_theme"));
+    public static final DeferredHolder<Item, Item> MUSIC_DISC_HYDRO_TULPA =
+            ITEMS.register("music_disc_hydro_tulpa", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE).jukeboxPlayable(SONG_HYDRO_TULPA)));
     public static final DeferredHolder<Item, Item> MUSIC_DISC_PRIMO_GEOVISHAP =
             ITEMS.register("music_disc_primo_geovishap", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
                     .jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, TeyvatBossesConstants.id("primo_geovishap_theme")))));
@@ -487,15 +519,15 @@ public class VeloriseTeyvatBossesNeoForge {
                     .title(Component.translatable("itemGroup.velorise_teyvat_bosses.main"))
                     .icon(() -> new ItemStack(PRIMO_GEOVISHAP_SPAWN_EGG.get()))
                     .displayItems((params, output) -> {
-                        // 1. Boss Locator Compasses (8)
+                        // 1. Boss Locator Compasses (8 World Bosses)
                         output.accept(CRYO_REGISVINE_COMPASS.get());
                         output.accept(ANEMO_HYPOSTASIS_COMPASS.get());
                         output.accept(RUIN_GUARD_COMPASS.get());
-                        output.accept(RUIN_NAUTILUS_COMPASS.get());
                         output.accept(PRIMO_GEOVISHAP_COMPASS.get());
                         output.accept(GOLDFLAME_QUCUSAUR_COMPASS.get());
                         output.accept(JADEPLUME_TERRORSHROOM_COMPASS.get());
                         output.accept(THUNDER_MANIFESTATION_COMPASS.get());
+                        output.accept(HYDRO_TULPA_COMPASS.get());
 
                         // 2. Boss Spawn Eggs (8)
                         output.accept(CRYO_REGISVINE_SPAWN_EGG.get());
@@ -506,6 +538,7 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG.get());
                         output.accept(JADEPLUME_TERRORSHROOM_SPAWN_EGG.get());
                         output.accept(THUNDER_MANIFESTATION_SPAWN_EGG.get());
+                        output.accept(HYDRO_TULPA_SPAWN_EGG.get());
 
                         // 3. Boss Materials, Upgrades & Armor
                         output.accept(ANEMO_PRISM_CUBE.get());
@@ -514,6 +547,8 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(PRIMORDIAL_GEO_INGOT.get());
                         output.accept(MAJESTIC_HOOKED_BEAK.get());
                         output.accept(STORM_BEADS.get());
+                        output.accept(WATER_THAT_FAILED_TO_TRANSCEND.get());
+                        output.accept(HYDRO_MEMBRANE_ITEM.get());
                         output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
                         output.accept(THUNDER_ELYTRA.get());
                         output.accept(GEOVISHAP_HELMET.get());
@@ -547,16 +582,17 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM.get());
                         output.accept(JADEPLUME_TERRORSHROOM_TROPHY_ITEM.get());
                         output.accept(THUNDER_MANIFESTATION_TROPHY_ITEM.get());
+                        output.accept(HYDRO_TULPA_TROPHY_ITEM.get());
 
-                        // 6. Boss Music Discs (8)
+                        // 6. Boss Music Discs (8 World Bosses)
                         output.accept(MUSIC_DISC_CRYO_REGISVINE.get());
                         output.accept(MUSIC_DISC_ANEMO_HYPOSTASIS.get());
                         output.accept(MUSIC_DISC_RUIN_GUARD.get());
-                        output.accept(MUSIC_DISC_RUIN_NAUTILUS.get());
                         output.accept(MUSIC_DISC_PRIMO_GEOVISHAP.get());
                         output.accept(MUSIC_DISC_GOLDFLAME_QUCUSAUR.get());
                         output.accept(MUSIC_DISC_JADEPLUME_TERRORSHROOM.get());
                         output.accept(MUSIC_DISC_THUNDER_MANIFESTATION.get());
+                        output.accept(MUSIC_DISC_HYDRO_TULPA.get());
                     })
                     .build());
 
@@ -599,6 +635,9 @@ public class VeloriseTeyvatBossesNeoForge {
         TeyvatBossesEntities.bindThunderManifestation(THUNDER_MANIFESTATION, THUNDER_FEATHER_PLUME, THUNDER_STRIKE_PROBE, THUNDER_CAGE, THUNDER_WALL);
         TeyvatBossesItems.bindThunderManifestation(STORM_BEADS, THUNDER_ELYTRA, MUSIC_DISC_THUNDER_MANIFESTATION);
         TeyvatBossesBlocks.bindThunderTrophy(THUNDER_MANIFESTATION_TROPHY);
+        TeyvatBossesEntities.bindHydroTulpa(HYDRO_TULPA, HALF_TULPA, HYDRO_SPEAR, HYDRO_SKY_LANCE, HYDRO_BUBBLE);
+        TeyvatBossesItems.bindHydroTulpa(WATER_THAT_FAILED_TO_TRANSCEND, MUSIC_DISC_HYDRO_TULPA);
+        TeyvatBossesBlocks.bindHydroTulpaBlocks(HYDRO_TULPA_TROPHY, HYDRO_MEMBRANE);
         ThunderElytraInfusionRecipe.bindSerializer(THUNDER_ELYTRA_INFUSION_SERIALIZER::get);
         ThunderElytraUpgradeRecipe.bindSerializer(THUNDER_ELYTRA_UPGRADE_SERIALIZER::get);
         TeyvatBossesBlocks.bind(
@@ -631,14 +670,25 @@ public class VeloriseTeyvatBossesNeoForge {
         });
         TeyvatBossesItems.bind(
                 MUSIC_DISC_CRYO_REGISVINE, MUSIC_DISC_ANEMO_HYPOSTASIS, MUSIC_DISC_RUIN_GUARD,
-                MUSIC_DISC_RUIN_NAUTILUS, MUSIC_DISC_PRIMO_GEOVISHAP,
+                MUSIC_DISC_PRIMO_GEOVISHAP,
                 RUIN_MECH_CORE, RUIN_MECH_LEFT_ARM, RUIN_MECH_RIGHT_ARM, RUIN_MECH_LEFT_LEG, RUIN_MECH_RIGHT_LEG,
                 CRYO_TURRET_ROOT, CRYO_TURRET_STEM, CRYO_TURRET_COROLLA, ANEMO_PRISM_CUBE,
                 RUIN_SUB_HULL, RUIN_SUB_PROPELLER, RUIN_SUB_TORPEDO_POD,
                 GEO_DRILLER_CHASSIS, GEO_DRILLER_DRILL, GEO_DRILLER_ENGINE
         );
         modEventBus.addListener(this::registerAttributes);
+        modEventBus.addListener(this::registerSpawnPlacements);
         modEventBus.addListener(this::registerPayloads);
+    }
+
+    private void registerSpawnPlacements(RegisterSpawnPlacementsEvent event) {
+        event.register(
+                RUIN_NAUTILUS.get(),
+                SpawnPlacementTypes.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                RuinNautilusEntity::checkOceanSpawnRules,
+                RegisterSpawnPlacementsEvent.Operation.REPLACE
+        );
     }
 
     private void registerPayloads(RegisterPayloadHandlersEvent event) {
@@ -696,5 +746,7 @@ public class VeloriseTeyvatBossesNeoForge {
         event.put(GOLDFLAME_QUCUSAUR_MOUNT.get(), GoldflameQucusaurMountEntity.createAttributes().build());
         event.put(JADEPLUME_TERRORSHROOM.get(), JadeplumeTerrorshroomEntity.createAttributes().build());
         event.put(THUNDER_MANIFESTATION.get(), ThunderManifestationEntity.createAttributes().build());
+        event.put(HYDRO_TULPA.get(), HydroTulpaEntity.createAttributes().build());
+        event.put(HALF_TULPA.get(), HalfTulpaEntity.createAttributes().build());
     }
 }

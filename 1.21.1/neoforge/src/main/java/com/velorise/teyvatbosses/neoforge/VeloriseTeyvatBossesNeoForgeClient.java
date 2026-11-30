@@ -31,13 +31,25 @@ import net.minecraft.client.resources.PlayerSkin;
 import com.velorise.teyvatbosses.client.ThunderFeatherPlumeRenderer;
 import com.velorise.teyvatbosses.client.ThunderManifestationRenderer;
 import com.velorise.teyvatbosses.client.ThunderStrikeProbeRenderer;
+import com.velorise.teyvatbosses.client.HalfTulpaRenderer;
+import com.velorise.teyvatbosses.client.HydroBubbleRenderer;
+import com.velorise.teyvatbosses.client.HydroSkyLanceRenderer;
+import com.velorise.teyvatbosses.client.HydroSpearRenderer;
+import com.velorise.teyvatbosses.client.HydroTulpaRenderer;
 import com.velorise.teyvatbosses.client.ThunderWallRenderer;
+import net.minecraft.client.renderer.ItemBlockRenderTypes;
+import net.minecraft.client.renderer.RenderType;
 import com.velorise.teyvatbosses.client.model.JadeplumeSporeModel;
 import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
 import com.velorise.teyvatbosses.client.model.ThunderCagePillarModel;
 import com.velorise.teyvatbosses.client.model.ThunderFeatherPlumeModel;
 import com.velorise.teyvatbosses.client.model.ThunderManifestationModel;
 import com.velorise.teyvatbosses.client.model.ThunderElytraModel;
+import com.velorise.teyvatbosses.client.model.HalfTulpaModel;
+import com.velorise.teyvatbosses.client.model.HydroBubbleModel;
+import com.velorise.teyvatbosses.client.model.HydroSkyLanceModel;
+import com.velorise.teyvatbosses.client.model.HydroSpearModel;
+import com.velorise.teyvatbosses.client.model.HydroTulpaModel;
 import com.velorise.teyvatbosses.client.model.ThunderStrikeProbeModel;
 import com.velorise.teyvatbosses.client.PrimoGeovishapPartRenderer;
 import com.velorise.teyvatbosses.client.PrimoGeovishapRenderer;
@@ -110,6 +122,13 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerLayerDefinition(ThunderCagePillarModel.LAYER_LOCATION, ThunderCagePillarModel::createBodyLayer);
         event.registerLayerDefinition(ThunderFeatherPlumeModel.LAYER_LOCATION, ThunderFeatherPlumeModel::createBodyLayer);
         event.registerLayerDefinition(ThunderStrikeProbeModel.LAYER_LOCATION, ThunderStrikeProbeModel::createBodyLayer);
+        event.registerLayerDefinition(HydroTulpaModel.LAYER_LOCATION, HydroTulpaModel::createBodyLayer);
+        event.registerLayerDefinition(HydroTulpaModel.LAYER_LOCATION_EMISSIVE, HydroTulpaModel::createEmissiveLayer);
+        event.registerLayerDefinition(HalfTulpaModel.LAYER_LOCATION, HalfTulpaModel::createBodyLayer);
+        event.registerLayerDefinition(HalfTulpaModel.LAYER_LOCATION_EMISSIVE, HalfTulpaModel::createEmissiveLayer);
+        event.registerLayerDefinition(HydroSpearModel.LAYER_LOCATION, HydroSpearModel::createBodyLayer);
+        event.registerLayerDefinition(HydroSkyLanceModel.LAYER_LOCATION, HydroSkyLanceModel::createBodyLayer);
+        event.registerLayerDefinition(HydroBubbleModel.LAYER_LOCATION, HydroBubbleModel::createBodyLayer);
     }
 
     @SubscribeEvent
@@ -158,6 +177,11 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.THUNDER_STRIKE_PROBE.get(), ThunderStrikeProbeRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.THUNDER_CAGE.get(), ThunderCageRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.THUNDER_WALL.get(), ThunderWallRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.HYDRO_TULPA.get(), HydroTulpaRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.HALF_TULPA.get(), HalfTulpaRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.HYDRO_SPEAR.get(), HydroSpearRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.HYDRO_SKY_LANCE.get(), HydroSkyLanceRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.HYDRO_BUBBLE.get(), HydroBubbleRenderer::new);
 
         event.registerBlockEntityRenderer(VeloriseTeyvatBossesNeoForge.BOSS_TROPHY_BE.get(), BossTrophyRenderer::new);
     }
@@ -168,15 +192,16 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.enqueueWork(() -> {
             CompassItemPropertyFunction bossCompassProp = new CompassItemPropertyFunction(
                     (level, stack, entity) -> TeyvatBossLocatorItem.getLockedTarget(stack));
+            ItemBlockRenderTypes.setRenderLayer(VeloriseTeyvatBossesNeoForge.HYDRO_MEMBRANE.get(), RenderType.translucent());
             for (Item compass : new Item[]{
                     VeloriseTeyvatBossesNeoForge.CRYO_REGISVINE_COMPASS.get(),
                     VeloriseTeyvatBossesNeoForge.ANEMO_HYPOSTASIS_COMPASS.get(),
                     VeloriseTeyvatBossesNeoForge.RUIN_GUARD_COMPASS.get(),
-                    VeloriseTeyvatBossesNeoForge.RUIN_NAUTILUS_COMPASS.get(),
                     VeloriseTeyvatBossesNeoForge.PRIMO_GEOVISHAP_COMPASS.get(),
                     VeloriseTeyvatBossesNeoForge.GOLDFLAME_QUCUSAUR_COMPASS.get(),
                     VeloriseTeyvatBossesNeoForge.JADEPLUME_TERRORSHROOM_COMPASS.get(),
-                    VeloriseTeyvatBossesNeoForge.THUNDER_MANIFESTATION_COMPASS.get()
+                    VeloriseTeyvatBossesNeoForge.THUNDER_MANIFESTATION_COMPASS.get(),
+                    VeloriseTeyvatBossesNeoForge.HYDRO_TULPA_COMPASS.get()
             }) {
                 ItemProperties.register(compass, ResourceLocation.withDefaultNamespace("angle"), bossCompassProp);
             }

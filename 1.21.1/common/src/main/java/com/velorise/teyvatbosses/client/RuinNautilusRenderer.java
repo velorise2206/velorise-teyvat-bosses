@@ -33,7 +33,6 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
     private static final ResourceLocation GLASS_TEX = TeyvatBossesConstants.id("textures/entity/ruin_submersible_glass.png");
     private static final ResourceLocation MINE_TEX = TeyvatBossesConstants.id("textures/entity/ruin_depth_mine.png");
     private static final ResourceLocation MINE_EM = TeyvatBossesConstants.id("textures/entity/ruin_depth_mine_emissive.png");
-    private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.ruin_nautilus_theme");
     private static final float BOSS_SCALE = 2.35F;
     private static final float BLEND_TICKS = 7.0F;
 
@@ -82,9 +81,6 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         int epoch = entity.getAnimEpoch();
 
         int st = entity.getBossState();
-        boolean musicActive = entity.isAlive()
-                && entity.hasActiveCombatTarget() && (st == RuinNautilusEntity.STATE_COMBAT || st == RuinNautilusEntity.STATE_STUNNED || st == RuinNautilusEntity.STATE_PHASE2_CIN);
-        BossMusicManager.update(entity, MUSIC_ID, musicActive, () -> entity.hasActiveCombatTarget() && (entity.getBossState() == RuinNautilusEntity.STATE_COMBAT || entity.getBossState() == RuinNautilusEntity.STATE_STUNNED || entity.getBossState() == RuinNautilusEntity.STATE_PHASE2_CIN));
 
         SmoothState sm = smoothMap.computeIfAbsent(entity.getId(), k -> new SmoothState());
         if (sm.lastClip != null && (!sm.lastClip.equals(clip) || sm.lastEpoch != epoch) && sm.hasLast) {

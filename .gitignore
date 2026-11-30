@@ -23,6 +23,8 @@ crash-reports/
 # OS specific files
 .DS_Store
 Thumbs.db
+__pycache__/
+*.pyc
 net/
 /assets/
 *.png

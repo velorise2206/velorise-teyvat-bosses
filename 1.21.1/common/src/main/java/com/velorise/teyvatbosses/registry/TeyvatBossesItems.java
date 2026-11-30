@@ -11,7 +11,6 @@ public final class TeyvatBossesItems {
     private static Supplier<Item> cryoDisc;
     private static Supplier<Item> anemoDisc;
     private static Supplier<Item> ruinGuardDisc;
-    private static Supplier<Item> ruinNautilusDisc;
     private static Supplier<Item> primoGeovishapDisc;
 
     private static Supplier<Item> mechCore;
@@ -46,7 +45,6 @@ public final class TeyvatBossesItems {
             Supplier<Item> cryoDiscSupplier,
             Supplier<Item> anemoDiscSupplier,
             Supplier<Item> ruinGuardDiscSupplier,
-            Supplier<Item> ruinNautilusDiscSupplier,
             Supplier<Item> primoGeovishapDiscSupplier,
             Supplier<Item> mechCoreSupplier,
             Supplier<Item> mechLeftArmSupplier,
@@ -67,7 +65,6 @@ public final class TeyvatBossesItems {
         cryoDisc = cryoDiscSupplier;
         anemoDisc = anemoDiscSupplier;
         ruinGuardDisc = ruinGuardDiscSupplier;
-        ruinNautilusDisc = ruinNautilusDiscSupplier;
         primoGeovishapDisc = primoGeovishapDiscSupplier;
         mechCore = mechCoreSupplier;
         mechLeftArm = mechLeftArmSupplier;
@@ -89,7 +86,6 @@ public final class TeyvatBossesItems {
     public static Item cryoDisc() { return cryoDisc != null ? cryoDisc.get() : null; }
     public static Item anemoDisc() { return anemoDisc != null ? anemoDisc.get() : null; }
     public static Item ruinGuardDisc() { return ruinGuardDisc != null ? ruinGuardDisc.get() : null; }
-    public static Item ruinNautilusDisc() { return ruinNautilusDisc != null ? ruinNautilusDisc.get() : null; }
     public static Item primoGeovishapDisc() { return primoGeovishapDisc != null ? primoGeovishapDisc.get() : null; }
 
     public static Item mechCore() { return mechCore != null ? mechCore.get() : null; }
@@ -169,4 +165,13 @@ public final class TeyvatBossesItems {
     public static Item stormBeads() { return stormBeads != null ? stormBeads.get() : null; }
     public static Item thunderElytra() { return thunderElytra != null ? thunderElytra.get() : null; }
     public static Item thunderManifestationDisc() { return thunderManifestationDisc != null ? thunderManifestationDisc.get() : null; }
+
+    private static Supplier<Item> waterThatFailedToTranscend;
+    private static Supplier<Item> hydroTulpaDisc;
+    public static void bindHydroTulpa(Supplier<Item> waterDrop, Supplier<Item> disc) {
+        waterThatFailedToTranscend = waterDrop;
+        hydroTulpaDisc = disc;
+    }
+    public static Item waterThatFailedToTranscend() { return waterThatFailedToTranscend != null ? waterThatFailedToTranscend.get() : null; }
+    public static Item hydroTulpaDisc() { return hydroTulpaDisc != null ? hydroTulpaDisc.get() : null; }
 }

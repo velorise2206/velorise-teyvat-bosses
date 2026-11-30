@@ -41,6 +41,8 @@ public class BossRespawnAnchorRenderer extends EntityRenderer<BossRespawnAnchorE
             r = 115; g = 235; b = 125;
         } else if (kind == BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION) {
             r = 185; g = 95; b = 255;
+        } else if (kind == BossRespawnAnchorEntity.BOSS_HYDRO_TULPA) {
+            r = 95; g = 225; b = 255;
         } else {
             r = 255; g = 205; b = 85;
         }

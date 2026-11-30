@@ -33,6 +33,7 @@ public class BossRespawnAnchorEntity extends Entity {
     public static final int BOSS_GOLDFLAME_QUCUSAUR     = 5;
     public static final int BOSS_JADEPLUME_TERRORSHROOM = 6;
     public static final int BOSS_THUNDER_MANIFESTATION = 7;
+    public static final int BOSS_HYDRO_TULPA           = 8;
     public static final int DEFAULT_RESPAWN_TICKS = 2400;
 
     private static final EntityDataAccessor<Integer> DATA_BOSS_KIND =
@@ -98,7 +99,7 @@ public class BossRespawnAnchorEntity extends Entity {
                     case BOSS_CRYO_REGISVINE -> ParticleTypes.SNOWFLAKE;
                     case BOSS_ANEMO_HYPOSTASIS -> ParticleTypes.GLOW;
                     case BOSS_RUIN_GUARD -> ParticleTypes.FLAME;
-                    case BOSS_RUIN_NAUTILUS -> ParticleTypes.BUBBLE;
+                    case BOSS_RUIN_NAUTILUS, BOSS_HYDRO_TULPA -> ParticleTypes.BUBBLE;
                     default -> ParticleTypes.END_ROD;
                 };
                 level().addParticle(p,
@@ -129,6 +130,7 @@ public class BossRespawnAnchorEntity extends Entity {
             case BOSS_GOLDFLAME_QUCUSAUR -> "entity.velorise_teyvat_bosses.goldflame_qucusaur";
             case BOSS_JADEPLUME_TERRORSHROOM -> "entity.velorise_teyvat_bosses.jadeplume_terrorshroom";
             case BOSS_THUNDER_MANIFESTATION -> "entity.velorise_teyvat_bosses.thunder_manifestation";
+            case BOSS_HYDRO_TULPA -> "entity.velorise_teyvat_bosses.hydro_tulpa";
             default -> "entity.velorise_teyvat_bosses.primo_geovishap";
         };
         ChatFormatting col = switch (getBossKind()) {
@@ -139,6 +141,7 @@ public class BossRespawnAnchorEntity extends Entity {
             case BOSS_GOLDFLAME_QUCUSAUR -> ChatFormatting.RED;
             case BOSS_JADEPLUME_TERRORSHROOM -> ChatFormatting.GREEN;
             case BOSS_THUNDER_MANIFESTATION -> ChatFormatting.LIGHT_PURPLE;
+            case BOSS_HYDRO_TULPA -> ChatFormatting.AQUA;
             default -> ChatFormatting.YELLOW;
         };
         setCustomName(Component.translatable(bossKey)
@@ -180,6 +183,14 @@ public class BossRespawnAnchorEntity extends Entity {
                 sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 2.0D, getZ(), 48, 1.8D, 1.6D, 1.8D, 0.08D);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.4F, 1.35F);
             }
+        } else if (kind == BOSS_HYDRO_TULPA) {
+            HydroTulpaEntity boss = TeyvatBossesEntities.hydroTulpa().create(sl);
+            if (boss != null) {
+                boss.moveTo(getX(), getY(), getZ(), savedYaw, 0.0F);
+                sl.addFreshEntity(boss);
+                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 2.0D, getZ(), 64, 2.0D, 1.8D, 2.0D, 0.25D);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.8F, 0.78F);
+            }
         } else if (kind == BOSS_THUNDER_MANIFESTATION) {
             ThunderManifestationEntity boss = TeyvatBossesEntities.thunderManifestation().create(sl);
             if (boss != null) {
@@ -195,12 +206,6 @@ public class BossRespawnAnchorEntity extends Entity {
                 sl.addFreshEntity(boss);
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 2.0D, getZ(), 60, 2.2D, 1.8D, 2.2D, 0.14D);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.95F);
-            }
-        } else if (kind == BOSS_RUIN_NAUTILUS) {
-            RuinNautilusEntity boss = TeyvatBossesEntities.ruinNautilus().create(sl);
-            if (boss != null) {
-                boss.moveTo(getX(), getY(), getZ(), savedYaw, 0.0F);
-                sl.addFreshEntity(boss);
             }
         } else {
             PrimoGeovishapEntity boss = TeyvatBossesEntities.primoGeovishap().create(sl);

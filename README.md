@@ -7,26 +7,26 @@
 
 An action-focused Overworld boss & mecha expansion mod across **NeoForge 1.21.1**, **Fabric 1.21.1**, and **Forge 1.20.1**. **Velorise: Teyvat Bosses** works standalone or pairs with **[Velorise's Staves](https://github.com/velorise2206/velorise-staves)** via `StavesElementBridge` for elemental reactions, innate auras, and shield counters.
 
-> **Release Scope Note:** This release focuses on **Minecraft 1.21.1 (Fabric & NeoForge)** (8 World Bosses, Boss Compasses with live 360° needles, Pilotable Mechs & Mounts, Modpack Config, and 8 Overworld/Underground/End Boss Arenas). The `1.20.1/forge` module is currently an initialization stub (WIP).
+> **Release Scope Note:** This release focuses on **Minecraft 1.21.1 (Fabric & NeoForge)** (8 World Bosses — 7 Genshin Elements + Physical Ruin Guard — plus the patrolling **Ruin Nautilus** Ocean Mini-Boss, Boss Compasses with live 360° needles, Pilotable Mechs & Mounts, Modpack Config, and 8 Overworld/Underground/End Boss Arenas). The `1.20.1/forge` module is currently an initialization stub (WIP).
 
 ---
 
 ## Implemented Bosses (`1.21.1`)
 
-### 3D Boss Model Showcase
+### 3D World Boss Showcase (8 World Bosses)
 
 <table>
   <tr>
     <td align="center"><img src="docs/boss_gifs/cryo_regisvine.gif" width="180" alt="Cryo Regisvine"/><br/><b>Cryo Regisvine</b></td>
     <td align="center"><img src="docs/boss_gifs/anemo_hypostasis.gif" width="180" alt="Anemo Hypostasis"/><br/><b>Anemo Hypostasis</b></td>
     <td align="center"><img src="docs/boss_gifs/ruin_guard.gif" width="180" alt="Ruin Guard"/><br/><b>Ruin Guard</b></td>
-    <td align="center"><img src="docs/boss_gifs/ruin_nautilus.gif" width="180" alt="Ruin Nautilus"/><br/><b>Ruin Nautilus</b></td>
+    <td align="center"><img src="docs/boss_gifs/primo_geovishap.gif" width="180" alt="Primo Geovishap"/><br/><b>Primo Geovishap</b></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/boss_gifs/primo_geovishap.gif" width="180" alt="Primo Geovishap"/><br/><b>Primo Geovishap</b></td>
     <td align="center"><img src="docs/boss_gifs/goldflame_qucusaur.gif" width="180" alt="Goldflame Qucusaur Tyrant"/><br/><b>Goldflame Qucusaur Tyrant</b></td>
     <td align="center"><img src="docs/boss_gifs/jadeplume_terrorshroom.gif" width="180" alt="Jadeplume Terrorshroom"/><br/><b>Jadeplume Terrorshroom</b></td>
     <td align="center"><img src="docs/boss_gifs/thunder_manifestation.gif" width="180" alt="Thunder Manifestation"/><br/><b>Thunder Manifestation</b></td>
+    <td align="center"><img src="docs/boss_gifs/hydro_tulpa.gif" width="180" alt="Hydro Tulpa"/><br/><b>Hydro Tulpa</b></td>
   </tr>
 </table>
 
@@ -37,11 +37,24 @@ An action-focused Overworld boss & mecha expansion mod across **NeoForge 1.21.1*
 | **Cryo Regisvine**            | `velorise_teyvat_bosses:cryo_regisvine`     | `cryo_regisvine_arena` *(underground ice cavern + surface tunnel)* | Root & corolla weakpoint breaks, frost darts, ice pillars; drops Cryo Trophy & *Frostbound Bloom* Music Disc.                                                                                                               |
 | **Anemo Hypostasis**          | `velorise_teyvat_bosses:anemo_hypostasis`   | `anemo_hypostasis_arena`                                           | Innate Anemo aura (Swirl-reactive), tornadoes, wind currents, Wind Crystal revival phase; drops Anemo Trophy, Anemo Cube Companion & *Gale of Beth* Music Disc.                                                             |
 | **Ruin Guard**                | `velorise_teyvat_bosses:ruin_guard`         | `thousand_winds_temple_arena`                                      | Physical boss (mutation-immune), eye-core stun, 6-missile barrage, 3-hit alternating-arm combo, cyclone spin, Phase 2 Overdrive; drops Ruin Mech salvage parts, Ruin Guard Trophy & *Iron Sentinel* Music Disc.             |
-| **Ruin Nautilus**             | `velorise_teyvat_bosses:ruin_nautilus`      | `ruin_nautilus_arena` *(underwater)*                               | Aquatic Ruin boss with Hydro Torpedo barrages, jet-ram charges, and submerged combat; drops Ruin Submersible components, Trophy & *Abyssal Current* Music Disc.                                                             |
 | **Primo Geovishap**           | `velorise_teyvat_bosses:primo_geovishap`    | `primo_geovishap_arena`                                            | Multi-part Geo colossus with elemental infusion (Pyro/Hydro/Cryo/Electro), Primordial Shower blast zones, and shield counter-reflect; drops Geo Tunnel Driller parts, Trophy & *Sovereign of the Ancient Veins* Music Disc. |
 | **Goldflame Qucusaur Tyrant** | `velorise_teyvat_bosses:goldflame_qucusaur` | `goldflame_qucusaur_arena`                                         | Aerial Pyro dragon boss with Golden Flame shield phase, sweeping particle flame breath, and subdue-to-tame at `1 HP` (`STATE_SUBDUED`); drops Trophy & *Goldflame Tyrant* Music Disc.                                       |
 | **Jadeplume Terrorshroom**    | `velorise_teyvat_bosses:jadeplume_terrorshroom` | `jadeplume_terrorshroom_arena`                                     | Sumeru Dendro boss with 3 elemental states (Normal / Activated Fury -> Exhausted Stun / Scorched), leaping Majestic Dance, Furious Charge & spore volleys; drops Majestic Hooked Beak (Verdant Spore Chestplate infusion), Trophy & *Sumeru Fungal Sanctuary* Music Disc. |
 | **Thunder Manifestation**     | `velorise_teyvat_bosses:thunder_manifestation` | `thunder_manifestation_arena` *(floating End arena)*               | Aerial Electro boss in The End with Lightning Strike Probes, Lock-On Enrage, Sundering Plumes, Walls of Lightning, Homing Thunder Cage & Dive Bomb; drops Storm Beads (Thunder Surge Elytra), Trophy & *Tempest of Amakumo Peak* Music Disc. |
+| **Hydro Tulpa**               | `velorise_teyvat_bosses:hydro_tulpa`           | `hydro_tulpa_arena` *(flooded cavern sanctuary)*                   | Fontaine Hydro colossus with 9 combat moves (Spear Toss, Hammer Whirl, Sword Combo, Triple Lancestrike), Half-Tulpa summons & absorption (`1.35×` Enhanced state); drops Water That Failed To Transcend (Abyssal Diving Helmet infusion), Trophy & *Lament of the Sunken Cavern* Music Disc. |
+
+### Ocean Mini-Boss
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/boss_gifs/ruin_nautilus.gif" width="180" alt="Ruin Nautilus"/><br/><b>Ruin Nautilus</b> *(Ocean Mini-Boss)*</td>
+    <td>
+      <b>Entity ID:</b> <code>velorise_teyvat_bosses:ruin_nautilus</code><br/>
+      <b>Spawn:</b> Patrolling naturally in Deep Ocean biomes (no fixed arena or respawn cycle; displays Boss Bar).<br/>
+      <b>Combat &amp; Drops:</b> Scaled aquatic mini-boss (`200 HP`) with torpedo salvos, hydro-jet rams, sonar shockwaves, and Dorsal Railgun phase; drops <b>1–2 Abyssal Clockwork Gears</b> (crafts pilotable <b>Ruin Submersible</b> parts) and the <b>Ruin Nautilus Trophy</b>.
+    </td>
+  </tr>
+</table>
 
 ---
 
@@ -83,7 +96,7 @@ Assemble your own ancient war machine outdoors from 5 salvage parts dropped by *
 
 ## Overworld Arenas, Rewards & Original Audio
 
-- **Natural-Blended Overworld Arenas**: 6 structure arenas (`anemo_hypostasis_arena`, `cryo_regisvine_arena`, `thousand_winds_temple_arena`, `ruin_nautilus_arena`, `primo_geovishap_arena`, `goldflame_qucusaur_arena`) with terrain-hugging perimeter blending and safe `/locate` surface coordinates.
+- **Natural-Blended Boss Arenas**: 8 World Boss structure arenas (`cryo_regisvine_arena`, `anemo_hypostasis_arena`, `thousand_winds_temple_arena`, `primo_geovishap_arena`, `goldflame_qucusaur_arena`, `jadeplume_terrorshroom_arena`, `thunder_manifestation_arena`, `hydro_tulpa_arena`) with terrain-hugging perimeter blending and safe `/locate` surface coordinates.
 - **Trounce Blossom & Respawn Anchor**: Defeated bosses spawn a **Trounce Blossom** (`trounce_blossom`) for reward claims, followed by a **Ley Line Respawn Blossom** (`boss_respawn_anchor`) for in-place re-summoning.
 - **Collectible 3D Boss Trophies**: Boss trophies rendered from the bosses' actual 3D models (right-click placed trophies to toggle static statue vs. animated hologram mode).
 - **Original Boss Themes & Mech SFX**: Original `.ogg` boss themes playable in-combat and via Jukebox Music Discs (`music_disc_*`), plus synthesized mechanical servo/joint/clank/reactor/radar SFX.

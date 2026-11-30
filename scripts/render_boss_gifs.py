@@ -92,6 +92,13 @@ BOSS_CONFIGS = [
         "emissive": "thunder_manifestation_emissive.png",
         "bg": (22, 16, 32),
     },
+    {
+        "id": "hydro_tulpa",
+        "model": "HydroTulpaModel.java",
+        "texture": "hydro_tulpa.png",
+        "emissive": "hydro_tulpa_emissive.png",
+        "bg": (14, 24, 38),
+    },
 ]
 
 

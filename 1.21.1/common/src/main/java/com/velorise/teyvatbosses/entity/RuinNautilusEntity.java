@@ -4,6 +4,8 @@ import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
+import com.velorise.teyvatbosses.registry.TeyvatBossesBlocks;
+import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
@@ -20,19 +22,26 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -41,19 +50,11 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * AAA 2-Phase Underwater Boss: <b>Ruin Nautilus - Abyssal Dreadnought</b>.
+ * Patrolling Aquatic Ocean Mini-Boss: <b>Ruin Nautilus</b>.
  *
- * <p>Inspired by L_Ender's Cataclysm (The Leviathan) and Ace Combat 7 (Alicorn):
- * <ul>
- *   <li><b>Anti-cheese underwater combat</b>: 80% damage reduction out of water, 60% reduction beyond 36 blocks,
- *       28-damage per-hit cap, and fair skill-based stun interrupts (no infinite bow stun-lock).</li>
- *   <li><b>Phase 1 (100%-50% HP - Hunter-Killer)</b>: Distance-reactive Sonar Shockwave, Fin-Blade Sweep,
- *       Interruptible Hydro-Jet Ram, 6-Torpedo Salvo, Floating Acoustic Depth Mines, Harpoon Tether Pull,
- *       and Sweeping Abyssal Eye Beam.</li>
- *   <li><b>Phase 2 (&lt;50% HP - Abyssal Dreadnought Overdrive)</b>: Uninterruptible 4s transformation deploying
- *       the hidden <b>Dorsal Hydro-Railgun</b>, unlocking Dorsal Railgun Overcharge (with 3.5s thermal vent
- *       overheat punish window), Sonar Blackout Breach Ambush, and Trench Whirlpool.</li>
- * </ul>
+ * <p>Spawns naturally in Deep Ocean biomes and patrols underwater without a fixed arena or respawn cycle.
+ * Drops 1–2 Abyssal Clockwork Gears ({@code nautilus_gear}) for assembling the pilotable Ruin Submersible,
+ * along with its decorative Ruin Nautilus Trophy.
  */
 public class RuinNautilusEntity extends Mob {
 
@@ -83,7 +84,7 @@ public class RuinNautilusEntity extends Mob {
     public static final int ANIM_RAILGUN      = 16;
     public static final int ANIM_SONAR_BREACH = 17;
 
-    private static final float HIT_DAMAGE_CAP = 28.0F;
+    private static final float HIT_DAMAGE_CAP = 20.0F;
 
     private static final EntityDataAccessor<Integer> DATA_STATE =
             SynchedEntityData.defineId(RuinNautilusEntity.class, EntityDataSerializers.INT);
@@ -130,30 +131,53 @@ public class RuinNautilusEntity extends Mob {
     private int lastAttackId = -1;
     private float overheatDamageAccum = 0.0F;
     private final BossDamageCap damageCap = new BossDamageCap();
-    private static final double ARENA_SOFT_LEASH_RADIUS = 64.0D;
-    private Vec3 arenaCenter = Vec3.ZERO;
-    private boolean arenaInit = false;
-    private float savedSpawnYaw = 0.0F;
     private final BossReturnHomeHelper returnHelper = new BossReturnHomeHelper();
-    private boolean blossomSpawned = false;
+    private boolean dropsSpawned = false;
     private Vec3 ramDir = Vec3.ZERO;
 
     public RuinNautilusEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
         TeyvatBossesConfig.applyBossScaling(this, "ruin_nautilus");
-        this.xpReward = 180;
-        this.setPersistenceRequired();
+        this.xpReward = 90;
         this.setNoGravity(true);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 520.0D)
-                .add(Attributes.ARMOR, 12.0D)
-                .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D);
+                .add(Attributes.MAX_HEALTH, 200.0D)
+                .add(Attributes.ARMOR, 6.0D)
+                .add(Attributes.ARMOR_TOUGHNESS, 2.0D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.75D)
+                .add(Attributes.MOVEMENT_SPEED, 0.32D)
+                .add(Attributes.FOLLOW_RANGE, 42.0D);
+    }
+
+    public static boolean checkOceanSpawnRules(
+            EntityType<RuinNautilusEntity> type,
+            ServerLevelAccessor level,
+            MobSpawnType reason,
+            BlockPos pos,
+            RandomSource random
+    ) {
+        if (level.getDifficulty() == Difficulty.PEACEFUL) return false;
+        if (reason != MobSpawnType.NATURAL && reason != MobSpawnType.CHUNK_GENERATION) {
+            return level.getFluidState(pos).is(FluidTags.WATER);
+        }
+        if (random.nextInt(4) != 0) return false;
+        if (!level.getFluidState(pos).is(FluidTags.WATER)) return false;
+        int sea = level.getSeaLevel();
+        int floorY = level.getHeight(Heightmap.Types.OCEAN_FLOOR, pos.getX(), pos.getZ());
+        if (floorY > sea - 10 || pos.getY() < floorY + 2 || pos.getY() > sea - 4) {
+            return false;
+        }
+        if (!level.getFluidState(pos.above(2)).is(FluidTags.WATER)
+                || !level.getFluidState(pos.below(1)).is(FluidTags.WATER)) {
+            return false;
+        }
+        for (BlockPos check : new BlockPos[]{pos.north(3), pos.south(3), pos.east(3), pos.west(3)}) {
+            if (!level.getFluidState(check).is(FluidTags.WATER)) return false;
+        }
+        return level.getEntitiesOfClass(RuinNautilusEntity.class, new AABB(pos).inflate(96.0D)).isEmpty();
     }
 
     @Override
@@ -231,7 +255,9 @@ public class RuinNautilusEntity extends Mob {
     }
 
     @Override protected void registerGoals() {}
-    @Override public boolean removeWhenFarAway(double dist) { return false; }
+    @Override public boolean removeWhenFarAway(double dist) {
+        return getBossState() == STATE_DORMANT && !hasCustomName() && dist > 56.0D * 56.0D;
+    }
     @Override public boolean isPushable() { return false; }
     @Override public boolean isPushedByFluid() { return false; }
     @Override public void push(Entity e) {}
@@ -334,7 +360,7 @@ public class RuinNautilusEntity extends Mob {
         // 2. Punishing Thermal Vent Overheat window right after Dorsal Railgun fires (t=64..108)
         if (st == STATE_COMBAT && getAnimId() == ANIM_RAILGUN && serverAnimTick >= 64) {
             overheatDamageAccum += dmg;
-            if (overheatDamageAccum >= 32.0F) {
+            if (overheatDamageAccum >= 18.0F) {
                 overheatDamageAccum = 0.0F;
                 triggerOverheatStun();
             }
@@ -418,11 +444,6 @@ public class RuinNautilusEntity extends Mob {
         }
 
         ServerLevel sl = (ServerLevel) level();
-        if (!arenaInit) {
-            arenaCenter = position();
-            savedSpawnYaw = getYRot();
-            arenaInit = true;
-        }
         serverAnimTick++;
         int st = getBossState();
         int anim = getAnimId();
@@ -446,9 +467,18 @@ public class RuinNautilusEntity extends Mob {
                 sl.sendParticles(ParticleTypes.BUBBLE, getX(), getY() + 1.5D, getZ(), 10, 1.4D, 0.8D, 1.4D, 0.08D);
             }
             if (t >= 70) {
-                if (!blossomSpawned) {
-                    blossomSpawned = true;
-                    TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS, position().add(0.0D, 0.8D, 0.0D), getYRot());
+                if (!dropsSpawned) {
+                    dropsSpawned = true;
+                    Vec3 dropPos = position().add(0.0D, 1.4D, 0.0D);
+                    if (TeyvatBossesItems.nautilusGear() != null) {
+                        int gearCount = 1 + random.nextInt(2); // 1-2 Submarine Gears
+                        spawnAtLocation(new ItemStack(TeyvatBossesItems.nautilusGear(), gearCount), 1.4F);
+                    }
+                    if (TeyvatBossesBlocks.ruinNautilusTrophy() != null) {
+                        spawnAtLocation(new ItemStack(TeyvatBossesBlocks.ruinNautilusTrophy()), 1.4F);
+                    }
+                    ExperienceOrb.award(sl, dropPos, this.xpReward);
+                    sl.sendParticles(ParticleTypes.GLOW, dropPos.x, dropPos.y, dropPos.z, 24, 1.0D, 0.8D, 1.0D, 0.08D);
                 }
                 discard();
             }
@@ -520,16 +550,12 @@ public class RuinNautilusEntity extends Mob {
         }
 
         // STATE_COMBAT
-        Player target = findTarget(sl, 46.0D);
-        double homeDist = arenaInit ? Math.hypot(getX() - arenaCenter.x, getZ() - arenaCenter.z) : 0.0D;
-        if (arenaInit && homeDist > ARENA_SOFT_LEASH_RADIUS && !returnHelper.isHardReset()) {
-            returnHelper.beginReturn(true, homeDist);
-        }
+        Player target = findTarget(sl, 42.0D);
         if (returnHelper.isActive()) {
-            if (!returnHelper.isHardReset() && target != null && homeDist <= ARENA_SOFT_LEASH_RADIUS) {
+            if (target != null) {
                 returnHelper.reset();
             } else {
-                tickReturnHome(sl);
+                tickDisengage(sl);
                 return;
             }
         }
@@ -537,7 +563,7 @@ public class RuinNautilusEntity extends Mob {
             setTarget(null);
             entityData.set(DATA_TELEGRAPH_RADIUS, 0.0F);
             returnHelper.beginSearch();
-            tickReturnHome(sl);
+            tickDisengage(sl);
             return;
         }
         setTarget(target);
@@ -614,7 +640,7 @@ public class RuinNautilusEntity extends Mob {
                     double yOff = 1.6D + ((i % 3) - 1) * 0.4D;
                     Vec3 origin = position().add(right.scale(sideOff)).add(fwd.scale(1.4D)).add(0.0D, yOff, 0.0D);
                     Vec3 initVel = fwd.scale(0.72D).add(right.scale(sideOff * 0.14D)).add(0.0D, 0.12D, 0.0D);
-                    RuinTorpedoProjectile.launchHoming(sl, this, target, origin, initVel, isPhase2() ? 18.0F : 15.0F, false);
+                    RuinTorpedoProjectile.launchHoming(sl, this, target, origin, initVel, isPhase2() ? 10.0F : 8.0F, false);
                     playSfx(TeyvatBossesSounds.subTorpedoLaunch(), SoundEvents.CROSSBOW_SHOOT, 1.1F, 0.85F + i * 0.05F);
                 }
             }
@@ -636,7 +662,7 @@ public class RuinNautilusEntity extends Mob {
                 applyAquaticVelocity(ramDir.scale(isPhase2() ? 0.88D : 0.76D), 1.0D);
                 if (t % 2 == 0) sl.sendParticles(ParticleTypes.BUBBLE, getX(), getY() + 1.6D, getZ(), 8, 0.8D, 0.8D, 0.8D, 0.10D);
                 for (Player p : sl.getEntitiesOfClass(Player.class, getBoundingBox().inflate(1.0D), le -> le.isAlive() && !le.isSpectator())) {
-                    StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 26.0F, 1.0F, false, 0.25F);
+                    StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 13.0F, 1.0F, false, 0.25F);
                     p.push(ramDir.x * 1.5D, 0.45D, ramDir.z * 1.5D);
                 }
                 if (horizontalCollision) {
@@ -656,7 +682,7 @@ public class RuinNautilusEntity extends Mob {
                 playSfx(TeyvatBossesSounds.subSonarPing(), SoundEvents.WARDEN_SONIC_BOOM, 1.3F, 1.15F);
                 for (Player p : sl.getEntitiesOfClass(Player.class, getBoundingBox().inflate(10.0D), le -> le.isAlive() && !le.isSpectator())) {
                     if (p.distanceToSqr(this) <= 10.0D * 10.0D) {
-                        StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 12.0F, 1.0F, false, 0.15F);
+                        StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 7.0F, 1.0F, false, 0.15F);
                         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
                         Vec3 push = p.position().subtract(position()).normalize();
                         p.push(push.x * 1.25D, 0.28D, push.z * 1.25D);
@@ -673,7 +699,7 @@ public class RuinNautilusEntity extends Mob {
                 playSfx(TeyvatBossesSounds.subBallastHiss(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.3F, 0.85F);
                 for (Player p : sl.getEntitiesOfClass(Player.class, getBoundingBox().inflate(7.5D), le -> le.isAlive() && !le.isSpectator())) {
                     if (p.distanceToSqr(this) <= 7.5D * 7.5D) {
-                        StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 16.0F, 1.0F, false, 0.20F);
+                        StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 8.0F, 1.0F, false, 0.20F);
                         Vec3 push = p.position().subtract(position()).normalize();
                         p.push(push.x * 1.15D, 0.45D, push.z * 1.15D);
                     }
@@ -694,7 +720,7 @@ public class RuinNautilusEntity extends Mob {
                     target.hurtMarked = true;
                 }
                 if (t == 22) {
-                    StavesElementBridge.dealElementalDamage(target, this, "HYDRO", 10.0F, 1.0F, false, 0.15F);
+                    StavesElementBridge.dealElementalDamage(target, this, "HYDRO", 6.0F, 1.0F, false, 0.15F);
                 }
             }
             if (t >= 52) finishAttack(28);
@@ -722,7 +748,7 @@ public class RuinNautilusEntity extends Mob {
                         p.hurtMarked = true;
                     }
                     if (d <= 4.5D && t % 10 == 0) {
-                        StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 12.0F, 1.0F, false, 0.15F);
+                        StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 6.0F, 1.0F, false, 0.15F);
                     }
                 }
                 if (t % 3 == 0) sl.sendParticles(ParticleTypes.BUBBLE, getX(), getY() + 1.6D, getZ(), 14, 4.0D, 1.5D, 4.0D, 0.12D);
@@ -735,7 +761,7 @@ public class RuinNautilusEntity extends Mob {
                 float prog = Mth.clamp((t - 24.0F) / 34.0F, 0.0F, 1.0F);
                 float sweepYaw = (getYRot() + Mth.lerp(prog, -42.0F, 42.0F)) * Mth.DEG_TO_RAD;
                 float pitchRad = getHullPitchDeg() * Mth.DEG_TO_RAD;
-                fireBeamDamage(sl, sweepYaw, pitchRad, 22.0D, 15.0F, 1.8D);
+                fireBeamDamage(sl, sweepYaw, pitchRad, 22.0D, 8.0F, 1.8D);
             }
             if (t >= 74) finishAttack(42);
         } else if (anim == ANIM_RAILGUN) {
@@ -754,7 +780,7 @@ public class RuinNautilusEntity extends Mob {
             if (t >= 36 && t <= 62 && t % 3 == 0) {
                 float rYaw = getRailgunYawDeg() * Mth.DEG_TO_RAD;
                 float rPitch = getRailgunPitchDeg() * Mth.DEG_TO_RAD;
-                fireBeamDamage(sl, rYaw, rPitch, 32.0D, 22.0F, 3.8D);
+                fireBeamDamage(sl, rYaw, rPitch, 32.0D, 12.0F, 3.8D);
             }
             if (t >= 64 && t % 5 == 0) {
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 3.4D, getZ(), 6, 1.1D, 0.4D, 1.1D, 0.03D);
@@ -778,7 +804,7 @@ public class RuinNautilusEntity extends Mob {
                 setDeltaMovement(ramDir.scale(0.92D));
                 if (t % 2 == 0) sl.sendParticles(ParticleTypes.BUBBLE, getX(), getY() + 1.8D, getZ(), 10, 1.0D, 1.0D, 1.0D, 0.12D);
                 for (Player p : sl.getEntitiesOfClass(Player.class, getBoundingBox().inflate(1.2D), le -> le.isAlive() && !le.isSpectator())) {
-                    StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 24.0F, 1.0F, false, 0.25F);
+                    StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 13.0F, 1.0F, false, 0.25F);
                     p.push(ramDir.x * 1.4D, 0.65D, ramDir.z * 1.4D);
                 }
             } else {
@@ -788,8 +814,7 @@ public class RuinNautilusEntity extends Mob {
         }
     }
 
-    private void tickReturnHome(ServerLevel sl) {
-        double hDist = Math.hypot(getX() - arenaCenter.x, getZ() - arenaCenter.z);
+    private void tickDisengage(ServerLevel sl) {
         int phase = returnHelper.getPhase();
         if (phase == BossReturnHomeHelper.PHASE_SEARCH) {
             setDeltaMovement(getDeltaMovement().scale(0.86D));
@@ -800,43 +825,25 @@ public class RuinNautilusEntity extends Mob {
                 float ny = Mth.approachDegrees(getYRot(), lookYaw, 3.5F);
                 setYRot(ny); yBodyRot = ny; yHeadRot = ny;
             }
-            returnHelper.tickSearch(hDist);
+            returnHelper.tickSearch(0.0D);
             return;
         }
-        BossReturnHomeHelper.tickGradualRegen(this, 0.06F);
-        if (phase == BossReturnHomeHelper.PHASE_RETURN) {
-            if (getAnimId() != ANIM_SWIM) setAnim(ANIM_SWIM);
-            Vec3 toHome = arenaCenter.subtract(position());
-            if (toHome.lengthSqr() > 0.04D) {
-                Vec3 dir = toHome.normalize();
-                setDeltaMovement(getDeltaMovement().scale(0.75D).add(dir.scale(0.095D)));
-                float swimYaw = (float) (Math.atan2(dir.z, dir.x) * (180.0D / Math.PI)) - 90.0F;
-                float ny = Mth.approachDegrees(getYRot(), swimYaw, 6.0F);
-                setYRot(ny); yBodyRot = ny; yHeadRot = ny;
-                float targetPitch = (float) Mth.clamp(-Math.toDegrees(Math.atan2(dir.y, Math.hypot(dir.x, dir.z))), -28.0D, 28.0D);
-                entityData.set(DATA_HULL_PITCH, Mth.lerp(0.15F, getHullPitchDeg(), targetPitch));
-            }
-            returnHelper.checkReturnProgress(sl, this, arenaCenter, hDist, 3.0D);
-            return;
+        BossReturnHomeHelper.tickGradualRegen(this, 0.08F);
+        setDeltaMovement(getDeltaMovement().scale(0.80D));
+        if (getAnimId() != ANIM_IDLE) setAnim(ANIM_IDLE);
+        entityData.set(DATA_HULL_PITCH, Mth.lerp(0.15F, getHullPitchDeg(), 0.0F));
+        returnHelper.reset();
+        setDeltaMovement(Vec3.ZERO);
+        setHealth(getMaxHealth());
+        setTarget(null);
+        entityData.set(DATA_PHASE2, false);
+        entityData.set(DATA_TELEGRAPH_RADIUS, 0.0F);
+        for (RuinTorpedoProjectile tp : sl.getEntitiesOfClass(RuinTorpedoProjectile.class, getBoundingBox().inflate(64.0D))) {
+            tp.discard();
         }
-        if (phase == BossReturnHomeHelper.PHASE_SETTLE) {
-            setDeltaMovement(getDeltaMovement().scale(0.80D));
-            if (getAnimId() != ANIM_IDLE) setAnim(ANIM_IDLE);
-            entityData.set(DATA_HULL_PITCH, Mth.lerp(0.15F, getHullPitchDeg(), 0.0F));
-            if (returnHelper.tickSettleYaw(this, savedSpawnYaw, 6.0F)) {
-                returnHelper.reset();
-                setDeltaMovement(Vec3.ZERO);
-                setHealth(getMaxHealth());
-                setTarget(null);
-                entityData.set(DATA_PHASE2, false);
-                entityData.set(DATA_TELEGRAPH_RADIUS, 0.0F);
-                for (RuinTorpedoProjectile tp : sl.getEntitiesOfClass(RuinTorpedoProjectile.class, getBoundingBox().inflate(64.0D))) {
-                    tp.discard();
-                }
-                bossEvent.setVisible(false);
-                transitionTo(STATE_DORMANT, ANIM_DORMANT);
-            }
-        }
+        bossEvent.setColor(BossEvent.BossBarColor.BLUE);
+        bossEvent.setVisible(false);
+        transitionTo(STATE_DORMANT, ANIM_DORMANT);
     }
 
     private void fireBeamDamage(ServerLevel sl, float yawRad, float pitchRad, double range, float dmg, double yOffset) {
@@ -874,7 +881,7 @@ public class RuinNautilusEntity extends Mob {
             boolean triggered = false;
             if (m.age >= 24) {
                 for (Player p : sl.getEntitiesOfClass(Player.class, new AABB(m.pos, m.pos).inflate(2.4D), le -> le.isAlive() && !le.isSpectator())) {
-                    StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 16.0F, 1.0F, false, 0.25F);
+                    StavesElementBridge.dealElementalDamage(p, this, "HYDRO", 9.0F, 1.0F, false, 0.25F);
                     p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
                     triggered = true;
                 }
@@ -943,11 +950,6 @@ public class RuinNautilusEntity extends Mob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        tag.putBoolean("ArenaInit", arenaInit);
-        tag.putDouble("ArenaX", arenaCenter.x);
-        tag.putDouble("ArenaY", arenaCenter.y);
-        tag.putDouble("ArenaZ", arenaCenter.z);
-        tag.putFloat("SavedYaw", savedSpawnYaw);
         tag.putInt("BossState", getBossState());
         tag.putBoolean("Phase2", isPhase2());
     }
@@ -955,16 +957,7 @@ public class RuinNautilusEntity extends Mob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
-        if (tag.getBoolean("ArenaInit")) {
-            arenaInit = true;
-            arenaCenter = new Vec3(tag.getDouble("ArenaX"), tag.getDouble("ArenaY"), tag.getDouble("ArenaZ"));
-            if (tag.contains("SavedYaw")) savedSpawnYaw = tag.getFloat("SavedYaw");
-            setPos(arenaCenter.x, arenaCenter.y, arenaCenter.z);
-            setYRot(savedSpawnYaw);
-            yBodyRot = savedSpawnYaw;
-            yHeadRot = savedSpawnYaw;
-        }
-        // Reset cleanly to dormant at arena center with full HP on chunk reload
+        // Reset cleanly to dormant at full HP on chunk reload
         entityData.set(DATA_STATE, STATE_DORMANT);
         entityData.set(DATA_ANIM_ID, ANIM_DORMANT);
         entityData.set(DATA_PHASE2, false);

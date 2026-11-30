@@ -35,8 +35,8 @@ public class DivingHelmetInfusionRecipe extends CustomRecipe {
     }
 
     private static boolean isGear(ItemStack stack) {
-        Item gear = TeyvatBossesItems.nautilusGear();
-        return gear != null && !stack.isEmpty() && stack.is(gear);
+        Item catalyst = TeyvatBossesItems.waterThatFailedToTranscend();
+        return catalyst != null && !stack.isEmpty() && stack.is(catalyst);
     }
 
     private static boolean isInfusableHelmet(ItemStack stack) {

@@ -49,6 +49,7 @@ public final class TeyvatBossBarRenderer {
     private static final String KEY_GOLDFLAME_QUCUSAUR = "entity.velorise_teyvat_bosses.goldflame_qucusaur";
     private static final String KEY_JADEPLUME_TERRORSHROOM = "entity.velorise_teyvat_bosses.jadeplume_terrorshroom";
     private static final String KEY_THUNDER_MANIFESTATION = "entity.velorise_teyvat_bosses.thunder_manifestation";
+    private static final String KEY_HYDRO_TULPA = "entity.velorise_teyvat_bosses.hydro_tulpa";
 
     private static final Map<UUID, DrainState> DRAIN_STATES = new HashMap<>();
 
@@ -132,6 +133,12 @@ public final class TeyvatBossBarRenderer {
                     tex("thunder_manifestation_fill.png"),
                     tex("thunder_manifestation_overlay.png"),
                     0xFFE8C8FF
+            ),
+            KEY_HYDRO_TULPA, new BossBarStyle(
+                    tex("hydro_tulpa_bg.png"),
+                    tex("hydro_tulpa_fill.png"),
+                    tex("hydro_tulpa_overlay.png"),
+                    0xFF7CEBFF
             ),
             KEY_RUIN_GUARD, new BossBarStyle(
                     tex("ruin_guard_bg.png"),
@@ -277,6 +284,12 @@ public final class TeyvatBossBarRenderer {
             tex("thunder_manifestation_enraged_overlay.png"),
             0xFFFFB8F0
     );
+    private static final BossBarStyle HYDRO_TULPA_ENHANCED_STYLE = new BossBarStyle(
+            tex("hydro_tulpa_enraged_bg.png"),
+            tex("hydro_tulpa_enraged_fill.png"),
+            tex("hydro_tulpa_enraged_overlay.png"),
+            0xFFD2FCFF
+    );
 
     private static BossBarStyle resolveStyle(String key, BossBarStyle baseStyle, BossEvent.BossBarColor color) {
         if (KEY_PRIMO_GEOVISHAP.equals(key)) {
@@ -288,6 +301,9 @@ public final class TeyvatBossBarRenderer {
         }
         if (KEY_THUNDER_MANIFESTATION.equals(key) && color == BossEvent.BossBarColor.RED) {
             return THUNDER_ENRAGED_STYLE;
+        }
+        if (KEY_HYDRO_TULPA.equals(key) && color == BossEvent.BossBarColor.WHITE) {
+            return HYDRO_TULPA_ENHANCED_STYLE;
         }
         return baseStyle;
     }

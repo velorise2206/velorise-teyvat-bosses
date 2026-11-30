@@ -20,6 +20,8 @@ public final class TeyvatBossesBlocks {
     private static Supplier<BossTrophyBlock> goldflameQucusaurTrophy;
     private static Supplier<BossTrophyBlock> jadeplumeTerrorshroomTrophy;
     private static Supplier<BossTrophyBlock> thunderManifestationTrophy;
+    private static Supplier<BossTrophyBlock> hydroTulpaTrophy;
+    private static Supplier<Block> hydroMembrane;
     private static Supplier<BlockEntityType<BossTrophyBlockEntity>> bossTrophyBe;
     private static Supplier<Block> condensedRedstoneBlock;
 
@@ -53,6 +55,12 @@ public final class TeyvatBossesBlocks {
     public static BossTrophyBlock jadeplumeTerrorshroomTrophy() { return jadeplumeTerrorshroomTrophy.get(); }
     public static void bindThunderTrophy(Supplier<BossTrophyBlock> s) { thunderManifestationTrophy = s; }
     public static BossTrophyBlock thunderManifestationTrophy() { return thunderManifestationTrophy.get(); }
+    public static void bindHydroTulpaBlocks(Supplier<BossTrophyBlock> trophy, Supplier<Block> membrane) {
+        hydroTulpaTrophy = trophy;
+        hydroMembrane = membrane;
+    }
+    public static BossTrophyBlock hydroTulpaTrophy() { return hydroTulpaTrophy.get(); }
+    public static Block hydroMembrane() { return hydroMembrane != null ? hydroMembrane.get() : null; }
     public static BlockEntityType<BossTrophyBlockEntity> bossTrophyBe() { return bossTrophyBe.get(); }
     public static void bindCondensedRedstone(Supplier<Block> supplier) { condensedRedstoneBlock = supplier; }
     public static Block condensedRedstoneBlock() { return condensedRedstoneBlock != null ? condensedRedstoneBlock.get() : null; }
@@ -67,6 +75,7 @@ public final class TeyvatBossesBlocks {
             case BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR -> goldflameQucusaurTrophy();
             case BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM -> jadeplumeTerrorshroomTrophy();
             case BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION -> thunderManifestationTrophy();
+            case BossRespawnAnchorEntity.BOSS_HYDRO_TULPA -> hydroTulpaTrophy();
             default -> ruinGuardTrophy();
         };
     }
