@@ -36,6 +36,7 @@ import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
 import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
 import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -56,7 +57,10 @@ public class FlatArenaStructure extends Structure {
                     Codec.intRange(0, 20).optionalFieldOf("blend_radius", 12).forGetter(s -> s.blendRadius),
                     Codec.BOOL.optionalFieldOf("underground_cave", false).forGetter(s -> s.undergroundCave),
                     Codec.intRange(0, 24).optionalFieldOf("clear_interior_radius", 0).forGetter(s -> s.clearInteriorRadius),
-                    Codec.BOOL.optionalFieldOf("floating_island", false).forGetter(s -> s.floatingIsland)
+                    Codec.BOOL.optionalFieldOf("floating_island", false).forGetter(s -> s.floatingIsland),
+                    StructureTemplatePool.CODEC.optionalFieldOf("satellite_pool").forGetter(s -> s.satellitePool),
+                    Codec.intRange(0, 8).optionalFieldOf("satellite_count", 0).forGetter(s -> s.satelliteCount),
+                    Codec.intRange(16, 64).optionalFieldOf("satellite_radius", 38).forGetter(s -> s.satelliteRadius)
             ).apply(instance, FlatArenaStructure::new)
     );
 
@@ -69,6 +73,9 @@ public class FlatArenaStructure extends Structure {
     private final boolean undergroundCave;
     private final int clearInteriorRadius;
     private final boolean floatingIsland;
+    private final Optional<Holder<StructureTemplatePool>> satellitePool;
+    private final int satelliteCount;
+    private final int satelliteRadius;
 
     public FlatArenaStructure(
             StructureSettings settings,
@@ -80,7 +87,10 @@ public class FlatArenaStructure extends Structure {
             int blendRadius,
             boolean undergroundCave,
             int clearInteriorRadius,
-            boolean floatingIsland
+            boolean floatingIsland,
+            Optional<Holder<StructureTemplatePool>> satellitePool,
+            int satelliteCount,
+            int satelliteRadius
     ) {
         super(settings);
         this.startPool = startPool;
@@ -92,6 +102,9 @@ public class FlatArenaStructure extends Structure {
         this.undergroundCave = undergroundCave;
         this.clearInteriorRadius = clearInteriorRadius;
         this.floatingIsland = floatingIsland;
+        this.satellitePool = satellitePool;
+        this.satelliteCount = satelliteCount;
+        this.satelliteRadius = satelliteRadius;
     }
 
     @Override
@@ -132,12 +145,35 @@ public class FlatArenaStructure extends Structure {
             int rawCenterZ = (rawBox.minZ() + rawBox.maxZ()) / 2;
             BlockPos adjustedOrigin = new BlockPos(cx - rawCenterX, placeY, cz - rawCenterZ);
             BoundingBox placedBox = element.getBoundingBox(context.structureTemplateManager(), adjustedOrigin, rotation);
-            return Optional.of(new GenerationStub(new BlockPos(cx, placeY + 2, cz), builder -> builder.addPiece(
-                    new PoolElementStructurePiece(
-                            context.structureTemplateManager(), element, adjustedOrigin, 0,
-                            rotation, placedBox, JigsawStructure.DEFAULT_LIQUID_SETTINGS
-                    )
-            )));
+            return Optional.of(new GenerationStub(new BlockPos(cx, placeY + 18, cz), builder -> {
+                builder.addPiece(new PoolElementStructurePiece(
+                        context.structureTemplateManager(), element, adjustedOrigin, 0,
+                        rotation, placedBox, JigsawStructure.DEFAULT_LIQUID_SETTINGS
+                ));
+                if (this.satellitePool.isPresent() && this.satelliteCount > 0) {
+                    List<StructurePoolElement> satTemplates = this.satellitePool.get().value().getShuffledTemplates(context.random());
+                    int count = Math.min(this.satelliteCount, satTemplates.size());
+                    double baseAng = context.random().nextDouble() * Math.PI * 2.0D;
+                    for (int i = 0; i < count; i++) {
+                        StructurePoolElement satElem = satTemplates.get(i);
+                        if (satElem == EmptyPoolElement.INSTANCE) continue;
+                        double ang = baseAng + (Math.PI * 2.0D * i) / Math.max(1, count);
+                        int sx = cx + (int) Math.round(Math.cos(ang) * this.satelliteRadius);
+                        int sz = cz + (int) Math.round(Math.sin(ang) * this.satelliteRadius);
+                        int sy = placeY + 8 + (i % 3) * 4;
+                        Rotation satRot = Rotation.getRandom(context.random());
+                        BoundingBox sRaw = satElem.getBoundingBox(context.structureTemplateManager(), BlockPos.ZERO, satRot);
+                        int scx = (sRaw.minX() + sRaw.maxX()) / 2;
+                        int scz = (sRaw.minZ() + sRaw.maxZ()) / 2;
+                        BlockPos satOrigin = new BlockPos(sx - scx, sy, sz - scz);
+                        BoundingBox satBox = satElem.getBoundingBox(context.structureTemplateManager(), satOrigin, satRot);
+                        builder.addPiece(new PoolElementStructurePiece(
+                                context.structureTemplateManager(), satElem, satOrigin, 0,
+                                satRot, satBox, JigsawStructure.DEFAULT_LIQUID_SETTINGS
+                        ));
+                    }
+                }
+            }));
         }
 
         if (underwaterArena) {

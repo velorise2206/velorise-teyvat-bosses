@@ -12,5 +12,8 @@
   "underground_cave": false,
   "clear_interior_radius": 0,
   "floating_island": true,
-  "spawn_overrides": {}
+  "spawn_overrides": {},
+  "satellite_pool": "velorise_teyvat_bosses:thunder_manifestation_satellites",
+  "satellite_count": 3,
+  "satellite_radius": 38
 }

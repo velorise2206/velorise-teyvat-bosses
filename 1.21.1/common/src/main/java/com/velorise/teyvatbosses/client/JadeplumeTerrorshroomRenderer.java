@@ -117,9 +117,12 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             float pace = Mth.clamp(bst.smoothHorizSpeed * 3.8F, 0.55F, 1.55F);
             bst.walkCycleSec += bdt * pace;
         }
-        boolean isLoopClip = (animState == JadeplumeTerrorshroomEntity.STATE_IDLE
-                || animState == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN);
-        float curClipTime = idleMoving ? bst.walkCycleSec : (isLoopClip ? clientSec : bst.clipTimeSec);
+        float curClipTime = idleMoving ? bst.walkCycleSec : switch (animState) {
+            case JadeplumeTerrorshroomEntity.STATE_IDLE -> clientSec;
+            case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN ->
+                    (bst.clipTimeSec < 1.20F) ? bst.clipTimeSec : (1.20F + ((bst.clipTimeSec - 1.20F) % 2.80F));
+            default -> bst.clipTimeSec;
+        };
 
         // Distance-attenuated cinematic camera shake on heavy boss impacts
         triggerCombatCameraShake(entity, bst);
@@ -190,15 +193,15 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         if (st == bst.lastShakeState && t == bst.lastShakeTick) return;
 
         Vec3 pos = entity.position();
-        if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && t == 14) {
+        if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && t == 22) {
             BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && t == 50) {
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && t == 90) {
             BossCameraShake.triggerHitstop(pos, 3, 0.65F, 24.0D);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && (t == 35 || t == 40 || t == 45)) {
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && (t == 96 || t == 104 || t == 112)) {
             BossCameraShake.triggerHitstop(pos, 2, 0.62F, 28.0D);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && t == 12) {
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 24 || t == 90)) {
             BossCameraShake.triggerAt(pos, 0.35F, 24.0D);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_DEFEATED && t == 24) {
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_DEFEATED && t == 38) {
             BossCameraShake.triggerAt(pos, 0.55F, 28.0D);
         } else {
             return;
@@ -221,32 +224,32 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         float lockedYaw = entity.getSyncedTelegraphYaw();
 
         VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
-        if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && ticks <= 46.0F) {
-            float prog = (ticks <= 35.0F) ? Mth.clamp(ticks / 35.0F, 0.0F, 1.0F) : 1.0F;
+        if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && ticks <= 114.0F) {
+            float prog = (ticks <= 96.0F) ? Mth.clamp(ticks / 96.0F, 0.0F, 1.0F) : 1.0F;
             drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 8.8F, prog);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE) {
-            if (ticks <= 13.0F) {
-                drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 6.2F, Mth.clamp(ticks / 13.0F, 0.0F, 1.0F));
-            } else if (ticks >= 16.0F && ticks <= 30.0F) {
-                drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 75.0F, Mth.clamp((ticks - 16.0F) / 14.0F, 0.0F, 1.0F));
-            } else if (ticks >= 34.0F && ticks <= 50.0F) {
-                drawWarningCircle(poseStack, lvc, 0.0D, 0.12D, 0.0D, 6.8F, Mth.clamp((ticks - 34.0F) / 16.0F, 0.0F, 1.0F));
+            if (ticks <= 18.0F) {
+                drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 6.2F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F));
+            } else if (ticks >= 28.0F && ticks <= 48.0F) {
+                drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 75.0F, Mth.clamp((ticks - 28.0F) / 20.0F, 0.0F, 1.0F));
+            } else if (ticks >= 58.0F && ticks <= 90.0F) {
+                drawWarningCircle(poseStack, lvc, 0.0D, 0.12D, 0.0D, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
             }
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (ticks <= 14.0F || (ticks >= 35.0F && ticks <= 46.0F))) {
-            float prog = (ticks <= 14.0F) ? Mth.clamp(ticks / 12.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 35.0F) / 11.0F, 0.0F, 1.0F);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (ticks <= 24.0F || (ticks >= 67.0F && ticks <= 90.0F))) {
+            float prog = (ticks <= 24.0F) ? Mth.clamp(ticks / 24.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 67.0F) / 23.0F, 0.0F, 1.0F);
             drawWarningLane(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 3.4F, 18.0F, prog);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && ticks <= 40.0F) {
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && ticks <= 106.0F) {
             float prog;
-            if (ticks <= 16.0F) {
-                prog = Mth.clamp(ticks / 16.0F, 0.0F, 1.0F);
-            } else if (ticks <= 24.0F) {
-                prog = Mth.clamp((ticks - 16.0F) / 8.0F, 0.0F, 1.0F);
-            } else if (ticks <= 32.0F) {
-                prog = Mth.clamp((ticks - 24.0F) / 8.0F, 0.0F, 1.0F);
+            if (ticks <= 31.0F) {
+                prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
+            } else if (ticks <= 55.0F) {
+                prog = Mth.clamp((ticks - 31.0F) / 24.0F, 0.0F, 1.0F);
+            } else if (ticks <= 80.0F) {
+                prog = Mth.clamp((ticks - 55.0F) / 25.0F, 0.0F, 1.0F);
             } else {
-                prog = Mth.clamp((ticks - 32.0F) / 8.0F, 0.0F, 1.0F);
+                prog = Mth.clamp((ticks - 80.0F) / 25.0F, 0.0F, 1.0F);
             }
-            drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.5F, 85.0F, prog);
+            drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 95.0F, prog);
         }
     }
 

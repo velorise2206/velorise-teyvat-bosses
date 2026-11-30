@@ -13,11 +13,17 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import org.joml.Matrix4f;
 
-/** Renders 4 rotating Electro cage pillars using {@link ThunderCagePillarModel}. */
+/**
+ * Renders Genshin-authentic 4-sided boxed Homing Thunder Cage:
+ * 4 sleek corner anchor spires + 4 towering crackling Electro lightning walls + glowing square floor frame.
+ */
 public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar_emissive.png");
+    private static final ResourceLocation BOLT = TeyvatBossesConstants.id("textures/entity/thunder_lightning_bolt.png");
     private final ThunderCagePillarModel<ThunderCageEntity> model;
 
     public ThunderCageRenderer(EntityRendererProvider.Context ctx) {
@@ -31,19 +37,72 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
     public void render(ThunderCageEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float age = entity.tickCount + partialTicks;
+        float r = 2.15F;
+        float[][] corners = {{-r, -r}, {r, -r}, {r, r}, {-r, r}};
+        int bodyLight = LightTexture.pack(Math.max(12, LightTexture.block(packedLight)), Math.max(12, LightTexture.sky(packedLight)));
+
+        // Pass 1: 4 corner anchor spires (diffuse)
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
         for (int i = 0; i < 4; i++) {
-            double ang = Math.toRadians(i * 90.0F + age * 4.0F);
             poseStack.pushPose();
-            poseStack.translate(Math.cos(ang) * 2.3D, 0.0D, Math.sin(ang) * 2.3D);
-            poseStack.mulPose(Axis.YP.rotationDegrees(-i * 90.0F - age * 4.0F));
+            poseStack.translate(corners[i][0], 0.0D, corners[i][1]);
+            poseStack.mulPose(Axis.YP.rotationDegrees(i * 90.0F + 45.0F));
             poseStack.scale(-1.0F, -1.0F, 1.0F);
             poseStack.translate(0.0D, -1.501D, 0.0D);
-            model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            poseStack.popPose();
+        }
+
+        // Pass 2: 4 corner anchor spires (fullbright emissive)
+        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
+        for (int i = 0; i < 4; i++) {
+            poseStack.pushPose();
+            poseStack.translate(corners[i][0], 0.0D, corners[i][1]);
+            poseStack.mulPose(Axis.YP.rotationDegrees(i * 90.0F + 45.0F));
+            poseStack.scale(-1.0F, -1.0F, 1.0F);
+            poseStack.translate(0.0D, -1.501D, 0.0D);
             model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             poseStack.popPose();
         }
+
+        // Pass 3: 4 towering crackling jagged Electro lightning walls (double-sided)
+        VertexConsumer bvc = buffer.getBuffer(RenderType.entityTranslucentEmissive(BOLT, false));
+        PoseStack.Pose pose = poseStack.last();
+        Matrix4f mat = pose.pose();
+        float h = 4.6F;
+        float uShift = ((int) (age * 0.65F) % 4) * 0.25F;
+        int alpha = Mth.clamp((int) ((0.82F + 0.18F * Mth.sin(age * 0.9F)) * 255.0F), 180, 255);
+        for (int i = 0; i < 4; i++) {
+            float x0 = corners[i][0], z0 = corners[i][1];
+            float x1 = corners[(i + 1) % 4][0], z1 = corners[(i + 1) % 4][1];
+            float u0 = uShift + i * 0.17F;
+            float u1 = u0 + 1.0F;
+            // Front face
+            bvc.addVertex(mat, x0, 0.05F, z0).setColor(255, 225, 255, alpha).setUv(u0, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            bvc.addVertex(mat, x1, 0.05F, z1).setColor(255, 225, 255, alpha).setUv(u1, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            bvc.addVertex(mat, x1, h,     z1).setColor(245, 200, 255, alpha).setUv(u1, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            bvc.addVertex(mat, x0, h,     z0).setColor(245, 200, 255, alpha).setUv(u0, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            // Back face
+            bvc.addVertex(mat, x1, 0.05F, z1).setColor(255, 225, 255, alpha).setUv(u1, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            bvc.addVertex(mat, x0, 0.05F, z0).setColor(255, 225, 255, alpha).setUv(u0, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            bvc.addVertex(mat, x0, h,     z0).setColor(245, 200, 255, alpha).setUv(u0, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            bvc.addVertex(mat, x1, h,     z1).setColor(245, 200, 255, alpha).setUv(u1, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
+        }
+
+        // Pass 4: Glowing Electro square floor frame
+        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
+        float rIn = r - 0.28F;
+        for (int i = 0; i < 4; i++) {
+            float x0 = corners[i][0], z0 = corners[i][1];
+            float x1 = corners[(i + 1) % 4][0], z1 = corners[(i + 1) % 4][1];
+            float ix0 = x0 * (rIn / r), iz0 = z0 * (rIn / r);
+            float ix1 = x1 * (rIn / r), iz1 = z1 * (rIn / r);
+            lvc.addVertex(mat, ix0, 0.06F, iz0).setColor(235, 165, 255, 230);
+            lvc.addVertex(mat, ix1, 0.06F, iz1).setColor(235, 165, 255, 230);
+            lvc.addVertex(mat, x1,  0.06F, z1).setColor(255, 225, 255, 245);
+            lvc.addVertex(mat, x0,  0.06F, z0).setColor(255, 225, 255, 245);
+        }
+
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);
     }
 }

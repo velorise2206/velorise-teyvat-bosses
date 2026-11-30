@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
+/** Renders sleek razor-sharp Electro Feather Plume blade with elevated self-luminance. */
 public class ThunderFeatherPlumeRenderer extends EntityRenderer<ThunderFeatherPlumeEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_feather_plume.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/thunder_feather_plume_emissive.png");
@@ -30,6 +31,7 @@ public class ThunderFeatherPlumeRenderer extends EntityRenderer<ThunderFeatherPl
     @Override
     public void render(ThunderFeatherPlumeEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         poseStack.pushPose();
         Vec3 v = entity.getDeltaMovement();
         if (v.lengthSqr() > 1.0E-4D) {
@@ -39,9 +41,9 @@ public class ThunderFeatherPlumeRenderer extends EntityRenderer<ThunderFeatherPl
             poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
         }
         poseStack.scale(-1.0F, -1.0F, 1.0F);
-        poseStack.translate(0.0D, -1.25D, 0.0D);
+        poseStack.translate(0.0D, -1.0D, 0.0D);
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
-        model.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
         VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
         model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
         poseStack.popPose();

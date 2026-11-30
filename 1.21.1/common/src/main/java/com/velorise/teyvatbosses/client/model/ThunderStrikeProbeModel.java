@@ -14,63 +14,65 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.Entity;
 
-import java.util.HashMap;
-import java.util.Map;
-
+/** Sleek tall Genshin-authentic Electro Strike Probe crystal spire + 4 indigo base fins + 3 orbiting shards. */
 public class ThunderStrikeProbeModel<T extends Entity> extends EntityModel<T> {
-    public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(TeyvatBossesConstants.id("thunder_strike_probe"), "main");
-    public static final ModelLayerLocation LAYER_LOCATION_EMISSIVE = new ModelLayerLocation(TeyvatBossesConstants.id("thunder_strike_probe"), "emissive");
-    public static final String[] ALL_BONES = { "root" };
+    public static final ModelLayerLocation LAYER_LOCATION =
+            new ModelLayerLocation(TeyvatBossesConstants.id("thunder_strike_probe"), "main");
+    public static final ModelLayerLocation LAYER_LOCATION_EMISSIVE =
+            new ModelLayerLocation(TeyvatBossesConstants.id("thunder_strike_probe"), "emissive");
 
     private final ModelPart root;
-    private final Map<String, ModelPart> bones = new HashMap<>();
-    private final Map<String, PartPose> initialPoses = new HashMap<>();
 
     public ThunderStrikeProbeModel(ModelPart rootPart) {
         this.root = rootPart.getChild("root");
-        collectBones("root", this.root);
     }
 
-    private void collectBones(String name, ModelPart part) {
-        bones.put(name, part);
-        initialPoses.put(name, part.storePose());
-        for (String childName : ALL_BONES) {
-            if (part.hasChild(childName)) collectBones(childName, part.getChild(childName));
-        }
-    }
-
-    public ModelPart getBone(String name) { return bones.get(name); }
-    public PartPose getInitialPose(String name) { return initialPoses.get(name); }
     public static LayerDefinition createBodyLayer() { return createLayer(0.0F); }
-    public static LayerDefinition createEmissiveLayer() { return createLayer(0.055F); }
+    public static LayerDefinition createEmissiveLayer() { return createLayer(0.04F); }
 
     private static LayerDefinition createLayer(float inflate) {
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition rootDef = mesh.getRoot();
-        PartDefinition b_root = build_root(rootDef, inflate);
-        return LayerDefinition.create(mesh, 256, 256);
-    }
-    private static PartDefinition build_root(PartDefinition parent, float inflate) {
-        PartDefinition part = parent.addOrReplaceChild("root", CubeListBuilder.create()
-                .texOffs(98, 2).addBox(-0.600F, -22.500F, -0.600F, 1.200F, 5.000F, 1.200F, new CubeDeformation(inflate + 0.002F))
-                .texOffs(105, 2).addBox(-4.600F, -11.700F, -4.600F, 9.200F, 1.200F, 1.200F, new CubeDeformation(inflate + 0.000F))
-                .texOffs(128, 2).addBox(-4.600F, -11.700F, 3.400F, 9.200F, 1.200F, 1.200F, new CubeDeformation(inflate + 0.002F))
-                .texOffs(62, 2).addBox(-4.600F, -11.700F, -3.400F, 1.200F, 1.200F, 6.800F, new CubeDeformation(inflate + 0.004F))
-                .texOffs(80, 2).addBox(3.400F, -11.700F, -3.400F, 1.200F, 1.200F, 6.800F, new CubeDeformation(inflate + 0.006F))
-                , PartPose.offset(0.000F, 24.000F, 0.000F));
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(2, 2).addBox(-1.200F, -8.750F, -1.200F, 2.400F, 17.500F, 2.400F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(0.000F, -9.250F, 0.000F, -0.0000F, 0.7854F, -0.0000F));
-        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(38, 2).addBox(-1.400F, -6.000F, -0.900F, 2.800F, 12.000F, 1.800F, new CubeDeformation(inflate + 0.004F)), PartPose.offsetAndRotation(0.000F, -9.000F, -2.500F, -0.2094F, 0.0000F, -0.0000F));
-        part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(50, 2).addBox(-1.400F, -6.000F, -0.900F, 2.800F, 12.000F, 1.800F, new CubeDeformation(inflate + 0.006F)), PartPose.offsetAndRotation(0.000F, -9.000F, 2.500F, 0.2094F, 0.0000F, -0.0000F));
-        part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(14, 2).addBox(-0.900F, -6.000F, -1.400F, 1.800F, 12.000F, 2.800F, new CubeDeformation(inflate + 0.008F)), PartPose.offsetAndRotation(-2.500F, -9.000F, 0.000F, -0.0000F, 0.0000F, 0.2094F));
-        part.addOrReplaceChild("c_5", CubeListBuilder.create().texOffs(26, 2).addBox(-0.900F, -6.000F, -1.400F, 1.800F, 12.000F, 2.800F, new CubeDeformation(inflate + 0.010F)), PartPose.offsetAndRotation(2.500F, -9.000F, 0.000F, -0.0000F, 0.0000F, -0.2094F));
-        return part;
+        PartDefinition root = rootDef.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
+
+        // Tall razor-tapered glowing Electro crystal needle (rotated 45 deg diamond profile)
+        root.addOrReplaceChild("core_spire", CubeListBuilder.create()
+                .texOffs(2, 16).addBox(-1.4F, -8.0F, -1.4F, 2.8F, 7.0F, 2.8F, new CubeDeformation(inflate))
+                .texOffs(2, 8).addBox(-1.0F, -18.0F, -1.0F, 2.0F, 10.5F, 2.0F, new CubeDeformation(inflate))
+                .texOffs(2, 2).addBox(-0.6F, -26.0F, -0.6F, 1.2F, 8.5F, 1.2F, new CubeDeformation(inflate))
+                .texOffs(2, 0).addBox(-0.3F, -30.5F, -0.3F, 0.6F, 4.8F, 0.6F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, (float) (Math.PI / 4.0D), 0.0F));
+
+        // 4 slender royal-indigo armor fins flanking the lower spire
+        for (int i = 0; i < 4; i++) {
+            float ang = (float) (i * Math.PI * 0.5D + Math.PI * 0.25D);
+            float fx = (float) Math.cos(ang) * 2.0F;
+            float fz = (float) Math.sin(ang) * 2.0F;
+            root.addOrReplaceChild("fin_" + i, CubeListBuilder.create()
+                    .texOffs(34, 6).addBox(-0.5F, -11.5F, -1.3F, 1.0F, 10.0F, 2.6F, new CubeDeformation(inflate)),
+                    PartPose.offsetAndRotation(fx, -1.0F, fz, 0.14F, -ang, 0.0F));
+        }
+
+        // 3 floating glowing amethyst shards orbiting the spire
+        for (int i = 0; i < 3; i++) {
+            float ang = (float) (i * Math.PI * 2.0D / 3.0D);
+            float sx = (float) Math.cos(ang) * 5.2F;
+            float sz = (float) Math.sin(ang) * 5.2F;
+            float sy = -7.0F - i * 3.0F;
+            root.addOrReplaceChild("shard_" + i, CubeListBuilder.create()
+                    .texOffs(4, 10).addBox(-0.6F, -2.2F, -0.6F, 1.2F, 4.4F, 1.2F, new CubeDeformation(inflate)),
+                    PartPose.offsetAndRotation(sx, sy, sz, 0.25F, ang, 0.18F));
+        }
+
+        return LayerDefinition.create(mesh, 64, 64);
     }
 
     @Override
-    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {}
+    public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
+    }
 
     @Override
-    public void renderToBuffer(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        root.render(poseStack, buffer, packedLight, packedOverlay, color);
+    public void renderToBuffer(PoseStack poseStack, VertexConsumer consumer, int packedLight, int packedOverlay, int color) {
+        root.render(poseStack, consumer, packedLight, packedOverlay, color);
     }
 }

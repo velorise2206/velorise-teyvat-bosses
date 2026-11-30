@@ -21,8 +21,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Renders the 3D Electro-infused {@code Thunder Surge Elytra} wings (diffuse + glowing emissive)
- * on the back of any player wearing {@code thunder_elytra} or a Thunder-Surge-infused Elytra.
+ * Renders the 3D Electro-infused {@code Thunder Surge Elytra} wings using vanilla's exact
+ * {@link RenderType#armorCutoutNoCull} diffuse pass + {@link RenderType#eyes} zero-Z-fight emissive pass.
  */
 public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
     private static final ResourceLocation TEX =
@@ -49,10 +49,12 @@ public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>
         this.getParentModel().copyPropertiesTo(this.elytraModel);
         this.elytraModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutout(TEX), chest.hasFoil());
+        // Pass 1: exact vanilla ElytraLayer render type (armorCutoutNoCull + armor foil)
+        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(TEX), chest.hasFoil());
         this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
 
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE, false));
+        // Pass 2: vanilla additive eyes pass (depth-equal glow, zero Z-fighting!)
+        VertexConsumer em = buffer.getBuffer(RenderType.eyes(EMISSIVE));
         this.elytraModel.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }

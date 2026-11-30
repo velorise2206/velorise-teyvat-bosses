@@ -45,8 +45,33 @@ public class ThunderManifestationModel<T extends Entity> extends EntityModel<T> 
     public void resetPose() {
         for (Map.Entry<String, ModelPart> e : bones.entrySet()) {
             PartPose pose = initialPoses.get(e.getKey());
-            if (pose != null) e.getValue().loadPose(pose);
-            e.getValue().visible = true;
+            ModelPart part = e.getValue();
+            if (pose != null) part.loadPose(pose);
+            part.xScale = 1.0F;
+            part.yScale = 1.0F;
+            part.zScale = 1.0F;
+            part.visible = true;
+        }
+        // Genshin Archive proportional scaling: slender tall torso, tall ears, long pointed tail, sleek extended wings
+        applyBoneScale("torso",        0.84F, 1.16F, 0.88F);
+        applyBoneScale("collar",       0.88F, 1.05F, 0.90F);
+        applyBoneScale("head",         0.94F, 1.02F, 0.94F);
+        applyBoneScale("ear_l",        0.88F, 1.18F, 0.90F);
+        applyBoneScale("ear_r",        0.88F, 1.18F, 0.90F);
+        applyBoneScale("tail_upper",   0.84F, 1.24F, 0.86F);
+        applyBoneScale("tail_lower",   0.78F, 1.38F, 0.82F);
+        applyBoneScale("wing_l_root",  1.22F, 1.04F, 1.00F);
+        applyBoneScale("wing_r_root",  1.22F, 1.04F, 1.00F);
+        applyBoneScale("wing_l_outer", 1.16F, 1.04F, 1.00F);
+        applyBoneScale("wing_r_outer", 1.16F, 1.04F, 1.00F);
+    }
+
+    private void applyBoneScale(String name, float sx, float sy, float sz) {
+        ModelPart p = bones.get(name);
+        if (p != null) {
+            p.xScale = sx;
+            p.yScale = sy;
+            p.zScale = sz;
         }
     }
 

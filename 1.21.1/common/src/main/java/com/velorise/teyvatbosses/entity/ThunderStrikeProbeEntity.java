@@ -17,8 +17,20 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-/** Lightning Strike Probe dropped on the arena; detonates with Electro bolt and triggers Boss Lock-On. */
+/**
+ * Genshin-authentic Arena Lightning Strike Probe:
+ * Deployed across the arena floor (wide hexagon around arena center, NOT stacked on player),
+ * stays active on the arena and fires 2 telegraphed Electro storm waves (Wave 1 at tick 65,
+ * Wave 2 at tick 145) before dissipating at tick 160. Hitting a player triggers Boss Lock-On.
+ */
 public class ThunderStrikeProbeEntity extends Entity {
+    public static final int WAVE1_CHARGE_START = 25;
+    public static final int WAVE1_DETONATE     = 65;
+    public static final int WAVE2_CHARGE_START = 105;
+    public static final int WAVE2_DETONATE     = 145;
+    public static final int DISCARD_TICK       = 158;
+    public static final float BLAST_RADIUS     = 3.8F;
+
     private int lifeTicks = 0;
     @Nullable
     private ThunderManifestationEntity ownerBoss;
@@ -39,24 +51,31 @@ public class ThunderStrikeProbeEntity extends Entity {
         super.tick();
         lifeTicks++;
         if (level().isClientSide()) {
-            if (lifeTicks % 4 == 0) {
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(), 0.0D, 0.08D, 0.0D);
+            if (lifeTicks % 5 == 0) {
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.1D, getZ(), 0.0D, 0.06D, 0.0D);
             }
             return;
         }
-        if (lifeTicks == 45 && level() instanceof ServerLevel sl) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.2F, 1.15F);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 28, 1.5D, 1.2D, 1.5D, 0.2D);
-            AABB box = new AABB(getX() - 3.6D, getY() - 1.5D, getZ() - 3.6D, getX() + 3.6D, getY() + 4.0D, getZ() + 3.6D);
-            List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
-                    e -> e != ownerBoss && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
-            for (LivingEntity v : victims) {
-                StavesElementBridge.dealElementalDamage(v, ownerBoss, "ELECTRO", 12.0F, 1.0F, false, 0.25F);
-                if (v instanceof Player && ownerBoss != null && ownerBoss.isAlive()) {
-                    ownerBoss.triggerLockOnEnrage(sl);
-                }
-            }
+        if ((lifeTicks == WAVE1_DETONATE || lifeTicks == WAVE2_DETONATE) && level() instanceof ServerLevel sl) {
+            detonateWave(sl);
+        }
+        if (lifeTicks >= DISCARD_TICK) {
             discard();
+        }
+    }
+
+    private void detonateWave(ServerLevel sl) {
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.15F, 1.15F);
+        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 28, 1.5D, 1.2D, 1.5D, 0.2D);
+        AABB box = new AABB(getX() - BLAST_RADIUS, getY() - 1.5D, getZ() - BLAST_RADIUS,
+                getX() + BLAST_RADIUS, getY() + 4.5D, getZ() + BLAST_RADIUS);
+        List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
+                e -> e != ownerBoss && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+        for (LivingEntity v : victims) {
+            StavesElementBridge.dealElementalDamage(v, ownerBoss, "ELECTRO", 11.5F, 1.0F, false, 0.25F);
+            if (v instanceof Player && ownerBoss != null && ownerBoss.isAlive()) {
+                ownerBoss.triggerLockOnEnrage(sl);
+            }
         }
     }
 
