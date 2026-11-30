@@ -15,6 +15,11 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.Level;
+import net.minecraft.core.Direction;
+import net.minecraft.core.BlockPos;
 import org.joml.Matrix4f;
 
 /**
@@ -79,20 +84,20 @@ public class PrimoInfusedStoneRenderer extends EntityRenderer<PrimoInfusedStoneE
         int[] rgb = entity.getInfusionRgb();
 
         if (entity.getPhase() == PrimoInfusedStoneEntity.PHASE_LAVA_POOL) {
-            // Static cracked volcanic basalt crater (fixed radius, zero wobble!) with gentle magma glow pulse
+            // Per-block terrain-conforming clipped 16x16 boxy crater decal:
+            // Hugs slabs/steps and clips cleanly at block ledges so it NEVER floats over empty air!
             float glowPulse = 0.82F + 0.18F * Mth.sin(clientSec * 6.5F);
             float radius = 2.85F;
-            poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(entity.getSpinYaw()));
+            // Snap yaw to 90-degree increments so the 16x16 boxy pixels align cleanly with Minecraft's block grid
+            int rotQuarter = Math.floorMod(Math.round(entity.getSpinYaw() / 90.0F), 4);
             PoseStack.Pose pose = poseStack.last();
-            // Pass 1: Completely static cracked basalt & lava decal anchored cleanly to the ground
+            // Pass 1: Clipped diffuse cracked-basalt crater per supported ground block
             VertexConsumer dvc = buf.getBuffer(RenderType.entityTranslucent(blastZoneFor(entity.getInfusion())));
-            drawTexturedGroundQuad(dvc, pose, radius, 0.055F, 255, 255, 255, 240, packedLight);
-            // Pass 2: Gentle emissive glow pulse inside the cracks (geometry never scales or wobbles)
+            drawTerrainConformingBlastZone(entity, dvc, pose, radius, 0.045F, rotQuarter, 255, 255, 255, 242, packedLight);
+            // Pass 2: Clipped emissive elemental crack glow pulse per supported ground block
             VertexConsumer evc = buf.getBuffer(RenderType.entityTranslucentEmissive(blastZoneEmissiveFor(entity.getInfusion())));
             int ea = Mth.clamp((int) (235 * glowPulse), 0, 255);
-            drawTexturedGroundQuad(evc, pose, radius, 0.068F, 255, 255, 255, ea, LightTexture.FULL_BRIGHT);
-            poseStack.popPose();
+            drawTerrainConformingBlastZone(entity, evc, pose, radius, 0.058F, rotQuarter, 255, 255, 255, ea, LightTexture.FULL_BRIGHT);
             super.render(entity, entityYaw, partialTicks, poseStack, buf, packedLight);
             return;
         }
@@ -197,6 +202,107 @@ public class PrimoInfusedStoneRenderer extends EntityRenderer<PrimoInfusedStoneE
             vc.addVertex(mat, c0 * rOut, 0.06F, s0 * rOut).setColor(r, g, b, a);
             vc.addVertex(mat, c0 * rIn, 0.06F, s0 * rIn).setColor(r, g, b, a);
         }
+    }
+
+    /**
+     * Per-Block Terrain-Conforming Clipped Decal Projection:
+     * Iterates every world block column overlapping the blast-zone AABB, verifies solid ground support
+     * within [-2, +1] blocks vertically (rejecting ledges/drop-offs with no block underneath and blocks
+     * buried inside walls), conforms Y to each block's actual VoxelShape top face (slabs/stairs), and
+     * projects exact clipped UVs onto that 1x1 block cell. Zero floating over cliff edges!
+     */
+    private static void drawTerrainConformingBlastZone(
+            PrimoInfusedStoneEntity entity, VertexConsumer vc, PoseStack.Pose pose,
+            float radius, float yOffset, int rotQuarter,
+            int red, int green, int blue, int alpha, int light
+    ) {
+        Level level = entity.level();
+        double ex = entity.getX();
+        double ey = entity.getY();
+        double ez = entity.getZ();
+        int baseY = Mth.floor(ey - 0.05D);
+
+        int minBx = Mth.floor(ex - radius);
+        int maxBx = Mth.floor(ex + radius);
+        int minBz = Mth.floor(ez - radius);
+        int maxBz = Mth.floor(ez + radius);
+
+        Matrix4f mat = pose.pose();
+        BlockPos.MutableBlockPos mpos = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos abovePos = new BlockPos.MutableBlockPos();
+        float invDiam = 1.0F / (2.0F * radius);
+
+        for (int bx = minBx; bx <= maxBx; bx++) {
+            double wx0 = Math.max((double) bx, ex - radius);
+            double wx1 = Math.min((double) (bx + 1), ex + radius);
+            if (wx1 - wx0 < 1.0E-3D) continue;
+
+            for (int bz = minBz; bz <= maxBz; bz++) {
+                double wz0 = Math.max((double) bz, ez - radius);
+                double wz1 = Math.min((double) (bz + 1), ez + radius);
+                if (wz1 - wz0 < 1.0E-3D) continue;
+
+                // Find highest valid supporting solid block top within [baseY + 1 down to baseY - 2]
+                double foundTopY = Double.NaN;
+                for (int dy = 1; dy >= -2; dy--) {
+                    int by = baseY + dy;
+                    mpos.set(bx, by, bz);
+                    BlockState state = level.getBlockState(mpos);
+                    VoxelShape shape = state.getCollisionShape(level, mpos);
+                    if (shape.isEmpty()) continue;
+
+                    double topY = by + shape.max(Direction.Axis.Y);
+                    // Reject surfaces buried beneath a full solid block (inside walls)
+                    abovePos.set(bx, by + 1, bz);
+                    BlockState aboveState = level.getBlockState(abovePos);
+                    if (topY >= by + 0.99D && aboveState.isCollisionShapeFullBlock(level, abovePos)) {
+                        continue;
+                    }
+                    foundTopY = topY;
+                    break;
+                }
+
+                // No solid ground block beneath this cell (e.g. cliff edge / drop-off) -> clip completely!
+                if (Double.isNaN(foundTopY)) continue;
+
+                float x0 = (float) (wx0 - ex);
+                float x1 = (float) (wx1 - ex);
+                float z0 = (float) (wz0 - ez);
+                float z1 = (float) (wz1 - ez);
+                float ly = (float) (foundTopY - ey) + yOffset;
+
+                float u00 = projU(x0, z0, radius, invDiam, rotQuarter), v00 = projV(x0, z0, radius, invDiam, rotQuarter);
+                float u01 = projU(x0, z1, radius, invDiam, rotQuarter), v01 = projV(x0, z1, radius, invDiam, rotQuarter);
+                float u11 = projU(x1, z1, radius, invDiam, rotQuarter), v11 = projV(x1, z1, radius, invDiam, rotQuarter);
+                float u10 = projU(x1, z0, radius, invDiam, rotQuarter), v10 = projV(x1, z0, radius, invDiam, rotQuarter);
+
+                // Top face anchored flush to the block's collision top
+                vc.addVertex(mat, x0, ly, z0).setColor(red, green, blue, alpha).setUv(u00, v00).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+                vc.addVertex(mat, x0, ly, z1).setColor(red, green, blue, alpha).setUv(u01, v01).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+                vc.addVertex(mat, x1, ly, z1).setColor(red, green, blue, alpha).setUv(u11, v11).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+                vc.addVertex(mat, x1, ly, z0).setColor(red, green, blue, alpha).setUv(u10, v10).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0.0F, 1.0F, 0.0F);
+            }
+        }
+    }
+
+    private static float projU(float dx, float dz, float r, float invDiam, int rotQuarter) {
+        float rx = switch (rotQuarter) {
+            case 1 -> dz;
+            case 2 -> -dx;
+            case 3 -> -dz;
+            default -> dx;
+        };
+        return Mth.clamp((rx + r) * invDiam, 0.0F, 1.0F);
+    }
+
+    private static float projV(float dx, float dz, float r, float invDiam, int rotQuarter) {
+        float rz = switch (rotQuarter) {
+            case 1 -> -dx;
+            case 2 -> -dz;
+            case 3 -> dx;
+            default -> dz;
+        };
+        return Mth.clamp((rz + r) * invDiam, 0.0F, 1.0F);
     }
 
     private static void drawTexturedGroundQuad(VertexConsumer vc, PoseStack.Pose pose, float r, float y,
