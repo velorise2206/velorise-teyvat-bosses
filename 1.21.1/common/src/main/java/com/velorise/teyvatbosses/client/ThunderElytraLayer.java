@@ -3,11 +3,10 @@ package com.velorise.teyvatbosses.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
+import com.velorise.teyvatbosses.client.model.ThunderElytraModel;
 import com.velorise.teyvatbosses.item.ThunderElytraHelper;
-import net.minecraft.client.model.ElytraModel;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.EntityModelSet;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -21,8 +20,8 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * Renders the 3D Electro-infused {@code Thunder Surge Elytra} wings using vanilla's exact
- * {@link RenderType#armorCutoutNoCull} diffuse pass + {@link RenderType#eyes} zero-Z-fight emissive pass.
+ * Renders the sleek, curved & tapered 3D Electro-infused {@code Thunder Surge Elytra} wings
+ * using {@link ThunderElytraModel} (diffuse cutout + inflated zero-Z-fight emissive pass).
  */
 public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
     private static final ResourceLocation TEX =
@@ -30,11 +29,13 @@ public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>
     private static final ResourceLocation EMISSIVE =
             TeyvatBossesConstants.id("textures/entity/thunder_elytra_emissive.png");
 
-    private final ElytraModel<T> elytraModel;
+    private final ThunderElytraModel<T> elytraModel;
+    private final ThunderElytraModel<T> emissiveModel;
 
     public ThunderElytraLayer(RenderLayerParent<T, M> parent, EntityModelSet modelSet) {
         super(parent);
-        this.elytraModel = new ElytraModel<>(modelSet.bakeLayer(ModelLayers.ELYTRA));
+        this.elytraModel = new ThunderElytraModel<>(modelSet.bakeLayer(ThunderElytraModel.LAYER_LOCATION));
+        this.emissiveModel = new ThunderElytraModel<>(modelSet.bakeLayer(ThunderElytraModel.LAYER_LOCATION_EMISSIVE));
     }
 
     @Override
@@ -49,13 +50,13 @@ public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>
         this.getParentModel().copyPropertiesTo(this.elytraModel);
         this.elytraModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
-        // Pass 1: exact vanilla ElytraLayer render type (armorCutoutNoCull + armor foil)
         VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.armorCutoutNoCull(TEX), chest.hasFoil());
         this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY);
 
-        // Pass 2: vanilla additive eyes pass (depth-equal glow, zero Z-fighting!)
-        VertexConsumer em = buffer.getBuffer(RenderType.eyes(EMISSIVE));
-        this.elytraModel.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        this.getParentModel().copyPropertiesTo(this.emissiveModel);
+        this.emissiveModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
+        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE, false));
+        this.emissiveModel.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         poseStack.popPose();
     }
 }

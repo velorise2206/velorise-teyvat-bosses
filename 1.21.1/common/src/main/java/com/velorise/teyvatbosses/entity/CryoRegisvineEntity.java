@@ -110,6 +110,12 @@ public class CryoRegisvineEntity extends Monster {
             SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_COROLLA_PHASE =
             SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_INNER_RING_TICKS =
+            SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_OUTER_RING_TICKS =
+            SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_OUTER_RING_SWEEP =
+            SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_ROOT_YAW =
             SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_TELEGRAPH_RADIUS =
@@ -141,6 +147,25 @@ public class CryoRegisvineEntity extends Monster {
     private int lastAttackAnim = -1;
     private int closeCampTicks = 0;
     private float attackStartYaw = 0.0F;
+    private int innerRingTicks = 0;
+    private int outerRingTicks = 0;
+    private int corollaPhaseTicks = 0;
+    private int unbrokenCoreTicks = 0;
+    private int queuedNextAnim = -1;
+    private int homingBarrageCount = 4;
+    private final java.util.Map<java.util.UUID, Integer> rotaryHitCounts = new java.util.HashMap<>();
+    private final java.util.List<PendingSpikeTrail> pendingSpikeTrails = new java.util.ArrayList<>();
+
+    private static final class PendingSpikeTrail {
+        final double originX, originZ;
+        final float baseYawDeg;
+        final float damagePerSpike;
+        int step = 0;
+        int cooldown = 0;
+        PendingSpikeTrail(double ox, double oz, float yawDeg, float dmg) {
+            this.originX = ox; this.originZ = oz; this.baseYawDeg = yawDeg; this.damagePerSpike = dmg;
+        }
+    }
     private float tripleSlamYaw = 0.0F;
     private boolean customDeathHandled = false;
     private final BossDamageCap damageCap = new BossDamageCap();
@@ -188,6 +213,9 @@ public class CryoRegisvineEntity extends Monster {
         builder.define(DATA_ANIM_EPOCH, 0);
         builder.define(DATA_SHIELD_PROGRESS, 0.0F);
         builder.define(DATA_COROLLA_PHASE, 0);
+        builder.define(DATA_INNER_RING_TICKS, 0);
+        builder.define(DATA_OUTER_RING_TICKS, 0);
+        builder.define(DATA_OUTER_RING_SWEEP, 0.0F);
         builder.define(DATA_ROOT_YAW, 0.0F);
         builder.define(DATA_TELEGRAPH_RADIUS, 0.0F);
         builder.define(DATA_TELEGRAPH_X, 0.0F);
@@ -203,6 +231,10 @@ public class CryoRegisvineEntity extends Monster {
     public float getShieldProgress() { return entityData.get(DATA_SHIELD_PROGRESS); }
     public int getCorollaPhase() { return entityData.get(DATA_COROLLA_PHASE); }
     public float getRootYaw() { return entityData.get(DATA_ROOT_YAW); }
+    public int getInnerRingTicks() { return entityData.get(DATA_INNER_RING_TICKS); }
+    public int getOuterRingTicks() { return entityData.get(DATA_OUTER_RING_TICKS); }
+    public float getOuterRingSweep() { return entityData.get(DATA_OUTER_RING_SWEEP); }
+    public float getAttackStartYaw() { return attackStartYaw; }
     public float getTelegraphRadius() { return entityData.get(DATA_TELEGRAPH_RADIUS); }
     public Vec3 getTelegraphPos() {
         return new Vec3(entityData.get(DATA_TELEGRAPH_X), entityData.get(DATA_TELEGRAPH_Y), entityData.get(DATA_TELEGRAPH_Z));
@@ -491,6 +523,9 @@ public class CryoRegisvineEntity extends Monster {
         int st = getBossState();
         updateBossBar(st);
 
+        tickPendingSpikeTrails(sl);
+        tickCryoInfusedOuterRing(sl);
+
         if (st == STATE_DEATH) {
             if (stateTicks >= ANIM_DURATIONS_TICKS[ANIM_DEATH]) discard();
             return;
@@ -566,12 +601,16 @@ public class CryoRegisvineEntity extends Monster {
                 applyPhaseShield();
                 faceTarget(nearest, 180.0F);
                 attackStartYaw = getYRot();
-                // Exact Genshin phase transition: Corolla phase opens with 360° Rotary Beam; Roots reform opens with Frost Ring!
+                corollaPhaseTicks = 0;
+                unbrokenCoreTicks = 0;
+                // Exact Genshin phase transition: Corolla phase opens with Flail -> Rotary Spray; Roots reform opens with Spin!
                 if (nextPhase == 1) {
                     notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.corolla_converge");
-                    transitionTo(STATE_COMBAT, ANIM_ROTARY_SPRAY);
+                    queuedNextAnim = ANIM_ROTARY_SPRAY;
+                    transitionTo(STATE_COMBAT, ANIM_FLAIL_360);
                 } else {
                     notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.roots_reformed");
+                    queuedNextAnim = -1;
                     transitionTo(STATE_COMBAT, ANIM_SPIN_FROST_RING);
                 }
                 attackCooldown = 44;
@@ -594,6 +633,24 @@ public class CryoRegisvineEntity extends Monster {
         int anim = getAnimId();
         int aTick = serverAnimTick;
 
+        unbrokenCoreTicks++;
+        if (getCorollaPhase() == 1) {
+            corollaPhaseTicks++;
+            // Genshin parity: if Corolla Core is not broken after a long period (45s = 900 ticks), return to Roots Phase
+            if (corollaPhaseTicks >= 900 && anim == ANIM_IDLE_COMBAT) {
+                corollaPhaseTicks = 0;
+                unbrokenCoreTicks = 0;
+                queuedNextAnim = -1;
+                entityData.set(DATA_COROLLA_PHASE, 0);
+                applyPhaseShield();
+                notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.roots_reformed");
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.5F, 0.82F);
+                attackStartYaw = getYRot();
+                playAnim(ANIM_SPIN_FROST_RING);
+                return;
+            }
+        }
+
         if (anim == ANIM_IDLE_COMBAT) {
             faceTarget(nearest, 9.0F);
             if (attackCooldown > 0) {
@@ -604,40 +661,75 @@ public class CryoRegisvineEntity extends Monster {
         } else {
             executeAttackTick(sl, nearest, anim, aTick);
             if (aTick >= ANIM_DURATIONS_TICKS[anim]) {
-                playAnim(ANIM_IDLE_COMBAT);
-                int phaseBonus = (getCorollaPhase() == 1) ? 6 : 0;
-                attackCooldown = Math.max(52, 58 - phaseBonus) + random.nextInt(24);
+                if (queuedNextAnim >= 0) {
+                    int next = queuedNextAnim;
+                    queuedNextAnim = -1;
+                    faceTarget(nearest, 180.0F);
+                    attackStartYaw = getYRot();
+                    lastAttackAnim = next;
+                    playAnim(next);
+                } else {
+                    playAnim(ANIM_IDLE_COMBAT);
+                    int phaseBonus = (getCorollaPhase() == 1) ? 6 : 0;
+                    attackCooldown = Math.max(52, 58 - phaseBonus) + random.nextInt(24);
+                }
             }
         }
     }
 
     private void pickNextAttack(LivingEntity target) {
         double dist = Math.sqrt(target.distanceToSqr(this));
+        double targetYaw = Math.toDegrees(Math.atan2(-(target.getX() - getX()), target.getZ() - getZ()));
+        float yawDiff = Math.abs(Mth.wrapDegrees((float) targetYaw - getYRot()));
         int chosen;
 
-        // Reactive anti-camp punish if player hugs roots for > 3.5 seconds
-        if (closeCampTicks >= 70 && lastAttackAnim != ANIM_FLAIL_360) {
+        // 1. Genshin Half Flail punish if player circles behind the Regisvine
+        if (yawDiff > 115.0F && dist < 9.5D && lastAttackAnim != ANIM_HALF_FLAIL_COMBO) {
+            chosen = ANIM_HALF_FLAIL_COMBO;
+        }
+        // 2. Long unbroken core (> 21s) -> mandatory Spin -> Blizzard combo
+        else if (unbrokenCoreTicks >= 420 && lastAttackAnim != ANIM_BLIZZARD_CHANNEL) {
+            unbrokenCoreTicks = 0;
+            queuedNextAnim = ANIM_BLIZZARD_CHANNEL;
+            chosen = ANIM_SPIN_FROST_RING;
+        }
+        // 3. Reactive anti-camp punish if player hugs roots for > 3.5 seconds
+        else if (closeCampTicks >= 70 && lastAttackAnim != ANIM_FLAIL_360) {
             closeCampTicks = 0;
             chosen = random.nextBoolean() ? ANIM_FLAIL_360 : ANIM_SPIN_FROST_RING;
         } else {
             int[] pool;
             if (getCorollaPhase() == 1) {
-                // Corolla Phase: favors Triple Slam, Frost Field Ice Pillars, Rotary Beam, 2-Pass Lasers
-                pool = dist < 8.5D
-                        ? new int[]{ANIM_FACEPLANT_TRIPLE, ANIM_FACEPLANT_SINGLE, ANIM_FLAIL_360, ANIM_HALF_FLAIL_COMBO, ANIM_BLIZZARD_CHANNEL}
-                        : new int[]{ANIM_BLIZZARD_CHANNEL, ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_ROTARY_SPRAY, ANIM_FACEPLANT_TRIPLE};
+                boolean inFrozenOuterRing = outerRingTicks > 0 && dist >= 7.5D && dist <= 17.5D;
+                if (inFrozenOuterRing) {
+                    // Corolla Phase: Ice Beams & Homing Icicles unlocked when target is inside Rotary Spray's frozen outer ring
+                    pool = new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_FACEPLANT_TRIPLE, ANIM_ROTARY_SPRAY};
+                } else {
+                    // Corolla Phase default: strongly favors Triple Faceplant, Flail, Half Flail Combo, Rotary Spray
+                    pool = dist < 8.5D
+                            ? new int[]{ANIM_FACEPLANT_TRIPLE, ANIM_FLAIL_360, ANIM_HALF_FLAIL_COMBO, ANIM_FACEPLANT_TRIPLE, ANIM_SPIN_FROST_RING}
+                            : new int[]{ANIM_FACEPLANT_TRIPLE, ANIM_ROTARY_SPRAY, ANIM_HALF_FLAIL_COMBO, ANIM_SPIN_FROST_RING};
+                }
             } else {
-                // Roots Phase: balanced mix of Twin Lasers, Homing Darts, Slams, Whip Spin, Pillars
+                // Roots Phase: Ice Beams, Homing Icicles, Single/Triple Faceplant, Spin -> Blizzard
                 pool = dist < 8.0D
-                        ? new int[]{ANIM_FACEPLANT_SINGLE, ANIM_FLAIL_360, ANIM_HALF_FLAIL_COMBO, ANIM_FACEPLANT_TRIPLE, ANIM_SPIN_FROST_RING}
-                        : new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_BLIZZARD_CHANNEL, ANIM_ROTARY_SPRAY, ANIM_FACEPLANT_SINGLE};
+                        ? new int[]{ANIM_FACEPLANT_SINGLE, ANIM_SPIN_FROST_RING, ANIM_HALF_FLAIL_COMBO, ANIM_FACEPLANT_TRIPLE, ANIM_FLAIL_360}
+                        : new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_FACEPLANT_SINGLE, ANIM_SPIN_FROST_RING};
             }
             chosen = pool[random.nextInt(pool.length)];
             if (chosen == lastAttackAnim && pool.length > 1) {
                 chosen = pool[(random.nextInt(pool.length - 1) + 1) % pool.length];
             }
+            // Genshin parity: Blizzard is ALWAYS preceded by Spin
+            if (chosen == ANIM_BLIZZARD_CHANNEL) {
+                queuedNextAnim = ANIM_BLIZZARD_CHANNEL;
+                chosen = ANIM_SPIN_FROST_RING;
+            }
         }
-
+        if (chosen == ANIM_HOMING_ICICLES) {
+            int[] counts = {2, 4, 6};
+            homingBarrageCount = counts[random.nextInt(counts.length)];
+        }
         lastAttackAnim = chosen;
         faceTarget(target, 180.0F);
         attackStartYaw = getYRot();
@@ -720,7 +812,9 @@ public class CryoRegisvineEntity extends Monster {
                 // Genshin-accurate rapid 3-revolution frost spin (ticks 12..39)
                 if (t == 16) {
                     clearTelegraph();
-                    ringAoE(sl, 9.6D, 22.0F, 1.25D);
+                    innerRingTicks = 180; // 8.0s Cryo-infused inner ground (30% ATK/s)
+                    entityData.set(DATA_INNER_RING_TICKS, innerRingTicks);
+                    ringAoE(sl, 9.6D, 32.0F, 1.35D); // 100% ATK + knockback
                     spawnSpikeRing(sl, 6.8D, 8, 13.0F, 0.95F);
                 }
                 if (t == 26) {
@@ -756,31 +850,42 @@ public class CryoRegisvineEntity extends Monster {
                 }
             }
             case ANIM_ROTARY_SPRAY -> {
+                if (t < 14) {
+                    faceTarget(target, 12.0F);
+                    attackStartYaw = getYRot();
+                }
                 if (t == 10) {
+                    rotaryHitCounts.clear();
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.3F, 1.15F);
                 }
                 if (t == 16) {
+                    outerRingTicks = 230; // ~3.5s sweep + 8.0s persistent Cryo-infused outer arena ring
+                    entityData.set(DATA_OUTER_RING_TICKS, outerRingTicks);
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.4F, 1.25F);
                 }
-                if (t >= 16 && t <= 84 && t % 4 == 0) {
-                    float a = Mth.clamp((t - 14.0F) / 70.0F, 0.0F, 1.0F);
+                if (t >= 16 && t <= 84) {
+                    float a = Mth.clamp((t - 16.0F) / 68.0F, 0.0F, 1.0F);
                     float smooth = a * a * (3.0F - 2.0F * a);
-                    float beamYaw = attackStartYaw - smooth * 360.0F;
-                    sweepBeamRay(sl, beamYaw, 18.5D, 19.0F);
+                    entityData.set(DATA_OUTER_RING_SWEEP, smooth);
+                    if (t % 4 == 0) {
+                        float beamYaw = attackStartYaw - smooth * 360.0F;
+                        sweepRotaryBeamWithDecay(sl, beamYaw, 18.5D, 16.0F); // 50% ATK every 0.2s with Damage Sequence decay
+                    }
                 }
             }
             case ANIM_HOMING_ICICLES -> {
                 faceTarget(target, 11.0F);
-                // 8 curving Cryo Crystal Darts alternating left/right stamen pods
-                if (t >= 14 && t <= 42 && (t - 14) % 4 == 0) {
-                    int idx = (t - 14) / 4;
+                // 2, 4, or 6 barrages (2 darts per barrage = 4, 8, or 12 darts) alternating left/right stamen pods
+                int maxIdx = homingBarrageCount * 2;
+                if (t >= 14 && (t - 14) % 3 == 0 && (t - 14) / 3 < maxIdx) {
+                    int idx = (t - 14) / 3;
                     double side = (idx % 2 == 0) ? 2.5D : -2.5D;
                     float rad = getYRot() * Mth.DEG_TO_RAD;
                     Vec3 right = new Vec3(Math.cos(rad), 0.0D, Math.sin(rad));
                     Vec3 forward = new Vec3(-Math.sin(rad), 0.0D, Math.cos(rad));
                     Vec3 origin = position().add(right.scale(side)).add(0.0D, 4.9D, 0.0D);
                     // Launch outward + slightly up so it curves gracefully into the player like Genshin
-                    Vec3 initialVel = right.scale(side * 0.18D).add(forward.scale(0.32D)).add(0.0D, 0.22D, 0.0D);
+                    Vec3 initialVel = right.scale(side * 0.15D).add(forward.scale(0.24D)).add(0.0D, 0.19D, 0.0D);
                     CryoIcicleProjectile.spawn(sl, this, target, origin, initialVel, 12.5F);
                     sl.sendParticles(ParticleTypes.SNOWFLAKE, origin.x, origin.y, origin.z, 8, 0.25D, 0.25D, 0.25D, 0.04D);
                     sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.SNOW_GOLEM_SHOOT, SoundSource.HOSTILE, 0.95F, 1.38F);
@@ -799,15 +904,32 @@ public class CryoRegisvineEntity extends Monster {
                     sl.sendParticles(ParticleTypes.SNOWFLAKE, getX() + Math.cos(ang) * rad, getY() + 0.25D, getZ() + Math.sin(ang) * rad,
                             3, 0.6D, 0.1D, 0.6D, 0.02D);
                 }
-                // 10 chasing 3D Cryo Ice Pillars erupting beneath/ahead of target!
+                // Chasing 3D Cryo Ice Bolts aimed at current position + ahead of movement (never near base, occasional random arena bolt)
                 if (t >= 14 && t <= 86 && (t - 14) % 8 == 0) {
-                    Vec3 lead = target.getDeltaMovement().scale(6.0D);
-                    double ox = (random.nextDouble() - 0.5D) * 1.4D;
-                    double oz = (random.nextDouble() - 0.5D) * 1.4D;
-                    double px = target.getX() + lead.x + ox;
-                    double pz = target.getZ() + lead.z + oz;
+                    boolean isRandom = random.nextFloat() < 0.22F;
+                    double px, pz;
+                    if (isRandom) {
+                        double ang = random.nextDouble() * Math.PI * 2.0D;
+                        double r = 6.5D + random.nextDouble() * 9.0D;
+                        px = getX() + Math.cos(ang) * r;
+                        pz = getZ() + Math.sin(ang) * r;
+                    } else {
+                        // Alternate between player's exact position and slightly ahead of movement vector
+                        boolean leadAim = ((t - 14) / 8) % 2 == 1;
+                        Vec3 lead = leadAim ? target.getDeltaMovement().scale(7.5D) : Vec3.ZERO;
+                        px = target.getX() + lead.x + (random.nextDouble() - 0.5D) * 1.2D;
+                        pz = target.getZ() + lead.z + (random.nextDouble() - 0.5D) * 1.2D;
+                    }
+                    // Enforce Genshin rule: ice bolts NEVER spawn near the Regisvine's base (min 5.2 blocks)
+                    double dxB = px - getX(), dzB = pz - getZ();
+                    double dB = Math.sqrt(dxB * dxB + dzB * dzB);
+                    if (dB < 5.2D) {
+                        double ang = dB > 0.01D ? Math.atan2(dzB, dxB) : random.nextDouble() * Math.PI * 2.0D;
+                        px = getX() + Math.cos(ang) * 5.2D;
+                        pz = getZ() + Math.sin(ang) * 5.2D;
+                    }
                     double py = Math.min(target.getY(), getY() + 0.5D);
-                    CryoIceSpikeEntity.spawnPillar(sl, this, px, py, pz, 16.5F, 1.05F + random.nextFloat() * 0.2F);
+                    CryoIceSpikeEntity.spawnPillar(sl, this, px, py, pz, 16.0F, 1.05F + random.nextFloat() * 0.18F);
                 }
             }
             default -> {}
@@ -844,13 +966,14 @@ public class CryoRegisvineEntity extends Monster {
         sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.2F, 0.72F);
         sl.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.25F, 0.78F);
 
-        // Spawn jagged 3D ice spikes erupting around the slam impact ring!
-        for (int i = 0; i < spikeCount; i++) {
-            double ang = (Math.PI * 2.0D * i) / spikeCount + (random.nextDouble() - 0.5D) * 0.25D;
-            double dist = radius * (0.58D + random.nextDouble() * 0.35D);
-            double sx = center.x + Math.cos(ang) * dist;
-            double sz = center.z + Math.sin(ang) * dist;
-            CryoIceSpikeEntity.spawnSlamSpike(sl, this, sx, getY(), sz, 0.0F, 0.72F + random.nextFloat() * 0.35F, (float) Math.toDegrees(ang));
+        // Genshin-accurate Faceplant: erupt 3 fanning sequential trails of 3D ice spikes traveling outward (-26, 0, +26 deg), 50% ATK each!
+        pendingSpikeTrails.add(new PendingSpikeTrail(center.x, center.z, yawDeg, dmg * 0.50F));
+        // Plus 3 immediate impact-crown shards right at the slam crater
+        for (int i = 0; i < 3; i++) {
+            double ang = (Math.PI * 2.0D * i) / 3.0D + rad;
+            double sx = center.x + Math.cos(ang) * (radius * 0.52D);
+            double sz = center.z + Math.sin(ang) * (radius * 0.52D);
+            CryoIceSpikeEntity.spawnSlamSpike(sl, this, sx, getY(), sz, 0.0F, 0.78F + random.nextFloat() * 0.22F, (float) Math.toDegrees(ang));
         }
 
         AABB box = new AABB(center.x - radius, center.y - 1.5D, center.z - radius, center.x + radius, center.y + 3.2D, center.z + radius);
@@ -1059,5 +1182,110 @@ public class CryoRegisvineEntity extends Monster {
     @Override
     public AABB getBoundingBoxForCulling() {
         return super.getBoundingBoxForCulling().inflate(5.5D);
+    }
+
+    private void tickPendingSpikeTrails(ServerLevel sl) {
+        if (pendingSpikeTrails.isEmpty()) return;
+        float[] fanOffsets = { -26.0F, 0.0F, 26.0F };
+        java.util.Iterator<PendingSpikeTrail> it = pendingSpikeTrails.iterator();
+        while (it.hasNext()) {
+            PendingSpikeTrail trail = it.next();
+            if (trail.cooldown > 0) {
+                trail.cooldown--;
+                continue;
+            }
+            double dist = 2.8D + trail.step * 2.25D;
+            float spikeScale = 0.85F + trail.step * 0.09F;
+            for (float fan : fanOffsets) {
+                float rayRad = (trail.baseYawDeg + fan) * Mth.DEG_TO_RAD;
+                double sx = trail.originX - Math.sin(rayRad) * dist;
+                double sz = trail.originZ + Math.cos(rayRad) * dist;
+                CryoIceSpikeEntity.spawnSlamSpike(sl, this, sx, getY(), sz, trail.damagePerSpike, spikeScale, trail.baseYawDeg + fan);
+            }
+            sl.playSound(null, trail.originX, getY(), trail.originZ, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.85F, 1.15F + trail.step * 0.08F);
+            trail.step++;
+            trail.cooldown = 2;
+            if (trail.step >= 5) {
+                it.remove();
+            }
+        }
+    }
+
+    private void tickCryoInfusedOuterRing(ServerLevel sl) {
+        if (innerRingTicks > 0) {
+            innerRingTicks--;
+            entityData.set(DATA_INNER_RING_TICKS, innerRingTicks);
+            if (innerRingTicks % 4 == 0) {
+                for (int i = 0; i < 5; i++) {
+                    double ang = random.nextDouble() * Math.PI * 2.0D;
+                    double rad = 2.0D + random.nextDouble() * 7.6D;
+                    sl.sendParticles(ParticleTypes.SNOWFLAKE,
+                            getX() + Math.cos(ang) * rad, getY() + 0.20D, getZ() + Math.sin(ang) * rad,
+                            1, 0.2D, 0.08D, 0.2D, 0.015D);
+                }
+            }
+            // Spin Cryo-infused inner ground: 30% ATK (9.6F) every 1.0s (20 ticks)
+            if (innerRingTicks % 20 == 0) {
+                AABB innerBox = new AABB(getX() - 9.8D, getY() - 2.0D, getZ() - 9.8D, getX() + 9.8D, getY() + 3.0D, getZ() + 9.8D);
+                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, innerBox, le -> le.isAlive() && le != this && !(le instanceof CryoRegisvineEntity))) {
+                    double dx = e.getX() - getX(), dz = e.getZ() - getZ();
+                    if (dx * dx + dz * dz <= 9.6D * 9.6D && Math.abs(e.getY() - getY()) <= 2.2D) {
+                        StavesElementBridge.dealElementalDamage(e, this, "CRYO", 9.6F, 1.0F, false, 0.0F);
+                    }
+                }
+            }
+        }
+        if (outerRingTicks <= 0) return;
+        outerRingTicks--;
+        entityData.set(DATA_OUTER_RING_TICKS, outerRingTicks);
+        if (outerRingTicks == 0) {
+            entityData.set(DATA_OUTER_RING_SWEEP, 0.0F);
+            return;
+        }
+        // Ambient icy mist rising from the Cryo-infused outer ring (r = 7.5 .. 17.5 blocks)
+        if (outerRingTicks % 3 == 0) {
+            float sweep = entityData.get(DATA_OUTER_RING_SWEEP);
+            int count = Math.max(2, (int) (8 * sweep));
+            for (int i = 0; i < count; i++) {
+                double ang = random.nextDouble() * Math.PI * 2.0D;
+                double rad = 7.5D + random.nextDouble() * 10.0D;
+                sl.sendParticles(ParticleTypes.SNOWFLAKE,
+                        getX() + Math.cos(ang) * rad, getY() + 0.22D, getZ() + Math.sin(ang) * rad,
+                        1, 0.25D, 0.08D, 0.25D, 0.015D);
+            }
+        }
+        // Genshin-accurate 30% ATK (9.6F) Cryo DMG every 1.0s (20 ticks) to players stepping on the outer ring!
+        if (outerRingTicks % 20 == 0) {
+            AABB arenaBox = new AABB(getX() - 18.0D, getY() - 2.0D, getZ() - 18.0D, getX() + 18.0D, getY() + 3.0D, getZ() + 18.0D);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, arenaBox, le -> le.isAlive() && le != this && !(le instanceof CryoRegisvineEntity))) {
+                double dx = e.getX() - getX();
+                double dz = e.getZ() - getZ();
+                double dist = Math.sqrt(dx * dx + dz * dz);
+                if (dist >= 7.5D && dist <= 17.5D && Math.abs(e.getY() - getY()) <= 2.2D) {
+                    StavesElementBridge.dealElementalDamage(e, this, "CRYO", 9.6F, 1.0F, false, 0.0F);
+                }
+            }
+        }
+    }
+
+    private void sweepRotaryBeamWithDecay(ServerLevel sl, float beamYawDeg, double maxRange, float baseDmg) {
+        float rad = beamYawDeg * Mth.DEG_TO_RAD;
+        double dirX = -Math.sin(rad);
+        double dirZ = Math.cos(rad);
+        AABB box = new AABB(getX() - maxRange, getY() - 2.0D, getZ() - maxRange, getX() + maxRange, getY() + 6.0D, getZ() + maxRange);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, le -> le.isAlive() && le != this && !(le instanceof CryoRegisvineEntity))) {
+            double rx = e.getX() - getX();
+            double rz = e.getZ() - getZ();
+            double proj = rx * dirX + rz * dirZ;
+            if (proj >= 1.5D && proj <= maxRange) {
+                double perp = Math.abs(rx * (-dirZ) + rz * dirX);
+                if (perp <= 1.65D && Math.abs(e.getY() - getY()) <= 3.5D) {
+                    int hits = rotaryHitCounts.getOrDefault(e.getUUID(), 0);
+                    float seqMult = hits == 0 ? 1.0F : (hits == 1 ? 0.75F : (hits == 2 ? 0.55F : 0.40F));
+                    rotaryHitCounts.put(e.getUUID(), hits + 1);
+                    StavesElementBridge.dealElementalDamage(e, this, "CRYO", baseDmg * seqMult, 1.0F, false, 0.12F);
+                }
+            }
+        }
     }
 }

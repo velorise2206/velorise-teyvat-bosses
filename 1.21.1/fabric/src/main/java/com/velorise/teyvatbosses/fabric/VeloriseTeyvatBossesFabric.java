@@ -334,7 +334,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final Item THUNDER_ELYTRA = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("thunder_elytra"),
-            new ThunderElytraItem(new Item.Properties().durability(648).rarity(Rarity.EPIC)));
+            new ThunderElytraItem(new Item.Properties().durability(2160).rarity(Rarity.EPIC)));
     public static final Item NAUTILUS_GEAR = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("nautilus_gear"),
             new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));

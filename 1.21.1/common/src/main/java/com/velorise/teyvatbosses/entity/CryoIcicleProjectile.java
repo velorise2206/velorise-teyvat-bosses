@@ -27,8 +27,8 @@ import java.util.UUID;
  * Launches outward in a dramatic arc for 4 ticks before smoothly curving onto the target like Genshin Impact.
  */
 public class CryoIcicleProjectile extends Projectile {
-    private static final int MAX_AGE_TICKS = 96;
-    private static final int ARC_DELAY_TICKS = 4;
+    private static final int MAX_AGE_TICKS = 115;
+    private static final int ARC_DELAY_TICKS = 6;
     @Nullable
     private UUID targetUuid;
     private float damage = 12.0F;
@@ -74,10 +74,10 @@ public class CryoIcicleProjectile extends Projectile {
                 && ageTicks >= ARC_DELAY_TICKS && ageTicks <= 48) {
             Entity target = sl.getEntity(targetUuid);
             if (target instanceof LivingEntity living && living.isAlive()) {
-                double speed = Math.min(0.92D, 0.56D + (ageTicks - ARC_DELAY_TICKS) * 0.015D);
+                double speed = Math.min(0.64D, 0.38D + (ageTicks - ARC_DELAY_TICKS) * 0.009D);
                 Vec3 desired = living.position().add(0.0D, living.getBbHeight() * 0.55D, 0.0D)
                         .subtract(position()).normalize().scale(speed);
-                vel = vel.lerp(desired, 0.16D);
+                vel = vel.lerp(desired, 0.115D);
                 setDeltaMovement(vel);
             }
         }

@@ -13,6 +13,24 @@ An action-focused Overworld boss & mecha expansion mod across **NeoForge 1.21.1*
 
 ## Implemented Bosses (`1.21.1`)
 
+### 3D Boss Model Showcase
+
+<table>
+  <tr>
+    <td align="center"><img src="mats/boss_gifs/cryo_regisvine.gif" width="180" alt="Cryo Regisvine"/><br/><b>Cryo Regisvine</b></td>
+    <td align="center"><img src="mats/boss_gifs/anemo_hypostasis.gif" width="180" alt="Anemo Hypostasis"/><br/><b>Anemo Hypostasis</b></td>
+    <td align="center"><img src="mats/boss_gifs/ruin_guard.gif" width="180" alt="Ruin Guard"/><br/><b>Ruin Guard</b></td>
+    <td align="center"><img src="mats/boss_gifs/ruin_nautilus.gif" width="180" alt="Ruin Nautilus"/><br/><b>Ruin Nautilus</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="mats/boss_gifs/primo_geovishap.gif" width="180" alt="Primo Geovishap"/><br/><b>Primo Geovishap</b></td>
+    <td align="center"><img src="mats/boss_gifs/goldflame_qucusaur.gif" width="180" alt="Goldflame Qucusaur Tyrant"/><br/><b>Goldflame Qucusaur Tyrant</b></td>
+    <td align="center"><img src="mats/boss_gifs/jadeplume_terrorshroom.gif" width="180" alt="Jadeplume Terrorshroom"/><br/><b>Jadeplume Terrorshroom</b></td>
+    <td align="center"><img src="mats/boss_gifs/thunder_manifestation.gif" width="180" alt="Thunder Manifestation"/><br/><b>Thunder Manifestation</b></td>
+  </tr>
+</table>
+
+
 
 | Boss                          | Entity ID                                   | Arena Structure                                                    | Key Mechanics & Drops                                                                                                                                                                                                       |
 | :------------------------------ | :-------------------------------------------- | :------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

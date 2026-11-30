@@ -310,7 +310,7 @@ public class VeloriseTeyvatBossesNeoForge {
     public static final DeferredHolder<Item, Item> STORM_BEADS =
             ITEMS.register("storm_beads", () -> new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> THUNDER_ELYTRA =
-            ITEMS.register("thunder_elytra", () -> new ThunderElytraItem(new Item.Properties().durability(648).rarity(Rarity.EPIC)));
+            ITEMS.register("thunder_elytra", () -> new ThunderElytraItem(new Item.Properties().durability(2160).rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> NAUTILUS_GEAR =
             ITEMS.register("nautilus_gear", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> RUIN_SUB_HULL =

@@ -6,8 +6,10 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineAnimations;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineModel;
+import com.velorise.teyvatbosses.client.model.CryoWeakpointCoreModel;
 import com.velorise.teyvatbosses.entity.CryoRegisvineEntity;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -38,6 +40,11 @@ import java.util.WeakHashMap;
  */
 public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_regisvine_boss.png");
+    public static final ResourceLocation EMISSIVE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_regisvine_boss_emissive.png");
+    private static final ResourceLocation CORE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_weakpoint_core.png");
+    private static final ResourceLocation CORE_EMISSIVE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_weakpoint_core_emissive.png");
+    private static final ResourceLocation BEAM_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_frost_beam.png");
+    private static final ResourceLocation FLARE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_beam_flare.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.cryo_regisvine_theme");
     private static final float BOSS_RENDER_SCALE = 1.6F;
     private static final float BLEND_DURATION_TICKS = 10.0F;
@@ -96,12 +103,18 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     }
 
     private final CryoRegisvineModel<CryoRegisvineEntity> model;
+    private final CryoRegisvineModel<CryoRegisvineEntity> emissiveModel;
+    private final CryoWeakpointCoreModel<CryoRegisvineEntity> coreModel;
+    private final CryoWeakpointCoreModel<CryoRegisvineEntity> coreEmissiveModel;
     private final Map<CryoRegisvineEntity, AnimStateMachine> stateMachines = new WeakHashMap<>();
 
     public CryoRegisvineRenderer(EntityRendererProvider.Context context) {
         super(context);
         this.shadowRadius = 2.6F;
         this.model = new CryoRegisvineModel<>(context.bakeLayer(CryoRegisvineModel.LAYER_LOCATION));
+        this.emissiveModel = new CryoRegisvineModel<>(context.bakeLayer(CryoRegisvineModel.LAYER_LOCATION_EMISSIVE));
+        this.coreModel = new CryoWeakpointCoreModel<>(context.bakeLayer(CryoWeakpointCoreModel.LAYER_LOCATION));
+        this.coreEmissiveModel = new CryoWeakpointCoreModel<>(context.bakeLayer(CryoWeakpointCoreModel.LAYER_LOCATION_EMISSIVE));
     }
 
     private static void hideBone(CryoRegisvineModel<?> model, String name) {
@@ -235,9 +248,12 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
         model.renderToBuffer(poseStack, vc, packedLight, overlay, 0xFFFFFFFF);
+        emissiveModel.copyPoseFrom(model);
+        VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
 
         // Emissive Cryo Weakpoint Core Aura (Root Core vs Corolla Core)
-        renderCoreWeakpointGlow(entity, model, liveTick, poseStack, bufferSource);
+        renderSolidWeakpointCore(entity, model, coreModel, coreEmissiveModel, liveTick, packedLight, poseStack, bufferSource);
 
         // Ground-sweeping Bone-Anchored Frost Lasers
         renderBoneAnchoredLasers(entity, model, animTicksF, poseStack, bufferSource);
@@ -246,10 +262,13 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         super.render(entity, entityYaw, partialTicks, poseStack, bufferSource, packedLight);
     }
 
-    private static void renderCoreWeakpointGlow(
+    private static void renderSolidWeakpointCore(
             CryoRegisvineEntity entity,
             CryoRegisvineModel<?> model,
+            CryoWeakpointCoreModel<CryoRegisvineEntity> coreModel,
+            CryoWeakpointCoreModel<CryoRegisvineEntity> coreEmissiveModel,
             float time,
+            int packedLight,
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
@@ -258,26 +277,25 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         if (shield <= 0.01F) return;
 
         String[] chain = (entity.getCorollaPhase() == 0) ? CHAIN_ROOT_CORE : CHAIN_COROLLA_CORE;
-        Vec3[] sample = sampleBoneRay(model, poseStack, chain);
-        Vec3 center = sample[0];
+        float pulse = 1.0F + 0.08F * Mth.sin(time * 0.22F);
+        float baseScale = (entity.getCorollaPhase() == 0 ? 1.05F : 0.88F) * (0.62F + 0.38F * shield) * pulse;
 
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
-        Matrix4f identity = new Matrix4f();
-
-        float pulse = 1.0F + 0.14F * Mth.sin(time * 0.25F);
-        float baseR = (entity.getCorollaPhase() == 0 ? 0.85F : 0.72F) * (0.55F + 0.45F * shield) * pulse;
-
-        drawGlowOctahedron(vc, identity, center, baseR * 0.65F, 220, 250, 255, 200);
-        drawGlowOctahedron(vc, identity, center, baseR * 0.98F, 75, 205, 255, 115);
-
-        for (int ring = 0; ring < 2; ring++) {
-            float spin = time * (ring == 0 ? 0.14F : -0.18F) + ring * 1.57F;
-            Vec3 axisA = new Vec3(Math.cos(spin), 0.35D * (ring == 0 ? 1 : -1), Math.sin(spin)).normalize();
-            Vec3 ref = ring == 0 ? new Vec3(0, 1, 0) : new Vec3(1, 0, 0);
-            Vec3 u = axisA.cross(ref).normalize();
-            Vec3 vAxis = axisA.cross(u).normalize();
-            drawRing(vc, identity, center, u, vAxis, baseR * 1.05F, baseR * 1.24F, 16, 155, 238, 255, 165);
+        poseStack.pushPose();
+        for (String name : chain) {
+            ModelPart part = model.getBone(name);
+            if (part != null) part.translateAndRotate(poseStack);
         }
+        poseStack.scale(baseScale, baseScale, baseScale);
+
+        coreModel.animate(time);
+        coreEmissiveModel.copyPoseFrom(coreModel);
+
+        // Opaque solid 3D faceted crystal core + emissive glow overlay
+        VertexConsumer solidVc = bufferSource.getBuffer(RenderType.entityCutout(CORE_TEXTURE));
+        coreModel.renderToBuffer(poseStack, solidVc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(CORE_EMISSIVE_TEXTURE, false));
+        coreEmissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        poseStack.popPose();
     }
 
     /**
@@ -294,6 +312,60 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     ) {
         int anim = entity.getAnimId();
         if (entity.getBossState() != CryoRegisvineEntity.STATE_COMBAT) return;
+
+        // 0a. Cryo-Infused Inner Arena Circle from Spin (r = 0 .. 9.6 blocks, persists 8s!)
+        int inTicks = entity.getInnerRingTicks();
+        if (inTicks > 0) {
+            float fade = inTicks < 25 ? (inTicks / 25.0F) : 1.0F;
+            float pulse = 0.85F + 0.15F * Mth.sin((entity.tickCount + partialTicks) * 0.20F);
+            VertexConsumer ivc = bufferSource.getBuffer(RenderType.lightning());
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 0.085D, 0.0D);
+            Matrix4f im = poseStack.last().pose();
+            drawHorizontalRing(ivc, im, 1.2F, 9.6F, 40, 80, 205, 255, (int) (74 * fade * pulse));
+            drawHorizontalRing(ivc, im, 9.15F, 9.6F, 40, 220, 250, 255, (int) (195 * fade * pulse));
+            poseStack.popPose();
+        }
+
+        // 0. Cryo-Infused Outer Arena Ring from Rotary Spray (r = 7.5 .. 17.5 blocks, persists 8s!)
+        int ringTicks = entity.getOuterRingTicks();
+        if (ringTicks > 0) {
+            float fade = ringTicks < 25 ? (ringTicks / 25.0F) : 1.0F;
+            float pulse = 0.85F + 0.15F * Mth.sin((entity.tickCount + partialTicks) * 0.18F);
+            float sweepFrac = Mth.clamp(entity.getOuterRingSweep(), 0.05F, 1.0F);
+            VertexConsumer rvc = bufferSource.getBuffer(RenderType.lightning());
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 0.09D, 0.0D);
+            Matrix4f rm = poseStack.last().pose();
+            int segs = Math.max(8, (int) (48 * sweepFrac));
+            float startRad = entity.getAttackStartYaw() * Mth.DEG_TO_RAD;
+            float totalArc = (float) (Math.PI * 2.0D * sweepFrac);
+            float rIn = 7.5F, rOut = 17.5F;
+            for (int i = 0; i < segs; i++) {
+                double a0 = startRad - (totalArc * i) / segs;
+                double a1 = startRad - (totalArc * (i + 1)) / segs;
+                float dx0 = (float) -Math.sin(a0), dz0 = (float) Math.cos(a0);
+                float dx1 = (float) -Math.sin(a1), dz1 = (float) Math.cos(a1);
+                int fillAl = (int) (72 * fade * pulse);
+                int rimAl = (int) (185 * fade * pulse);
+                // Translucent icy ground zone fill
+                v(rvc, rm, dx0 * rIn, 0.0F, dz0 * rIn, 75, 198, 255, fillAl);
+                v(rvc, rm, dx0 * rOut, 0.0F, dz0 * rOut, 145, 232, 255, fillAl);
+                v(rvc, rm, dx1 * rOut, 0.0F, dz1 * rOut, 145, 232, 255, fillAl);
+                v(rvc, rm, dx1 * rIn, 0.0F, dz1 * rIn, 75, 198, 255, fillAl);
+                // Crisp inner safe-zone boundary rim
+                v(rvc, rm, dx0 * rIn, 0.04F, dz0 * rIn, 215, 250, 255, rimAl);
+                v(rvc, rm, dx0 * (rIn + 0.45F), 0.04F, dz0 * (rIn + 0.45F), 110, 220, 255, rimAl / 2);
+                v(rvc, rm, dx1 * (rIn + 0.45F), 0.04F, dz1 * (rIn + 0.45F), 110, 220, 255, rimAl / 2);
+                v(rvc, rm, dx1 * rIn, 0.04F, dz1 * rIn, 215, 250, 255, rimAl);
+                // Crisp outer arena rim
+                v(rvc, rm, dx0 * (rOut - 0.5F), 0.04F, dz0 * (rOut - 0.5F), 110, 220, 255, rimAl / 2);
+                v(rvc, rm, dx0 * rOut, 0.04F, dz0 * rOut, 215, 250, 255, rimAl);
+                v(rvc, rm, dx1 * rOut, 0.04F, dz1 * rOut, 215, 250, 255, rimAl);
+                v(rvc, rm, dx1 * (rOut - 0.5F), 0.04F, dz1 * (rOut - 0.5F), 110, 220, 255, rimAl / 2);
+            }
+            poseStack.popPose();
+        }
 
         // 1. Frost Field Mandala on arena floor during Blizzard Channel
         if (anim == CryoRegisvineEntity.ANIM_BLIZZARD_CHANNEL && t >= 6.0F && t <= 92.0F) {
@@ -450,7 +522,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         int anim = entity.getAnimId();
         if (anim != CryoRegisvineEntity.ANIM_ICE_BEAMS_CROSS && anim != CryoRegisvineEntity.ANIM_ROTARY_SPRAY) return;
 
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
         Matrix4f identity = new Matrix4f();
 
         if (anim == CryoRegisvineEntity.ANIM_ICE_BEAMS_CROSS) {
@@ -459,131 +530,145 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
 
             if (t >= 6.0F && t < 16.0F) {
                 float charge = (t - 6.0F) / 10.0F;
-                drawChargeOrb(vc, identity, rayR[0], 0.18F + 0.48F * charge, t);
-                drawChargeOrb(vc, identity, rayL[0], 0.18F + 0.48F * charge, -t);
+                VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+                drawTexturedFlare(flareVc, identity, rayR[0], 0.35F + 0.85F * charge, t * 0.25F, 240);
+                drawTexturedFlare(flareVc, identity, rayL[0], 0.35F + 0.85F * charge, -t * 0.25F, 240);
             } else if (t >= 16.0F && t <= 33.0F) {
                 float fade = (t < 18.0F) ? (t - 16.0F) / 2.0F : (t > 30.0F ? Math.max(0.0F, (33.0F - t) / 3.0F) : 1.0F);
-                drawGroundedBeam(vc, identity, rayR[0], rayR[1], 16.5D, 0.18F * fade, 0.44F * fade, t, 3);
-                drawGroundedBeam(vc, identity, rayL[0], rayL[1], 16.5D, 0.18F * fade, 0.44F * fade, -t, 3);
+                drawTexturedGroundedBeam(bufferSource, identity, rayR[0], rayR[1], 16.5D, 0.22F * fade, 0.56F * fade, t);
+                drawTexturedGroundedBeam(bufferSource, identity, rayL[0], rayL[1], 16.5D, 0.22F * fade, 0.56F * fade, -t);
             } else if (t > 33.0F && t < 38.0F) {
                 float charge = (t - 33.0F) / 5.0F;
-                drawChargeOrb(vc, identity, rayR[0], 0.25F + 0.35F * charge, t * 1.4F);
-                drawChargeOrb(vc, identity, rayL[0], 0.25F + 0.35F * charge, -t * 1.4F);
+                VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+                drawTexturedFlare(flareVc, identity, rayR[0], 0.45F + 0.65F * charge, t * 0.32F, 245);
+                drawTexturedFlare(flareVc, identity, rayL[0], 0.45F + 0.65F * charge, -t * 0.32F, 245);
             } else if (t >= 38.0F && t <= 55.0F) {
                 float fade = (t < 40.0F) ? (t - 38.0F) / 2.0F : (t > 52.0F ? Math.max(0.0F, (55.0F - t) / 3.0F) : 1.0F);
-                drawGroundedBeam(vc, identity, rayR[0], rayR[1], 16.5D, 0.19F * fade, 0.46F * fade, t * 1.2F, 3);
-                drawGroundedBeam(vc, identity, rayL[0], rayL[1], 16.5D, 0.19F * fade, 0.46F * fade, -t * 1.2F, 3);
+                drawTexturedGroundedBeam(bufferSource, identity, rayR[0], rayR[1], 16.5D, 0.24F * fade, 0.60F * fade, t * 1.15F);
+                drawTexturedGroundedBeam(bufferSource, identity, rayL[0], rayL[1], 16.5D, 0.24F * fade, 0.60F * fade, -t * 1.15F);
             }
         } else {
             Vec3[] ray = sampleBoneRay(model, poseStack, CHAIN_ROTARY);
             if (t >= 6.0F && t < 16.0F) {
                 float charge = (t - 6.0F) / 10.0F;
-                drawChargeOrb(vc, identity, ray[0], 0.28F + 0.72F * charge, t * 1.3F);
+                VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+                drawTexturedFlare(flareVc, identity, ray[0], 0.55F + 1.25F * charge, t * 0.28F, 250);
             } else if (t >= 16.0F && t <= 86.0F) {
                 float fade = (t < 19.0F) ? (t - 16.0F) / 3.0F : (t > 81.0F ? Math.max(0.0F, (86.0F - t) / 5.0F) : 1.0F);
-                drawGroundedBeam(vc, identity, ray[0], ray[1], 18.0D, 0.30F * fade, 0.74F * fade, t * 1.4F, 5);
+                drawTexturedGroundedBeam(bufferSource, identity, ray[0], ray[1], 18.0D, 0.34F * fade, 0.88F * fade, t * 1.25F);
             }
         }
     }
 
-    private static void drawGroundedBeam(VertexConsumer vc, Matrix4f mat, Vec3 origin, Vec3 rawDir, double len,
-                                         float coreR, float sheathR, float time, int pulseRings) {
+    private static void drawTexturedGroundedBeam(
+            MultiBufferSource bufferSource, Matrix4f mat,
+            Vec3 origin, Vec3 rawDir, double len, float coreR, float sheathR, float time
+    ) {
         Vec3 end = origin.add(rawDir.x * len, Math.min(rawDir.y * len, -origin.y * 0.96D), rawDir.z * len);
-        drawFrostLaserBeam(vc, mat, origin, end, coreR, sheathR, time, pulseRings);
+        Vec3 delta = end.subtract(origin);
+        double actualLen = delta.length();
+        if (actualLen < 0.2D || coreR < 0.01F) return;
 
-        Vec3 u = new Vec3(1, 0, 0);
-        Vec3 vAxis = new Vec3(0, 0, 1);
-        float flareR = sheathR * (1.8F + 0.35F * Mth.sin(time * 0.9F));
-        drawRing(vc, mat, end, u, vAxis, flareR * 0.35F, flareR, 12, 210, 248, 255, 185);
-        drawGlowOctahedron(vc, mat, end, coreR * 1.7F, 240, 253, 255, 220);
-    }
-
-    private static void v(VertexConsumer vc, Matrix4f mat, float x, float y, float z, int r, int g, int b, int a) {
-        vc.addVertex(mat, x, y, z).setColor(r, g, b, a);
-    }
-
-    private static void drawGlowOctahedron(VertexConsumer vc, Matrix4f mat, Vec3 c, float r, int cr, int cg, int cb, int ca) {
-        float cx = (float) c.x, cy = (float) c.y, cz = (float) c.z;
-        float[][] ring = { {r, 0}, {0, r}, {-r, 0}, {0, -r} };
-        for (int i = 0; i < 4; i++) {
-            float[] a = ring[i];
-            float[] b = ring[(i + 1) % 4];
-            v(vc, mat, cx, cy + r * 1.25F, cz, cr, cg, cb, ca);
-            v(vc, mat, cx + a[0], cy, cz + a[1], cr, cg, cb, ca);
-            v(vc, mat, cx + b[0], cy, cz + b[1], cr, cg, cb, ca);
-            v(vc, mat, cx, cy - r * 1.25F, cz, cr, cg, cb, ca);
-        }
-    }
-
-    private static void drawChargeOrb(VertexConsumer vc, Matrix4f mat, Vec3 center, float radius, float time) {
-        drawGlowOctahedron(vc, mat, center, radius * 0.55F, 235, 252, 255, 225);
-        for (int ring = 0; ring < 3; ring++) {
-            float spin = time * 0.28F + ring * 1.047F;
-            Vec3 u = new Vec3(Math.cos(spin), Math.sin(spin) * 0.6D, Math.sin(spin)).normalize();
-            Vec3 ref = (ring == 0) ? new Vec3(0, 1, 0) : (ring == 1 ? new Vec3(1, 0, 0) : new Vec3(0, 0, 1));
-            Vec3 vAxis = u.cross(ref).normalize();
-            Vec3 wAxis = u.cross(vAxis).normalize();
-            drawRing(vc, mat, center, vAxis, wAxis, radius * 0.72F, radius, 12, 185, 245, 255, 195);
-        }
-    }
-
-    private static void drawFrostLaserBeam(VertexConsumer vc, Matrix4f mat, Vec3 start, Vec3 end, float coreRadius, float sheathRadius, float time, int pulseRings) {
-        Vec3 delta = end.subtract(start);
-        double len = delta.length();
-        if (len < 0.2D || coreRadius < 0.01F) return;
-        Vec3 dir = delta.scale(1.0D / len);
+        Vec3 dir = delta.scale(1.0D / actualLen);
         Vec3 upRef = Math.abs(dir.y) > 0.9D ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         Vec3 right = dir.cross(upRef).normalize();
         Vec3 up = right.cross(dir).normalize();
 
-        float pulse = 1.0F + 0.12F * Mth.sin(time * 0.85F);
-        drawCylinder(vc, mat, start, end, right, up, coreRadius * pulse, 8, 240, 253, 255, 245);
-        drawCylinder(vc, mat, start, end, right, up, sheathRadius * (0.95F + 0.08F * Mth.cos(time * 0.65F)), 8, 65, 200, 255, 115);
-        drawHelixRibbon(vc, mat, start, dir, right, up, len, sheathRadius * 1.15F, coreRadius * 0.55F, time * 0.45F, 1.0F, 175, 242, 255, 185);
-        drawHelixRibbon(vc, mat, start, dir, right, up, len, sheathRadius * 1.05F, coreRadius * 0.45F, -time * 0.35F + 3.14F, -1.0F, 90, 215, 255, 150);
-        for (int i = 0; i < pulseRings; i++) {
-            float frac = ((time * 0.075F) + (float) i / pulseRings) % 1.0F;
-            if (frac < 0.0F) frac += 1.0F;
-            Vec3 pos = start.add(dir.scale(len * frac));
-            float rIn = sheathRadius * (0.95F + 0.35F * frac);
-            drawRing(vc, mat, pos, right, up, rIn, rIn + coreRadius * 0.65F, 12, 195, 248, 255, (int) (175 * (1.0F - frac * 0.75F)));
-        }
+        float vTiles = (float) (actualLen * 0.32D);
+        float pulse = 1.0F + 0.10F * Mth.sin(time * 0.85F);
+
+        // Acquire BEAM buffer ONLY, finish all beam layers before switching RenderType!
+        VertexConsumer beamVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(BEAM_TEXTURE, false));
+        drawTexturedBeamTube(beamVc, mat, origin, end, right, up, coreR * pulse, 6, time * 0.16F, -time * 0.22F, vTiles, 245, 253, 255, 255);
+        drawTexturedBeamTube(beamVc, mat, origin, end, right, up, sheathR * (0.94F + 0.08F * Mth.cos(time * 0.65F)), 8, -time * 0.11F, -time * 0.14F, vTiles * 0.75F, 125, 228, 255, 195);
+        drawTexturedBeamCross(beamVc, mat, origin, end, right, up, sheathR * 1.48F, time * 0.09F, -time * 0.18F, vTiles * 0.9F, 175, 244, 255, 175);
+
+        // Now safely switch to FLARE buffer for muzzle & ground impact starbursts!
+        VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+        drawTexturedFlare(flareVc, mat, origin, sheathR * 1.9F, time * 0.24F, 240);
+        drawTexturedFlare(flareVc, mat, end, sheathR * 2.5F, -time * 0.30F, 255);
     }
 
-    private static void drawCylinder(VertexConsumer vc, Matrix4f mat, Vec3 a, Vec3 b, Vec3 right, Vec3 up, float radius, int segs, int r, int g, int bl, int al) {
+    private static void tv(VertexConsumer vc, Matrix4f mat, float x, float y, float z, float u, float v, int r, int g, int b, int a) {
+        vc.addVertex(mat, x, y, z)
+                .setColor(r, g, b, a)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightTexture.FULL_BRIGHT)
+                .setNormal(0.0F, 1.0F, 0.0F);
+    }
+
+    private static void drawTexturedBeamTube(
+            VertexConsumer vc, Matrix4f mat, Vec3 a, Vec3 b, Vec3 right, Vec3 up,
+            float radius, int segs, float spin, float vScroll, float vTiles,
+            int r, int g, int bl, int al
+    ) {
         for (int i = 0; i < segs; i++) {
-            double ang0 = (Math.PI * 2.0D * i) / segs;
-            double ang1 = (Math.PI * 2.0D * (i + 1)) / segs;
+            double ang0 = spin + (Math.PI * 2.0D * i) / segs;
+            double ang1 = spin + (Math.PI * 2.0D * (i + 1)) / segs;
+            float u0 = (float) i / segs;
+            float u1 = (float) (i + 1) / segs;
             Vec3 off0 = right.scale(Math.cos(ang0) * radius).add(up.scale(Math.sin(ang0) * radius));
             Vec3 off1 = right.scale(Math.cos(ang1) * radius).add(up.scale(Math.sin(ang1) * radius));
             Vec3 p0 = a.add(off0), p1 = a.add(off1), p2 = b.add(off1), p3 = b.add(off0);
-            v(vc, mat, (float) p0.x, (float) p0.y, (float) p0.z, r, g, bl, al);
-            v(vc, mat, (float) p1.x, (float) p1.y, (float) p1.z, r, g, bl, al);
-            v(vc, mat, (float) p2.x, (float) p2.y, (float) p2.z, r, g, bl, al);
-            v(vc, mat, (float) p3.x, (float) p3.y, (float) p3.z, r, g, bl, al);
+            tv(vc, mat, (float) p0.x, (float) p0.y, (float) p0.z, u0, vScroll, r, g, bl, al);
+            tv(vc, mat, (float) p1.x, (float) p1.y, (float) p1.z, u1, vScroll, r, g, bl, al);
+            tv(vc, mat, (float) p2.x, (float) p2.y, (float) p2.z, u1, vScroll + vTiles, r, g, bl, al);
+            tv(vc, mat, (float) p3.x, (float) p3.y, (float) p3.z, u0, vScroll + vTiles, r, g, bl, al);
         }
     }
 
-    private static void drawHelixRibbon(VertexConsumer vc, Matrix4f mat, Vec3 start, Vec3 dir, Vec3 right, Vec3 up, double len, float radius, float width, float phase, float twistSign, int r, int g, int bl, int al) {
-        int steps = 24;
-        Vec3 prevA = null, prevB = null;
-        for (int i = 0; i <= steps; i++) {
-            double frac = (double) i / steps;
-            double ang = phase + twistSign * frac * Math.PI * 6.0D;
-            Vec3 radial = right.scale(Math.cos(ang)).add(up.scale(Math.sin(ang)));
-            Vec3 center = start.add(dir.scale(len * frac)).add(radial.scale(radius));
-            Vec3 pA = center.add(radial.scale(width * 0.5F));
-            Vec3 pB = center.subtract(radial.scale(width * 0.5F));
-            if (prevA != null) {
-                int segAlpha = (int) (al * (1.0D - frac * 0.45D));
-                v(vc, mat, (float) prevA.x, (float) prevA.y, (float) prevA.z, r, g, bl, segAlpha);
-                v(vc, mat, (float) prevB.x, (float) prevB.y, (float) prevB.z, r, g, bl, segAlpha);
-                v(vc, mat, (float) pB.x, (float) pB.y, (float) pB.z, r, g, bl, segAlpha);
-                v(vc, mat, (float) pA.x, (float) pA.y, (float) pA.z, r, g, bl, segAlpha);
-            }
-            prevA = pA;
-            prevB = pB;
+    private static void drawTexturedBeamCross(
+            VertexConsumer vc, Matrix4f mat, Vec3 a, Vec3 b, Vec3 right, Vec3 up,
+            float halfWidth, float spin, float vScroll, float vTiles,
+            int r, int g, int bl, int al
+    ) {
+        for (int p = 0; p < 2; p++) {
+            double ang = spin + p * (Math.PI * 0.5D);
+            Vec3 axis = right.scale(Math.cos(ang)).add(up.scale(Math.sin(ang))).scale(halfWidth);
+            Vec3 a0 = a.subtract(axis), a1 = a.add(axis);
+            Vec3 b1 = b.add(axis), b0 = b.subtract(axis);
+            // Front & back faces so ribbon never disappears from any angle
+            tv(vc, mat, (float) a0.x, (float) a0.y, (float) a0.z, 0.0F, vScroll, r, g, bl, al);
+            tv(vc, mat, (float) a1.x, (float) a1.y, (float) a1.z, 1.0F, vScroll, r, g, bl, al);
+            tv(vc, mat, (float) b1.x, (float) b1.y, (float) b1.z, 1.0F, vScroll + vTiles, r, g, bl, al);
+            tv(vc, mat, (float) b0.x, (float) b0.y, (float) b0.z, 0.0F, vScroll + vTiles, r, g, bl, al);
+
+            tv(vc, mat, (float) b0.x, (float) b0.y, (float) b0.z, 0.0F, vScroll + vTiles, r, g, bl, al);
+            tv(vc, mat, (float) b1.x, (float) b1.y, (float) b1.z, 1.0F, vScroll + vTiles, r, g, bl, al);
+            tv(vc, mat, (float) a1.x, (float) a1.y, (float) a1.z, 1.0F, vScroll, r, g, bl, al);
+            tv(vc, mat, (float) a0.x, (float) a0.y, (float) a0.z, 0.0F, vScroll, r, g, bl, al);
         }
+    }
+
+    private static void drawTexturedFlare(VertexConsumer vc, Matrix4f mat, Vec3 center, float radius, float spin, int alpha) {
+        // 3 mutually orthogonal spinning textured starburst quads for true 3D volumetric muzzle/impact burst
+        Vec3[][] planes = {
+                { new Vec3(Math.cos(spin), 0, Math.sin(spin)), new Vec3(-Math.sin(spin), 0, Math.cos(spin)) },
+                { new Vec3(Math.cos(spin), Math.sin(spin), 0), new Vec3(-Math.sin(spin), Math.cos(spin), 0) },
+                { new Vec3(0, Math.cos(spin), Math.sin(spin)), new Vec3(0, -Math.sin(spin), Math.cos(spin)) }
+        };
+        for (Vec3[] axes : planes) {
+            Vec3 u = axes[0].scale(radius);
+            Vec3 w = axes[1].scale(radius);
+            Vec3 p0 = center.subtract(u).subtract(w);
+            Vec3 p1 = center.add(u).subtract(w);
+            Vec3 p2 = center.add(u).add(w);
+            Vec3 p3 = center.subtract(u).add(w);
+            tv(vc, mat, (float) p0.x, (float) p0.y, (float) p0.z, 0.0F, 0.0F, 225, 250, 255, alpha);
+            tv(vc, mat, (float) p1.x, (float) p1.y, (float) p1.z, 1.0F, 0.0F, 225, 250, 255, alpha);
+            tv(vc, mat, (float) p2.x, (float) p2.y, (float) p2.z, 1.0F, 1.0F, 225, 250, 255, alpha);
+            tv(vc, mat, (float) p3.x, (float) p3.y, (float) p3.z, 0.0F, 1.0F, 225, 250, 255, alpha);
+
+            tv(vc, mat, (float) p3.x, (float) p3.y, (float) p3.z, 0.0F, 1.0F, 225, 250, 255, alpha);
+            tv(vc, mat, (float) p2.x, (float) p2.y, (float) p2.z, 1.0F, 1.0F, 225, 250, 255, alpha);
+            tv(vc, mat, (float) p1.x, (float) p1.y, (float) p1.z, 1.0F, 0.0F, 225, 250, 255, alpha);
+            tv(vc, mat, (float) p0.x, (float) p0.y, (float) p0.z, 0.0F, 0.0F, 225, 250, 255, alpha);
+        }
+    }
+
+    private static void v(VertexConsumer vc, Matrix4f mat, float x, float y, float z, int r, int g, int b, int a) {
+        vc.addVertex(mat, x, y, z).setColor(r, g, b, a);
     }
 
     private static void drawRing(VertexConsumer vc, Matrix4f mat, Vec3 center, Vec3 uAxis, Vec3 vAxis, float rIn, float rOut, int segs, int r, int g, int bl, int al) {

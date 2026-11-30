@@ -46,8 +46,9 @@ BOSS_CONFIGS = [
         "id": "cryo_regisvine",
         "model": "CryoRegisvineModel.java",
         "texture": "cryo_regisvine_boss.png",
-        "emissive": None,
-        "bg": (16, 24, 36),
+        "emissive": "cryo_regisvine_boss_emissive.png",
+        "bg": (14, 22, 48),
+        "hide_bones": ["frost_ring"],
     },
     {
         "id": "ruin_guard",
@@ -638,6 +639,13 @@ def render_boss_gif(cfg: dict, size: int, frames: int, fps: int) -> Path:
     em_path = TEX_DIR / cfg["emissive"] if cfg["emissive"] else None
 
     root_bone, tex_w, tex_h = parse_java_model(model_path)
+    hide_bones = set(cfg.get("hide_bones", []))
+    if hide_bones:
+        def _prune(node):
+            node.children = [c for c in node.children if c.name not in hide_bones]
+            for c in node.children:
+                _prune(c)
+        _prune(root_bone)
     verts, uvs = build_triangles(root_bone, tex_w, tex_h)
     tex, em_mask = composite_boss_texture(tex_path, em_path)
 

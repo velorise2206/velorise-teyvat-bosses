@@ -39,7 +39,7 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
     ) {
         float age = entity.tickCount + partialTicks;
         int mode = entity.getMode();
-        float sc = entity.getSpikeScale() * 0.5F;
+        float sc = entity.getSpikeScale() * 0.68F;
         int eruptTick = (mode == CryoIceSpikeEntity.MODE_PILLAR) ? CryoIceSpikeEntity.PILLAR_TELEGRAPH_TICKS : 2;
         int maxTicks = (mode == CryoIceSpikeEntity.MODE_PILLAR) ? CryoIceSpikeEntity.PILLAR_LIFETIME_TICKS : CryoIceSpikeEntity.SLAM_LIFETIME_TICKS;
 
@@ -75,7 +75,7 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
         }
 
         // 2. 3D Crystalline Spire Cluster after eruption
-        if (age >= eruptTick - 0.5F) {
+        if (age >= eruptTick - 0.5F && age <= maxTicks) {
             float since = Math.max(0.0F, age - (eruptTick - 0.5F));
             float growT = Mth.clamp(since / 3.0F, 0.0F, 1.0F);
             // Springy easeOutBack pop-up
@@ -92,7 +92,7 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
             float mainR = (mode == CryoIceSpikeEntity.MODE_PILLAR ? 0.62F : 0.44F) * widthScale;
 
             // Central towering 6-sided spire
-            renderCrystalSpire(poseStack, tvc, mainR, mainH, 6, 0xFFFFFFFF);
+            renderCrystalSpire(poseStack, tvc, mainR, mainH, 6, 0xFFC2DCF4);
 
             // 4 surrounding angled smaller crystal shards
             float[] angles = { 18.0F, 108.0F, 202.0F, 294.0F };
@@ -103,13 +103,23 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
                 poseStack.mulPose(Axis.YP.rotationDegrees(angles[i]));
                 poseStack.translate(mainR * 0.65F, -0.05F, 0.0F);
                 poseStack.mulPose(Axis.ZP.rotationDegrees(-tilts[i]));
-                renderCrystalSpire(poseStack, tvc, mainR * 0.56F, mainH * hMults[i], 5, 0xFFDDF8FF);
+                renderCrystalSpire(poseStack, tvc, mainR * 0.56F, mainH * hMults[i], 5, 0xFFA2C4E8);
                 poseStack.popPose();
             }
 
             // Inner glowing emissive cyan-white frost core
             VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
             renderGlowCore(poseStack.last().pose(), lvc, mainR * 0.46F, mainH * 0.88F);
+        }
+
+        // 3. Post-explosion Cryo frost ground patch (MODE_PILLAR)
+        if (mode == CryoIceSpikeEntity.MODE_PILLAR && age > maxTicks && age < CryoIceSpikeEntity.PILLAR_PATCH_END_TICKS) {
+            float rem = (CryoIceSpikeEntity.PILLAR_PATCH_END_TICKS - age) / 20.0F;
+            float pFade = Mth.clamp(rem, 0.0F, 1.0F);
+            VertexConsumer pvc = bufferSource.getBuffer(RenderType.lightning());
+            Matrix4f pm = poseStack.last().pose();
+            drawGroundRing(pvc, pm, 0.10F, 2.15F, 20, 95, 210, 255, (int) (85 * pFade));
+            drawGroundRing(pvc, pm, 1.90F, 2.15F, 20, 195, 245, 255, (int) (165 * pFade));
         }
 
         poseStack.popPose();

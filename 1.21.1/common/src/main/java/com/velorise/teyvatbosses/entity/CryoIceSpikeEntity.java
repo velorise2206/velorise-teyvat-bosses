@@ -35,6 +35,7 @@ public class CryoIceSpikeEntity extends Entity {
 
     public static final int PILLAR_TELEGRAPH_TICKS = 14;
     public static final int PILLAR_LIFETIME_TICKS = 38;
+    public static final int PILLAR_PATCH_END_TICKS = 118;
     public static final int SLAM_LIFETIME_TICKS = 24;
 
     private static final EntityDataAccessor<Integer> DATA_MODE =
@@ -48,6 +49,7 @@ public class CryoIceSpikeEntity extends Entity {
     private UUID ownerUuid;
     private float damage = 15.0F;
     private boolean hasErupted = false;
+    private boolean hasExploded = false;
 
     public CryoIceSpikeEntity(EntityType<? extends CryoIceSpikeEntity> type, Level level) {
         super(type, level);
@@ -95,7 +97,7 @@ public class CryoIceSpikeEntity extends Entity {
         super.tick();
         int mode = getMode();
         int eruptTick = (mode == MODE_PILLAR) ? PILLAR_TELEGRAPH_TICKS : 2;
-        int maxTicks = (mode == MODE_PILLAR) ? PILLAR_LIFETIME_TICKS : SLAM_LIFETIME_TICKS;
+        int maxTicks = (mode == MODE_PILLAR) ? PILLAR_PATCH_END_TICKS : SLAM_LIFETIME_TICKS;
 
         if (level().isClientSide()) {
             if (mode == MODE_PILLAR && tickCount < eruptTick && tickCount % 2 == 0) {
@@ -115,6 +117,13 @@ public class CryoIceSpikeEntity extends Entity {
                             ox * 0.15D, 0.18D + random.nextDouble() * 0.14D, oz * 0.15D);
                 }
             }
+            if (mode == MODE_PILLAR && tickCount >= PILLAR_LIFETIME_TICKS && tickCount % 4 == 0) {
+                double ang = random.nextDouble() * Math.PI * 2.0D;
+                double rad = random.nextDouble() * 2.1D;
+                level().addParticle(ParticleTypes.SNOWFLAKE,
+                        getX() + Math.cos(ang) * rad, getY() + 0.14D, getZ() + Math.sin(ang) * rad,
+                        0.0D, 0.03D, 0.0D);
+            }
             return;
         }
 
@@ -124,10 +133,24 @@ public class CryoIceSpikeEntity extends Entity {
             triggerEruption(sl, mode);
         }
 
+        if (mode == MODE_PILLAR && !hasExploded && tickCount >= PILLAR_LIFETIME_TICKS) {
+            hasExploded = true;
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.95F, 1.15F);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.8D, getZ(), 20, 0.9D, 0.6D, 0.9D, 0.10D);
+            LivingEntity owner = ownerUuid != null && sl.getEntity(ownerUuid) instanceof LivingEntity le ? le : null;
+            AABB blast = new AABB(getX() - 2.2D, getY() - 0.5D, getZ() - 2.2D, getX() + 2.2D, getY() + 2.8D, getZ() + 2.2D);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, blast, le -> le.isAlive() && le != owner && !(le instanceof CryoRegisvineEntity))) {
+                StavesElementBridge.dealElementalDamage(e, owner, "CRYO", damage, 1.0F, false, 0.12F);
+            }
+        }
+        if (mode == MODE_PILLAR && tickCount > PILLAR_LIFETIME_TICKS && (tickCount - PILLAR_LIFETIME_TICKS) % 20 == 0) {
+            LivingEntity owner = ownerUuid != null && sl.getEntity(ownerUuid) instanceof LivingEntity le ? le : null;
+            AABB patch = new AABB(getX() - 2.2D, getY() - 0.5D, getZ() - 2.2D, getX() + 2.2D, getY() + 2.0D, getZ() + 2.2D);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, patch, le -> le.isAlive() && le != owner && !(le instanceof CryoRegisvineEntity))) {
+                StavesElementBridge.dealElementalDamage(e, owner, "CRYO", 9.6F, 1.0F, false, 0.0F);
+            }
+        }
         if (tickCount >= maxTicks) {
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.1D * getSpikeScale(), getZ(),
-                    18, 0.65D, 0.9D, 0.65D, 0.08D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.55F, 1.45F);
             discard();
         }
     }

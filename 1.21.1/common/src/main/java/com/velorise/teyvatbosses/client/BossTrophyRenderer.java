@@ -38,6 +38,7 @@ import net.minecraft.world.entity.Entity;
 public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEntity> {
 
     private static final ResourceLocation TEX_CRYO = TeyvatBossesConstants.id("textures/entity/cryo_regisvine_boss.png");
+    private static final ResourceLocation TEX_CRYO_EM = TeyvatBossesConstants.id("textures/entity/cryo_regisvine_boss_emissive.png");
     private static final ResourceLocation TEX_ANEMO = TeyvatBossesConstants.id("textures/entity/anemo_hypostasis.png");
     private static final ResourceLocation TEX_ANEMO_EM = TeyvatBossesConstants.id("textures/entity/anemo_hypostasis_emissive.png");
     private static final ResourceLocation TEX_RUIN = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss.png");
@@ -63,6 +64,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
     private static final ResourceLocation PED_THUNDER = TeyvatBossesConstants.id("textures/block/trophy_pedestal_thunder_manifestation.png");
 
     private final CryoRegisvineModel<Entity> cryoModel;
+    private final CryoRegisvineModel<Entity> cryoEmissiveModel;
     private final AnemoHypostasisModel<Entity> anemoModel;
     private final RuinGuardModel<Entity> ruinModel;
     private final RuinNautilusModel<Entity> nautilusModel;
@@ -77,6 +79,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
 
     public BossTrophyRenderer(BlockEntityRendererProvider.Context ctx) {
         this.cryoModel = new CryoRegisvineModel<>(ctx.bakeLayer(CryoRegisvineModel.LAYER_LOCATION));
+        this.cryoEmissiveModel = new CryoRegisvineModel<>(ctx.bakeLayer(CryoRegisvineModel.LAYER_LOCATION_EMISSIVE));
         this.anemoModel = new AnemoHypostasisModel<>(ctx.bakeLayer(AnemoHypostasisModel.LAYER_LOCATION));
         this.ruinModel = new RuinGuardModel<>(ctx.bakeLayer(RuinGuardModel.LAYER_LOCATION));
         this.nautilusModel = new RuinNautilusModel<>(ctx.bakeLayer(RuinNautilusModel.LAYER_LOCATION));
@@ -90,9 +93,10 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
         this.thunderEmissiveModel = new ThunderManifestationModel<>(ctx.bakeLayer(ThunderManifestationModel.LAYER_LOCATION_EMISSIVE));
 
         CryoRegisvineAnimations.apply(cryoModel, "idle_combat", 0.0F);
-        for (String beam : new String[]{"rotary_beam", "lash_beam_r", "lash_beam_l"}) {
+        for (String beam : new String[]{"rotary_beam", "lash_beam_r", "lash_beam_l", "frost_ring"}) {
             if (cryoModel.getBone(beam) != null) cryoModel.getBone(beam).visible = false;
         }
+        this.cryoEmissiveModel.copyPoseFrom(this.cryoModel);
         anemoModel.resetPose();
         for (int i = 0; i < 4; i++) {
             if (anemoModel.getBone("mini_" + i) != null) anemoModel.getBone("mini_" + i).visible = false;
@@ -132,6 +136,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
                 poseStack.scale(-0.165F, -0.165F, 0.165F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 cryoModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutout(TEX_CRYO)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                cryoEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_CRYO_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             }
             case BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS -> {
                 poseStack.translate(0.0D, 0.28D, 0.0D);
