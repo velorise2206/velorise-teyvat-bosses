@@ -23,6 +23,8 @@ import com.velorise.teyvatbosses.client.GoldflameQucusaurMountRenderer;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurRenderer;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
 import com.velorise.teyvatbosses.client.JadeplumeSporeProjectileRenderer;
+import com.velorise.teyvatbosses.client.JadeplumeMountClientController;
+import com.velorise.teyvatbosses.client.JadeplumeMountRenderer;
 import com.velorise.teyvatbosses.client.JadeplumeTerrorshroomRenderer;
 import com.velorise.teyvatbosses.client.ThunderCageRenderer;
 import com.velorise.teyvatbosses.client.ThunderElytraLayer;
@@ -175,6 +177,7 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.GOLDFLAME_FIREBALL, GoldflameFireballRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.JADEPLUME_TERRORSHROOM, JadeplumeTerrorshroomRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.JADEPLUME_SPORE, JadeplumeSporeProjectileRenderer::new);
+        EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.JADEPLUME_MOUNT, JadeplumeMountRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_MANIFESTATION, ThunderManifestationRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_FEATHER_PLUME, ThunderFeatherPlumeRenderer::new);
         EntityRendererRegistry.register(VeloriseTeyvatBossesFabric.THUNDER_STRIKE_PROBE, ThunderStrikeProbeRenderer::new);
@@ -218,6 +221,8 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
             GeoDrillerClientController.tick(client);
             GoldflameQucusaurClientController.setPacketSender(ClientPlayNetworking::send);
             GoldflameQucusaurClientController.tick(client);
+            JadeplumeMountClientController.setPacketSender(ClientPlayNetworking::send);
+            JadeplumeMountClientController.tick(client);
             AnemoBootsClientController.setPacketSender(ClientPlayNetworking::send);
             AnemoBootsClientController.tick(client);
             BossCameraShake.clientTick();
@@ -227,6 +232,7 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
             RuinSubClientController.renderHud(gui);
             GeoDrillerClientController.renderHud(gui);
             GoldflameQucusaurClientController.renderHud(gui);
+            JadeplumeMountClientController.renderHud(gui);
         });
     }
 }

@@ -3,6 +3,7 @@ package com.velorise.teyvatbosses.fabric.mixin;
 import com.velorise.teyvatbosses.client.BossCameraShake;
 import com.velorise.teyvatbosses.client.GeoDrillerClientController;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurClientController;
+import com.velorise.teyvatbosses.client.JadeplumeMountClientController;
 import com.velorise.teyvatbosses.client.RuinMechCameraController;
 import com.velorise.teyvatbosses.client.RuinSubClientController;
 import net.minecraft.client.Camera;
@@ -39,6 +40,9 @@ public abstract class CameraMixin {
         }
         if (GoldflameQucusaurClientController.getRiddenMount() != null) {
             return GoldflameQucusaurClientController.getThirdPersonZoom();
+        }
+        if (JadeplumeMountClientController.getRiddenMount() != null) {
+            return JadeplumeMountClientController.getThirdPersonZoom();
         }
         return originalDistance;
     }

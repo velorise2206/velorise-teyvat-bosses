@@ -91,11 +91,24 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         }
     }
 
+    private boolean isAlliedToOwner(Entity e) {
+        Entity owner = getOwner();
+        if (e == null || owner == null) return false;
+        if (e == owner) return true;
+        Entity veh = owner.getVehicle();
+        return veh != null && (e == veh || veh.hasPassenger(e));
+    }
+
+    @Override
+    protected boolean canHitEntity(Entity target) {
+        return !isAlliedToOwner(target) && super.canHitEntity(target);
+    }
+
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity target = result.getEntity();
-        if (!level().isClientSide() && target != getOwner()) {
+        if (!level().isClientSide() && !isAlliedToOwner(target)) {
             explodeAndDiscard((ServerLevel) level(), target);
         }
     }
@@ -116,7 +129,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         AABB box = new AABB(getX() - radius, getY() - radius, getZ() - radius,
                 getX() + radius, getY() + radius, getZ() + radius);
         List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
-                e -> e != owner && e.isAlive());
+                e -> !isAlliedToOwner(e) && e.isAlive());
         for (LivingEntity v : victims) {
             if (v == direct || v.position().distanceTo(position()) <= radius) {
                 LivingEntity livingOwner = (owner instanceof LivingEntity lo) ? lo : null;

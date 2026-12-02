@@ -43,6 +43,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         float lastStateSec;
         float clipTimeSec;
         float smoothEnhancedScale = 1.0F;
+        float submergeProgress = 1.0F;
         int lastAnimState = -1;
         int lastShakeState = -1;
         int lastShakeTick = -1;
@@ -90,6 +91,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             b.lastStateSec = clientSec;
             b.lastAnimState = animState;
             b.smoothEnhancedScale = entity.isEnhanced() ? 1.35F : 1.0F;
+            b.submergeProgress = (animState == HydroTulpaEntity.STATE_DORMANT) ? 1.0F : 0.0F;
             return b;
         });
 
@@ -123,11 +125,11 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("hydro_tulpa", bst.curClip);
         if (bst.prevClip != null && blend < 0.999F) {
             BedrockAnimationLoader.Clip prev = BedrockAnimationLoader.getClip("hydro_tulpa", bst.prevClip);
-            if (prev != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, prev, bst.prevTimeSec, 1.0F - blend, true);
-            if (clip != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, clip, stateSec, blend, false);
+            if (prev != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, prev, bst.prevTimeSec, 1.0F - blend, true);
+            if (clip != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, stateSec, blend, false);
         } else {
             bst.prevClip = null;
-            if (clip != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, clip, stateSec, 1.0F, false);
+            if (clip != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
         }
         emissiveModel.copyPoseFrom(bodyModel);
 
@@ -142,7 +144,18 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         }
         float renderScale = bst.smoothEnhancedScale;
 
+        // Stay hidden underwater when dormant; surge smoothly out of water during intro!
+        float targetSubmerge = (animState == HydroTulpaEntity.STATE_DORMANT) ? 1.0F : 0.0F;
+        float submergeSpeed = (animState == HydroTulpaEntity.STATE_INTRO) ? 2.4F : 1.6F;
+        bst.submergeProgress = Mth.lerp(Math.min(1.0F, bdt * submergeSpeed), bst.submergeProgress, targetSubmerge);
+        if (animState == HydroTulpaEntity.STATE_DORMANT && bst.submergeProgress > 0.96F) {
+            this.shadowRadius = 0.0F;
+            return;
+        }
+        this.shadowRadius = 1.8F * (1.0F - bst.submergeProgress);
+
         poseStack.pushPose();
+        poseStack.translate(0.0D, -bst.submergeProgress * 4.5D, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.scale(-renderScale, -renderScale, renderScale);
         poseStack.translate(0.0D, -1.501D, 0.0D);

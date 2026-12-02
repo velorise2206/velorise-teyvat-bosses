@@ -22,7 +22,7 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Gently homing Hydro Bubble projectile launched by {@link HalfTulpaEntity}. */
+/** Straight non-homing Hydro Bubble projectile launched by {@link HalfTulpaEntity}. */
 public class HydroBubbleProjectileEntity extends Projectile {
     private int lifeTicks = 0;
 
@@ -44,14 +44,6 @@ public class HydroBubbleProjectileEntity extends Projectile {
         if (++lifeTicks > 110) {
             discard();
             return;
-        }
-        if (!level().isClientSide() && lifeTicks < 60) {
-            Player nearest = level().getNearestPlayer(this, 22.0D);
-            if (nearest != null && !nearest.isCreative() && !nearest.isSpectator()) {
-                Vec3 desired = nearest.getEyePosition().subtract(0.0D, 0.35D, 0.0D).subtract(position()).normalize().scale(0.38D);
-                Vec3 cur = getDeltaMovement();
-                setDeltaMovement(cur.lerp(desired, 0.075D));
-            }
         }
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
         if (hit.getType() != HitResult.Type.MISS) {

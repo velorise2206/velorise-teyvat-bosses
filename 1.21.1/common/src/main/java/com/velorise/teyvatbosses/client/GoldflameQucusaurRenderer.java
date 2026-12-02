@@ -141,6 +141,24 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
             }
         }
+        // Spread boss wings slightly wider outward while airborne/hovering
+        boolean bossAirborne = animState == GoldflameQucusaurEntity.STATE_GOLDEN_FLAME_HOVER
+                || animState == GoldflameQucusaurEntity.STATE_RETURN_FLIGHT
+                || !entity.onGround();
+        if (bossAirborne) {
+            var wlu = bodyModel.getBone("wing_l_upper");
+            var wlf = bodyModel.getBone("wing_l_forearm");
+            var wln = bodyModel.getBone("wing_l_fan");
+            var wru = bodyModel.getBone("wing_r_upper");
+            var wrf = bodyModel.getBone("wing_r_forearm");
+            var wrn = bodyModel.getBone("wing_r_fan");
+            if (wlu != null) wlu.yRot -= 10.0F * Mth.DEG_TO_RAD;
+            if (wlf != null) wlf.yRot -= 8.0F * Mth.DEG_TO_RAD;
+            if (wln != null) wln.yRot -= 5.0F * Mth.DEG_TO_RAD;
+            if (wru != null) wru.yRot += 10.0F * Mth.DEG_TO_RAD;
+            if (wrf != null) wrf.yRot += 8.0F * Mth.DEG_TO_RAD;
+            if (wrn != null) wrn.yRot += 5.0F * Mth.DEG_TO_RAD;
+        }
         emissiveModel.copyPoseFrom(bodyModel);
 
         poseStack.pushPose();

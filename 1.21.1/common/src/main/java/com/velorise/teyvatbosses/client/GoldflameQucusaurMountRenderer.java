@@ -130,6 +130,22 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         float smoothBank = Mth.lerp(partialTicks, entity.getPrevBankRoll(), entity.getBankRoll());
         float smoothPitch = Mth.lerp(partialTicks, entity.getPrevFlightPitch(), entity.getFlightPitch());
 
+        // Spread wings wider outward during flight for a broader, more majestic wingspan
+        if (entity.isFlying()) {
+            var wlu = bodyModel.getBone("wing_l_upper");
+            var wlf = bodyModel.getBone("wing_l_forearm");
+            var wln = bodyModel.getBone("wing_l_fan");
+            var wru = bodyModel.getBone("wing_r_upper");
+            var wrf = bodyModel.getBone("wing_r_forearm");
+            var wrn = bodyModel.getBone("wing_r_fan");
+            if (wlu != null) wlu.yRot -= 12.0F * Mth.DEG_TO_RAD;
+            if (wlf != null) wlf.yRot -= 10.0F * Mth.DEG_TO_RAD;
+            if (wln != null) wln.yRot -= 6.0F * Mth.DEG_TO_RAD;
+            if (wru != null) wru.yRot += 12.0F * Mth.DEG_TO_RAD;
+            if (wrf != null) wrf.yRot += 10.0F * Mth.DEG_TO_RAD;
+            if (wrn != null) wrn.yRot += 6.0F * Mth.DEG_TO_RAD;
+        }
+
         // Additive aerodynamic wing/tail bank flex (mount_bank_left / mount_bank_right)
         if (entity.isFlying() && Math.abs(smoothBank) > 0.5F) {
             float bankWeight = Mth.clamp(Math.abs(smoothBank) / 24.0F, 0.0F, 1.0F) * 0.85F;

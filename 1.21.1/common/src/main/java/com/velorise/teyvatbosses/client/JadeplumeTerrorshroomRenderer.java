@@ -77,11 +77,13 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         boolean musicActive = entity.isAlive()
                 && entity.hasCombatTarget()
-                && entity.getAnimState() != JadeplumeTerrorshroomEntity.STATE_DEFEATED;
+                && entity.getAnimState() != JadeplumeTerrorshroomEntity.STATE_DEFEATED
+                && entity.getAnimState() != JadeplumeTerrorshroomEntity.STATE_SUBDUED;
         BossMusicManager.update(entity, BOSS_MUSIC_ID, musicActive,
                 () -> entity.isAlive()
                         && entity.hasCombatTarget()
-                        && entity.getAnimState() != JadeplumeTerrorshroomEntity.STATE_DEFEATED);
+                        && entity.getAnimState() != JadeplumeTerrorshroomEntity.STATE_DEFEATED
+                        && entity.getAnimState() != JadeplumeTerrorshroomEntity.STATE_SUBDUED);
 
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
         float clientSec = (entity.tickCount + partialTicks) / 20.0F;
@@ -112,14 +114,14 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         bst.smoothHorizSpeed = Mth.lerp(Math.min(1.0F, bdt * 10.0F), bst.smoothHorizSpeed, (float) hSpeed);
         boolean idleMoving = animState == JadeplumeTerrorshroomEntity.STATE_IDLE
                 && bst.smoothHorizSpeed > 0.035F;
-        String targetClip = idleMoving ? "furious_charge" : entity.getActiveAnimationClip();
+        String targetClip = idleMoving ? "walk" : entity.getActiveAnimationClip();
         if (idleMoving) {
-            float pace = Mth.clamp(bst.smoothHorizSpeed * 3.8F, 0.55F, 1.55F);
+            float pace = Mth.clamp(bst.smoothHorizSpeed * 4.2F, 0.70F, 1.75F);
             bst.walkCycleSec += bdt * pace;
         }
         float curClipTime = idleMoving ? bst.walkCycleSec : switch (animState) {
             case JadeplumeTerrorshroomEntity.STATE_IDLE -> clientSec;
-            case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN ->
+            case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN, JadeplumeTerrorshroomEntity.STATE_SUBDUED ->
                     (bst.clipTimeSec < 1.20F) ? bst.clipTimeSec : (1.20F + ((bst.clipTimeSec - 1.20F) % 2.80F));
             default -> bst.clipTimeSec;
         };

@@ -15,6 +15,7 @@ import com.velorise.teyvatbosses.entity.GeoDrillerEntity;
 import com.velorise.teyvatbosses.entity.GoldflameFireballEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeSporeProjectileEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeTerrorshroomEntity;
 import com.velorise.teyvatbosses.entity.PrimoGeovishapEntity;
@@ -165,6 +166,7 @@ public final class TeyvatBossesEntities {
 
     private static Supplier<EntityType<JadeplumeTerrorshroomEntity>> jadeplumeTerrorshroom;
     private static Supplier<EntityType<JadeplumeSporeProjectileEntity>> jadeplumeSpore;
+    private static Supplier<EntityType<JadeplumeMountEntity>> jadeplumeMount;
     public static void bindJadeplume(
             Supplier<EntityType<JadeplumeTerrorshroomEntity>> boss,
             Supplier<EntityType<JadeplumeSporeProjectileEntity>> spore
@@ -174,6 +176,8 @@ public final class TeyvatBossesEntities {
     }
     public static EntityType<JadeplumeTerrorshroomEntity> jadeplumeTerrorshroom() { return jadeplumeTerrorshroom.get(); }
     public static EntityType<JadeplumeSporeProjectileEntity> jadeplumeSpore() { return jadeplumeSpore.get(); }
+    public static void bindJadeplumeMount(Supplier<EntityType<JadeplumeMountEntity>> mount) { jadeplumeMount = mount; }
+    public static EntityType<JadeplumeMountEntity> jadeplumeMount() { return jadeplumeMount.get(); }
 
     private static Supplier<EntityType<ThunderManifestationEntity>> thunderManifestation;
     private static Supplier<EntityType<ThunderFeatherPlumeEntity>> thunderFeatherPlume;

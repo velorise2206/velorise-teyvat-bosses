@@ -23,6 +23,8 @@ import com.velorise.teyvatbosses.client.GoldflameQucusaurMountRenderer;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurRenderer;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
 import com.velorise.teyvatbosses.client.JadeplumeSporeProjectileRenderer;
+import com.velorise.teyvatbosses.client.JadeplumeMountClientController;
+import com.velorise.teyvatbosses.client.JadeplumeMountRenderer;
 import com.velorise.teyvatbosses.client.JadeplumeTerrorshroomRenderer;
 import com.velorise.teyvatbosses.client.ThunderCageRenderer;
 import com.velorise.teyvatbosses.client.ThunderElytraLayer;
@@ -172,6 +174,7 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.GOLDFLAME_FIREBALL.get(), GoldflameFireballRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.JADEPLUME_TERRORSHROOM.get(), JadeplumeTerrorshroomRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.JADEPLUME_SPORE.get(), JadeplumeSporeProjectileRenderer::new);
+        event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.JADEPLUME_MOUNT.get(), JadeplumeMountRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.THUNDER_MANIFESTATION.get(), ThunderManifestationRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.THUNDER_FEATHER_PLUME.get(), ThunderFeatherPlumeRenderer::new);
         event.registerEntityRenderer(VeloriseTeyvatBossesNeoForge.THUNDER_STRIKE_PROBE.get(), ThunderStrikeProbeRenderer::new);
@@ -220,6 +223,7 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
             RuinSubClientController.renderHud(gui);
             GeoDrillerClientController.renderHud(gui);
             GoldflameQucusaurClientController.renderHud(gui);
+            JadeplumeMountClientController.renderHud(gui);
         });
     }
 }

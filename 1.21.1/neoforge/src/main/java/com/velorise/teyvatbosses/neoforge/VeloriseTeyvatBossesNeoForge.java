@@ -54,6 +54,7 @@ import com.velorise.teyvatbosses.entity.GoldflameFireballEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeSporeProjectileEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeTerrorshroomEntity;
 import com.velorise.teyvatbosses.entity.ThunderCageEntity;
 import com.velorise.teyvatbosses.entity.ThunderFeatherPlumeEntity;
@@ -66,8 +67,10 @@ import com.velorise.teyvatbosses.entity.HydroSpearProjectileEntity;
 import com.velorise.teyvatbosses.entity.HydroTulpaEntity;
 import com.velorise.teyvatbosses.entity.ThunderWallEntity;
 import com.velorise.teyvatbosses.item.GoldflameQucusaurCrestItem;
+import com.velorise.teyvatbosses.item.JadeplumeCrestItem;
 import com.velorise.teyvatbosses.network.GeoDrillerControlPayload;
 import com.velorise.teyvatbosses.network.GoldflameQucusaurControlPayload;
+import com.velorise.teyvatbosses.network.JadeplumeMountControlPayload;
 import com.velorise.teyvatbosses.network.RuinMechSkillPayload;
 import com.velorise.teyvatbosses.network.RuinSubControlPayload;
 import com.velorise.teyvatbosses.registry.TeyvatBossesBlocks;
@@ -224,6 +227,8 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("jadeplume_terrorshroom", () -> EntityType.Builder.of(JadeplumeTerrorshroomEntity::new, MobCategory.MONSTER).sized(2.4F, 3.4F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
     public static final DeferredHolder<EntityType<?>, EntityType<JadeplumeSporeProjectileEntity>> JADEPLUME_SPORE =
             ENTITIES.register("jadeplume_spore", () -> EntityType.Builder.<JadeplumeSporeProjectileEntity>of(JadeplumeSporeProjectileEntity::new, MobCategory.MISC).sized(0.75F, 0.75F).clientTrackingRange(12).build("jadeplume_spore"));
+    public static final DeferredHolder<EntityType<?>, EntityType<JadeplumeMountEntity>> JADEPLUME_MOUNT =
+            ENTITIES.register("jadeplume_mount", () -> EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE).sized(1.75F, 2.25F).clientTrackingRange(16).build("jadeplume_mount"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderManifestationEntity>> THUNDER_MANIFESTATION =
             ENTITIES.register("thunder_manifestation", () -> EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER).sized(2.6F, 4.2F).clientTrackingRange(16).build("thunder_manifestation"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderFeatherPlumeEntity>> THUNDER_FEATHER_PLUME =
@@ -384,6 +389,8 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("goldflame_qucusaur_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), 4));
     public static final DeferredHolder<Item, Item> GOLDFLAME_QUCUSAUR_SPAWN_EGG =
             ITEMS.register("goldflame_qucusaur_spawn_egg", () -> new DeferredSpawnEggItem(GOLDFLAME_QUCUSAUR, 0xA81E16, 0xFFAE19, new Item.Properties()));
+    public static final DeferredHolder<Item, Item> JADEPLUME_CREST = ITEMS.register("jadeplume_crest",
+            () -> new JadeplumeCrestItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
     public static final DeferredHolder<Item, Item> JADEPLUME_TERRORSHROOM_COMPASS =
             ITEMS.register("jadeplume_terrorshroom_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 5));
     public static final DeferredHolder<Item, Item> JADEPLUME_TERRORSHROOM_SPAWN_EGG =
@@ -550,6 +557,7 @@ public class VeloriseTeyvatBossesNeoForge {
                         output.accept(WATER_THAT_FAILED_TO_TRANSCEND.get());
                         output.accept(HYDRO_MEMBRANE_ITEM.get());
                         output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
+                        output.accept(JADEPLUME_CREST.get());
                         output.accept(THUNDER_ELYTRA.get());
                         output.accept(GEOVISHAP_HELMET.get());
                         output.accept(GEOVISHAP_CHESTPLATE.get());
@@ -629,6 +637,8 @@ public class VeloriseTeyvatBossesNeoForge {
         TeyvatBossesItems.bindQucusaur(GOLDFLAME_QUCUSAUR_CREST);
         TeyvatBossesItems.bindQucusaurDisc(MUSIC_DISC_GOLDFLAME_QUCUSAUR);
         TeyvatBossesEntities.bindJadeplume(JADEPLUME_TERRORSHROOM, JADEPLUME_SPORE);
+        TeyvatBossesEntities.bindJadeplumeMount(JADEPLUME_MOUNT);
+        TeyvatBossesItems.bindJadeplumeCrest(JADEPLUME_CREST);
         TeyvatBossesItems.bindJadeplume(MAJESTIC_HOOKED_BEAK, MUSIC_DISC_JADEPLUME_TERRORSHROOM);
         TeyvatBossesBlocks.bindJadeplumeTrophy(JADEPLUME_TERRORSHROOM_TROPHY);
         VerdantChestplateInfusionRecipe.bindSerializer(VERDANT_CHESTPLATE_INFUSION_SERIALIZER::get);
@@ -700,6 +710,13 @@ public class VeloriseTeyvatBossesNeoForge {
                 })
         );
         event.registrar("1").playToServer(
+                JadeplumeMountControlPayload.TYPE,
+                JadeplumeMountControlPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    if (ctx.player() instanceof ServerPlayer sp) JadeplumeMountControlPayload.handleOnServer(payload, sp);
+                })
+        );
+        event.registrar("1").playToServer(
                 GeoDrillerControlPayload.TYPE,
                 GeoDrillerControlPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> {
@@ -744,6 +761,7 @@ public class VeloriseTeyvatBossesNeoForge {
         event.put(GEO_DRILLER.get(), GeoDrillerEntity.createAttributes().build());
         event.put(GOLDFLAME_QUCUSAUR.get(), GoldflameQucusaurEntity.createAttributes().build());
         event.put(GOLDFLAME_QUCUSAUR_MOUNT.get(), GoldflameQucusaurMountEntity.createAttributes().build());
+        event.put(JADEPLUME_MOUNT.get(), JadeplumeMountEntity.createAttributes().build());
         event.put(JADEPLUME_TERRORSHROOM.get(), JadeplumeTerrorshroomEntity.createAttributes().build());
         event.put(THUNDER_MANIFESTATION.get(), ThunderManifestationEntity.createAttributes().build());
         event.put(HYDRO_TULPA.get(), HydroTulpaEntity.createAttributes().build());

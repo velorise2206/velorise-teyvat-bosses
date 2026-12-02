@@ -7,6 +7,7 @@ import com.velorise.teyvatbosses.client.RuinMechInputController;
 import com.velorise.teyvatbosses.client.BossCameraShake;
 import com.velorise.teyvatbosses.client.GeoDrillerClientController;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurClientController;
+import com.velorise.teyvatbosses.client.JadeplumeMountClientController;
 import com.velorise.teyvatbosses.client.RuinSubClientController;
 import com.velorise.teyvatbosses.client.TeyvatBossBarRenderer;
 import net.minecraft.client.Minecraft;
@@ -36,6 +37,8 @@ public final class VeloriseTeyvatBossesNeoForgeClientEvents {
         GeoDrillerClientController.tick(Minecraft.getInstance());
         GoldflameQucusaurClientController.setPacketSender(PacketDistributor::sendToServer);
         GoldflameQucusaurClientController.tick(Minecraft.getInstance());
+        JadeplumeMountClientController.setPacketSender(PacketDistributor::sendToServer);
+        JadeplumeMountClientController.tick(Minecraft.getInstance());
         AnemoBootsClientController.setPacketSender(PacketDistributor::sendToServer);
         AnemoBootsClientController.tick(Minecraft.getInstance());
         BossCameraShake.clientTick();
@@ -72,6 +75,11 @@ public final class VeloriseTeyvatBossesNeoForgeClientEvents {
             event.setYaw(event.getYaw() + off[0]);
             event.setPitch(event.getPitch() + off[1]);
             event.setRoll(event.getRoll() + off[2]);
+        } else if (JadeplumeMountClientController.getRiddenMount() != null) {
+            float[] off = JadeplumeMountClientController.computeCameraOffsets((float) event.getPartialTick());
+            event.setYaw(event.getYaw() + off[0]);
+            event.setPitch(event.getPitch() + off[1]);
+            event.setRoll(event.getRoll() + off[2]);
         }
         if (BossCameraShake.isActive()) {
             float[] off = BossCameraShake.computeOffsets((float) event.getPartialTick());
@@ -91,6 +99,8 @@ public final class VeloriseTeyvatBossesNeoForgeClientEvents {
             event.setDistance(GeoDrillerClientController.THIRD_PERSON_ZOOM);
         } else if (GoldflameQucusaurClientController.getRiddenMount() != null) {
             event.setDistance(GoldflameQucusaurClientController.getThirdPersonZoom());
+        } else if (JadeplumeMountClientController.getRiddenMount() != null) {
+            event.setDistance(JadeplumeMountClientController.getThirdPersonZoom());
         }
     }
 

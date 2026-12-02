@@ -3,6 +3,7 @@ package com.velorise.teyvatbosses.fabric.mixin;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -24,6 +25,17 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity> {
             T entity, PoseStack poseStack, float bob, float yBodyRot,
             float partialTick, float scale, CallbackInfo ci
     ) {
+        if (entity.getVehicle() instanceof JadeplumeMountEntity bird) {
+            float smoothBank = Mth.lerp(partialTick, bird.getPrevBankRoll(), bird.getBankRoll());
+            poseStack.translate(bird.getClientSaddleDx(), bird.getClientSaddleDy(), bird.getClientSaddleDz());
+            float totalRoll = smoothBank * 0.85F + bird.getClientSaddleRollDeg() * 0.65F;
+            float totalPitch = bird.getClientSaddlePitchDeg() * 0.65F;
+            poseStack.translate(0.0D, 0.56D, 0.0D);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(totalRoll));
+            poseStack.mulPose(Axis.XP.rotationDegrees(totalPitch));
+            poseStack.translate(0.0D, -0.56D, 0.0D);
+            return;
+        }
         if (!(entity.getVehicle() instanceof GoldflameQucusaurMountEntity dragon)) {
             return;
         }

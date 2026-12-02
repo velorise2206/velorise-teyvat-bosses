@@ -13,7 +13,9 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -115,6 +117,27 @@ public class HalfTulpaEntity extends PathfinderMob {
     public boolean isPushedByFluid() { return false; }
 
     @Override
+    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
+
+    @Override
+    public boolean isPushable() { return false; }
+
+    @Override
+    public boolean canBeLeashed() { return false; }
+
+    @Override
+    public boolean startRiding(Entity vehicle, boolean force) { return false; }
+
+    @Override
+    public boolean hurt(DamageSource source, float amount) {
+        if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
+                || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) {
+            return false;
+        }
+        return super.hurt(source, amount);
+    }
+
+    @Override
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
@@ -187,7 +210,7 @@ public class HalfTulpaEntity extends PathfinderMob {
                 Vec3 start = position().add(0.0D, 1.0D, 0.0D);
                 Vec3 dir = target.getEyePosition().subtract(0.0D, 0.3D, 0.0D).subtract(start).normalize();
                 bubble.setPos(start.x, start.y, start.z);
-                bubble.setDeltaMovement(dir.scale(0.40D));
+                bubble.setDeltaMovement(dir.scale(0.62D));
                 sl.addFreshEntity(bubble);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.HOSTILE, 1.1F, 1.15F);
             }

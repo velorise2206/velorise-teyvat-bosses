@@ -100,11 +100,11 @@ public class HalfTulpaRenderer extends EntityRenderer<HalfTulpaEntity> {
         BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("half_tulpa", bst.curClip);
         if (bst.prevClip != null && blend < 0.999F) {
             BedrockAnimationLoader.Clip prev = BedrockAnimationLoader.getClip("half_tulpa", bst.prevClip);
-            if (prev != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, prev, bst.prevTimeSec, 1.0F - blend, true);
-            if (clip != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, clip, stateSec, blend, false);
+            if (prev != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, prev, bst.prevTimeSec, 1.0F - blend, true);
+            if (clip != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, stateSec, blend, false);
         } else {
             bst.prevClip = null;
-            if (clip != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, clip, stateSec, 1.0F, false);
+            if (clip != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
         }
         emissiveModel.copyPoseFrom(bodyModel);
 
