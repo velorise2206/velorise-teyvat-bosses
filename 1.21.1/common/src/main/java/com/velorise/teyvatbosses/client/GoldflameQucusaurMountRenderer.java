@@ -130,20 +130,30 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         float smoothBank = Mth.lerp(partialTicks, entity.getPrevBankRoll(), entity.getBankRoll());
         float smoothPitch = Mth.lerp(partialTicks, entity.getPrevFlightPitch(), entity.getFlightPitch());
 
-        // Spread wings wider outward during flight for a broader, more majestic wingspan
+        // Organic aerodynamic wind-flutter ripple on wing feathers & tail tips while gliding
         if (entity.isFlying()) {
-            var wlu = bodyModel.getBone("wing_l_upper");
             var wlf = bodyModel.getBone("wing_l_forearm");
             var wln = bodyModel.getBone("wing_l_fan");
-            var wru = bodyModel.getBone("wing_r_upper");
             var wrf = bodyModel.getBone("wing_r_forearm");
             var wrn = bodyModel.getBone("wing_r_fan");
-            if (wlu != null) wlu.yRot -= 12.0F * Mth.DEG_TO_RAD;
-            if (wlf != null) wlf.yRot -= 10.0F * Mth.DEG_TO_RAD;
-            if (wln != null) wln.yRot -= 6.0F * Mth.DEG_TO_RAD;
-            if (wru != null) wru.yRot += 12.0F * Mth.DEG_TO_RAD;
-            if (wrf != null) wrf.yRot += 10.0F * Mth.DEG_TO_RAD;
-            if (wrn != null) wrn.yRot += 6.0F * Mth.DEG_TO_RAD;
+            if ("fly_glide".equals(st.curClip)) {
+                float flutterL = (Mth.sin(clientSec * 10.5F) * 3.8F + Mth.sin(clientSec * 17.3F + 0.6F) * 1.6F) * Mth.DEG_TO_RAD;
+                float flutterR = (Mth.sin(clientSec * 10.5F + 0.45F) * 3.8F + Mth.sin(clientSec * 17.3F + 1.4F) * 1.6F) * Mth.DEG_TO_RAD;
+                float midL = Mth.sin(clientSec * 10.5F - 0.55F) * 1.6F * Mth.DEG_TO_RAD;
+                float midR = Mth.sin(clientSec * 10.5F - 0.10F) * 1.6F * Mth.DEG_TO_RAD;
+                float tipPitchL = Mth.cos(clientSec * 13.0F) * 2.2F * Mth.DEG_TO_RAD;
+                float tipPitchR = Mth.cos(clientSec * 13.0F + 0.7F) * 2.2F * Mth.DEG_TO_RAD;
+                if (wlf != null) wlf.zRot += midL;
+                if (wrf != null) wrf.zRot -= midR;
+                if (wln != null) { wln.zRot += flutterL; wln.xRot += tipPitchL; }
+                if (wrn != null) { wrn.zRot -= flutterR; wrn.xRot += tipPitchR; }
+                var t3 = bodyModel.getBone("tail_3");
+                var t4 = bodyModel.getBone("tail_4");
+                var t5 = bodyModel.getBone("tail_5");
+                if (t3 != null) t3.xRot += Mth.sin(clientSec * 9.0F) * 1.6F * Mth.DEG_TO_RAD;
+                if (t4 != null) t4.xRot += Mth.sin(clientSec * 9.0F - 0.65F) * 2.4F * Mth.DEG_TO_RAD;
+                if (t5 != null) t5.xRot += Mth.sin(clientSec * 9.0F - 1.30F) * 3.4F * Mth.DEG_TO_RAD;
+            }
         }
 
         // Additive aerodynamic wing/tail bank flex (mount_bank_left / mount_bank_right)

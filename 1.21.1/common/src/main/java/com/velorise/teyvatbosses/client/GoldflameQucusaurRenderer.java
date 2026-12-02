@@ -141,23 +141,20 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
             }
         }
-        // Spread boss wings slightly wider outward while airborne/hovering
-        boolean bossAirborne = animState == GoldflameQucusaurEntity.STATE_GOLDEN_FLAME_HOVER
-                || animState == GoldflameQucusaurEntity.STATE_RETURN_FLIGHT
-                || !entity.onGround();
-        if (bossAirborne) {
-            var wlu = bodyModel.getBone("wing_l_upper");
+        // Organic aerodynamic wind-flutter ripple when gliding
+        if ("fly_glide".equals(bst.curClip)) {
             var wlf = bodyModel.getBone("wing_l_forearm");
             var wln = bodyModel.getBone("wing_l_fan");
-            var wru = bodyModel.getBone("wing_r_upper");
             var wrf = bodyModel.getBone("wing_r_forearm");
             var wrn = bodyModel.getBone("wing_r_fan");
-            if (wlu != null) wlu.yRot -= 10.0F * Mth.DEG_TO_RAD;
-            if (wlf != null) wlf.yRot -= 8.0F * Mth.DEG_TO_RAD;
-            if (wln != null) wln.yRot -= 5.0F * Mth.DEG_TO_RAD;
-            if (wru != null) wru.yRot += 10.0F * Mth.DEG_TO_RAD;
-            if (wrf != null) wrf.yRot += 8.0F * Mth.DEG_TO_RAD;
-            if (wrn != null) wrn.yRot += 5.0F * Mth.DEG_TO_RAD;
+            {
+                float flL = (Mth.sin(clientSec * 10.5F) * 3.6F + Mth.sin(clientSec * 17.3F + 0.6F) * 1.5F) * Mth.DEG_TO_RAD;
+                float flR = (Mth.sin(clientSec * 10.5F + 0.45F) * 3.6F + Mth.sin(clientSec * 17.3F + 1.4F) * 1.5F) * Mth.DEG_TO_RAD;
+                if (wlf != null) wlf.zRot += Mth.sin(clientSec * 10.5F - 0.55F) * 1.5F * Mth.DEG_TO_RAD;
+                if (wrf != null) wrf.zRot -= Mth.sin(clientSec * 10.5F - 0.10F) * 1.5F * Mth.DEG_TO_RAD;
+                if (wln != null) { wln.zRot += flL; wln.xRot += Mth.cos(clientSec * 13.0F) * 2.0F * Mth.DEG_TO_RAD; }
+                if (wrn != null) { wrn.zRot -= flR; wrn.xRot += Mth.cos(clientSec * 13.0F + 0.7F) * 2.0F * Mth.DEG_TO_RAD; }
+            }
         }
         emissiveModel.copyPoseFrom(bodyModel);
 
