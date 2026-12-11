@@ -33,9 +33,11 @@ import java.util.UUID;
 
 /**
  * Minion summoned by {@link HydroTulpaEntity} (Genshin Impact parity).
- * Prioritizes mid-range Hydro Bubble orbs while maintaining spacing, falls back to Slam
- * only at point-blank range, and stays alive up to 64 ticks when being absorbed so
- * {@link HydroTulpaEntity}'s tick-50 absorb completion triggers reliably unless killed by the player.
+ *
+ * <p>Carries a fragile innate Hydro Elemental Shield ({@code 1.8U} via {@link StavesElementBridge}):
+ * physical attacks only chip through while the Hydro shield holds, whereas Genshin elemental
+ * reactions (Cryo/Freeze, Dendro/Bloom, Pyro/Vaporize, Electro/Electro-Charged) shatter the
+ * shield rapidly—with Cryo and Dendro shattering and destroying the Half-Tulpa immediately.
  */
 public class HalfTulpaEntity extends PathfinderMob {
 
@@ -44,21 +46,86 @@ public class HalfTulpaEntity extends PathfinderMob {
     public static final int STATE_BUBBLE   = 2;
     public static final int STATE_ABSORBED = 3;
 
+    private static final float HYDRO_SHIELD_UNITS = 1.8F;
+    private static volatile boolean ELEMENTAL_LISTENERS_REGISTERED = false;
+
     private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
             SynchedEntityData.defineId(HalfTulpaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_STATE_TICKS =
             SynchedEntityData.defineId(HalfTulpaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_SHIELD_PROGRESS =
+            SynchedEntityData.defineId(HalfTulpaEntity.class, EntityDataSerializers.FLOAT);
 
     @Nullable
     private UUID parentBossUuid;
     private int attackCooldown = 36;
     private int lifeTicks = 0;
+    private boolean shieldInitialized = false;
+    private boolean shatteredByElement = false;
 
     public HalfTulpaEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
         this.xpReward = 20;
         if (!level.isClientSide()) {
+            ensureElementalListeners();
             StavesElementBridge.setInnateElement(this, "HYDRO");
+        }
+    }
+
+    private static void ensureElementalListeners() {
+        if (ELEMENTAL_LISTENERS_REGISTERED) return;
+        ELEMENTAL_LISTENERS_REGISTERED = true;
+
+        StavesElementBridge.registerShieldBreakListener((level, target, attacker, shieldElem, breakerElem) -> {
+            if (target instanceof HalfTulpaEntity half && half.isAlive()) {
+                half.shatterFromElementalReaction(level, attacker, breakerElem);
+            }
+        });
+
+        StavesElementBridge.registerPreAuraListener((level, target, attacker, element, gaugeUnits) -> {
+            if (!(target instanceof HalfTulpaEntity half) || !half.isAlive()) {
+                return true;
+            }
+            if ("HYDRO".equalsIgnoreCase(element)) {
+                // Immune to Hydro gauge damage (it is pure Hydro)
+                return false;
+            }
+            // Genshin Impact parity: Cryo (Freeze) and Dendro (Bloom) instantly shatter Half-Tulpas!
+            if (("CRYO".equalsIgnoreCase(element) || "DENDRO".equalsIgnoreCase(element)) && gaugeUnits >= 0.4F) {
+                half.shatterFromElementalReaction(level, attacker, element);
+                return false;
+            }
+            return true;
+        });
+    }
+
+    public void shatterFromElementalReaction(ServerLevel sl, @Nullable LivingEntity attacker, @Nullable String breakerElem) {
+        if (shatteredByElement || !isAlive()) return;
+        shatteredByElement = true;
+        StavesElementBridge.clearElementalShield(this);
+        entityData.set(DATA_SHIELD_PROGRESS, 0.0F);
+
+        sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.7D, getZ(), 48, 0.9D, 0.8D, 0.9D, 0.25D);
+        sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.8D, getZ(), 24, 0.7D, 0.6D, 0.7D, 0.12D);
+        if ("CRYO".equalsIgnoreCase(breakerElem)) {
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.8D, getZ(), 28, 0.7D, 0.6D, 0.7D, 0.08D);
+        } else if ("PYRO".equalsIgnoreCase(breakerElem)) {
+            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8D, getZ(), 20, 0.6D, 0.6D, 0.6D, 0.08D);
+        } else if ("DENDRO".equalsIgnoreCase(breakerElem)) {
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.8D, getZ(), 22, 0.7D, 0.6D, 0.7D, 0.10D);
+        } else if ("ELECTRO".equalsIgnoreCase(breakerElem)) {
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.8D, getZ(), 26, 0.7D, 0.6D, 0.7D, 0.14D);
+        }
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.35F, 1.25F);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.15F, 1.10F);
+
+        DamageSource killSrc = (attacker instanceof Player p)
+                ? damageSources().playerAttack(p)
+                : damageSources().magic();
+        this.invulnerableTime = 0;
+        super.hurt(killSrc, getMaxHealth() * 4.0F);
+        if (isAlive()) {
+            kill();
         }
     }
 
@@ -76,10 +143,12 @@ public class HalfTulpaEntity extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(DATA_ANIM_STATE, STATE_IDLE);
         builder.define(DATA_STATE_TICKS, 0);
+        builder.define(DATA_SHIELD_PROGRESS, 1.0F);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
     public int getStateTicks() { return entityData.get(DATA_STATE_TICKS); }
+    public float getShieldProgress() { return entityData.get(DATA_SHIELD_PROGRESS); }
 
     private void setAnimState(int state) {
         entityData.set(DATA_ANIM_STATE, state);
@@ -114,6 +183,22 @@ public class HalfTulpaEntity extends PathfinderMob {
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
                 || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
+
+        if (!level().isClientSide() && !shatteredByElement && level() instanceof ServerLevel sl) {
+            LivingEntity attacker = (source.getEntity() instanceof LivingEntity le) ? le : null;
+            // Vanilla elemental counters (Freeze / Fire / Lightning) also shatter/burn through fast
+            if (source.is(DamageTypeTags.IS_FREEZING)) {
+                shatterFromElementalReaction(sl, attacker, "CRYO");
+                return true;
+            }
+            if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_LIGHTNING)) {
+                amount *= 4.0F;
+            } else if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)
+                    && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                // While the Hydro elemental shield is intact, pure physical attacks only chip through
+                amount *= 0.20F;
+            }
+        }
         return super.hurt(source, amount);
     }
 
@@ -132,6 +217,17 @@ public class HalfTulpaEntity extends PathfinderMob {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        if (!shieldInitialized) {
+            shieldInitialized = true;
+            StavesElementBridge.setInnateElement(this, "HYDRO");
+            StavesElementBridge.setElementalShield(this, "HYDRO", HYDRO_SHIELD_UNITS, true, 0.10F);
+        }
+        if (StavesElementBridge.isAvailable()) {
+            entityData.set(DATA_SHIELD_PROGRESS, StavesElementBridge.getShieldProgress(this));
+        } else {
+            entityData.set(DATA_SHIELD_PROGRESS, Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
+        }
+
         lifeTicks++;
         if (lifeTicks > 1200 && getAnimState() != STATE_ABSORBED) {
             discard();

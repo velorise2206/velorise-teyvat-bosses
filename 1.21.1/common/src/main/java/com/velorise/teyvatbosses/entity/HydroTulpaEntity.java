@@ -68,6 +68,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     public static final int STATE_ABSORB_HALF_TULPA  = 8;
     public static final int STATE_DEFEATED           = 9;
     public static final int STATE_DIVE_TELEPORT      = 10;
+    public static final int STATE_ABSORB_INTERRUPTED = 11;
 
     private static final double ARENA_LEASH_RADIUS = 28.0D;
     private static final double WAKE_RANGE         = 13.0D;
@@ -88,6 +89,10 @@ public class HydroTulpaEntity extends PathfinderMob {
     private static final EntityDataAccessor<Float> DATA_TELE_Z =
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_ABSORB_TARGET_ID =
+            SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_BODY_YAW =
+            SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_EPOCH =
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent;
@@ -147,6 +152,8 @@ public class HydroTulpaEntity extends PathfinderMob {
         builder.define(DATA_TELE_Y, 0.0F);
         builder.define(DATA_TELE_Z, 0.0F);
         builder.define(DATA_ABSORB_TARGET_ID, -1);
+        builder.define(DATA_BODY_YAW, 0.0F);
+        builder.define(DATA_ANIM_EPOCH, 0);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
@@ -154,6 +161,8 @@ public class HydroTulpaEntity extends PathfinderMob {
     public boolean isEnhanced() { return entityData.get(DATA_ENHANCED); }
     public boolean hasCombatTarget() { return entityData.get(DATA_HAS_TARGET); }
     public int getAbsorbTargetEntityId() { return entityData.get(DATA_ABSORB_TARGET_ID); }
+    public float getSyncedBodyYaw() { return entityData.get(DATA_BODY_YAW); }
+    public int getAnimEpoch() { return entityData.get(DATA_ANIM_EPOCH); }
     public Vec3 getSyncedTelegraphPos() { return new Vec3(entityData.get(DATA_TELE_X), entityData.get(DATA_TELE_Y), entityData.get(DATA_TELE_Z)); }
 
     private void lockTelegraph(Vec3 pos) {
@@ -165,6 +174,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     private void setAnimState(int state) {
         entityData.set(DATA_ANIM_STATE, state);
         entityData.set(DATA_STATE_TICKS, 0);
+        entityData.set(DATA_ANIM_EPOCH, entityData.get(DATA_ANIM_EPOCH) + 1);
         if (state != STATE_ABSORB_HALF_TULPA) {
             entityData.set(DATA_ABSORB_TARGET_ID, -1);
         }
@@ -185,6 +195,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             case STATE_SWORD_COMBO        -> "sword_combo";
             case STATE_TRIPLE_LANCESTRIKE -> "triple_lancestrike";
             case STATE_ABSORB_HALF_TULPA  -> "absorb_half_tulpa";
+            case STATE_ABSORB_INTERRUPTED -> "absorb_interrupted";
             case STATE_DEFEATED           -> "defeated";
             default                       -> "idle";
         };
@@ -304,6 +315,11 @@ public class HydroTulpaEntity extends PathfinderMob {
                         getZ() + (random.nextDouble() - 0.5D) * spread,
                         0.0D, 0.05D, 0.0D);
             }
+            float syncedYaw = getSyncedBodyYaw();
+            this.yBodyRotO = this.yBodyRot;
+            this.yBodyRot = syncedYaw;
+            this.yHeadRotO = this.yHeadRot;
+            this.yHeadRot = syncedYaw;
             return;
         }
 
@@ -313,6 +329,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (!spawnYawSaved) {
             savedSpawnYaw = this.yBodyRot;
+            entityData.set(DATA_BODY_YAW, this.yBodyRot);
             spawnYawSaved = true;
         }
 
@@ -362,7 +379,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         // Intro (3.5s = 70 ticks)
         if (st == STATE_INTRO) {
             setDeltaMovement(Vec3.ZERO);
-            if (target != null) facePos(target.position(), 14.0F);
+            if (target != null) facePos(target.position(), 18.0F);
             if (ticks == 14 || ticks == 24) {
                 sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.8D, getZ(), 48, 2.0D, 1.6D, 2.0D, 0.25D);
                 sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.2D, getZ(), 24, 1.6D, 1.0D, 1.6D, 0.14D);
@@ -407,6 +424,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             if (phase == BossReturnHomeHelper.PHASE_SETTLE) {
                 getNavigation().stop();
                 setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+                entityData.set(DATA_BODY_YAW, this.yBodyRot);
                 if (returnHelper.tickSettleYaw(this, savedSpawnYaw, 8.0F)) {
                     returnHelper.reset();
                     setEnhanced(false);
@@ -443,6 +461,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             case STATE_SWORD_COMBO -> tickSwordCombo(sl, target, ticks);
             case STATE_TRIPLE_LANCESTRIKE -> tickTripleLancestrike(sl, target, ticks);
             case STATE_ABSORB_HALF_TULPA -> tickAbsorbHalfTulpa(sl, ticks);
+            case STATE_ABSORB_INTERRUPTED -> tickAbsorbInterrupted(sl, ticks);
             default -> tickIdleAndChooseAttack(sl, target);
         }
     }
@@ -455,7 +474,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         if (target == null) return;
 
         // Smooth turn-in-place toward player (no 180-degree instant snaps)
-        facePos(target.position(), 11.0F);
+        facePos(target.position(), 18.0F);
         if (attackCooldown > 0) return;
 
         double dist = distanceTo(target);
@@ -611,7 +630,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     private void tickFistStrike(ServerLevel sl, @Nullable Player target, int ticks) {
         setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
         if (ticks < 22 && target != null) {
-            facePos(target.position(), 14.0F);
+            facePos(target.position(), 18.0F);
             lockTelegraph(position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.4D)));
         }
         if (ticks == 26) {
@@ -632,7 +651,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     private void tickSpearToss(ServerLevel sl, @Nullable Player target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         if (ticks < 34 && target != null) {
-            facePos(target.position(), 14.0F);
+            facePos(target.position(), 18.0F);
             lockTelegraph(target.position());
         }
         if (ticks == 12) {
@@ -677,7 +696,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
 
         if (ticks < 68 && target != null) {
-            facePos(target.position(), 14.0F);
+            facePos(target.position(), 18.0F);
             lockTelegraph(position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.8D)));
         }
 
@@ -722,14 +741,14 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (ticks == 32) {
             Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.4D));
-            dealHydroAoe(sl, hitPos, enh ? 5.2D : 4.2D, enh ? 19.0F : 14.5F, 0.65D);
+            dealArcDamage(sl, enh ? 7.6D : 6.4D, 155.0F, enh ? 19.0F : 14.5F, 0.65D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.0D, hitPos.z, 46, 2.0D, 0.9D, 2.0D, 0.26D);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.6F, 0.88F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.2F, 1.05F);
         } else if (ticks == 56) {
             Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(4.2D));
             double rad = enh ? 6.2D : 5.0D;
-            dealHydroAoe(sl, hitPos, rad, enh ? 23.0F : 16.5F, 0.90D);
+            dealArcDamage(sl, enh ? 8.8D : 7.4D, 185.0F, enh ? 23.0F : 16.5F, 0.90D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.1D, hitPos.z, 76, rad * 0.45D, 1.4D, rad * 0.45D, 0.34D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.8D, hitPos.z, 30, rad * 0.35D, 0.8D, rad * 0.35D, 0.16D);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.5F, 0.82F);
@@ -791,6 +810,14 @@ public class HydroTulpaEntity extends PathfinderMob {
     // Animation #9: absorb_half_tulpa (4.8s = 96 ticks; absorbs at t=50 while HalfTulpaEntity stays alive until t=64!)
     private void tickAbsorbHalfTulpa(ServerLevel sl, int ticks) {
         setDeltaMovement(Vec3.ZERO);
+        if (ticks >= 3 && ticks < 50) {
+            // Immediately interrupt & stagger the moment the player shatters/kills the Half-Tulpa!
+            Entity tracked = (absorbingHalfUuid != null) ? sl.getEntity(absorbingHalfUuid) : null;
+            if (!(tracked instanceof HalfTulpaEntity half) || !half.isAlive()) {
+                triggerAbsorbInterrupted(sl);
+                return;
+            }
+        }
         if (ticks % 4 == 0 && ticks < 50) {
             sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.9D, getZ(), 12, 2.2D, 0.7D, 2.2D, 0.08D);
         }
@@ -809,15 +836,31 @@ public class HydroTulpaEntity extends PathfinderMob {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ATTACK_TARGET, SoundSource.HOSTILE, 1.6F, 0.72F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.4F, 0.75F);
             } else {
-                // Player defeated the Half-Tulpa in time — absorb interrupted!
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.4F, 0.85F);
-                attackCooldown = 28;
-                setAnimState(STATE_IDLE);
+                triggerAbsorbInterrupted(sl);
                 return;
             }
         }
         if (ticks >= 96) {
             attackCooldown = 14;
+            setAnimState(STATE_IDLE);
+        }
+    }
+
+    private void triggerAbsorbInterrupted(ServerLevel sl) {
+        absorbingHalfUuid = null;
+        entityData.set(DATA_ABSORB_TARGET_ID, -1);
+        sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.6D, getZ(), 64, 1.8D, 1.2D, 1.8D, 0.28D);
+        sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.4D, getZ(), 28, 1.4D, 1.0D, 1.4D, 0.14D);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.5F, 0.82F);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ELDER_GUARDIAN_HURT, SoundSource.HOSTILE, 1.2F, 0.78F);
+        setAnimState(STATE_ABSORB_INTERRUPTED);
+    }
+
+    // Animation #11: absorb_interrupted (1.6s = 32 ticks; Ruin-Guard-style stagger & punish window)
+    private void tickAbsorbInterrupted(ServerLevel sl, int ticks) {
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks >= 32) {
+            attackCooldown = 22;
             setAnimState(STATE_IDLE);
         }
     }
@@ -854,6 +897,31 @@ public class HydroTulpaEntity extends PathfinderMob {
                     horiz = horiz.normalize().scale(knockback);
                     living.push(horiz.x, 0.36D, horiz.z);
                 }
+            }
+        }
+    }
+
+    /** Directional frontal arc hitbox (Ruin Guard parity) for sweeping sword cleaves. */
+    private void dealArcDamage(ServerLevel sl, double radius, float arcDeg, float baseDmg, double knockback) {
+        float dmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, baseDmg);
+        Vec3 forward = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+        double cosHalfArc = Math.cos(Math.toRadians(arcDeg * 0.5D));
+        AABB box = getBoundingBox().inflate(radius, 3.0D, radius);
+        for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (living == this || living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;
+            Vec3 to = living.position().subtract(position());
+            double horizDistSq = to.x * to.x + to.z * to.z;
+            if (horizDistSq > radius * radius) continue;
+            if (horizDistSq > 1.2D) {
+                double inv = 1.0D / Math.sqrt(horizDistSq);
+                double dot = (to.x * inv) * forward.x + (to.z * inv) * forward.z;
+                if (dot < cosHalfArc) continue;
+            }
+            StavesElementBridge.dealElementalDamage(living, this, "HYDRO", dmg, 1.0F, false, 0.32F);
+            Vec3 horiz = new Vec3(to.x, 0.0D, to.z);
+            if (horiz.lengthSqr() > 1.0E-4D) {
+                horiz = horiz.normalize().scale(knockback);
+                living.push(horiz.x, 0.36D, horiz.z);
             }
         }
     }
@@ -902,6 +970,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         this.yBodyRot = next;
         this.setYRot(next);
         this.yHeadRot = next;
+        entityData.set(DATA_BODY_YAW, next);
     }
 
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PLAYER_SPLASH; }
