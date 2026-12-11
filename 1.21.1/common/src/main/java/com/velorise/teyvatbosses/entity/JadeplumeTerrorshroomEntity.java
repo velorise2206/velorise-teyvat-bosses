@@ -96,6 +96,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_TELEGRAPH_YAW =
             SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_ANIM_EPOCH =
+            SynchedEntityData.defineId(JadeplumeTerrorshroomEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent;
     private final BossDamageCap damageCap = new BossDamageCap();
@@ -203,6 +205,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         builder.define(DATA_TELEGRAPH_Y, 0.0F);
         builder.define(DATA_TELEGRAPH_Z, 0.0F);
         builder.define(DATA_TELEGRAPH_YAW, 0.0F);
+        builder.define(DATA_ANIM_EPOCH, 0);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
@@ -213,6 +216,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         return new Vec3(entityData.get(DATA_TELEGRAPH_X), entityData.get(DATA_TELEGRAPH_Y), entityData.get(DATA_TELEGRAPH_Z));
     }
     public float getSyncedTelegraphYaw() { return entityData.get(DATA_TELEGRAPH_YAW); }
+    public int getAnimEpoch() { return entityData.get(DATA_ANIM_EPOCH); }
 
     public String getActiveAnimationClip() {
         return switch (getAnimState()) {
@@ -233,6 +237,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private void setAnimState(int state) {
         entityData.set(DATA_ANIM_STATE, state);
         entityData.set(DATA_STATE_TICKS, 0);
+        entityData.set(DATA_ANIM_EPOCH, entityData.get(DATA_ANIM_EPOCH) + 1);
     }
 
     private void setElementalState(int elem) {

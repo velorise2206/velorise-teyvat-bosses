@@ -7,6 +7,8 @@ import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
 import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
 import com.velorise.teyvatbosses.entity.JadeplumeTerrorshroomEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,20 +17,24 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Renderer for Boss #7 {@link JadeplumeTerrorshroomEntity}:
+ * Ruin-Guard-grade Renderer for Boss #7 {@link JadeplumeTerrorshroomEntity}:
  * <ul>
- *   <li>Uses {@link JadeplumeTerrorshroomModel} ({@code main} with {@code entityCutoutNoCull} for crisp
- *       two-sided alpha-cutout lotus feathers + {@code emissive} glowing layer).</li>
- *   <li>Drives all 11 clips directly from {@code animations/jadeplume_terrorshroom.bbmodel}
- *       with smooth 0.28s crossfades via {@link BedrockAnimationLoader}.</li>
- *   <li>Renders Dendro/Activated/Scorched ground danger telegraphs and updates {@link BossMusicManager}.</li>
+ *   <li>27-bone Pose-Snapshot Shortest-Arc Crossfade state machine ({@link AnimSM} + {@link BonePose})
+ *       with {@code animEpoch} tracking and per-skill adaptive blend durations.</li>
+ *   <li>True Hitstop freeze-frame ({@code frozenEvalSec}) + high-frequency impact body shudder
+ *       ({@link #computeImpactShudder}) on heavy slams, spore detonations, and scorched/exhausted states.</li>
+ *   <li>Procedural secondary motion layer: live neck/head look-at tracking toward the player,
+ *       tail-fan breathing/flare inertia, hurt recoil, and Activated/Scorched energy vibration.</li>
+ *   <li>Dendro/Activated/Scorched ground danger telegraphs + 3D dual-layer shockwaves and slash arcs.</li>
  * </ul>
  */
 public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerrorshroomEntity> {
@@ -39,24 +45,56 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
     private static final ResourceLocation BOSS_MUSIC_ID =
             TeyvatBossesConstants.id("music.jadeplume_terrorshroom_theme");
 
-    private static final float BLEND_DURATION_SEC = 0.28F;
+    private static final class BonePose {
+        float x, y, z;
+        float xRot, yRot, zRot;
+        float xScale = 1.0F, yScale = 1.0F, zScale = 1.0F;
 
-    private static final class BlendState {
-        String prevClip;
-        float prevTimeSec;
-        String curClip;
-        float blendStartSec;
-        float lastClientSec;
-        float lastStateSec;
-        float smoothHorizSpeed;
-        float walkCycleSec;
-        float clipTimeSec;
-        int lastAnimState = -1;
-        int lastShakeState = -1;
-        int lastShakeTick = -1;
+        void capture(ModelPart p) {
+            this.x = p.x;
+            this.y = p.y;
+            this.z = p.z;
+            this.xRot = p.xRot;
+            this.yRot = p.yRot;
+            this.zRot = p.zRot;
+            this.xScale = p.xScale;
+            this.yScale = p.yScale;
+            this.zScale = p.zScale;
+        }
+
+        void copyFrom(BonePose o) {
+            this.x = o.x;
+            this.y = o.y;
+            this.z = o.z;
+            this.xRot = o.xRot;
+            this.yRot = o.yRot;
+            this.zRot = o.zRot;
+            this.xScale = o.xScale;
+            this.yScale = o.yScale;
+            this.zScale = o.zScale;
+        }
     }
 
-    private final Map<JadeplumeTerrorshroomEntity, BlendState> blendStates = new WeakHashMap<>();
+    private static final class AnimSM {
+        String lastClip = null;
+        int lastEpoch = -1;
+        int lastAnimState = -1;
+        float clipStartTick = 0.0F;
+        float blendStartTick = -100.0F;
+        float blendDurTicks = 4.0F;
+        float lastClientSec = 0.0F;
+        float smoothHorizSpeed = 0.0F;
+        float walkCycleSec = 0.0F;
+        boolean hasLastPose = false;
+        boolean wasHitstop = false;
+        float frozenEvalSec = 0.0F;
+        int lastShakeState = -1;
+        int lastShakeTick = -1;
+        final Map<String, BonePose> fromPose = new HashMap<>(32);
+        final Map<String, BonePose> lastPose = new HashMap<>(32);
+    }
+
+    private final Map<JadeplumeTerrorshroomEntity, AnimSM> animStates = new WeakHashMap<>();
     private final JadeplumeTerrorshroomModel<JadeplumeTerrorshroomEntity> bodyModel;
     private final JadeplumeTerrorshroomModel<JadeplumeTerrorshroomEntity> emissiveModel;
 
@@ -70,6 +108,32 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
     @Override
     public ResourceLocation getTextureLocation(JadeplumeTerrorshroomEntity entity) {
         return TEXTURE;
+    }
+
+    private static float blendDurationFor(int animState, boolean idleMoving) {
+        if (idleMoving) return 3.0F;
+        return switch (animState) {
+            case JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE,
+                 JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS -> 2.0F;
+            case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN,
+                 JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES -> 2.5F;
+            case JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE,
+                 JadeplumeTerrorshroomEntity.STATE_BARRAGE,
+                 JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD,
+                 JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING -> 3.5F;
+            default -> 6.0F;
+        };
+    }
+
+    private static float wrapRad(float rad) {
+        float twoPi = (float) (Math.PI * 2.0D);
+        float r = (rad + (float) Math.PI) % twoPi;
+        if (r < 0.0F) r += twoPi;
+        return r - (float) Math.PI;
+    }
+
+    private static float lerpAngleRad(float from, float to, float alpha) {
+        return from + wrapRad(to - from) * alpha;
     }
 
     @Override
@@ -86,81 +150,129 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                         && entity.getAnimState() != JadeplumeTerrorshroomEntity.STATE_SUBDUED);
 
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
-        float clientSec = (entity.tickCount + partialTicks) / 20.0F;
+        float liveTick = entity.tickCount + partialTicks;
+        float clientSec = liveTick / 20.0F;
         int animState = entity.getAnimState();
+        int animEpoch = entity.getAnimEpoch();
 
-        BlendState bst = blendStates.computeIfAbsent(entity, e -> {
-            BlendState b = new BlendState();
-            b.curClip = entity.getActiveAnimationClip();
-            b.blendStartSec = clientSec - BLEND_DURATION_SEC;
-            b.lastClientSec = clientSec;
-            b.lastStateSec = clientSec;
-            b.lastAnimState = animState;
-            return b;
+        AnimSM sm = animStates.computeIfAbsent(entity, e -> {
+            AnimSM s = new AnimSM();
+            s.lastClip = e.getActiveAnimationClip();
+            s.lastEpoch = animEpoch;
+            s.lastAnimState = animState;
+            s.clipStartTick = liveTick;
+            s.blendStartTick = liveTick - 20.0F;
+            s.lastClientSec = clientSec;
+            return s;
         });
-        float bdt = Math.max(0.0F, Math.min(0.10F, clientSec - bst.lastClientSec));
-        bst.lastClientSec = clientSec;
 
-        // Monotonic client-side timer eliminates 100% of server-sync DATA_STATE_TICKS jitter!
-        if (animState != bst.lastAnimState) {
-            bst.lastAnimState = animState;
-            bst.clipTimeSec = 0.0F;
-        } else {
-            bst.clipTimeSec += bdt;
-        }
+        float dt = Math.max(0.0F, Math.min(0.10F, clientSec - sm.lastClientSec));
+        sm.lastClientSec = clientSec;
 
-        // Smoothly drive running stride animation when chasing/returning in STATE_IDLE instead of sliding
+        // Smoothly drive running stride animation when chasing/returning in STATE_IDLE
         double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
-        bst.smoothHorizSpeed = Mth.lerp(Math.min(1.0F, bdt * 10.0F), bst.smoothHorizSpeed, (float) hSpeed);
+        sm.smoothHorizSpeed = Mth.lerp(Math.min(1.0F, dt * 10.0F), sm.smoothHorizSpeed, (float) hSpeed);
         boolean idleMoving = animState == JadeplumeTerrorshroomEntity.STATE_IDLE
-                && bst.smoothHorizSpeed > 0.035F;
+                && sm.smoothHorizSpeed > 0.035F;
         String targetClip = idleMoving ? "walk" : entity.getActiveAnimationClip();
-        if (idleMoving) {
-            float pace = Mth.clamp(bst.smoothHorizSpeed * 4.2F, 0.70F, 1.75F);
-            bst.walkCycleSec += bdt * pace;
+
+        // Detect clip or animEpoch transition -> snapshot all 27 bones into fromPose for shortest-arc crossfade
+        if (sm.lastClip != null && (!sm.lastClip.equals(targetClip) || sm.lastEpoch != animEpoch)) {
+            if (sm.hasLastPose) {
+                for (Map.Entry<String, BonePose> e : sm.lastPose.entrySet()) {
+                    sm.fromPose.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
+                }
+            }
+            sm.blendStartTick = liveTick;
+            sm.blendDurTicks = blendDurationFor(animState, idleMoving);
+            if (sm.lastEpoch != animEpoch || sm.lastAnimState != animState) {
+                sm.clipStartTick = liveTick;
+            }
+            sm.lastClip = targetClip;
+            sm.lastEpoch = animEpoch;
+            sm.lastAnimState = animState;
+            sm.wasHitstop = false;
         }
-        float curClipTime = idleMoving ? bst.walkCycleSec : switch (animState) {
+
+        if (idleMoving && !sm.wasHitstop) {
+            float pace = Mth.clamp(sm.smoothHorizSpeed * 4.2F, 0.70F, 1.75F);
+            sm.walkCycleSec += dt * pace;
+        }
+
+        float rawClipSec = Math.max(0.0F, (liveTick - sm.clipStartTick) / 20.0F);
+        float liveEvalSec = idleMoving ? sm.walkCycleSec : switch (animState) {
             case JadeplumeTerrorshroomEntity.STATE_IDLE -> clientSec;
             case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN, JadeplumeTerrorshroomEntity.STATE_SUBDUED ->
-                    (bst.clipTimeSec < 1.20F) ? bst.clipTimeSec : (1.20F + ((bst.clipTimeSec - 1.20F) % 2.80F));
-            default -> bst.clipTimeSec;
+                    (rawClipSec < 1.20F) ? rawClipSec : (1.20F + ((rawClipSec - 1.20F) % 2.80F));
+            default -> rawClipSec;
         };
 
-        // Distance-attenuated cinematic camera shake on heavy boss impacts
-        triggerCombatCameraShake(entity, bst);
+        // Distance-attenuated cinematic camera shake & hitstop triggers
+        triggerCombatCameraShake(entity, sm);
 
-        if (!targetClip.equals(bst.curClip)) {
-            bst.prevClip = bst.curClip;
-            bst.prevTimeSec = bst.lastStateSec;
-            bst.curClip = targetClip;
-            bst.blendStartSec = clientSec;
-        } else if (bst.prevClip != null) {
-            bst.prevTimeSec += bdt;
-        }
-        bst.lastStateSec = curClipTime;
-
-        float rawBlend = Mth.clamp((clientSec - bst.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
-        float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
-
-        bodyModel.resetPose();
-        BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", bst.curClip);
-        if (bst.prevClip != null && blend < 0.999F) {
-            BedrockAnimationLoader.Clip prevClip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", bst.prevClip);
-            if (prevClip != null) {
-                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, prevClip, bst.prevTimeSec, 1.0F - blend, true);
+        // True Ruin-Guard-style Hitstop pose freeze
+        float evalSec;
+        if (BossCameraShake.isHitstopActive()) {
+            if (!sm.wasHitstop) {
+                sm.wasHitstop = true;
+                sm.frozenEvalSec = liveEvalSec;
             }
-            if (clip != null) {
-                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, curClipTime, blend, false);
-            }
+            evalSec = sm.frozenEvalSec;
         } else {
-            bst.prevClip = null;
-            if (clip != null) {
-                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, curClipTime, 1.0F, false);
+            sm.wasHitstop = false;
+            evalSec = liveEvalSec;
+        }
+
+        // Evaluate target clip into bodyModel
+        bodyModel.resetPose();
+        BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", targetClip);
+        if (clip != null) {
+            BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, evalSec, 1.0F, false);
+        }
+
+        // Shortest-arc 3-axis Pose-Snapshot crossfade from fromPose -> current pose
+        float rawAlpha = (sm.blendDurTicks > 0.01F)
+                ? Mth.clamp((liveTick - sm.blendStartTick) / sm.blendDurTicks, 0.0F, 1.0F)
+                : 1.0F;
+        if (rawAlpha < 0.999F && !sm.fromPose.isEmpty()) {
+            float alpha = rawAlpha * rawAlpha * (3.0F - 2.0F * rawAlpha);
+            for (String bname : JadeplumeTerrorshroomModel.ALL_BONES) {
+                ModelPart part = bodyModel.getBone(bname);
+                BonePose from = sm.fromPose.get(bname);
+                if (part == null || from == null) continue;
+                part.x = Mth.lerp(alpha, from.x, part.x);
+                part.y = Mth.lerp(alpha, from.y, part.y);
+                part.z = Mth.lerp(alpha, from.z, part.z);
+                part.xRot = lerpAngleRad(from.xRot, part.xRot, alpha);
+                part.yRot = lerpAngleRad(from.yRot, part.yRot, alpha);
+                part.zRot = lerpAngleRad(from.zRot, part.zRot, alpha);
+                part.xScale = Mth.lerp(alpha, from.xScale, part.xScale);
+                part.yScale = Mth.lerp(alpha, from.yScale, part.yScale);
+                part.zScale = Mth.lerp(alpha, from.zScale, part.zScale);
             }
         }
+
+        // Snapshot pure clip-blended pose into lastPose BEFORE procedural overlays so snapshots stay drift-free
+        for (String bname : JadeplumeTerrorshroomModel.ALL_BONES) {
+            ModelPart part = bodyModel.getBone(bname);
+            if (part != null) {
+                sm.lastPose.computeIfAbsent(bname, k -> new BonePose()).capture(part);
+            }
+        }
+        sm.hasLastPose = true;
+
+        // Procedural secondary motion (live neck/head look-at, tail fan breathing/flare, hurt recoil, Activated vibration)
+        applyProceduralSecondaryMotion(entity, animState, bodyYaw, clientSec, liveTick);
+
         emissiveModel.copyPoseFrom(bodyModel);
 
+        // High-frequency model-space impact shudder
+        float shudder = computeImpactShudder(animState, evalSec, sm.wasHitstop, entity.getElementalState());
+        double shudderX = shudder > 0.0F ? Mth.sin(liveTick * 31.0F) * shudder : 0.0D;
+        double shudderZ = shudder > 0.0F ? Mth.cos(liveTick * 27.0F) * shudder : 0.0D;
+
         poseStack.pushPose();
+        poseStack.translate(shudderX, 0.0D, shudderZ);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0D, -1.501D, 0.0D);
@@ -185,36 +297,121 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
         poseStack.popPose();
 
-        renderTelegraphs(entity, partialTicks, poseStack, buffer);
+        renderTelegraphsAndCombatVfx(entity, bodyYaw, partialTicks, poseStack, buffer);
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
-    private static void triggerCombatCameraShake(JadeplumeTerrorshroomEntity entity, BlendState bst) {
+    private void applyProceduralSecondaryMotion(JadeplumeTerrorshroomEntity entity, int animState,
+                                                float bodyYaw, float clientSec, float liveTick) {
+        ModelPart torso = bodyModel.getBone("torso");
+        ModelPart neck2 = bodyModel.getBone("neck_2");
+        ModelPart head = bodyModel.getBone("head");
+        ModelPart tailFan = bodyModel.getBone("tail_fan_root");
+        ModelPart crest = bodyModel.getBone("crest_cap");
+        int el = entity.getElementalState();
+
+        // 1. Live neck + head look-at tracking toward the player during idle, walk, and ranged windups
+        if (head != null && animState != JadeplumeTerrorshroomEntity.STATE_DEFEATED
+                && animState != JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN
+                && animState != JadeplumeTerrorshroomEntity.STATE_SUBDUED) {
+            Player localPlayer = Minecraft.getInstance().player;
+            if (localPlayer != null && localPlayer.distanceToSqr(entity) < 34.0D * 34.0D) {
+                double dx = localPlayer.getX() - entity.getX();
+                double dy = localPlayer.getEyeY() - (entity.getY() + 2.4D);
+                double dz = localPlayer.getZ() - entity.getZ();
+                double horiz = Math.max(0.5D, Math.hypot(dx, dz));
+                float desiredYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+                float relYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - bodyYaw), -34.0F, 34.0F);
+                float relPitch = Mth.clamp((float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG), -22.0F, 22.0F);
+                float weight = (animState == JadeplumeTerrorshroomEntity.STATE_IDLE
+                        || animState == JadeplumeTerrorshroomEntity.STATE_BARRAGE
+                        || animState == JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING) ? 0.85F : 0.35F;
+                if (neck2 != null) {
+                    neck2.yRot += relYaw * Mth.DEG_TO_RAD * weight * 0.45F;
+                    neck2.xRot += relPitch * Mth.DEG_TO_RAD * weight * 0.35F;
+                }
+                head.yRot += relYaw * Mth.DEG_TO_RAD * weight * 0.55F;
+                head.xRot += relPitch * Mth.DEG_TO_RAD * weight * 0.65F;
+            }
+        }
+
+        // 2. Tail-fan organic sway & Activated flare
+        if (tailFan != null && animState != JadeplumeTerrorshroomEntity.STATE_DEFEATED) {
+            float swayFreq = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED) ? 6.5F : 2.2F;
+            float swayAmp = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED) ? 0.09F : 0.045F;
+            tailFan.xRot += Mth.sin(clientSec * swayFreq) * swayAmp;
+            tailFan.zRot += Mth.cos(clientSec * swayFreq * 0.7F) * (swayAmp * 0.65F);
+        }
+
+        // 3. Hurt flinch micro-recoil when struck
+        if (entity.hurtTime > 0 && torso != null) {
+            float hurtFrac = (float) entity.hurtTime / (float) Math.max(1, entity.hurtDuration);
+            float kick = Mth.sin(hurtFrac * (float) Math.PI) * 0.11F;
+            torso.xRot -= kick;
+            if (head != null) head.xRot -= kick * 0.85F;
+        }
+
+        // 4. Activated overdrive vibration / Exhausted panting tremble
+        if (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED && animState != JadeplumeTerrorshroomEntity.STATE_DEFEATED) {
+            float vib = Mth.sin(liveTick * 2.1F) * 0.030F;
+            if (torso != null) torso.zRot += vib;
+            if (crest != null) crest.xRot += Mth.sin(clientSec * 9.0F) * 0.06F;
+        } else if (animState == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN && torso != null) {
+            torso.xRot += Mth.sin(clientSec * 5.2F) * 0.035F;
+        }
+    }
+
+    private static float computeImpactShudder(int animState, float evalSec, boolean inHitstop, int elState) {
+        if (inHitstop) return 0.065F;
+        if (animState == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && evalSec >= 4.45F && evalSec <= 4.80F) {
+            return 0.075F;
+        }
+        if (animState == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && evalSec >= 4.75F && evalSec <= 5.85F) {
+            return 0.070F;
+        }
+        if (animState == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && evalSec >= 5.20F && evalSec <= 5.55F) {
+            return 0.055F;
+        }
+        if (animState == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && evalSec < 0.70F) {
+            return 0.060F * (1.0F - evalSec / 0.70F);
+        }
+        if (elState == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED && animState == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE) {
+            return 0.025F;
+        }
+        return 0.0F;
+    }
+
+    private static void triggerCombatCameraShake(JadeplumeTerrorshroomEntity entity, AnimSM sm) {
         int st = entity.getAnimState();
         int t = entity.getStateTicks();
-        if (st == bst.lastShakeState && t == bst.lastShakeTick) return;
+        if (st == sm.lastShakeState && t == sm.lastShakeTick) return;
 
         Vec3 pos = entity.position();
         if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && t == 22) {
             BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && t == 90) {
-            BossCameraShake.triggerHitstop(pos, 3, 0.65F, 24.0D);
+            BossCameraShake.triggerHitstop(pos, 3, 0.68F, 26.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && (t == 96 || t == 104 || t == 112)) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.62F, 28.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.64F, 28.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 24 || t == 90)) {
-            BossCameraShake.triggerAt(pos, 0.35F, 24.0D);
+            BossCameraShake.triggerAt(pos, 0.38F, 24.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && t == 105) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.56F, 24.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && t == 2) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 24.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_DEFEATED && t == 38) {
-            BossCameraShake.triggerAt(pos, 0.55F, 28.0D);
+            BossCameraShake.triggerHitstop(pos, 4, 0.72F, 30.0D);
         } else {
             return;
         }
-        bst.lastShakeState = st;
-        bst.lastShakeTick = t;
+        sm.lastShakeState = st;
+        sm.lastShakeTick = t;
     }
 
-    private static void renderTelegraphs(JadeplumeTerrorshroomEntity entity, float partialTicks,
-                                         PoseStack poseStack, MultiBufferSource buffer) {
+    private static void renderTelegraphsAndCombatVfx(JadeplumeTerrorshroomEntity entity, float bodyYaw, float partialTicks,
+                                                     PoseStack poseStack, MultiBufferSource buffer) {
         int st = entity.getAnimState();
+        int el = entity.getElementalState();
         float ticks = entity.getStateTicks() + partialTicks;
         double ex = Mth.lerp(partialTicks, entity.xo, entity.getX());
         double ey = Mth.lerp(partialTicks, entity.yo, entity.getY());
@@ -225,11 +422,35 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         double oz = tele.z - ez;
         float lockedYaw = entity.getSyncedTelegraphYaw();
 
+        // State-matched Dendro VFX tint (Normal emerald, Activated neon-lime, Scorched fiery-amber)
+        int vr = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 255 : (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED ? 195 : 110);
+        int vg = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 150 : 255;
+        int vb = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 55  : (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED ? 95  : 120);
+
         VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
-        if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && ticks <= 114.0F) {
-            float prog = (ticks <= 96.0F) ? Mth.clamp(ticks / 96.0F, 0.0F, 1.0F) : 1.0F;
-            drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 8.8F, prog);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE) {
+
+        // 1. Spawn Roar expanding Dendro pulse
+        if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && ticks >= 22.0F && ticks <= 38.0F) {
+            float p = (ticks - 22.0F) / 16.0F;
+            drawDualShockwave(poseStack, lvc, 0.0D, 0.14D, 0.0D, 1.2F + p * 6.5F, 0.55F, vr, vg, vb, (int) ((1.0F - p) * 220));
+        }
+
+        // 2. Volatile Spore Cloud telegraph + triple expanding detonation shockwaves
+        if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD) {
+            if (ticks <= 114.0F) {
+                float prog = (ticks <= 96.0F) ? Mth.clamp(ticks / 96.0F, 0.0F, 1.0F) : 1.0F;
+                drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 8.8F, prog);
+            }
+            for (float blastTick : new float[]{96.0F, 104.0F, 112.0F}) {
+                if (ticks >= blastTick && ticks <= blastTick + 14.0F) {
+                    float p = (ticks - blastTick) / 14.0F;
+                    drawDualShockwave(poseStack, lvc, ox, oy + 0.16D, oz, 1.4F + p * 8.4F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                }
+            }
+        }
+
+        // 3. Majestic Dance telegraphs + 3D tail/beak slash arcs + slam dual shockwave
+        if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE) {
             if (ticks <= 18.0F) {
                 drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 6.2F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F));
             } else if (ticks >= 28.0F && ticks <= 48.0F) {
@@ -237,22 +458,120 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             } else if (ticks >= 58.0F && ticks <= 90.0F) {
                 drawWarningCircle(poseStack, lvc, 0.0D, 0.12D, 0.0D, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
             }
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (ticks <= 24.0F || (ticks >= 67.0F && ticks <= 90.0F))) {
-            float prog = (ticks <= 24.0F) ? Mth.clamp(ticks / 24.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 67.0F) / 23.0F, 0.0F, 1.0F);
-            drawWarningLane(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 3.4F, 18.0F, prog);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && ticks <= 106.0F) {
-            float prog;
-            if (ticks <= 31.0F) {
-                prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
-            } else if (ticks <= 55.0F) {
-                prog = Mth.clamp((ticks - 31.0F) / 24.0F, 0.0F, 1.0F);
-            } else if (ticks <= 80.0F) {
-                prog = Mth.clamp((ticks - 55.0F) / 25.0F, 0.0F, 1.0F);
-            } else {
-                prog = Mth.clamp((ticks - 80.0F) / 25.0F, 0.0F, 1.0F);
+            if (ticks >= 15.0F && ticks <= 27.0F) {
+                float p = (ticks - 15.0F) / 12.0F;
+                drawDendroSlashArc(poseStack, lvc, bodyYaw + p * 260.0F, 5.4F, 1.35F, 190.0F, vr, vg, vb, (int) ((1.0F - p) * 225));
             }
-            drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 95.0F, prog);
+            if (ticks >= 45.0F && ticks <= 57.0F) {
+                float p = (ticks - 45.0F) / 12.0F;
+                drawDendroSlashArc(poseStack, lvc, lockedYaw - 65.0F + p * 130.0F, 5.6F, 1.55F, 150.0F, vr, vg, vb, (int) ((1.0F - p) * 230));
+            }
+            if (ticks >= 90.0F && ticks <= 106.0F) {
+                float p = (ticks - 90.0F) / 16.0F;
+                drawDualShockwave(poseStack, lvc, 0.0D, 0.15D, 0.0D, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
+            }
         }
+
+        // 4. Furious Charge lane telegraphs + sprint burst rings
+        if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE) {
+            if (ticks <= 24.0F || (ticks >= 67.0F && ticks <= 90.0F)) {
+                float prog = (ticks <= 24.0F) ? Mth.clamp(ticks / 24.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 67.0F) / 23.0F, 0.0F, 1.0F);
+                drawWarningLane(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 3.4F, 18.0F, prog);
+            }
+            for (float launchTick : new float[]{24.0F, 90.0F}) {
+                if (ticks >= launchTick && ticks <= launchTick + 10.0F) {
+                    float p = (ticks - launchTick) / 10.0F;
+                    drawDualShockwave(poseStack, lvc, 0.0D, 0.14D, 0.0D, 1.0F + p * 3.8F, 0.42F, vr, vg, vb, (int) ((1.0F - p) * 200));
+                }
+            }
+        }
+
+        // 5. Rapid Pecks cone telegraph + 3D beak-sweep slash arcs
+        if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS) {
+            if (ticks <= 106.0F) {
+                float prog;
+                if (ticks <= 31.0F) {
+                    prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
+                } else if (ticks <= 55.0F) {
+                    prog = Mth.clamp((ticks - 31.0F) / 24.0F, 0.0F, 1.0F);
+                } else if (ticks <= 80.0F) {
+                    prog = Mth.clamp((ticks - 55.0F) / 25.0F, 0.0F, 1.0F);
+                } else {
+                    prog = Mth.clamp((ticks - 80.0F) / 25.0F, 0.0F, 1.0F);
+                }
+                drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 95.0F, prog);
+            }
+            float[] peckTicks = {30.0F, 54.0F, 79.0F, 104.0F};
+            for (int i = 0; i < peckTicks.length; i++) {
+                float pt = peckTicks[i];
+                if (ticks >= pt && ticks <= pt + 9.0F) {
+                    float p = (ticks - pt) / 9.0F;
+                    float dir = (i % 2 == 0) ? 1.0F : -1.0F;
+                    float r = (i == 3) ? 6.2F : 5.2F;
+                    drawDendroSlashArc(poseStack, lvc, lockedYaw - dir * 55.0F + dir * p * 110.0F, r, 1.45F, 130.0F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                }
+            }
+        }
+
+        // 6. Proliferating Spores scorched burst ring
+        if (st == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && ticks >= 1.0F && ticks <= 18.0F) {
+            float p = (ticks - 1.0F) / 17.0F;
+            drawDualShockwave(poseStack, lvc, 0.0D, 0.14D, 0.0D, 1.0F + p * 5.0F, 0.48F, 255, 145, 55, (int) ((1.0F - p) * 225));
+        }
+    }
+
+    private static void drawDualShockwave(PoseStack poseStack, VertexConsumer vc, double x, double y, double z,
+                                          float radius, float thickness, int r, int g, int b, int alpha) {
+        if (alpha <= 4) return;
+        drawShockwaveRing(poseStack, vc, x, y, z, radius, thickness, r, g, b, alpha);
+        drawShockwaveRing(poseStack, vc, x, y + 0.05D, z, radius * 0.78F, thickness * 0.55F, 235, 255, 210, (int) (alpha * 0.72F));
+    }
+
+    private static void drawShockwaveRing(PoseStack poseStack, VertexConsumer vc, double x, double y, double z,
+                                          float radius, float thickness, int r, int g, int b, int alpha) {
+        if (alpha <= 4) return;
+        poseStack.pushPose();
+        poseStack.translate(x, y, z);
+        Matrix4f mat = poseStack.last().pose();
+        int segs = 32;
+        float rIn = Math.max(0.08F, radius - thickness);
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (Math.PI * 2.0D * i / segs);
+            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            vc.addVertex(mat, c0 * rIn, 0.02F, s0 * rIn).setColor(r, g, b, alpha / 3);
+            vc.addVertex(mat, c1 * rIn, 0.02F, s1 * rIn).setColor(r, g, b, alpha / 3);
+            vc.addVertex(mat, c1 * radius, 0.08F, s1 * radius).setColor(r, g, b, alpha);
+            vc.addVertex(mat, c0 * radius, 0.08F, s0 * radius).setColor(r, g, b, alpha);
+        }
+        poseStack.popPose();
+    }
+
+    private static void drawDendroSlashArc(PoseStack poseStack, VertexConsumer vc, float centerYawDeg,
+                                           float radius, float heightY, float arcDeg, int r, int g, int b, int alpha) {
+        if (alpha <= 4) return;
+        poseStack.pushPose();
+        poseStack.translate(0.0D, heightY, 0.0D);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - centerYawDeg));
+        Matrix4f mat = poseStack.last().pose();
+        int segs = 22;
+        float halfRad = (arcDeg * 0.5F) * Mth.DEG_TO_RAD;
+        float rIn = Math.max(0.5F, radius - 1.35F);
+        for (int i = 0; i < segs; i++) {
+            float f0 = (float) i / segs;
+            float f1 = (float) (i + 1) / segs;
+            float a0 = -halfRad + f0 * (halfRad * 2.0F);
+            float a1 = -halfRad + f1 * (halfRad * 2.0F);
+            float s0 = Mth.sin(a0), c0 = -Mth.cos(a0);
+            float s1 = Mth.sin(a1), c1 = -Mth.cos(a1);
+            int aOuter0 = (int) (alpha * Mth.sin(f0 * (float) Math.PI));
+            int aOuter1 = (int) (alpha * Mth.sin(f1 * (float) Math.PI));
+            vc.addVertex(mat, s0 * rIn, -0.18F, c0 * rIn).setColor(r, g, b, aOuter0 / 4);
+            vc.addVertex(mat, s1 * rIn, -0.18F, c1 * rIn).setColor(r, g, b, aOuter1 / 4);
+            vc.addVertex(mat, s1 * radius, 0.28F, c1 * radius).setColor(235, 255, 200, aOuter1);
+            vc.addVertex(mat, s0 * radius, 0.28F, c0 * radius).setColor(235, 255, 200, aOuter0);
+        }
+        poseStack.popPose();
     }
 
     private static void drawWarningCircle(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
@@ -269,13 +588,9 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
             float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            // Outer crisp red border ring
             addRingQuad(vc, mat, c0, s0, c1, s1, rIn, radius, 0.01F, 235, 28, 36, 225);
-            // Faint full-area danger background
             addRingQuad(vc, mat, c0, s0, c1, s1, 0.10F, rIn, 0.0F, 200, 18, 24, 42);
-            // Expanding inner warning fill
             addRingQuad(vc, mat, c0, s0, c1, s1, 0.10F, fillR, 0.015F, 255, 42, 48, 88);
-            // Bright leading edge ring
             addRingQuad(vc, mat, c0, s0, c1, s1, leadIn, fillR, 0.025F, 255, 85, 78, 210);
         }
         poseStack.popPose();
@@ -297,13 +612,9 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
             float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
             float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
-            // Outer crisp red arc
             addRingQuad(vc, mat, x0, z0, x1, z1, rIn, radius, 0.01F, 235, 28, 36, 225);
-            // Faint full-area danger sector
             addRingQuad(vc, mat, x0, z0, x1, z1, 0.10F, rIn, 0.0F, 200, 18, 24, 42);
-            // Expanding inner warning wedge
             addRingQuad(vc, mat, x0, z0, x1, z1, 0.10F, fillR, 0.015F, 255, 42, 48, 88);
-            // Bright leading edge arc
             addRingQuad(vc, mat, x0, z0, x1, z1, leadIn, fillR, 0.025F, 255, 85, 78, 210);
         }
         poseStack.popPose();
@@ -317,12 +628,11 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         Matrix4f mat = poseStack.last().pose();
         float curL = Math.max(0.6F, length * progress);
         float b = 0.28F;
-        // Faint full lane background
         vc.addVertex(mat, -halfWidth, 0.0F, 0.0F).setColor(200, 18, 24, 42);
         vc.addVertex(mat,  halfWidth, 0.0F, 0.0F).setColor(200, 18, 24, 42);
         vc.addVertex(mat,  halfWidth, 0.0F, -length).setColor(200, 18, 24, 42);
         vc.addVertex(mat, -halfWidth, 0.0F, -length).setColor(200, 18, 24, 42);
-        // Left & right crisp red border strips
+
         vc.addVertex(mat, -halfWidth, 0.01F, 0.0F).setColor(235, 28, 36, 225);
         vc.addVertex(mat, -halfWidth + b, 0.01F, 0.0F).setColor(235, 28, 36, 225);
         vc.addVertex(mat, -halfWidth + b, 0.01F, -length).setColor(235, 28, 36, 225);
@@ -332,17 +642,17 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         vc.addVertex(mat, halfWidth, 0.01F, 0.0F).setColor(235, 28, 36, 225);
         vc.addVertex(mat, halfWidth, 0.01F, -length).setColor(235, 28, 36, 225);
         vc.addVertex(mat, halfWidth - b, 0.01F, -length).setColor(235, 28, 36, 225);
-        // Far end crisp red border
+
         vc.addVertex(mat, -halfWidth, 0.01F, -length + b).setColor(235, 28, 36, 225);
         vc.addVertex(mat,  halfWidth, 0.01F, -length + b).setColor(235, 28, 36, 225);
         vc.addVertex(mat,  halfWidth, 0.01F, -length).setColor(235, 28, 36, 225);
         vc.addVertex(mat, -halfWidth, 0.01F, -length).setColor(235, 28, 36, 225);
-        // Advancing charge progress fill
+
         vc.addVertex(mat, -halfWidth + b, 0.015F, 0.0F).setColor(255, 42, 48, 88);
         vc.addVertex(mat,  halfWidth - b, 0.015F, 0.0F).setColor(255, 42, 48, 88);
         vc.addVertex(mat,  halfWidth - b, 0.015F, -curL).setColor(255, 42, 48, 120);
         vc.addVertex(mat, -halfWidth + b, 0.015F, -curL).setColor(255, 42, 48, 120);
-        // Bright leading edge bar
+
         float leadZ = Math.max(0.0F, curL - b);
         vc.addVertex(mat, -halfWidth + b, 0.025F, -leadZ).setColor(255, 85, 78, 210);
         vc.addVertex(mat,  halfWidth - b, 0.025F, -leadZ).setColor(255, 85, 78, 210);
