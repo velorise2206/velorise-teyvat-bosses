@@ -13,9 +13,9 @@ import java.util.function.Consumer;
  * Client input controller, dynamic 3rd-person camera zoom/roll, and minimal Dendro Stamina HUD
  * for {@link JadeplumeMountEntity} (full camera parity with {@link GoldflameQucusaurClientController}):
  * <ul>
- *   <li>Movement: WASD fast raptor stride, Sprint boost, Space high jump + hold Space in air to feather-glide.</li>
+ *   <li>Movement: WASD fast raptor stride, Sprint boost, Space high raptor jump.</li>
  *   <li>LMB Tap: Rapid Peck / Tail Whip melee cleave. LMB Hold: Continuous aimed Dendro Spore Barrage.</li>
- *   <li>RMB Tap: Furious Raptor Charge. RMB Hold: Volatile Spore Cloud AoE burst.</li>
+ *   <li>RMB Tap: Furious Raptor Charge. RMB Hold: Volatile Spore Cloud Nova.</li>
  *   <li>C Key: Activated Overdrive (12s purple Electro-boosted speed &amp; damage).</li>
  * </ul>
  */
@@ -76,9 +76,6 @@ public final class JadeplumeMountClientController {
                 packetSender.accept(new JadeplumeMountControlPayload(JadeplumeMountControlPayload.ACTION_BARRAGE_STOP));
                 barrageSent = false;
             }
-            if (prevSpace) {
-                packetSender.accept(new JadeplumeMountControlPayload(JadeplumeMountControlPayload.ACTION_GLIDE_STOP));
-            }
             if (prevSprint) {
                 packetSender.accept(new JadeplumeMountControlPayload(JadeplumeMountControlPayload.ACTION_SPRINT_STOP));
             }
@@ -115,15 +112,12 @@ public final class JadeplumeMountClientController {
         boolean sprint = mc.options.keySprint.isDown();
         boolean overdrive = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_C) == GLFW.GLFW_PRESS;
 
-        mount.setClientInputs(space, sprint);
+        mount.setClientSprint(sprint);
 
-        // Space: High raptor jump on ground, feather-glide while held in mid-air
+        // Space: Clean high raptor jump only (no slow-fall / feather-glide)
         if (space && !prevSpace) {
             mount.triggerClientJump();
             packetSender.accept(new JadeplumeMountControlPayload(JadeplumeMountControlPayload.ACTION_JUMP));
-            packetSender.accept(new JadeplumeMountControlPayload(JadeplumeMountControlPayload.ACTION_GLIDE_START));
-        } else if (!space && prevSpace) {
-            packetSender.accept(new JadeplumeMountControlPayload(JadeplumeMountControlPayload.ACTION_GLIDE_STOP));
         }
 
         // Sprint toggle

@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
+import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -24,13 +25,20 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.List;
 
 /**
- * Dendro Spore Orb (homing) and Scorched Spore Pod (parabolic AoE) launched by {@link JadeplumeTerrorshroomEntity}.
+ * Dendro Spore Orb (homing) and Scorched Spore Pod (parabolic AoE) launched by {@link JadeplumeTerrorshroomEntity}
+ * and {@link JadeplumeMountEntity}.
  */
 public class JadeplumeSporeProjectileEntity extends Projectile {
+
+    private static final DustParticleOptions DENDRO_TRAIL_DUST =
+            new DustParticleOptions(new Vector3f(0.28F, 0.98F, 0.44F), 1.15F);
+    private static final DustParticleOptions DENDRO_BURST_DUST =
+            new DustParticleOptions(new Vector3f(0.34F, 1.00F, 0.48F), 1.55F);
 
     private static final EntityDataAccessor<Boolean> DATA_SCORCHED =
             SynchedEntityData.defineId(JadeplumeSporeProjectileEntity.class, EntityDataSerializers.BOOLEAN);
@@ -86,8 +94,14 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         setPos(getX() + vel.x, getY() + vel.y, getZ() + vel.z);
 
         if (level().isClientSide()) {
-            level().addParticle(isScorched() ? ParticleTypes.FLAME : ParticleTypes.SPORE_BLOSSOM_AIR,
-                    getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+            if (isScorched()) {
+                level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+            } else {
+                level().addParticle(DENDRO_TRAIL_DUST, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+                if (lifeTicks % 2 == 0) {
+                    level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+                }
+            }
         }
     }
 
@@ -147,8 +161,13 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         sl.playSound(null, getX(), getY(), getZ(),
                 isScorched() ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
                 SoundSource.HOSTILE, 0.85F, isScorched() ? 1.1F : 1.35F);
-        sl.sendParticles(isScorched() ? ParticleTypes.FLAME : ParticleTypes.HAPPY_VILLAGER,
-                getX(), getY() + 0.2D, getZ(), 14, 0.6D, 0.4D, 0.6D, 0.08D);
+        if (isScorched()) {
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.2D, getZ(), 14, 0.6D, 0.4D, 0.6D, 0.08D);
+        } else {
+            sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.25D, getZ(), 16, 0.65D, 0.4D, 0.65D, 0.08D);
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.2D, getZ(), 10, 0.6D, 0.4D, 0.6D, 0.08D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.3D, getZ(), 10, 0.6D, 0.4D, 0.6D, 0.05D);
+        }
         discard();
     }
 

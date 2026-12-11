@@ -91,8 +91,7 @@ public class HydroSkyLanceEntity extends Entity {
 
     private void dealAoe(ServerLevel sl, double radius, float baseDmg, boolean heavyKnockback) {
         LivingEntity owner = (ownerUuid != null && sl.getEntity(ownerUuid) instanceof LivingEntity le) ? le : null;
-        float dmg = (owner instanceof HydroTulpaEntity)
-                ? baseDmg : TeyvatBossesConfig.scaleDamage(HydroTulpaEntity.BOSS_ID, baseDmg);
+        float dmg = TeyvatBossesConfig.scaleDamage(HydroTulpaEntity.BOSS_ID, baseDmg);
         AABB box = new AABB(getX() - radius, getY() - 2.0D, getZ() - radius, getX() + radius, getY() + 6.0D, getZ() + radius);
         for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;

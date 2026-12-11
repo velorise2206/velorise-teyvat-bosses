@@ -85,8 +85,7 @@ public class HydroSpearProjectileEntity extends Projectile {
         float baseDmg = enh ? 22.0F : 14.0F;
         Entity owner = getOwner();
         LivingEntity lo = (owner instanceof LivingEntity l) ? l : null;
-        float dmg = (lo instanceof HydroTulpaEntity)
-                ? baseDmg : TeyvatBossesConfig.scaleDamage(HydroTulpaEntity.BOSS_ID, baseDmg);
+        float dmg = TeyvatBossesConfig.scaleDamage(HydroTulpaEntity.BOSS_ID, baseDmg);
 
         AABB box = new AABB(getX() - radius, getY() - 2.0D, getZ() - radius, getX() + radius, getY() + 3.0D, getZ() + radius);
         for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {

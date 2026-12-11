@@ -42,16 +42,16 @@ import java.util.UUID;
 
 /**
  * Boss #9: Hydro Tulpa — Fontaine Underwater Cavern World Boss.
- * Drives all 9 synchronized clips in {@code animations/hydro_tulpa.bbmodel}:
- *   idle (2.6s), intro (3.0s), fist_strike (4.0s), spear_toss (5.0s),
- *   hammer_whirl (8.0s), sword_combo (5.0s), triple_lancestrike (9.0s),
- *   absorb_half_tulpa (5.5s), defeated (3.0s).
+ * Drives all 10 synchronized clips in {@code animations/hydro_tulpa.bbmodel}:
+ *   idle (2.6s), intro (3.5s), dive_teleport (2.0s), fist_strike (2.8s),
+ *   spear_toss (3.3s), hammer_whirl (5.0s), sword_combo (4.6s),
+ *   triple_lancestrike (6.5s), absorb_half_tulpa (4.8s), defeated (3.0s).
  *
- * <p>Enhanced Phase Mechanic (1:1 Genshin parity):
- * Periodically summons {@link HalfTulpaEntity} minions. When Hydro Tulpa casts
- * {@code absorb_half_tulpa} and succeeds, it grows to {@code 1.35x} scale, switches
- * to Empowered BossBar &amp; boosted damage/AoE on its next Spear/Hammer/Sword skill,
- * and smoothly shrinks back to {@code 1.00x} right after that Enhanced skill completes.
+ * <p>Combat Behavior (Genshin Impact parity):
+ * Stands anchored on its swirling hydro vortex, rotating smoothly in place and
+ * repositioning via {@code dive_teleport} (submerge -> underwater relocate -> erupt)
+ * instead of sliding across water. Periodically summons up to 3 {@link HalfTulpaEntity}
+ * minions and siphons one via {@code absorb_half_tulpa} to enter Enhanced 1.35x phase.
  */
 public class HydroTulpaEntity extends PathfinderMob {
 
@@ -67,6 +67,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     public static final int STATE_TRIPLE_LANCESTRIKE = 7;
     public static final int STATE_ABSORB_HALF_TULPA  = 8;
     public static final int STATE_DEFEATED           = 9;
+    public static final int STATE_DIVE_TELEPORT      = 10;
 
     private static final double ARENA_LEASH_RADIUS = 28.0D;
     private static final double WAKE_RANGE         = 13.0D;
@@ -86,6 +87,8 @@ public class HydroTulpaEntity extends PathfinderMob {
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_TELE_Z =
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_ABSORB_TARGET_ID =
+            SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent;
     private final BossDamageCap damageCap = new BossDamageCap();
@@ -93,13 +96,17 @@ public class HydroTulpaEntity extends PathfinderMob {
     private Vec3 arenaHome = null;
     private float savedSpawnYaw = 0.0F;
     private boolean spawnYawSaved = false;
-    private int attackCooldown = 34;
-    private int summonHalfCooldown = 220;
+    private int attackCooldown = 22;
+    private int summonHalfCooldown = 120;
+    private int attacksSinceDive = 0;
     private int lastAttackState = -1;
     private int comboCycle = 0;
     private int deathTicks = 0;
     private boolean blossomSpawned = false;
     private boolean enhancedConsumedThisAttack = false;
+    @Nullable
+    private Vec3 diveDestination = null;
+    private int queuedAttackAfterDive = -1;
     @Nullable
     private UUID absorbingHalfUuid = null;
     @Nullable
@@ -139,12 +146,14 @@ public class HydroTulpaEntity extends PathfinderMob {
         builder.define(DATA_TELE_X, 0.0F);
         builder.define(DATA_TELE_Y, 0.0F);
         builder.define(DATA_TELE_Z, 0.0F);
+        builder.define(DATA_ABSORB_TARGET_ID, -1);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
     public int getStateTicks() { return entityData.get(DATA_STATE_TICKS); }
     public boolean isEnhanced() { return entityData.get(DATA_ENHANCED); }
     public boolean hasCombatTarget() { return entityData.get(DATA_HAS_TARGET); }
+    public int getAbsorbTargetEntityId() { return entityData.get(DATA_ABSORB_TARGET_ID); }
     public Vec3 getSyncedTelegraphPos() { return new Vec3(entityData.get(DATA_TELE_X), entityData.get(DATA_TELE_Y), entityData.get(DATA_TELE_Z)); }
 
     private void lockTelegraph(Vec3 pos) {
@@ -156,6 +165,9 @@ public class HydroTulpaEntity extends PathfinderMob {
     private void setAnimState(int state) {
         entityData.set(DATA_ANIM_STATE, state);
         entityData.set(DATA_STATE_TICKS, 0);
+        if (state != STATE_ABSORB_HALF_TULPA) {
+            entityData.set(DATA_ABSORB_TARGET_ID, -1);
+        }
     }
 
     private void setEnhanced(boolean enhanced) {
@@ -166,6 +178,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     public String getActiveAnimationClip() {
         return switch (getAnimState()) {
             case STATE_INTRO              -> "intro";
+            case STATE_DIVE_TELEPORT      -> "dive_teleport";
             case STATE_FIST_STRIKE        -> "fist_strike";
             case STATE_SPEAR_TOSS         -> "spear_toss";
             case STATE_HAMMER_WHIRL       -> "hammer_whirl";
@@ -216,6 +229,10 @@ public class HydroTulpaEntity extends PathfinderMob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (getAnimState() == STATE_DEFEATED) return false;
+        // Invulnerable while completely submerged underwater during Dive & Teleport
+        if (getAnimState() == STATE_DIVE_TELEPORT && getStateTicks() >= 11 && getStateTicks() <= 25) {
+            return false;
+        }
         if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
                 || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
         if (getAnimState() == STATE_DORMANT) {
@@ -250,7 +267,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             if (cst == STATE_DORMANT) {
                 if (tickCount % 4 == 0) {
                     double ang = random.nextDouble() * Math.PI * 2.0D;
-                    double r = random.nextDouble() * 1.45D;
+                    double r = random.nextDouble() * 1.6D;
                     level().addParticle(ParticleTypes.BUBBLE_POP,
                             getX() + Math.cos(ang) * r,
                             getY() + 0.12D,
@@ -258,11 +275,26 @@ public class HydroTulpaEntity extends PathfinderMob {
                             0.0D, 0.04D, 0.0D);
                     if (tickCount % 8 == 0) {
                         level().addParticle(ParticleTypes.SPLASH,
-                                getX() + (random.nextDouble() - 0.5D) * 1.8D,
+                                getX() + (random.nextDouble() - 0.5D) * 2.0D,
                                 getY() + 0.10D,
-                                getZ() + (random.nextDouble() - 0.5D) * 1.8D,
+                                getZ() + (random.nextDouble() - 0.5D) * 2.0D,
                                 0.0D, 0.03D, 0.0D);
                     }
+                }
+            } else if (cst == STATE_DIVE_TELEPORT) {
+                int t = getStateTicks();
+                if (t < 12 || t > 24) {
+                    level().addParticle(ParticleTypes.SPLASH,
+                            getX() + (random.nextDouble() - 0.5D) * 2.4D,
+                            getY() + 0.4D,
+                            getZ() + (random.nextDouble() - 0.5D) * 2.4D,
+                            0.0D, 0.14D, 0.0D);
+                } else if (tickCount % 2 == 0) {
+                    level().addParticle(ParticleTypes.BUBBLE_POP,
+                            getX() + (random.nextDouble() - 0.5D) * 1.6D,
+                            getY() + 0.15D,
+                            getZ() + (random.nextDouble() - 0.5D) * 1.6D,
+                            0.0D, 0.05D, 0.0D);
                 }
             } else if (tickCount % 3 == 0 && cst != STATE_DEFEATED) {
                 double spread = isEnhanced() ? 1.8D : 1.3D;
@@ -318,23 +350,29 @@ public class HydroTulpaEntity extends PathfinderMob {
                 facePos(target.position(), 180.0F);
                 setAnimState(STATE_INTRO);
                 bossEvent.setVisible(true);
-                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.5D, getZ(), 48, 1.6D, 0.8D, 1.6D, 0.28D);
+                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.6D, getZ(), 64, 2.0D, 1.0D, 2.0D, 0.30D);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.8F, 0.72F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.4F, 0.75F);
             }
             return;
         }
 
         bossEvent.setVisible(target != null);
 
-        // Intro (3.0s = 60 ticks)
+        // Intro (3.5s = 70 ticks)
         if (st == STATE_INTRO) {
             setDeltaMovement(Vec3.ZERO);
-            if (target != null) facePos(target.position(), 22.0F);
-            if (ticks == 18 || ticks == 36) {
-                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.5D, getZ(), 32, 1.6D, 1.2D, 1.6D, 0.2D);
+            if (target != null) facePos(target.position(), 14.0F);
+            if (ticks == 14 || ticks == 24) {
+                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.8D, getZ(), 48, 2.0D, 1.6D, 2.0D, 0.25D);
+                sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.2D, getZ(), 24, 1.6D, 1.0D, 1.6D, 0.14D);
             }
-            if (ticks >= 60) {
-                attackCooldown = 28;
+            if (ticks == 24) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ELDER_GUARDIAN_AMBIENT, SoundSource.HOSTILE, 1.4F, 0.65F);
+            }
+            if (ticks >= 70) {
+                attackCooldown = 16;
+                summonHalfCooldown = 30; // Summon first Half-Tulpa quickly like Genshin intro
                 setAnimState(STATE_IDLE);
             }
             return;
@@ -344,7 +382,6 @@ public class HydroTulpaEntity extends PathfinderMob {
             returnHelper.reset();
             returnHelper.recordTargetPos(target.position());
         } else {
-            // Out-of-combat disengage: search -> return to arenaHome -> settle -> dormant + regen
             double horizDist = Math.hypot(arenaHome.x - getX(), arenaHome.z - getZ());
             if (!returnHelper.isActive()) {
                 returnHelper.beginSearch();
@@ -380,20 +417,18 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
 
         // Arena leash check
-        if (arenaHome != null && position().distanceTo(arenaHome) > ARENA_LEASH_RADIUS) {
-            double horizDist = Math.hypot(arenaHome.x - getX(), arenaHome.z - getZ());
-            returnHelper.beginReturn(true, horizDist);
-            Vec3 back = arenaHome.subtract(position());
-            Vec3 step = new Vec3(back.x, 0.0D, back.z).normalize().scale(0.32D);
-            setDeltaMovement(step.x, getDeltaMovement().y, step.z);
+        if (arenaHome != null && position().distanceTo(arenaHome) > ARENA_LEASH_RADIUS && st != STATE_DIVE_TELEPORT) {
+            beginDiveTeleport(sl, arenaHome, -1);
+            return;
         }
 
-        // Periodic Half-Tulpa summoning every 12.5s (250 ticks) during active combat (Genshin parity)
-        if (target != null && st != STATE_ABSORB_HALF_TULPA && st != STATE_INTRO && st != STATE_DORMANT) {
+        // Periodic Half-Tulpa summoning (up to 3 active minions like Genshin Impact)
+        if (target != null && st != STATE_ABSORB_HALF_TULPA && st != STATE_DIVE_TELEPORT
+                && st != STATE_INTRO && st != STATE_DORMANT) {
             if (--summonHalfCooldown <= 0) {
-                summonHalfCooldown = 250;
+                summonHalfCooldown = 230;
                 List<HalfTulpaEntity> existing = getNearbyHalfTulpas(sl);
-                if (existing.size() < 2) {
+                if (existing.size() < 3) {
                     spawnHalfTulpa(sl, target);
                 }
             }
@@ -401,6 +436,7 @@ public class HydroTulpaEntity extends PathfinderMob {
 
         // Dispatch active combat states
         switch (st) {
+            case STATE_DIVE_TELEPORT -> tickDiveTeleport(sl, target, ticks);
             case STATE_FIST_STRIKE -> tickFistStrike(sl, target, ticks);
             case STATE_SPEAR_TOSS -> tickSpearToss(sl, target, ticks);
             case STATE_HAMMER_WHIRL -> tickHammerWhirl(sl, target, ticks);
@@ -412,35 +448,25 @@ public class HydroTulpaEntity extends PathfinderMob {
     }
 
     private void tickIdleAndChooseAttack(ServerLevel sl, @Nullable Player target) {
+        // Hydro Tulpa stays anchored on its vortex in combat — no awkward walking/sliding!
+        getNavigation().stop();
+        setDeltaMovement(getDeltaMovement().multiply(0.55D, 1.0D, 0.55D));
         if (attackCooldown > 0) attackCooldown--;
-        if (target == null) {
-            setDeltaMovement(getDeltaMovement().multiply(0.7D, 1.0D, 0.7D));
-            return;
-        }
-        facePos(target.position(), 18.0F);
-        double dist = distanceTo(target);
-        if (dist > 4.6D) {
-            if (!getNavigation().isInProgress() || tickCount % 10 == 0) {
-                getNavigation().moveTo(target, 1.05D);
-            }
-            if (!getNavigation().isInProgress()) {
-                Vec3 to = target.position().subtract(position());
-                Vec3 horiz = new Vec3(to.x, 0.0D, to.z).normalize().scale(0.20D);
-                setDeltaMovement(horiz.x, getDeltaMovement().y, horiz.z);
-            }
-        } else {
-            getNavigation().stop();
-            setDeltaMovement(getDeltaMovement().multiply(0.75D, 1.0D, 0.75D));
-        }
+        if (target == null) return;
 
+        // Smooth turn-in-place toward player (no 180-degree instant snaps)
+        facePos(target.position(), 11.0F);
         if (attackCooldown > 0) return;
 
-        // If not already Enhanced and a Half-Tulpa is alive, prioritize Absorb Half-Tulpa!
+        double dist = distanceTo(target);
+
+        // Priority 1: Absorb a living Half-Tulpa to enter Enhanced 1.35x phase
         if (!isEnhanced()) {
             List<HalfTulpaEntity> halves = getNearbyHalfTulpas(sl);
-            if (!halves.isEmpty() && random.nextFloat() < 0.55F) {
+            if (!halves.isEmpty() && random.nextFloat() < 0.45F) {
                 HalfTulpaEntity chosen = halves.get(0);
                 absorbingHalfUuid = chosen.getUUID();
+                entityData.set(DATA_ABSORB_TARGET_ID, chosen.getId());
                 chosen.beginAbsorbedBy(this);
                 setAnimState(STATE_ABSORB_HALF_TULPA);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 1.5F, 0.85F);
@@ -453,262 +479,360 @@ public class HydroTulpaEntity extends PathfinderMob {
         boolean elevatedTarget = dy >= 3.0D;
         boolean hiddenOrBuried = !hasLineOfSight(target) || dy <= -2.0D;
 
-        // Distance-bracketed skill selection (close <= 6.2, mid <= 12.5, far > 12.5)
-        enhancedConsumedThisAttack = false;
+        if (hiddenOrBuried) {
+            startSkill(STATE_TRIPLE_LANCESTRIKE, target);
+            return;
+        }
+        if (elevatedTarget) {
+            int ranged = (comboCycle++ % 2 == 0) ? STATE_SPEAR_TOSS : STATE_TRIPLE_LANCESTRIKE;
+            startSkill(ranged, target);
+            return;
+        }
+
+        // Genshin signature repositioning: Dive & Teleport when far, or periodically between combos
+        boolean shouldDiveReposition = (dist > 13.5D && random.nextFloat() < 0.65F)
+                || (attacksSinceDive >= 2 && random.nextFloat() < 0.60F);
+        if (shouldDiveReposition) {
+            boolean diveClose = (dist > 8.5D) || random.nextFloat() < 0.65F;
+            Vec3 dest = computeDiveDestination(target, diveClose ? 5.2D : 11.5D);
+            int followUp;
+            if (diveClose) {
+                int[] closePool = {STATE_HAMMER_WHIRL, STATE_SWORD_COMBO, STATE_FIST_STRIKE};
+                followUp = closePool[comboCycle++ % closePool.length];
+            } else {
+                followUp = (comboCycle++ % 2 == 0) ? STATE_SPEAR_TOSS : STATE_TRIPLE_LANCESTRIKE;
+            }
+            beginDiveTeleport(sl, dest, followUp);
+            return;
+        }
+
+        // Choose distance-appropriate skill directly
         int next;
         if (isEnhanced()) {
-            if (hiddenOrBuried) {
-                next = STATE_TRIPLE_LANCESTRIKE;
-            } else if (elevatedTarget || dist > 12.0D) {
+            if (dist > 10.0D) {
                 next = STATE_SPEAR_TOSS;
-            } else if (dist > 6.5D) {
-                next = (comboCycle++ % 2 == 0) ? STATE_HAMMER_WHIRL : STATE_SPEAR_TOSS;
+            } else if (dist > 6.2D) {
+                next = (comboCycle++ % 2 == 0) ? STATE_HAMMER_WHIRL : STATE_SWORD_COMBO;
             } else {
                 next = (comboCycle++ % 2 == 0) ? STATE_SWORD_COMBO : STATE_HAMMER_WHIRL;
             }
         } else {
-            if (hiddenOrBuried) {
-                next = STATE_TRIPLE_LANCESTRIKE;
-            } else if (elevatedTarget || dist > 12.5D) {
-                // Far range: ranged spear or sky lances only
+            if (dist > 11.0D) {
                 next = (comboCycle++ % 2 == 0) ? STATE_SPEAR_TOSS : STATE_TRIPLE_LANCESTRIKE;
             } else if (dist > 6.2D) {
-                // Mid range: gap-closing hammer whirl, spear toss, or lunging sword combo (never short fist strike!)
-                int[] midPool = {STATE_HAMMER_WHIRL, STATE_SPEAR_TOSS, STATE_SWORD_COMBO};
+                int[] midPool = {STATE_SPEAR_TOSS, STATE_SWORD_COMBO, STATE_HAMMER_WHIRL};
                 next = midPool[comboCycle++ % midPool.length];
                 if (next == lastAttackState) next = midPool[comboCycle++ % midPool.length];
             } else {
-                // Close range: melee skills only
                 int[] closePool = {STATE_FIST_STRIKE, STATE_SWORD_COMBO, STATE_HAMMER_WHIRL};
                 next = closePool[comboCycle++ % closePool.length];
                 if (next == lastAttackState) next = closePool[comboCycle++ % closePool.length];
             }
         }
-        lastAttackState = next;
-        facePos(target.position(), 180.0F);
-        lockTelegraph(target.position());
-        setAnimState(next);
+        startSkill(next, target);
     }
 
-    // Animation #2: fist_strike (4.0s = 80 ticks, impact at tick 37 = 1.83s)
-    private void tickFistStrike(ServerLevel sl, @Nullable Player target, int ticks) {
-        if (ticks >= 28 && ticks <= 35 && target != null && distanceTo(target) > 2.8D) {
-            Vec3 lunge = Vec3.directionFromRotation(0.0F, yBodyRot).scale(0.32D);
-            setDeltaMovement(lunge.x, getDeltaMovement().y, lunge.z);
-        } else {
-            setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
-        }
-        if (ticks < 34 && target != null) {
-            facePos(target.position(), 26.0F);
-            lockTelegraph(position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.6D)));
-        }
-        if (ticks == 37) {
-            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.6D));
-            dealHydroAoe(sl, hitPos, 4.6D, 15.0F, 0.75D);
-            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 0.5D, hitPos.z, 55, 2.0D, 0.9D, 2.0D, 0.28D);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.6F, 0.75F);
-        }
-        if (ticks >= 80) {
-            attackCooldown = 30;
-            setAnimState(STATE_IDLE);
-        }
-    }
-
-    // Animation #3: spear_toss (5.0s = 100 ticks, release projectile at tick 58 = 2.90s)
-    private void tickSpearToss(ServerLevel sl, @Nullable Player target, int ticks) {
-        setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
-        if (ticks < 56 && target != null) {
-            facePos(target.position(), 24.0F);
+    private void startSkill(int state, @Nullable Player target) {
+        enhancedConsumedThisAttack = false;
+        lastAttackState = state;
+        attacksSinceDive++;
+        if (target != null) {
+            facePos(target.position(), 35.0F);
             lockTelegraph(target.position());
         }
-        if (ticks == 58) {
-            boolean enh = isEnhanced();
-            HydroSpearProjectileEntity spear = new HydroSpearProjectileEntity(TeyvatBossesEntities.hydroSpear(), sl, this, enh);
-            Vec3 origin = position().add(0.0D, enh ? 3.8D : 2.9D, 0.0D);
-            double speed = enh ? 1.45D : 1.25D;
-            Vec3 aimPos;
-            if (target != null) {
-                double flightTicks = Mth.clamp(origin.distanceTo(target.position()) / speed, 2.0D, 22.0D);
-                Vec3 lead = target.getDeltaMovement().multiply(flightTicks * 0.55D, 0.0D, flightTicks * 0.55D);
-                aimPos = target.getEyePosition().subtract(0.0D, 0.4D, 0.0D).add(lead);
-            } else {
-                aimPos = getSyncedTelegraphPos();
+        setAnimState(state);
+    }
+
+    private Vec3 computeDiveDestination(Player target, double desiredDist) {
+        double baseAng = Math.atan2(getZ() - target.getZ(), getX() - target.getX());
+        double jitter = (random.nextDouble() - 0.5D) * 1.4D;
+        double ang = baseAng + jitter;
+        double tx = target.getX() + Math.cos(ang) * desiredDist;
+        double tz = target.getZ() + Math.sin(ang) * desiredDist;
+        double ty = (arenaHome != null) ? arenaHome.y : getY();
+        Vec3 candidate = new Vec3(tx, ty, tz);
+        if (arenaHome != null) {
+            Vec3 fromHome = candidate.subtract(arenaHome);
+            double horiz = Math.hypot(fromHome.x, fromHome.z);
+            double maxR = ARENA_LEASH_RADIUS - 4.0D;
+            if (horiz > maxR) {
+                double scale = maxR / horiz;
+                candidate = new Vec3(arenaHome.x + fromHome.x * scale, arenaHome.y, arenaHome.z + fromHome.z * scale);
             }
-            Vec3 dir = aimPos.subtract(origin).normalize();
-            spear.setPos(origin.x, origin.y, origin.z);
-            spear.setDeltaMovement(dir.scale(enh ? 1.45D : 1.25D));
-            sl.addFreshEntity(spear);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.5F, enh ? 0.75F : 0.95F);
-            if (enh) enhancedConsumedThisAttack = true;
         }
-        // Shrink back to 1.0x smoothly after the Enhanced spear lands!
-        if (ticks == 74 && enhancedConsumedThisAttack) {
-            setEnhanced(false);
+        return candidate;
+    }
+
+    private void beginDiveTeleport(ServerLevel sl, Vec3 dest, int followUpState) {
+        this.diveDestination = dest;
+        this.queuedAttackAfterDive = followUpState;
+        this.attacksSinceDive = 0;
+        setAnimState(STATE_DIVE_TELEPORT);
+        sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.6D, getZ(), 54, 1.8D, 0.8D, 1.8D, 0.28D);
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.5F, 0.82F);
+    }
+
+    // Animation #3: dive_teleport (2.0s = 40 ticks; submerge 0..12, underwater relocate at t=18, erupt 24..40)
+    private void tickDiveTeleport(ServerLevel sl, @Nullable Player target, int ticks) {
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 10) {
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.3D, getZ(), 28, 1.6D, 0.4D, 1.6D, 0.12D);
         }
-        if (ticks >= 100) {
-            if (enhancedConsumedThisAttack) setEnhanced(false);
-            attackCooldown = 34;
+        if (ticks == 18 && diveDestination != null) {
+            // Relocate smoothly underwater to tactical destination
+            setPos(diveDestination.x, diveDestination.y, diveDestination.z);
+            if (target != null) {
+                facePos(target.position(), 180.0F);
+            }
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.2D, getZ(), 24, 1.4D, 0.3D, 1.4D, 0.10D);
+        }
+        if (ticks == 25) {
+            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 68, 2.2D, 1.2D, 2.2D, 0.32D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.6F, 0.85F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.HOSTILE, 1.2F, 0.90F);
+        }
+        if (ticks > 25 && target != null) {
+            facePos(target.position(), 16.0F);
+        }
+        if (ticks >= 40) {
+            diveDestination = null;
+            int queued = queuedAttackAfterDive;
+            queuedAttackAfterDive = -1;
+            if (queued >= 0 && target != null) {
+                startSkill(queued, target);
+            } else {
+                attackCooldown = 10;
+                setAnimState(STATE_IDLE);
+            }
+        }
+    }
+
+    // Animation #4: fist_strike (2.8s = 56 ticks; hit at t=26)
+    private void tickFistStrike(ServerLevel sl, @Nullable Player target, int ticks) {
+        setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
+        if (ticks < 22 && target != null) {
+            facePos(target.position(), 14.0F);
+            lockTelegraph(position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.4D)));
+        }
+        if (ticks == 26) {
+            Vec3 hitPos = getSyncedTelegraphPos();
+            dealHydroAoe(sl, hitPos, 4.4D, 15.0F, 0.72D);
+            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 0.6D, hitPos.z, 52, 2.0D, 1.0D, 2.0D, 0.28D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.4D, hitPos.z, 22, 1.6D, 0.6D, 1.6D, 0.12D);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.6F, 0.78F);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.2F, 0.75F);
+        }
+        if (ticks >= 56) {
+            attackCooldown = 16;
             setAnimState(STATE_IDLE);
         }
     }
 
-    // Animation #4: hammer_whirl (8.0s = 160 ticks, Hit 1 t=43, Hit 2 t=65, Hit 3 Slam t=97)
+    // Animation #5: spear_toss (3.3s = 66 ticks; release at t=38 matching exact weapon_spear vanish!)
+    private void tickSpearToss(ServerLevel sl, @Nullable Player target, int ticks) {
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks < 34 && target != null) {
+            facePos(target.position(), 14.0F);
+            lockTelegraph(target.position());
+        }
+        if (ticks == 12) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.1F, 1.25F);
+        }
+        if (ticks == 38) {
+            boolean enh = isEnhanced();
+            Vec3 origin = position().add(0.0D, 2.8D, 0.0D).add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(1.6D));
+            Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.7D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.7D, 0.0D);
+            Vec3 dir = aimPos.subtract(origin);
+            if (dir.lengthSqr() < 1.0E-4D) dir = Vec3.directionFromRotation(0.0F, yBodyRot);
+            dir = dir.normalize();
+
+            HydroSpearProjectileEntity spear = new HydroSpearProjectileEntity(TeyvatBossesEntities.hydroSpear(), sl, this, enh);
+            spear.setPos(origin.x, origin.y, origin.z);
+            spear.setDeltaMovement(dir.scale(enh ? 1.85D : 1.55D));
+            sl.addFreshEntity(spear);
+
+            sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 26, 0.7D, 0.7D, 0.7D, 0.22D);
+            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.6F, enh ? 0.78F : 0.96F);
+            if (enh) enhancedConsumedThisAttack = true;
+        }
+        if (ticks == 54 && enhancedConsumedThisAttack) {
+            setEnhanced(false);
+        }
+        if (ticks >= 66) {
+            if (enhancedConsumedThisAttack) setEnhanced(false);
+            attackCooldown = 18;
+            setAnimState(STATE_IDLE);
+        }
+    }
+
+    // Animation #6: hammer_whirl (5.0s = 100 ticks; whirl hit at t=38, overhead slam hit at t=72)
     private void tickHammerWhirl(ServerLevel sl, @Nullable Player target, int ticks) {
         boolean enh = isEnhanced();
-        if (ticks >= 32 && ticks <= 78 && target != null) {
+        if (ticks >= 24 && ticks <= 48 && target != null && distanceTo(target) > 3.6D) {
             Vec3 to = target.position().subtract(position());
-            Vec3 step = new Vec3(to.x, 0.0D, to.z).normalize().scale(0.18D);
+            Vec3 step = new Vec3(to.x, 0.0D, to.z).normalize().scale(0.16D);
             setDeltaMovement(step.x, getDeltaMovement().y, step.z);
-            facePos(target.position(), 22.0F);
         } else {
             setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
-            if (ticks < 94 && target != null) facePos(target.position(), 22.0F);
         }
-        if (ticks == 43 || ticks == 65) {
-            double rad = enh ? 6.5D : 5.2D;
-            dealHydroAoe(sl, position(), rad, enh ? 19.0F : 14.0F, 0.65D);
-            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.0D, getZ(), 60, rad * 0.5D, 0.8D, rad * 0.5D, 0.25D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.5F, 0.82F);
-        } else if (ticks == 97) {
-            Vec3 slamPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(enh ? 4.4D : 3.5D));
-            double rad = enh ? 6.8D : 5.2D;
-            dealHydroAoe(sl, slamPos, rad, enh ? 24.0F : 17.0F, 1.0D);
-            sl.sendParticles(ParticleTypes.SPLASH, slamPos.x, slamPos.y + 0.6D, slamPos.z, 85, rad * 0.5D, 1.2D, rad * 0.5D, 0.32D);
-            sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.4F, 0.82F);
-            if (enh) enhancedConsumedThisAttack = true;
-        }
-        if (ticks == 132 && enhancedConsumedThisAttack) {
-            setEnhanced(false);
-        }
-        if (ticks >= 160) {
-            if (enhancedConsumedThisAttack) setEnhanced(false);
-            attackCooldown = 40;
-            setAnimState(STATE_IDLE);
-        }
-    }
 
-    // Animation #5: sword_combo (5.0s = 100 ticks, Hit 1 rising slash t=35, Hit 2 L->R sweep t=61)
-    private void tickSwordCombo(ServerLevel sl, @Nullable Player target, int ticks) {
-        boolean enh = isEnhanced();
-        boolean lunging = ((ticks >= 27 && ticks <= 33) || (ticks >= 53 && ticks <= 59))
-                && target != null && distanceTo(target) > 2.6D;
-        if (lunging) {
-            Vec3 lunge = Vec3.directionFromRotation(0.0F, yBodyRot).scale(enh ? 0.36D : 0.28D);
-            setDeltaMovement(lunge.x, getDeltaMovement().y, lunge.z);
-        } else {
-            setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
+        if (ticks < 68 && target != null) {
+            facePos(target.position(), 14.0F);
+            lockTelegraph(position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.8D)));
         }
-        if ((ticks < 33 || (ticks >= 40 && ticks < 59)) && target != null) {
-            facePos(target.position(), 28.0F);
+
+        if (ticks == 10) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.HOSTILE, 1.3F, 0.72F);
         }
-        if (ticks == 35) {
-            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(enh ? 4.4D : 3.5D));
-            dealHydroAoe(sl, hitPos, enh ? 5.2D : 4.2D, enh ? 20.0F : 14.5F, 0.7D);
-            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.2D, hitPos.z, 60, 1.8D, 1.6D, 1.8D, 0.28D);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.72F);
-        } else if (ticks == 61) {
-            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(enh ? 4.2D : 3.2D));
+        if (ticks == 38) {
+            double rad = enh ? 5.8D : 4.8D;
+            dealHydroAoe(sl, position(), rad, enh ? 19.0F : 14.0F, 0.65D);
+            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.1D, getZ(), 56, rad * 0.5D, 0.7D, rad * 0.5D, 0.28D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.72F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.3F, 0.90F);
+        } else if (ticks == 72) {
+            Vec3 slamPos = getSyncedTelegraphPos();
             double rad = enh ? 6.4D : 5.0D;
-            dealHydroAoe(sl, hitPos, rad, enh ? 23.0F : 16.5F, 0.9D);
-            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 0.8D, hitPos.z, 75, rad * 0.5D, 0.8D, rad * 0.5D, 0.30D);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.6F, 0.75F);
+            dealHydroAoe(sl, slamPos, rad, enh ? 24.0F : 17.5F, 0.95D);
+            sl.sendParticles(ParticleTypes.SPLASH, slamPos.x, slamPos.y + 0.7D, slamPos.z, 84, rad * 0.45D, 1.4D, rad * 0.45D, 0.34D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, slamPos.x, slamPos.y + 0.5D, slamPos.z, 34, rad * 0.35D, 0.8D, rad * 0.35D, 0.16D);
+            sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.4F, 0.85F);
+            sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.7F, 0.70F);
             if (enh) enhancedConsumedThisAttack = true;
         }
-        if (ticks == 84 && enhancedConsumedThisAttack) {
+        if (ticks == 86 && enhancedConsumedThisAttack) {
             setEnhanced(false);
         }
         if (ticks >= 100) {
             if (enhancedConsumedThisAttack) setEnhanced(false);
-            attackCooldown = 34;
+            attackCooldown = 20;
             setAnimState(STATE_IDLE);
         }
     }
 
-    // Animation #6: triple_lancestrike (9.0s = 180 ticks, spawns 3 sky lances at t=51, detonates on slam at t=113!)
-    private void tickTripleLancestrike(ServerLevel sl, @Nullable Player target, int ticks) {
+    // Animation #7: sword_combo (4.6s = 92 ticks; wide sweep at t=32, giant wave cleave at t=56)
+    private void tickSwordCombo(ServerLevel sl, @Nullable Player target, int ticks) {
+        boolean enh = isEnhanced();
         setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
-        if (ticks < 110 && target != null) {
-            facePos(target.position(), 20.0F);
+        if ((ticks < 28 || (ticks >= 36 && ticks < 52)) && target != null) {
+            facePos(target.position(), 16.0F);
         }
-        if (ticks == 51) {
-            Vec3 center = (target != null) ? target.position() : position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(6.0D));
+        if (ticks == 10) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.2F, 1.05F);
+        }
+        if (ticks == 32) {
+            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.4D));
+            dealHydroAoe(sl, hitPos, enh ? 5.2D : 4.2D, enh ? 19.0F : 14.5F, 0.65D);
+            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.0D, hitPos.z, 46, 2.0D, 0.9D, 2.0D, 0.26D);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.6F, 0.88F);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.2F, 1.05F);
+        } else if (ticks == 56) {
+            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(4.2D));
+            double rad = enh ? 6.2D : 5.0D;
+            dealHydroAoe(sl, hitPos, rad, enh ? 23.0F : 16.5F, 0.90D);
+            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.1D, hitPos.z, 76, rad * 0.45D, 1.4D, rad * 0.45D, 0.34D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.8D, hitPos.z, 30, rad * 0.35D, 0.8D, rad * 0.35D, 0.16D);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.5F, 0.82F);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.6F, 0.72F);
+            if (enh) enhancedConsumedThisAttack = true;
+        }
+        if (ticks == 76 && enhancedConsumedThisAttack) {
+            setEnhanced(false);
+        }
+        if (ticks >= 92) {
+            if (enhancedConsumedThisAttack) setEnhanced(false);
+            attackCooldown = 18;
+            setAnimState(STATE_IDLE);
+        }
+    }
+
+    // Animation #8: triple_lancestrike (6.5s = 130 ticks; spawns 3 sky lances at t=24, detonates all at t=86!)
+    private void tickTripleLancestrike(ServerLevel sl, @Nullable Player target, int ticks) {
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks < 82 && target != null) {
+            facePos(target.position(), 12.0F);
+        }
+        if (ticks == 24) {
+            Vec3 center = (target != null) ? target.position() : position();
             for (int i = 0; i < 3; i++) {
-                double ang = (Math.PI * 2.0D * i / 3.0D) + random.nextDouble() * 0.35D;
-                double dist = (i == 0) ? 1.5D : 6.2D;
-                double lanceY = (i == 0 && target != null) ? target.getY() : getY();
-                Vec3 pos = new Vec3(center.x + Math.cos(ang) * dist, lanceY, center.z + Math.sin(ang) * dist);
-                HydroSkyLanceEntity lance = new HydroSkyLanceEntity(TeyvatBossesEntities.hydroSkyLance(), sl);
-                lance.setPos(pos.x, pos.y, pos.z);
-                lance.setOwner(this);
-                sl.addFreshEntity(lance);
+                double ang = (i * Math.PI * 2.0D / 3.0D) + random.nextDouble() * 0.5D;
+                double dist = (i == 0) ? 1.5D : (5.0D + random.nextDouble() * 2.2D);
+                double lx = center.x + Math.cos(ang) * dist;
+                double lz = center.z + Math.sin(ang) * dist;
+                HydroSkyLanceEntity lance = TeyvatBossesEntities.hydroSkyLance().create(sl);
+                if (lance != null) {
+                    lance.setOwner(this);
+                    lance.moveTo(lx, getY(), lz, 0.0F, 0.0F);
+                    sl.addFreshEntity(lance);
+                }
             }
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 1.5F, 0.72F);
+            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 48, 2.0D, 0.8D, 2.0D, 0.25D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.3F, 1.15F);
         }
-        // Genshin parity: rain of smaller Hydro lances across the arena while the 3 giant lances charge
-        if (ticks >= 62 && ticks <= 106 && ticks % 11 == 0) {
-            Vec3 anchor = (target != null && random.nextFloat() < 0.65F) ? target.position() : position();
-            double ang = random.nextDouble() * Math.PI * 2.0D;
-            double r = (target != null && random.nextFloat() < 0.5F) ? random.nextDouble() * 3.5D : 4.0D + random.nextDouble() * 9.0D;
-            Vec3 dropPos = new Vec3(anchor.x + Math.cos(ang) * r, anchor.y, anchor.z + Math.sin(ang) * r);
-            dealHydroAoe(sl, dropPos, 2.3D, 7.0F, 0.35D);
-            sl.sendParticles(ParticleTypes.SPLASH, dropPos.x, dropPos.y + 0.4D, dropPos.z, 26, 0.9D, 1.4D, 0.9D, 0.22D);
-            sl.sendParticles(ParticleTypes.FALLING_WATER, dropPos.x, dropPos.y + 4.5D, dropPos.z, 14, 0.4D, 1.8D, 0.4D, 0.05D);
-            sl.playSound(null, dropPos.x, dropPos.y, dropPos.z, SoundEvents.PLAYER_SPLASH, SoundSource.HOSTILE, 0.85F, 1.35F);
+        // Periodic hydro raindrop splashes while charging sky lances
+        if (ticks >= 42 && ticks <= 78 && (ticks - 42) % 12 == 0 && target != null) {
+            Vec3 dropPos = target.position().add((random.nextDouble() - 0.5D) * 4.5D, 0.0D, (random.nextDouble() - 0.5D) * 4.5D);
+            dealHydroAoe(sl, dropPos, 2.2D, 7.0F, 0.32D);
+            sl.sendParticles(ParticleTypes.SPLASH, dropPos.x, dropPos.y + 0.5D, dropPos.z, 26, 0.9D, 1.2D, 0.9D, 0.22D);
+            sl.playSound(null, dropPos.x, dropPos.y, dropPos.z, SoundEvents.PLAYER_SPLASH, SoundSource.HOSTILE, 0.9F, 1.3F);
         }
-        if (ticks == 113) {
+        // Synchronized double-fist slam detonation (24 + HydroSkyLanceEntity.DETONATE_TICK(62) == 86!)
+        if (ticks == 86) {
             dealHydroAoe(sl, position(), 5.5D, 20.0F, 0.95D);
-            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 90, 3.0D, 1.4D, 3.0D, 0.35D);
+            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.9D, getZ(), 92, 3.0D, 1.5D, 3.0D, 0.36D);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.5F, 0.78F);
         }
-        if (ticks >= 180) {
-            attackCooldown = 44;
+        if (ticks >= 130) {
+            attackCooldown = 26;
             setAnimState(STATE_IDLE);
         }
     }
 
-    // Animation #7: absorb_half_tulpa (5.5s = 110 ticks; absorbs at tick 54 -> heals & enters Enhanced 1.35x!)
+    // Animation #9: absorb_half_tulpa (4.8s = 96 ticks; absorbs at t=50 while HalfTulpaEntity stays alive until t=64!)
     private void tickAbsorbHalfTulpa(ServerLevel sl, int ticks) {
         setDeltaMovement(Vec3.ZERO);
-        if (ticks % 4 == 0 && ticks < 54) {
-            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.7D, getZ(), 10, 2.2D, 0.5D, 2.2D, 0.08D);
+        if (ticks % 4 == 0 && ticks < 50) {
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.9D, getZ(), 12, 2.2D, 0.7D, 2.2D, 0.08D);
         }
-        if (ticks == 54) {
+        if (ticks == 50) {
             boolean absorbed = false;
             if (absorbingHalfUuid != null && sl.getEntity(absorbingHalfUuid) instanceof HalfTulpaEntity half && half.isAlive()) {
                 half.discard();
                 absorbed = true;
             }
             absorbingHalfUuid = null;
+            entityData.set(DATA_ABSORB_TARGET_ID, -1);
             if (absorbed) {
                 heal(getMaxHealth() * 0.08F);
                 setEnhanced(true);
-                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.8D, getZ(), 75, 2.2D, 1.8D, 2.2D, 0.32D);
+                sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.8D, getZ(), 85, 2.4D, 1.8D, 2.4D, 0.34D);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ATTACK_TARGET, SoundSource.HOSTILE, 1.6F, 0.72F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.4F, 0.75F);
             } else {
                 // Player defeated the Half-Tulpa in time — absorb interrupted!
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.4F, 0.85F);
-                attackCooldown = 36;
+                attackCooldown = 28;
                 setAnimState(STATE_IDLE);
                 return;
             }
         }
-        if (ticks >= 110) {
-            attackCooldown = 18;
+        if (ticks >= 96) {
+            attackCooldown = 14;
             setAnimState(STATE_IDLE);
         }
     }
 
     private void spawnHalfTulpa(ServerLevel sl, Player target) {
         double ang = random.nextDouble() * Math.PI * 2.0D;
-        double dist = 7.0D + random.nextDouble() * 4.0D;
+        double dist = 5.5D + random.nextDouble() * 3.5D;
         Vec3 pos = new Vec3(getX() + Math.cos(ang) * dist, getY(), getZ() + Math.sin(ang) * dist);
         HalfTulpaEntity half = TeyvatBossesEntities.halfTulpa().create(sl);
         if (half != null) {
             half.moveTo(pos.x, pos.y, pos.z, yBodyRot, 0.0F);
             half.setParentBoss(this);
             sl.addFreshEntity(half);
-            sl.sendParticles(ParticleTypes.SPLASH, pos.x, pos.y + 0.6D, pos.z, 28, 0.8D, 0.6D, 0.8D, 0.16D);
-            sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PLAYER_SPLASH, SoundSource.HOSTILE, 1.1F, 1.1F);
+            sl.sendParticles(ParticleTypes.SPLASH, pos.x, pos.y + 0.6D, pos.z, 36, 1.0D, 0.7D, 1.0D, 0.18D);
+            sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PLAYER_SPLASH, SoundSource.HOSTILE, 1.2F, 1.1F);
         }
     }
 
@@ -728,14 +852,13 @@ public class HydroTulpaEntity extends PathfinderMob {
                 Vec3 horiz = new Vec3(push.x, 0.0D, push.z);
                 if (horiz.lengthSqr() > 1.0E-4D) {
                     horiz = horiz.normalize().scale(knockback);
-                    living.push(horiz.x, 0.38D, horiz.z);
+                    living.push(horiz.x, 0.36D, horiz.z);
                 }
             }
         }
     }
 
     private void finishDeath(ServerLevel sl) {
-        // Clean up any lingering Half-Tulpas
         for (HalfTulpaEntity half : getNearbyHalfTulpas(sl)) {
             half.discard();
         }
@@ -767,7 +890,6 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     @Override
     protected float tickHeadTurn(float yRot, float animStep) {
-        // Keep body/head rotation strictly controlled by facePos() during combat & skills
         return 0.0F;
     }
 

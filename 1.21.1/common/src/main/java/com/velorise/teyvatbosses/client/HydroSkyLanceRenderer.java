@@ -15,7 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
-/** Renderer for {@link HydroSkyLanceEntity} with sky-drop plunge, glowing AoE ring, and spinning hydro collar. */
+/** Renderer for {@link HydroSkyLanceEntity} with sky-drop plunge, crisp Genshin white-cyan AoE telegraph ring, and detonation shockwave. */
 public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance_emissive.png");
@@ -32,21 +32,21 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     public void render(HydroSkyLanceEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float age = entity.getLanceAge() + partialTicks;
-        // Draw glowing cyan AoE ground ring before detonation
+        // Draw crisp white-rimmed cyan AoE ground telegraph before detonation
         if (age < HydroSkyLanceEntity.DETONATE_TICK + 4.0F) {
             float prog = Mth.clamp(age / (float) HydroSkyLanceEntity.DETONATE_TICK, 0.0F, 1.0F);
-            drawHydroRing(poseStack, buffer.getBuffer(RenderType.lightning()), 5.2F, prog);
+            drawHydroRing(poseStack, buffer.getBuffer(RenderType.lightning()), 5.4F, prog);
         }
         if (age >= HydroSkyLanceEntity.DETONATE_TICK + 6.0F) {
             return;
         }
 
-        // Plunge from sky during ticks 10..24
+        // Plunge from sky during ticks 8..24
         float dropY = 0.0F;
-        if (age < 10.0F) {
+        if (age < 8.0F) {
             dropY = 18.0F;
         } else if (age < HydroSkyLanceEntity.DROP_TICK) {
-            float f = (age - 10.0F) / (HydroSkyLanceEntity.DROP_TICK - 10.0F);
+            float f = (age - 8.0F) / (HydroSkyLanceEntity.DROP_TICK - 8.0F);
             dropY = 18.0F * (1.0F - f * f);
         }
 
@@ -66,24 +66,26 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
 
     private static void drawHydroRing(PoseStack poseStack, VertexConsumer vc, float radius, float progress) {
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.08D, 0.0D);
+        poseStack.translate(0.0D, 0.09D, 0.0D);
         Matrix4f mat = poseStack.last().pose();
-        int segs = 32;
+        int segs = 36;
         float fillR = Math.max(0.25F, radius * progress);
-        float rIn = Math.max(0.1F, radius - 0.28F);
+        float rIn = Math.max(0.1F, radius - 0.26F);
+        int rimAlpha = (int) (185 + 70 * progress);
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (Math.PI * 2.0D * i / segs);
             float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn, 0.01F, s0 * rIn).setColor(85, 225, 255, 220);
-            vc.addVertex(mat, c1 * rIn, 0.01F, s1 * rIn).setColor(85, 225, 255, 220);
-            vc.addVertex(mat, c1 * radius, 0.01F, s1 * radius).setColor(85, 225, 255, 220);
-            vc.addVertex(mat, c0 * radius, 0.01F, s0 * radius).setColor(85, 225, 255, 220);
+            // Bright white-cyan outer ring (Genshin Impact Triple Lancestrike style)
+            vc.addVertex(mat, c0 * rIn, 0.01F, s0 * rIn).setColor(165, 244, 255, rimAlpha);
+            vc.addVertex(mat, c1 * rIn, 0.01F, s1 * rIn).setColor(165, 244, 255, rimAlpha);
+            vc.addVertex(mat, c1 * radius, 0.01F, s1 * radius).setColor(235, 253, 255, rimAlpha);
+            vc.addVertex(mat, c0 * radius, 0.01F, s0 * radius).setColor(235, 253, 255, rimAlpha);
 
-            vc.addVertex(mat, c0 * 0.1F, 0.015F, s0 * 0.1F).setColor(45, 185, 255, 70);
-            vc.addVertex(mat, c1 * 0.1F, 0.015F, s1 * 0.1F).setColor(45, 185, 255, 70);
-            vc.addVertex(mat, c1 * fillR, 0.015F, s1 * fillR).setColor(120, 238, 255, 105);
-            vc.addVertex(mat, c0 * fillR, 0.015F, s0 * fillR).setColor(120, 238, 255, 105);
+            vc.addVertex(mat, c0 * 0.1F, 0.015F, s0 * 0.1F).setColor(45, 185, 255, 65);
+            vc.addVertex(mat, c1 * 0.1F, 0.015F, s1 * 0.1F).setColor(45, 185, 255, 65);
+            vc.addVertex(mat, c1 * fillR, 0.015F, s1 * fillR).setColor(135, 242, 255, 125);
+            vc.addVertex(mat, c0 * fillR, 0.015F, s0 * fillR).setColor(135, 242, 255, 125);
         }
         poseStack.popPose();
     }

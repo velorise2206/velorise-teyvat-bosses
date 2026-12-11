@@ -10,13 +10,11 @@ import net.minecraft.server.level.ServerPlayer;
 
 /**
  * C2S control packet for {@link JadeplumeMountEntity}:
- * jump/glide, sprint, LMB peck/barrage, RMB charge/spore-nova, and C Activated Overdrive.
+ * jump, sprint, LMB peck/barrage, RMB charge/spore-nova, and C Activated Overdrive.
  */
 public record JadeplumeMountControlPayload(int action) implements CustomPacketPayload {
 
     public static final int ACTION_JUMP               = 1;
-    public static final int ACTION_GLIDE_START        = 2;
-    public static final int ACTION_GLIDE_STOP         = 3;
     public static final int ACTION_SPRINT_START       = 4;
     public static final int ACTION_SPRINT_STOP        = 5;
     public static final int ACTION_LMB_PECK           = 6;

@@ -12,8 +12,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
@@ -32,9 +32,10 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 /**
- * Summoned Hydro minion of {@link HydroTulpaEntity}.
- * Drives all 4 synchronized clips in {@code animations/half_tulpa.bbmodel}:
- *   idle (2.0s), slam (3.0s), bubble (3.0s), absorbed (1.6s).
+ * Minion summoned by {@link HydroTulpaEntity} (Genshin Impact parity).
+ * Prioritizes mid-range Hydro Bubble orbs while maintaining spacing, falls back to Slam
+ * only at point-blank range, and stays alive up to 64 ticks when being absorbed so
+ * {@link HydroTulpaEntity}'s tick-50 absorb completion triggers reliably unless killed by the player.
  */
 public class HalfTulpaEntity extends PathfinderMob {
 
@@ -63,10 +64,9 @@ public class HalfTulpaEntity extends PathfinderMob {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
-                .add(Attributes.MAX_HEALTH, 65.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.28D)
+                .add(Attributes.MAX_HEALTH, 48.0D)
+                .add(Attributes.MOVEMENT_SPEED, 0.24D)
                 .add(Attributes.ATTACK_DAMAGE, 10.0D)
-                .add(Attributes.ARMOR, 4.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.65D)
                 .add(Attributes.FOLLOW_RANGE, 32.0D);
     }
@@ -80,21 +80,6 @@ public class HalfTulpaEntity extends PathfinderMob {
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
     public int getStateTicks() { return entityData.get(DATA_STATE_TICKS); }
-
-    public void setParentBoss(@Nullable HydroTulpaEntity boss) {
-        this.parentBossUuid = boss != null ? boss.getUUID() : null;
-    }
-
-    public boolean isBeingAbsorbed() {
-        return getAnimState() == STATE_ABSORBED;
-    }
-
-    public void beginAbsorbedBy(HydroTulpaEntity boss) {
-        setParentBoss(boss);
-        if (getAnimState() != STATE_ABSORBED) {
-            setAnimState(STATE_ABSORBED);
-        }
-    }
 
     private void setAnimState(int state) {
         entityData.set(DATA_ANIM_STATE, state);
@@ -110,30 +95,25 @@ public class HalfTulpaEntity extends PathfinderMob {
         };
     }
 
-    @Override
-    protected int decreaseAirSupply(int currentAir) { return currentAir; }
+    public void setParentBoss(@Nullable HydroTulpaEntity boss) {
+        this.parentBossUuid = (boss != null) ? boss.getUUID() : null;
+    }
 
-    @Override
-    public boolean isPushedByFluid() { return false; }
+    public void beginAbsorbedBy(HydroTulpaEntity boss) {
+        this.parentBossUuid = boss.getUUID();
+        setAnimState(STATE_ABSORBED);
+    }
 
-    @Override
-    public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
-
-    @Override
-    public boolean isPushable() { return false; }
-
-    @Override
-    public boolean canBeLeashed() { return false; }
-
-    @Override
-    public boolean startRiding(Entity vehicle, boolean force) { return false; }
+    @Override protected int decreaseAirSupply(int currentAir) { return currentAir; }
+    @Override public boolean isPushedByFluid() { return false; }
+    @Override public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
+    @Override public boolean canBeLeashed() { return false; }
+    @Override public boolean startRiding(Entity vehicle, boolean force) { return false; }
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
-                || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) {
-            return false;
-        }
+                || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
         return super.hurt(source, amount);
     }
 
@@ -164,11 +144,17 @@ public class HalfTulpaEntity extends PathfinderMob {
 
         if (st == STATE_ABSORBED) {
             if (parentBossUuid != null && sl.getEntity(parentBossUuid) instanceof HydroTulpaEntity boss && boss.isAlive()) {
-                Vec3 dir = boss.position().add(0.0D, 1.4D, 0.0D).subtract(position());
-                setDeltaMovement(dir.scale(0.14D));
+                Vec3 dir = boss.position().add(0.0D, 1.6D, 0.0D).subtract(position());
+                double dist = dir.length();
+                if (dist > 1.8D) {
+                    setDeltaMovement(dir.normalize().scale(Math.min(0.24D, dist * 0.06D)));
+                } else {
+                    setDeltaMovement(Vec3.ZERO);
+                }
                 sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.6D, getZ(), 3, 0.3D, 0.3D, 0.3D, 0.05D);
             }
-            if (ticks >= 32) {
+            // Stay alive past HydroTulpaEntity's tick-50 absorb check (safety timeout at tick 64)
+            if (ticks >= 64) {
                 discard();
             }
             return;
@@ -176,28 +162,28 @@ public class HalfTulpaEntity extends PathfinderMob {
 
         Player target = findNearestTarget();
         if (target != null) {
-            facePos(target.position(), 12.0F);
+            facePos(target.position(), 10.0F);
         }
 
         if (st == STATE_SLAM) {
             setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
             if (ticks == 29) {
                 double r = 3.2D;
-                float dmg = TeyvatBossesConfig.scaleDamage(HydroTulpaEntity.BOSS_ID, 14.0F);
+                float dmg = TeyvatBossesConfig.scaleDamage(HydroTulpaEntity.BOSS_ID, 12.0F);
                 AABB box = new AABB(getX() - r, getY() - 1.0D, getZ() - r, getX() + r, getY() + 2.5D, getZ() + r);
                 for (LivingEntity le : sl.getEntitiesOfClass(LivingEntity.class, box)) {
                     if (le instanceof HydroTulpaEntity || le instanceof HalfTulpaEntity) continue;
                     if (le.distanceToSqr(this) <= r * r) {
                         StavesElementBridge.dealElementalDamage(le, this, "HYDRO", dmg, 1.0F, false, 0.25F);
-                        Vec3 push = le.position().subtract(position()).normalize().scale(0.6D);
-                        le.push(push.x, 0.35D, push.z);
+                        Vec3 push = le.position().subtract(position()).normalize().scale(0.55D);
+                        le.push(push.x, 0.32D, push.z);
                     }
                 }
                 sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.4D, getZ(), 42, 1.4D, 0.6D, 1.4D, 0.22D);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.2F, 0.9F);
             }
-            if (ticks >= 60) {
-                attackCooldown = 42;
+            if (ticks >= 56) {
+                attackCooldown = 44;
                 setAnimState(STATE_IDLE);
             }
             return;
@@ -205,37 +191,37 @@ public class HalfTulpaEntity extends PathfinderMob {
 
         if (st == STATE_BUBBLE) {
             setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
-            if (ticks == 39 && target != null) {
+            if (ticks == 36 && target != null) {
                 HydroBubbleProjectileEntity bubble = new HydroBubbleProjectileEntity(TeyvatBossesEntities.hydroBubble(), sl, this);
-                Vec3 start = position().add(0.0D, 1.0D, 0.0D);
-                Vec3 dir = target.getEyePosition().subtract(0.0D, 0.3D, 0.0D).subtract(start).normalize();
+                Vec3 start = position().add(0.0D, 1.05D, 0.0D);
+                Vec3 dir = target.getEyePosition().subtract(0.0D, 0.35D, 0.0D).subtract(start).normalize();
                 bubble.setPos(start.x, start.y, start.z);
-                bubble.setDeltaMovement(dir.scale(0.62D));
+                bubble.setDeltaMovement(dir.scale(0.68D));
                 sl.addFreshEntity(bubble);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BUBBLE_COLUMN_UPWARDS_INSIDE, SoundSource.HOSTILE, 1.1F, 1.15F);
             }
-            if (ticks >= 60) {
-                attackCooldown = 48;
+            if (ticks >= 56) {
+                attackCooldown = 50;
                 setAnimState(STATE_IDLE);
             }
             return;
         }
 
-        // STATE_IDLE: glide gently toward player and pick Slam (close) or Bubble (ranged)
+        // STATE_IDLE: Genshin parity — maintain mid-range spacing (~6.5..14D) and fire Hydro Bubbles!
         if (attackCooldown > 0) attackCooldown--;
         if (target != null) {
             double dist = distanceTo(target);
-            if (dist > 4.2D) {
+            if (dist > 11.5D) {
                 Vec3 to = target.position().subtract(position());
-                Vec3 horiz = new Vec3(to.x, 0.0D, to.z).normalize().scale(0.16D);
+                Vec3 horiz = new Vec3(to.x, 0.0D, to.z).normalize().scale(0.14D);
                 setDeltaMovement(horiz.x, getDeltaMovement().y, horiz.z);
             } else {
-                setDeltaMovement(getDeltaMovement().multiply(0.75D, 1.0D, 0.75D));
+                setDeltaMovement(getDeltaMovement().multiply(0.70D, 1.0D, 0.70D));
             }
             if (attackCooldown <= 0) {
-                if (dist <= 4.6D) {
+                if (dist <= 3.6D) {
                     setAnimState(STATE_SLAM);
-                } else if (dist <= 22.0D) {
+                } else if (dist <= 24.0D) {
                     setAnimState(STATE_BUBBLE);
                 }
             }
@@ -260,6 +246,7 @@ public class HalfTulpaEntity extends PathfinderMob {
     private void facePos(Vec3 target, float maxTurn) {
         double dx = target.x - getX();
         double dz = target.z - getZ();
+        if (dx * dx + dz * dz < 1.0E-4D) return;
         float desired = (float) (Mth.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
         float next = Mth.approachDegrees(this.yBodyRot, desired, maxTurn);
         this.yBodyRot = next;
@@ -267,11 +254,8 @@ public class HalfTulpaEntity extends PathfinderMob {
         this.yHeadRot = next;
     }
 
-    @Override
-    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PLAYER_SPLASH; }
-
-    @Override
-    protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_SPLASH; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PLAYER_SPLASH; }
+    @Override protected SoundEvent getDeathSound() { return SoundEvents.GENERIC_SPLASH; }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
