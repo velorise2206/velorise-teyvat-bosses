@@ -351,11 +351,9 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             if (head != null) head.xRot -= kick * 0.85F;
         }
 
-        // 4. Activated overdrive vibration / Exhausted panting tremble
+        // 4. Activated crest pulse (no torso jitter) / Exhausted panting
         if (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED && animState != JadeplumeTerrorshroomEntity.STATE_DEFEATED) {
-            float vib = Mth.sin(liveTick * 2.1F) * 0.030F;
-            if (torso != null) torso.zRot += vib;
-            if (crest != null) crest.xRot += Mth.sin(clientSec * 9.0F) * 0.06F;
+            if (crest != null) crest.xRot += Mth.sin(clientSec * 4.0F) * 0.045F;
         } else if (animState == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN && torso != null) {
             torso.xRot += Mth.sin(clientSec * 5.2F) * 0.035F;
         }

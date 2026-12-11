@@ -31,7 +31,7 @@ public class HydroBubbleRenderer extends EntityRenderer<HydroBubbleProjectileEnt
     public void render(HydroBubbleProjectileEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float t = entity.tickCount + partialTicks;
-        float wobble = 1.0F + 0.08F * Mth.sin(t * 0.45F);
+        float wobble = 0.25F * (1.0F + 0.08F * Mth.sin(t * 0.45F));
         model.core.yRot = t * 0.22F;
         model.core.xRot = t * 0.16F;
         model.ring_a.yRot = -t * 0.28F;
@@ -39,7 +39,7 @@ public class HydroBubbleRenderer extends EntityRenderer<HydroBubbleProjectileEnt
 
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.35D, 0.0D);
+        poseStack.translate(0.0D, 0.18D, 0.0D);
         poseStack.scale(-wobble, -wobble, wobble);
         VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xDCFFFFFF);

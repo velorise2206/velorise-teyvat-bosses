@@ -375,11 +375,9 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             if (head != null) head.xRot -= kick * 0.8F;
         }
 
-        // 4. Enhanced-phase energy micro-vibration & crest pulse
-        if (entity.isEnhanced() && animState != HydroTulpaEntity.STATE_DEFEATED) {
-            float vib = Mth.sin(liveTick * 1.9F) * 0.025F;
-            if (torso != null) torso.zRot += vib;
-            if (crest != null) crest.xRot += Mth.sin(clientSec * 7.5F) * 0.06F;
+        // 4. Enhanced-phase calm crest breathing (no torso jitter!)
+        if (entity.isEnhanced() && animState != HydroTulpaEntity.STATE_DEFEATED && crest != null) {
+            crest.xRot += Mth.sin(clientSec * 3.2F) * 0.04F;
         }
     }
 
