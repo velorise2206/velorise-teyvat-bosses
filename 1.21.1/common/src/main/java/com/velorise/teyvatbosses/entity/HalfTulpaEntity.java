@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
+import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -36,8 +37,8 @@ import java.util.UUID;
  *
  * <p>Carries a fragile innate Hydro Elemental Shield ({@code 1.8U} via {@link StavesElementBridge}):
  * physical attacks only chip through while the Hydro shield holds, whereas Genshin elemental
- * reactions (Cryo/Freeze, Dendro/Bloom, Pyro/Vaporize, Electro/Electro-Charged) shatter the
- * shield rapidly—with Cryo and Dendro shattering and destroying the Half-Tulpa immediately.
+ * reactions (Cryo/Freeze, Dendro/Bloom, Pyro/Vaporize, Electro/Electro-Charged) shatter and
+ * destroy the Half-Tulpa cleanly without leaving persistent fire/burning ticks on its Hydro body.
  */
 public class HalfTulpaEntity extends PathfinderMob {
 
@@ -90,8 +91,10 @@ public class HalfTulpaEntity extends PathfinderMob {
                 // Immune to Hydro gauge damage (it is pure Hydro)
                 return false;
             }
-            // Genshin Impact parity: Cryo (Freeze) and Dendro (Bloom) instantly shatter Half-Tulpas!
-            if (("CRYO".equalsIgnoreCase(element) || "DENDRO".equalsIgnoreCase(element)) && gaugeUnits >= 0.4F) {
+            // Genshin Impact parity: Cryo (Freeze), Dendro (Bloom), and Pyro (Vaporize) shatter Half-Tulpas!
+            if (("CRYO".equalsIgnoreCase(element)
+                    || "DENDRO".equalsIgnoreCase(element)
+                    || "PYRO".equalsIgnoreCase(element)) && gaugeUnits >= 0.4F) {
                 half.shatterFromElementalReaction(level, attacker, element);
                 return false;
             }
@@ -102,7 +105,9 @@ public class HalfTulpaEntity extends PathfinderMob {
     public void shatterFromElementalReaction(ServerLevel sl, @Nullable LivingEntity attacker, @Nullable String breakerElem) {
         if (shatteredByElement || !isAlive()) return;
         shatteredByElement = true;
+        this.clearFire();
         StavesElementBridge.clearElementalShield(this);
+        StavesElementBridge.clearAuras(this);
         entityData.set(DATA_SHIELD_PROGRESS, 0.0F);
 
         sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.7D, getZ(), 48, 0.9D, 0.8D, 0.9D, 0.25D);
@@ -110,7 +115,8 @@ public class HalfTulpaEntity extends PathfinderMob {
         if ("CRYO".equalsIgnoreCase(breakerElem)) {
             sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.8D, getZ(), 28, 0.7D, 0.6D, 0.7D, 0.08D);
         } else if ("PYRO".equalsIgnoreCase(breakerElem)) {
-            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8D, getZ(), 20, 0.6D, 0.6D, 0.6D, 0.08D);
+            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8D, getZ(), 28, 0.7D, 0.6D, 0.7D, 0.10D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.2F, 1.05F);
         } else if ("DENDRO".equalsIgnoreCase(breakerElem)) {
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.8D, getZ(), 22, 0.7D, 0.6D, 0.7D, 0.10D);
         } else if ("ELECTRO".equalsIgnoreCase(breakerElem)) {
@@ -181,19 +187,32 @@ public class HalfTulpaEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (amount <= 0.0F) return false;
         if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
                 || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
 
+        if (source.getEntity() instanceof LivingEntity att
+                && att.getMainHandItem().getItem() instanceof TidebreakerItem) {
+            return false;
+        }
+
         if (!level().isClientSide() && !shatteredByElement && level() instanceof ServerLevel sl) {
             LivingEntity attacker = (source.getEntity() instanceof LivingEntity le) ? le : null;
-            // Vanilla elemental counters (Freeze / Fire / Lightning) also shatter/burn through fast
+            // Vanilla elemental counters (Freeze / Fire-Vaporize / Lightning) shatter immediately
             if (source.is(DamageTypeTags.IS_FREEZING)) {
                 shatterFromElementalReaction(sl, attacker, "CRYO");
                 return true;
             }
-            if (source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_LIGHTNING)) {
-                amount *= 4.0F;
-            } else if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)
+            if (source.is(DamageTypeTags.IS_FIRE)) {
+                this.clearFire();
+                shatterFromElementalReaction(sl, attacker, "PYRO");
+                return true;
+            }
+            if (source.is(DamageTypeTags.IS_LIGHTNING)) {
+                shatterFromElementalReaction(sl, attacker, "ELECTRO");
+                return true;
+            }
+            if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)
                     && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                 // While the Hydro elemental shield is intact, pure physical attacks only chip through
                 amount *= 0.20F;
@@ -217,6 +236,13 @@ public class HalfTulpaEntity extends PathfinderMob {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        // Pure Hydro body never lingers on fire: vaporize/shatter cleanly instead of burning continuously
+        if (this.isOnFire() && !shatteredByElement) {
+            this.clearFire();
+            shatterFromElementalReaction(sl, this.getLastHurtByMob(), "PYRO");
+            return;
+        }
+
         if (!shieldInitialized) {
             shieldInitialized = true;
             StavesElementBridge.setInnateElement(this, "HYDRO");

@@ -14,6 +14,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
@@ -49,7 +51,9 @@ import java.util.List;
  *   <li><b>Hammer Form Mining</b>: Functions as a Netherite-tier pickaxe (Efficiency, Fortune, Silk Touch
  *       supported) with heavy knockback melee strikes and boosted mining speed.</li>
  *   <li><b>Velorise's Staves Integration</b>: Every Sword strike (1.0U), Hammer strike (1.5U), and
- *       Hammer Ground Slam (2.0U) applies Hydro aura via {@link StavesElementBridge}.</li>
+ *       Hammer Ground Slam (2.0U) deals Hydro-infused attacks that apply Hydro aura via
+ *       {@link StavesElementBridge} and respect Hydro immunity (0 damage + IMMUNE feedback against
+ *       Hydro-innate / Hydro-shield / Omni-innate mobs).</li>
  * </ul>
  */
 public class TidebreakerItem extends Item {
@@ -279,9 +283,10 @@ public class TidebreakerItem extends Item {
         });
 
         for (LivingEntity target : targets) {
-            StavesElementBridge.dealPlayerElementalDamage(
+            boolean dealt = StavesElementBridge.dealPlayerElementalDamage(
                     target, player, "HYDRO", slamDamage, SLAM_HYDRO_GAUGE, true
             );
+            if (!dealt) continue;
             Vec3 push = target.position().subtract(impact);
             double dist = Math.sqrt(push.x * push.x + push.z * push.z);
             double nx = dist > 1.0E-4D ? (push.x / dist) : horiz.x;
@@ -326,12 +331,31 @@ public class TidebreakerItem extends Item {
     }
 
     @Override
+    public float getAttackDamageBonus(Entity target, float damage, DamageSource damageSource) {
+        if (target instanceof LivingEntity living && StavesElementBridge.isElementImmune(living, "HYDRO")) {
+            if (!living.level().isClientSide()) {
+                LivingEntity attacker = (damageSource.getEntity() instanceof LivingEntity le) ? le : null;
+                float gauge = (attacker != null && isHammerForm(attacker.getMainHandItem()))
+                        ? HAMMER_HYDRO_GAUGE
+                        : SWORD_HYDRO_GAUGE;
+                StavesElementBridge.triggerImmuneFeedback(living, attacker, "HYDRO", gauge);
+            }
+            // Cancel all melee damage (including Sharpness bonus) against Hydro-immune entities
+            return -(damage + 64.0F);
+        }
+        return 0.0F;
+    }
+
+    @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        return true;
+        return !StavesElementBridge.isElementImmune(target, "HYDRO");
     }
 
     @Override
     public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        if (StavesElementBridge.isElementImmune(target, "HYDRO")) {
+            return;
+        }
         stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
         if (attacker.level() instanceof ServerLevel sl) {
             boolean hammer = isHammerForm(stack);

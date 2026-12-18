@@ -3,7 +3,10 @@ package com.velorise.teyvatbosses.compat;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -45,10 +48,14 @@ public final class StavesElementBridge {
     private static Method mDealElementalDamage;
     private static Method mSetInnateElement;
     private static Method mClearInnateElement;
+    private static Method mGetInnateElement;
+    private static Method mIsOmniInnate;
     private static Method mSetShield5;
     private static Method mClearShield;
     private static Method mHasShield;
+    private static Method mGetShieldElement;
     private static Method mGetShieldProgress;
+    private static Method mClearAuras;
     private static Method mRegisterShieldBreak;
     private static Method mRegisterPreAura;
 
@@ -78,13 +85,33 @@ public final class StavesElementBridge {
                 );
                 mSetInnateElement = clsApi.getMethod("setInnateElement", LivingEntity.class, clsElement);
                 mClearInnateElement = clsApi.getMethod("clearInnateElement", LivingEntity.class);
+                try {
+                    mGetInnateElement = clsApi.getMethod("getInnateElement", LivingEntity.class);
+                } catch (NoSuchMethodException ignored) {
+                    mGetInnateElement = null;
+                }
+                try {
+                    mIsOmniInnate = clsApi.getMethod("isOmniInnate", LivingEntity.class);
+                } catch (NoSuchMethodException ignored) {
+                    mIsOmniInnate = null;
+                }
                 mSetShield5 = clsApi.getMethod(
                         "setElementalShield",
                         LivingEntity.class, clsElement, float.class, boolean.class, float.class
                 );
                 mClearShield = clsApi.getMethod("clearElementalShield", LivingEntity.class);
                 mHasShield = clsApi.getMethod("hasElementalShield", LivingEntity.class);
+                try {
+                    mGetShieldElement = clsApi.getMethod("getShieldElement", LivingEntity.class);
+                } catch (NoSuchMethodException ignored) {
+                    mGetShieldElement = null;
+                }
                 mGetShieldProgress = clsApi.getMethod("getShieldProgress", LivingEntity.class);
+                try {
+                    mClearAuras = clsApi.getMethod("clearAuras", LivingEntity.class);
+                } catch (NoSuchMethodException ignored) {
+                    mClearAuras = null;
+                }
 
                 Class<?> clsShieldListener = Class.forName("com.velorise.staves.api.VeloriseElementEvents$ShieldBreakListener");
                 Class<?> clsPreAuraListener = Class.forName("com.velorise.staves.api.VeloriseElementEvents$PreAuraListener");
@@ -113,6 +140,77 @@ public final class StavesElementBridge {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object toIcdPolicy(boolean bypass) {
         return Enum.valueOf((Class<? extends Enum>) clsIcdPolicy, bypass ? "BYPASS" : "STANDARD");
+    }
+
+    /**
+     * Checks whether {@code target} is immune to {@code element} (e.g. matching Innate Element,
+     * Omni-Innate, matching non-Geo Elemental Shield, or built-in Hydro Tulpa / Half-Tulpa fallback).
+     */
+    public static boolean isElementImmune(@Nullable LivingEntity target, @Nullable String element) {
+        if (target == null || element == null || element.isBlank()) return false;
+        String upper = element.trim().toUpperCase(Locale.ROOT);
+        if ("HYDRO".equals(upper)) {
+            String cls = target.getClass().getSimpleName();
+            if ("HydroTulpaEntity".equals(cls) || "HalfTulpaEntity".equals(cls)) {
+                return true;
+            }
+        }
+        if (!isAvailable()) return false;
+        try {
+            if (mIsOmniInnate != null && Boolean.TRUE.equals(mIsOmniInnate.invoke(null, target))) {
+                return true;
+            }
+            Object elem = toElement(upper);
+            if (elem == null) return false;
+            if (mGetInnateElement != null) {
+                Object innate = mGetInnateElement.invoke(null, target);
+                if (elem.equals(innate)) return true;
+            }
+            if (!"GEO".equals(upper) && mHasShield != null && mGetShieldElement != null
+                    && Boolean.TRUE.equals(mHasShield.invoke(null, target))) {
+                Object shieldEl = mGetShieldElement.invoke(null, target);
+                if (elem.equals(shieldEl)) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /**
+     * Emits immunity visual/audio feedback (invoking {@code VeloriseElementAPI.applyAura} when
+     * Staves is loaded so its floating IMMUNE badge renders, plus smoke/resonate fallback).
+     */
+    public static void triggerImmuneFeedback(
+            LivingEntity target,
+            @Nullable LivingEntity attacker,
+            String element,
+            float gaugeUnits
+    ) {
+        if (target == null || !(target.level() instanceof ServerLevel sl) || !target.isAlive()) return;
+        if (isAvailable()) {
+            applyElementalAura(target, attacker, element, gaugeUnits, false);
+        } else {
+            sl.sendParticles(
+                    ParticleTypes.SMOKE,
+                    target.getX(), target.getY() + target.getBbHeight() * 0.55D, target.getZ(),
+                    8, 0.35D, 0.35D, 0.35D, 0.02D
+            );
+            sl.playSound(
+                    null, target.getX(), target.getY(), target.getZ(),
+                    SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.HOSTILE, 0.7F, 1.5F
+            );
+        }
+    }
+
+    /**
+     * Clears all active elemental auras and reaction states (including Burning) on {@code target}.
+     */
+    public static void clearAuras(@Nullable LivingEntity target) {
+        if (!isAvailable() || target == null || mClearAuras == null) return;
+        try {
+            mClearAuras.invoke(null, target);
+        } catch (Throwable ignored) {
+        }
     }
 
     /**
@@ -145,10 +243,13 @@ public final class StavesElementBridge {
     }
 
     /**
-     * Deals player-attributed damage followed by elemental aura/reaction application via
-     * {@code VeloriseElementAPI} when Velorise's Staves is loaded.
+     * Deals player-attributed elemental damage followed by elemental aura/reaction application via
+     * {@code VeloriseElementAPI} when Velorise's Staves is loaded. Respects elemental immunity:
+     * immune targets take 0 damage and display IMMUNE feedback.
+     *
+     * @return {@code true} if damage was dealt, {@code false} if blocked by elemental immunity.
      */
-    public static void dealPlayerElementalDamage(
+    public static boolean dealPlayerElementalDamage(
             LivingEntity target,
             Player attacker,
             String element,
@@ -156,13 +257,18 @@ public final class StavesElementBridge {
             float gaugeUnits,
             boolean bypassIcd
     ) {
-        if (target == null || attacker == null || target.level().isClientSide() || !target.isAlive()) return;
+        if (target == null || attacker == null || target.level().isClientSide() || !target.isAlive()) return false;
+        if (isElementImmune(target, element)) {
+            triggerImmuneFeedback(target, attacker, element, gaugeUnits);
+            return false;
+        }
         if (damage > 0.0F) {
             target.hurt(target.damageSources().playerAttack(attacker), damage);
         }
         if (target.isAlive()) {
             applyElementalAura(target, attacker, element, gaugeUnits, bypassIcd);
         }
+        return true;
     }
 
     public static void dealElementalDamage(

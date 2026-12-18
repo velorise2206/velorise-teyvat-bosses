@@ -4,6 +4,7 @@ import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.entity.ai.BossGroundNavigation;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
+import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -239,7 +240,11 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (getAnimState() == STATE_DEFEATED) return false;
+        if (amount <= 0.0F || getAnimState() == STATE_DEFEATED) return false;
+        if (source.getEntity() instanceof LivingEntity att
+                && att.getMainHandItem().getItem() instanceof TidebreakerItem) {
+            return false;
+        }
         // Invulnerable while completely submerged underwater during Dive & Teleport
         if (getAnimState() == STATE_DIVE_TELEPORT && getStateTicks() >= 11 && getStateTicks() <= 25) {
             return false;
@@ -324,6 +329,9 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        if (this.isOnFire()) {
+            this.clearFire();
+        }
         if (arenaHome == null) {
             arenaHome = position();
         }
