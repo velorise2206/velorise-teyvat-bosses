@@ -53,6 +53,10 @@ public class RuinMechPartItem extends Item {
                 mech.setYHeadRot(yaw);
                 mech.initAssemblyChassis();
                 mech.setCoreEnchants(DeviceEnergyHelper.getCapacityLevel(sl, ctx.getItemInHand()), DeviceEnergyHelper.getConservationLevel(sl, ctx.getItemInHand()));
+                float savedHp = DeviceEnergyHelper.readSavedHullHealth(ctx.getItemInHand(), mech.getMaxHealth());
+                if (savedHp > 0.0F) {
+                    mech.restoreHullHealth(savedHp);
+                }
                 sl.addFreshEntity(mech);
                 sl.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.3F, 0.72F);
                 sl.sendParticles(ParticleTypes.FLAME, spawnPos.x, spawnPos.y + 1.2D, spawnPos.z, 18, 0.6D, 0.5D, 0.6D, 0.05D);
@@ -71,6 +75,9 @@ public class RuinMechPartItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.ruin_mech_part").withStyle(ChatFormatting.GRAY));
+        if (partBit == RuinMechEntity.PART_CORE) {
+            DeviceEnergyHelper.appendHullTooltip(stack, tooltipComponents);
+        }
     }
 
     @Override

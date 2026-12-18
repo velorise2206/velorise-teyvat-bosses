@@ -148,6 +148,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_RECHARGE_CONDENSED =
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_DISABLED =
+            SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
     private float pendingRechargeAmount = ENERGY_PER_BLOCK;
 
     private int serverAnimTick = 0;
@@ -209,6 +211,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         builder.define(DATA_CONSERVATION_LEVEL, 0);
         builder.define(DATA_ETERNAL_BATTERY, false);
         builder.define(DATA_RECHARGE_CONDENSED, false);
+        builder.define(DATA_DISABLED, false);
     }
 
     public void initAssemblyChassis() {
@@ -218,6 +221,35 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         entityData.set(DATA_ARMOR, MAX_ARMOR);
         playAnim(ANIM_DORMANT);
         updateAssemblyLabel();
+    }
+
+    public boolean isDisabled() { return entityData.get(DATA_DISABLED); }
+    public void setDisabled(boolean disabled) { entityData.set(DATA_DISABLED, disabled); }
+
+    public void restoreHullHealth(float savedHp) {
+        float clamped = Mth.clamp(savedHp, 1.0F, getMaxHealth());
+        setHealth(clamped);
+        if (clamped < getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+            setDisabled(true);
+        }
+    }
+
+    private void enterDisabledState(ServerLevel sl) {
+        setHealth(1.0F);
+        setDisabled(true);
+        for (Entity p : List.copyOf(getPassengers())) {
+            p.setInvisible(false);
+            p.stopRiding();
+            if (p instanceof Player pl) {
+                pl.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.disabled_mech")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+        }
+        playAnim(ANIM_DORMANT);
+        sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.ANVIL_BREAK, SoundSource.PLAYERS, 1.25F, 0.72F);
+        sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2F, 0.65F);
+        sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.9D, getZ(), 24, 0.9D, 0.9D, 0.9D, 0.05D);
+        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 22, 0.8D, 0.9D, 0.8D, 0.14D);
     }
 
     public int getPartsMask() { return entityData.get(DATA_PARTS_MASK); }
@@ -302,6 +334,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         if (source.getEntity() != null && this.hasPassenger(source.getEntity())) {
             return false;
         }
+        if (isDisabled() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
         float armor = getArmorIntegrity();
         boolean bypassArmor = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(DamageTypeTags.BYPASSES_ARMOR);
         if (armor > 0.0F && !bypassArmor) {
@@ -323,12 +358,25 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
 
     @Override
     public void die(DamageSource cause) {
+        if (!cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (!level().isClientSide() && level() instanceof ServerLevel sl) {
+                enterDisabledState(sl);
+            } else {
+                setHealth(1.0F);
+            }
+            return;
+        }
         for (Entity p : List.copyOf(getPassengers())) {
             p.setInvisible(false);
             p.stopRiding();
         }
-        if (!level().isClientSide()) {
-            if (hasPart(PART_CORE) && TeyvatBossesItems.mechCore() != null) spawnAtLocation(TeyvatBossesItems.mechCore());
+        if (!level().isClientSide() && level() instanceof ServerLevel sl) {
+            if (hasPart(PART_CORE) && TeyvatBossesItems.mechCore() != null) {
+                ItemStack coreStack = new ItemStack(TeyvatBossesItems.mechCore());
+                DeviceEnergyHelper.applyCoreEnchants(sl, coreStack, getCapacityLevel(), getConservationLevel());
+                DeviceEnergyHelper.saveHullHealth(coreStack, Math.max(1.0F, getHealth()), getMaxHealth());
+                spawnAtLocation(coreStack);
+            }
             if (hasPart(PART_LEFT_ARM) && TeyvatBossesItems.mechLeftArm() != null) spawnAtLocation(TeyvatBossesItems.mechLeftArm());
             if (hasPart(PART_RIGHT_ARM) && TeyvatBossesItems.mechRightArm() != null) spawnAtLocation(TeyvatBossesItems.mechRightArm());
             if (hasPart(PART_LEFT_LEG) && TeyvatBossesItems.mechLeftLeg() != null) spawnAtLocation(TeyvatBossesItems.mechLeftLeg());
@@ -597,6 +645,13 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.3F, 1.05F);
                 sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.0D, getZ(), 20, 1.0D, 1.0D, 1.0D, 0.10D);
+                if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+                    setDisabled(false);
+                    sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 2.0D, getZ(), 18, 0.9D, 0.9D, 0.9D, 0.05D);
+                    player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
+                            .withStyle(ChatFormatting.GREEN), true);
+                }
                 return InteractionResult.CONSUME;
             }
         }
@@ -635,8 +690,15 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             }
         }
 
-        // 4. Mount cockpit (requires energy > 0; never mount while holding Shift to avoid instant dismount glitch)
+        // 4. Mount cockpit (requires online hull & energy > 0; never mount while holding Shift to avoid instant dismount glitch)
         if (!isVehicle() && !player.isSecondaryUseActive()) {
+            if (isDisabled()) {
+                int needHp = (int) Math.ceil(getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO);
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.disabled_board_blocked",
+                        (int) Math.ceil(getHealth()), needHp).withStyle(ChatFormatting.RED), true);
+                sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.95F, 0.60F);
+                return InteractionResult.CONSUME;
+            }
             if (getEnergy() <= 0.1F) {
                 sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.0F, 0.65F);
                 return InteractionResult.CONSUME;
@@ -658,6 +720,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         if (hasPart(PART_CORE) && TeyvatBossesItems.mechCore() != null) {
             ItemStack coreStack = new ItemStack(TeyvatBossesItems.mechCore());
             DeviceEnergyHelper.applyCoreEnchants(sl, coreStack, getCapacityLevel(), getConservationLevel());
+            DeviceEnergyHelper.saveHullHealth(coreStack, getHealth(), getMaxHealth());
             spawnAtLocation(coreStack);
         }
         if (hasPart(PART_LEFT_ARM) && TeyvatBossesItems.mechLeftArm() != null)
@@ -700,6 +763,24 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        if (isDisabled()) {
+            if (getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+                setDisabled(false);
+            } else {
+                if (isVehicle()) {
+                    for (Entity p : List.copyOf(getPassengers())) {
+                        p.setInvisible(false);
+                        p.stopRiding();
+                    }
+                }
+                if (tickCount % 10 == 0) {
+                    sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 2.2D, getZ(), 2, 0.65D, 0.55D, 0.65D, 0.02D);
+                }
+                if (tickCount % 26 == 0) {
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 5, 0.70D, 0.60D, 0.70D, 0.08D);
+                }
+            }
+        }
         serverAnimTick++;
         // Auto-unstuck if giant mech chassis ever clips into solid terrain walls
         if (tickCount % 5 == 0 && getAnimId() != ANIM_LEAP_SLAM && getAnimId() != ANIM_BOOST_LEAP && getAnimId() != ANIM_SUPER_LEAP && !(getAnimId() == ANIM_MELEE_3HIT && serverAnimTick >= 85 && serverAnimTick <= 110) && isInWall()) {
@@ -1200,6 +1281,10 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
 
     @Override
     public void travel(Vec3 travelVector) {
+        if (isDisabled()) {
+            super.travel(Vec3.ZERO);
+            return;
+        }
         int anim = getAnimId();
         // Controlling client must execute the exact same parabolic leap arc so vehicle position sync never rubber-bands!
         if ((anim == ANIM_LEAP_SLAM || anim == ANIM_BOOST_LEAP || anim == ANIM_SUPER_LEAP || (anim == ANIM_MELEE_3HIT && getAnimTick() >= 86 && getAnimTick() <= 108)) && level().isClientSide() && isVehicle()) {
@@ -1559,6 +1644,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         tag.putInt("CoreCapacity", getCapacityLevel());
         tag.putInt("EnergyConservation", getConservationLevel());
         tag.putBoolean("EternalBattery", hasEternalBattery());
+        tag.putBoolean("VehicleDisabled", isDisabled());
     }
 
     @Override
@@ -1568,6 +1654,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         if (tag.contains("CoreCapacity")) entityData.set(DATA_CAPACITY_LEVEL, Mth.clamp(tag.getInt("CoreCapacity"), 0, 5));
         if (tag.contains("EnergyConservation")) entityData.set(DATA_CONSERVATION_LEVEL, Mth.clamp(tag.getInt("EnergyConservation"), 0, 5));
         if (tag.contains("EternalBattery")) entityData.set(DATA_ETERNAL_BATTERY, tag.getBoolean("EternalBattery"));
+        if (tag.contains("VehicleDisabled")) entityData.set(DATA_DISABLED, tag.getBoolean("VehicleDisabled"));
         if (tag.contains("MechEnergy")) entityData.set(DATA_ENERGY, Mth.clamp(tag.getFloat("MechEnergy"), 0.0F, getMaxEnergy()));
         if (tag.contains("MechArmor")) entityData.set(DATA_ARMOR, tag.getFloat("MechArmor"));
         if (tag.contains("MechMissiles")) entityData.set(DATA_MISSILE_AMMO, Mth.clamp(tag.getInt("MechMissiles"), 0, MAX_MISSILE_AMMO));

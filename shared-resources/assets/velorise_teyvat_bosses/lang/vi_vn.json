@@ -283,5 +283,13 @@
   "key.velorise_teyvat_bosses.mount_descend": "Chim Hỏa Hoàng: Hạ Độ Cao",
   "key.velorise_teyvat_bosses.mount_special": "Nấm Thúy Linh: Kỹ Năng Quá Tải",
   "key.velorise_teyvat_bosses.vehicle_action": "Phương Tiện: Tăng Tốc Tàu Ngầm / Bật Tắt Mũi Khoan",
-  "key.velorise_teyvat_bosses.driller_pave": "Máy Khoan Nham: Bật/Tắt Tự Lát Đường"
+  "key.velorise_teyvat_bosses.driller_pave": "Máy Khoan Nham: Bật/Tắt Tự Lát Đường",
+  "tooltip.velorise_teyvat_bosses.hull_integrity": "Độ bền thân vỏ: %s / %s HP",
+  "tooltip.velorise_teyvat_bosses.hull_disabled_hint": "Đang hỏng — cần sửa lên ≥25% HP sau khi đặt",
+  "message.velorise_teyvat_bosses.vehicle.disabled_mech": "Ruin Mech đã hỏng! Sửa bằng Phôi/Khối Sắt lên 25% HP để khởi động lại.",
+  "message.velorise_teyvat_bosses.vehicle.disabled_sub": "Tàu ngầm Ruin đã hỏng! Sửa bằng Phôi Sắt hoặc Phôi Đồng lên 25% HP để khởi động lại.",
+  "message.velorise_teyvat_bosses.vehicle.disabled_driller": "Xe khoan Nham đã hỏng! Sửa bằng Phôi/Khối Sắt lên 25% HP để khởi động lại.",
+  "message.velorise_teyvat_bosses.vehicle.disabled_board_blocked": "Phương tiện đang hỏng (%s / %s HP cần thiết) — hãy sửa trước!",
+  "message.velorise_teyvat_bosses.vehicle.repaired_online": "Đã khôi phục thân vỏ — hệ thống phương tiện hoạt động trở lại!",
+  "jade.velorise_teyvat_bosses.vehicle_disabled": "Trạng thái: HỎNG (Cần sửa lên 25% HP)"
 }

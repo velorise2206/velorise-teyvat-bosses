@@ -121,6 +121,8 @@ public class GeoDrillerEntity extends Mob {
             SynchedEntityData.defineId(GeoDrillerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_UNBREAKING =
             SynchedEntityData.defineId(GeoDrillerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_DISABLED =
+            SynchedEntityData.defineId(GeoDrillerEntity.class, EntityDataSerializers.BOOLEAN);
 
     private final SimpleContainer cargo = new SimpleContainer(54);
     private BlockPos activeLightPos = null;
@@ -177,6 +179,38 @@ public class GeoDrillerEntity extends Mob {
         builder.define(DATA_EFFICIENCY, 0);
         builder.define(DATA_SWEEPING, 0);
         builder.define(DATA_UNBREAKING, 0);
+        builder.define(DATA_DISABLED, false);
+    }
+
+    public boolean isDisabled() { return entityData.get(DATA_DISABLED); }
+    public void setDisabled(boolean disabled) { entityData.set(DATA_DISABLED, disabled); }
+
+    public void restoreHullHealth(float savedHp) {
+        float clamped = Mth.clamp(savedHp, 1.0F, getMaxHealth());
+        setHealth(clamped);
+        if (clamped < getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+            setDisabled(true);
+        }
+    }
+
+    private void enterDisabledState(ServerLevel sl) {
+        setHealth(1.0F);
+        setDisabled(true);
+        entityData.set(DATA_DRILL_ARMED, false);
+        entityData.set(DATA_SURGE_TICKS, 0);
+        entityData.set(DATA_HEADLIGHT, false);
+        clearHeadlight(sl);
+        for (Entity p : List.copyOf(getPassengers())) {
+            p.stopRiding();
+            if (p instanceof Player pl) {
+                pl.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.disabled_driller")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+        }
+        sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.ANVIL_BREAK, SoundSource.PLAYERS, 1.25F, 0.70F);
+        sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2F, 0.65F);
+        sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.2D, getZ(), 22, 0.9D, 0.6D, 0.9D, 0.05D);
+        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 20, 0.8D, 0.5D, 0.8D, 0.12D);
     }
 
     public void initAssemblyChassis() {
@@ -416,18 +450,33 @@ public class GeoDrillerEntity extends Mob {
         }
         float healAdd = stack.is(Items.IRON_INGOT) ? 45.0F : stack.is(Items.IRON_BLOCK) ? 180.0F : 0.0F;
         if (healAdd > 0.0F && getHealth() < getMaxHealth()) {
-            if (!level().isClientSide()) {
+            if (!level().isClientSide() && level() instanceof ServerLevel sl) {
                 heal(healAdd);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.0F, 1.05F);
-                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.geo_driller.repaired",
-                        (int) getHealth(), (int) getMaxHealth()).withStyle(ChatFormatting.AQUA), true);
+                if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+                    setDisabled(false);
+                    sl.playSound(null, getX(), getY() + 1.1D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
+                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.2D, getZ(), 16, 0.8D, 0.6D, 0.8D, 0.05D);
+                    player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
+                            .withStyle(ChatFormatting.GREEN), true);
+                } else {
+                    player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.geo_driller.repaired",
+                            (int) getHealth(), (int) getMaxHealth()).withStyle(ChatFormatting.AQUA), true);
+                }
             }
             return InteractionResult.sidedSuccess(level().isClientSide());
         }
 
         // 6. Mount & pilot
         if (!level().isClientSide() && !isVehicle()) {
+            if (isDisabled()) {
+                int needHp = (int) Math.ceil(getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO);
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.disabled_board_blocked",
+                        (int) Math.ceil(getHealth()), needHp).withStyle(ChatFormatting.RED), true);
+                level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.95F, 0.60F);
+                return InteractionResult.CONSUME;
+            }
             player.startRiding(this);
         }
         return InteractionResult.sidedSuccess(level().isClientSide());
@@ -496,6 +545,9 @@ public class GeoDrillerEntity extends Mob {
         if (source.getEntity() != null && this.hasPassenger(source.getEntity())) {
             return false;
         }
+        if (isDisabled() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
         // Heavy armored chassis deflects bare-hand / weak spam hits (< 4.0 raw damage)
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.is(DamageTypeTags.BYPASSES_ARMOR) && amount < 4.0F) {
             if (!level().isClientSide() && level() instanceof ServerLevel sl) {
@@ -509,6 +561,14 @@ public class GeoDrillerEntity extends Mob {
 
     @Override
     public void die(DamageSource source) {
+        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (!level().isClientSide() && level() instanceof ServerLevel sl) {
+                enterDisabledState(sl);
+            } else {
+                setHealth(1.0F);
+            }
+            return;
+        }
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
             clearHeadlight(sl);
             dropPartsAndCargo(sl);
@@ -567,6 +627,7 @@ public class GeoDrillerEntity extends Mob {
         if ((mask & PART_CHASSIS) != 0 && TeyvatBossesItems.geoDrillerChassis() != null) {
             ItemStack chassisStack = new ItemStack(TeyvatBossesItems.geoDrillerChassis());
             DeviceEnergyHelper.applyCoreEnchants(sl, chassisStack, getCapacityLevel(), getConservationLevel());
+            DeviceEnergyHelper.saveHullHealth(chassisStack, Math.max(1.0F, getHealth()), getMaxHealth());
             spawnAtLocation(chassisStack);
         }
         if ((mask & PART_DRILL) != 0 && TeyvatBossesItems.geoDrillerDrill() != null) {
@@ -700,6 +761,23 @@ public class GeoDrillerEntity extends Mob {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        if (isDisabled()) {
+            if (getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+                setDisabled(false);
+            } else {
+                if (isVehicle()) {
+                    for (Entity p : List.copyOf(getPassengers())) {
+                        p.stopRiding();
+                    }
+                }
+                if (tickCount % 10 == 0) {
+                    sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.3D, getZ(), 2, 0.7D, 0.45D, 0.7D, 0.02D);
+                }
+                if (tickCount % 26 == 0) {
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 4, 0.7D, 0.45D, 0.7D, 0.08D);
+                }
+            }
+        }
         if (mineCooldown > 0) mineCooldown--;
         if (surgeCooldown > 0) surgeCooldown--;
         if (getSurgeTicks() > 0) {
@@ -784,6 +862,10 @@ public class GeoDrillerEntity extends Mob {
 
     @Override
     public void travel(Vec3 travelVector) {
+        if (isDisabled()) {
+            super.travel(Vec3.ZERO);
+            return;
+        }
         if (isAlive() && isFullyAssembled() && getControllingPassenger() instanceof Player pilot) {
             float fwd = pilot.zza;
             float side = pilot.xxa;
@@ -1063,6 +1145,7 @@ public class GeoDrillerEntity extends Mob {
         tag.putInt("CoreCapacity", getCapacityLevel());
         tag.putInt("EnergyConservation", getConservationLevel());
         tag.putBoolean("EternalBattery", hasEternalBattery());
+        tag.putBoolean("VehicleDisabled", isDisabled());
         tag.putBoolean("DrillArmed", isDrillArmed());
         tag.putInt("PitchMode", getPitchMode());
         tag.putBoolean("PaveEnabled", isPaveEnabled());
@@ -1094,6 +1177,7 @@ public class GeoDrillerEntity extends Mob {
         if (tag.contains("CoreCapacity")) entityData.set(DATA_CAPACITY_LEVEL, Mth.clamp(tag.getInt("CoreCapacity"), 0, 5));
         if (tag.contains("EnergyConservation")) entityData.set(DATA_CONSERVATION_LEVEL, Mth.clamp(tag.getInt("EnergyConservation"), 0, 5));
         if (tag.contains("EternalBattery")) entityData.set(DATA_ETERNAL_BATTERY, tag.getBoolean("EternalBattery"));
+        if (tag.contains("VehicleDisabled")) entityData.set(DATA_DISABLED, tag.getBoolean("VehicleDisabled"));
         if (tag.contains("Fuel")) entityData.set(DATA_FUEL, Mth.clamp(tag.getInt("Fuel"), 0, getMaxFuel()));
         if (tag.contains("DrillArmed")) entityData.set(DATA_DRILL_ARMED, tag.getBoolean("DrillArmed"));
         if (tag.contains("PitchMode")) entityData.set(DATA_PITCH_MODE, Mth.clamp(tag.getInt("PitchMode"), 0, 2));

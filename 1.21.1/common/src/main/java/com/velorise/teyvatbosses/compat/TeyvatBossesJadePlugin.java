@@ -43,6 +43,10 @@ public class TeyvatBossesJadePlugin implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
             if (!(accessor.getEntity() instanceof RuinMechEntity mech)) return;
+            if (mech.isDisabled()) {
+                tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.vehicle_disabled")
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            }
 
             if (!mech.isFullyAssembled()) {
                 int parts = Integer.bitCount(mech.getPartsMask() & RuinMechEntity.FULL_PARTS);
@@ -103,6 +107,10 @@ public class TeyvatBossesJadePlugin implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
             if (!(accessor.getEntity() instanceof RuinSubmersibleEntity sub)) return;
+            if (sub.isDisabled()) {
+                tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.vehicle_disabled")
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            }
             if (!sub.isFullyAssembled()) {
                 int parts = Integer.bitCount(sub.getPartsMask() & RuinSubmersibleEntity.FULL_PARTS);
                 tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.assembly", parts, 3).withStyle(ChatFormatting.AQUA));
@@ -128,6 +136,10 @@ public class TeyvatBossesJadePlugin implements IWailaPlugin {
         @Override
         public void appendTooltip(ITooltip tooltip, EntityAccessor accessor, IPluginConfig config) {
             if (!(accessor.getEntity() instanceof GeoDrillerEntity driller)) return;
+            if (driller.isDisabled()) {
+                tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.vehicle_disabled")
+                        .withStyle(ChatFormatting.RED, ChatFormatting.BOLD));
+            }
             if (!driller.isFullyAssembled()) {
                 tooltip.add(Component.literal("Assembly: " + driller.getAssembledCount() + "/3 parts").withStyle(ChatFormatting.YELLOW));
                 return;

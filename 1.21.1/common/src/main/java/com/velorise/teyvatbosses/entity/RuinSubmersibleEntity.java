@@ -16,7 +16,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
+import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -99,6 +101,8 @@ public class RuinSubmersibleEntity extends Mob {
             SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_HULL_ROLL =
             SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> DATA_DISABLED =
+            SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.BOOLEAN);
 
     // Client-side immediate pilot inputs & smooth interpolated kinematics
     private float clientFwd = 0.0F;
@@ -170,6 +174,37 @@ public class RuinSubmersibleEntity extends Mob {
         builder.define(DATA_HEADLIGHT, true);
         builder.define(DATA_HULL_PITCH, 0.0F);
         builder.define(DATA_HULL_ROLL, 0.0F);
+        builder.define(DATA_DISABLED, false);
+    }
+
+    public boolean isDisabled() { return entityData.get(DATA_DISABLED); }
+    public void setDisabled(boolean disabled) { entityData.set(DATA_DISABLED, disabled); }
+
+    public void restoreHullHealth(float savedHp) {
+        float clamped = Mth.clamp(savedHp, 1.0F, getMaxHealth());
+        setHealth(clamped);
+        if (clamped < getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+            setDisabled(true);
+        }
+    }
+
+    private void enterDisabledState(ServerLevel sl) {
+        setHealth(1.0F);
+        setDisabled(true);
+        entityData.set(DATA_HEADLIGHT, false);
+        clearDynamicLight(sl);
+        for (Entity p : List.copyOf(getPassengers())) {
+            p.stopRiding();
+            if (p instanceof Player pl) {
+                pl.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.disabled_sub")
+                        .withStyle(ChatFormatting.RED), true);
+            }
+        }
+        playSfx(TeyvatBossesSounds.mechMetalClank(), SoundEvents.ANVIL_BREAK, 1.3F, 0.65F);
+        sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2F, 0.62F);
+        sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.1D, getZ(), 20, 0.9D, 0.6D, 0.9D, 0.05D);
+        sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.0D, getZ(), 28, 1.0D, 0.7D, 1.0D, 0.12D);
+        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(), 18, 0.8D, 0.5D, 0.8D, 0.12D);
     }
 
     public void initAssemblyChassis() {
@@ -402,6 +437,10 @@ public class RuinSubmersibleEntity extends Mob {
     @Override
     public void travel(Vec3 travelVector) {
         if (!isAlive()) return;
+        if (isDisabled()) {
+            super.travel(Vec3.ZERO);
+            return;
+        }
         boolean inWaterNow = isInOrOnWater();
         LivingEntity pilot = getControllingPassenger();
 
@@ -582,20 +621,36 @@ public class RuinSubmersibleEntity extends Mob {
                 || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.FALL)) {
             return false;
         }
+        if (isDisabled() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            return false;
+        }
         return super.hurt(source, amount);
     }
 
     @Override
     public void die(DamageSource cause) {
+        if (!cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (!level().isClientSide() && level() instanceof ServerLevel sl) {
+                enterDisabledState(sl);
+            } else {
+                setHealth(1.0F);
+            }
+            return;
+        }
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
             clearDynamicLight(sl);
-            dropWeldedParts();
+            dropWeldedParts(sl);
         }
         super.die(cause);
     }
 
-    private void dropWeldedParts() {
-        if (hasPart(PART_HULL) && TeyvatBossesItems.ruinSubHull() != null) spawnAtLocation(TeyvatBossesItems.ruinSubHull());
+    private void dropWeldedParts(ServerLevel sl) {
+        if (hasPart(PART_HULL) && TeyvatBossesItems.ruinSubHull() != null) {
+            ItemStack hullStack = new ItemStack(TeyvatBossesItems.ruinSubHull());
+            DeviceEnergyHelper.applyCoreEnchants(sl, hullStack, getCapacityLevel(), getConservationLevel());
+            DeviceEnergyHelper.saveHullHealth(hullStack, Math.max(1.0F, getHealth()), getMaxHealth());
+            spawnAtLocation(hullStack);
+        }
         if (hasPart(PART_PROPELLER) && TeyvatBossesItems.ruinSubPropeller() != null) spawnAtLocation(TeyvatBossesItems.ruinSubPropeller());
         if (hasPart(PART_TORPEDO_POD) && TeyvatBossesItems.ruinSubTorpedoPod() != null) spawnAtLocation(TeyvatBossesItems.ruinSubTorpedoPod());
         if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) spawnAtLocation(TeyvatBossesItems.eternalStormBattery());
@@ -613,7 +668,7 @@ public class RuinSubmersibleEntity extends Mob {
         ServerLevel sl = (ServerLevel) level();
 
         if (player.isShiftKeyDown() && stack.getItem() instanceof PickaxeItem && !isVehicle()) {
-            dropWeldedParts();
+            dropWeldedParts(sl);
             playSfx(TeyvatBossesSounds.subBallastHiss(), SoundEvents.NETHERITE_BLOCK_BREAK, 1.2F, 0.95F);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.0D, getZ(), 24, 0.9D, 0.6D, 0.9D, 0.06D);
             clearDynamicLight(sl);
@@ -671,6 +726,13 @@ public class RuinSubmersibleEntity extends Mob {
             heal(40.0F);
             if (!player.getAbilities().instabuild) stack.shrink(1);
             playSfx(TeyvatBossesSounds.mechMetalClank(), SoundEvents.IRON_GOLEM_REPAIR, 1.0F, 1.15F);
+            if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+                setDisabled(false);
+                sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.1D, getZ(), 16, 0.8D, 0.6D, 0.8D, 0.05D);
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
+                        .withStyle(ChatFormatting.GREEN), true);
+            }
             return InteractionResult.CONSUME;
         }
 
@@ -678,10 +740,24 @@ public class RuinSubmersibleEntity extends Mob {
             heal(20.0F);
             if (!player.getAbilities().instabuild) stack.shrink(1);
             playSfx(TeyvatBossesSounds.mechMetalClank(), SoundEvents.IRON_GOLEM_REPAIR, 0.9F, 1.32F);
+            if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+                setDisabled(false);
+                sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.1D, getZ(), 16, 0.8D, 0.6D, 0.8D, 0.05D);
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
+                        .withStyle(ChatFormatting.GREEN), true);
+            }
             return InteractionResult.CONSUME;
         }
 
         if (!isVehicle() && !player.isSecondaryUseActive()) {
+            if (isDisabled()) {
+                int needHp = (int) Math.ceil(getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO);
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.disabled_board_blocked",
+                        (int) Math.ceil(getHealth()), needHp).withStyle(ChatFormatting.RED), true);
+                sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 0.95F, 0.60F);
+                return InteractionResult.CONSUME;
+            }
             player.startRiding(this);
             playSfx(TeyvatBossesSounds.mechVisorSeal(), SoundEvents.IRON_TRAPDOOR_CLOSE, 1.0F, 0.90F);
             return InteractionResult.CONSUME;
@@ -853,6 +929,24 @@ public class RuinSubmersibleEntity extends Mob {
             return;
         }
         ServerLevel sl = (ServerLevel) level();
+        if (isDisabled()) {
+            if (getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
+                setDisabled(false);
+            } else {
+                if (isVehicle()) {
+                    for (Entity p : List.copyOf(getPassengers())) {
+                        p.stopRiding();
+                    }
+                }
+                if (tickCount % 10 == 0) {
+                    sl.sendParticles(isInOrOnWater() ? ParticleTypes.BUBBLE_POP : ParticleTypes.LARGE_SMOKE,
+                            getX(), getY() + 1.1D, getZ(), 3, 0.7D, 0.4D, 0.7D, 0.03D);
+                }
+                if (tickCount % 26 == 0) {
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(), 4, 0.65D, 0.45D, 0.65D, 0.08D);
+                }
+            }
+        }
 
         if (sonarCooldown > 0) sonarCooldown--;
         if (torpedoCooldown > 0) torpedoCooldown--;
@@ -995,6 +1089,7 @@ public class RuinSubmersibleEntity extends Mob {
         tag.putBoolean("EternalBattery", hasEternalBattery());
         tag.putInt("TorpedoAmmo", getTorpedoAmmo());
         tag.putBoolean("Headlight", isHeadlightOn());
+        tag.putBoolean("VehicleDisabled", isDisabled());
         if (dynamicLightPos != null) {
             tag.putLong("DynamicLightPos", dynamicLightPos.asLong());
         }
@@ -1010,6 +1105,7 @@ public class RuinSubmersibleEntity extends Mob {
         if (tag.contains("Energy")) entityData.set(DATA_ENERGY, Mth.clamp(tag.getFloat("Energy"), 0.0F, getMaxEnergy()));
         if (tag.contains("TorpedoAmmo")) entityData.set(DATA_TORPEDO_AMMO, tag.getInt("TorpedoAmmo"));
         if (tag.contains("Headlight")) entityData.set(DATA_HEADLIGHT, tag.getBoolean("Headlight"));
+        if (tag.contains("VehicleDisabled")) entityData.set(DATA_DISABLED, tag.getBoolean("VehicleDisabled"));
         dynamicLightPos = tag.contains("DynamicLightPos") ? BlockPos.of(tag.getLong("DynamicLightPos")) : null;
         updateAssemblyLabel();
     }

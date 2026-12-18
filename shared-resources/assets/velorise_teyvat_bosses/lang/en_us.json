@@ -289,5 +289,13 @@
   "key.velorise_teyvat_bosses.mount_descend": "Qucusaur Mount: Descend",
   "key.velorise_teyvat_bosses.mount_special": "Jadeplume Mount: Overdrive Skill",
   "key.velorise_teyvat_bosses.vehicle_action": "Vehicle: Submersible Boost / Driller Toggle",
-  "key.velorise_teyvat_bosses.driller_pave": "Geo Driller: Toggle Auto-Pave Bridge"
+  "key.velorise_teyvat_bosses.driller_pave": "Geo Driller: Toggle Auto-Pave Bridge",
+  "tooltip.velorise_teyvat_bosses.hull_integrity": "Hull Integrity: %s / %s HP",
+  "tooltip.velorise_teyvat_bosses.hull_disabled_hint": "Disabled — repair to 25%+ HP after deploying",
+  "message.velorise_teyvat_bosses.vehicle.disabled_mech": "Ruin Mech disabled! Repair with Iron Ingots/Blocks to 25% HP to reactivate.",
+  "message.velorise_teyvat_bosses.vehicle.disabled_sub": "Ruin Submersible disabled! Repair with Iron or Copper Ingots to 25% HP to reactivate.",
+  "message.velorise_teyvat_bosses.vehicle.disabled_driller": "Geo Driller disabled! Repair with Iron Ingots/Blocks to 25% HP to reactivate.",
+  "message.velorise_teyvat_bosses.vehicle.disabled_board_blocked": "Vehicle disabled (%s / %s HP needed) — repair first!",
+  "message.velorise_teyvat_bosses.vehicle.repaired_online": "Hull integrity restored — vehicle systems online!",
+  "jade.velorise_teyvat_bosses.vehicle_disabled": "Status: DISABLED (Repair to 25% HP)"
 }

@@ -83,6 +83,10 @@ public class RuinSubPartItem extends Item {
         sub.setYHeadRot(yaw);
         sub.initAssemblyChassis();
         sub.setCoreEnchants(DeviceEnergyHelper.getCapacityLevel(sl, stack), DeviceEnergyHelper.getConservationLevel(sl, stack));
+        float savedHp = DeviceEnergyHelper.readSavedHullHealth(stack, sub.getMaxHealth());
+        if (savedHp > 0.0F) {
+            sub.restoreHullHealth(savedHp);
+        }
         sl.addFreshEntity(sub);
         var sfx = TeyvatBossesSounds.subBallastHiss() != null ? TeyvatBossesSounds.subBallastHiss() : SoundEvents.NETHERITE_BLOCK_PLACE;
         sl.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, sfx, SoundSource.PLAYERS, 1.2F, 0.90F);
@@ -96,6 +100,9 @@ public class RuinSubPartItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.ruin_sub_part").withStyle(ChatFormatting.GRAY));
+        if (partBit == RuinSubmersibleEntity.PART_HULL) {
+            DeviceEnergyHelper.appendHullTooltip(stack, tooltipComponents);
+        }
     }
 
     @Override

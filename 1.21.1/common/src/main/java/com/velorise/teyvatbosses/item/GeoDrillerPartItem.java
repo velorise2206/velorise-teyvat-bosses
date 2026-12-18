@@ -53,6 +53,10 @@ public class GeoDrillerPartItem extends Item {
                 driller.setYHeadRot(yaw);
                 driller.initAssemblyChassis();
                 driller.setCoreEnchants(DeviceEnergyHelper.getCapacityLevel(sl, ctx.getItemInHand()), DeviceEnergyHelper.getConservationLevel(sl, ctx.getItemInHand()));
+                float savedHp = DeviceEnergyHelper.readSavedHullHealth(ctx.getItemInHand(), driller.getMaxHealth());
+                if (savedHp > 0.0F) {
+                    driller.restoreHullHealth(savedHp);
+                }
                 sl.addFreshEntity(driller);
                 sl.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.NETHERITE_BLOCK_PLACE, SoundSource.PLAYERS, 1.25F, 0.58F);
                 sl.playSound(null, spawnPos.x, spawnPos.y, spawnPos.z, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.85F, 0.52F);
@@ -73,6 +77,9 @@ public class GeoDrillerPartItem extends Item {
     @Override
     public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
         tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.geo_driller_part").withStyle(ChatFormatting.GRAY));
+        if (partBit == GeoDrillerEntity.PART_CHASSIS) {
+            DeviceEnergyHelper.appendHullTooltip(stack, tooltipComponents);
+        }
     }
 
     @Override

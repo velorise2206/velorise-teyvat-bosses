@@ -2,17 +2,23 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.Level;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -38,6 +44,10 @@ public final class DeviceEnergyHelper {
             ResourceKey.create(Registries.ENCHANTMENT, TeyvatBossesConstants.id("core_capacity"));
     public static final ResourceKey<Enchantment> ENCH_ENERGY_CONSERVATION =
             ResourceKey.create(Registries.ENCHANTMENT, TeyvatBossesConstants.id("energy_conservation"));
+
+    public static final String TAG_HULL_HP = "VeloriseHullHp";
+    public static final String TAG_HULL_MAX_HP = "VeloriseHullMaxHp";
+    public static final float DISABLED_RECOVERY_RATIO = 0.25F;
 
     private DeviceEnergyHelper() {}
 
@@ -115,6 +125,45 @@ public final class DeviceEnergyHelper {
         }
         if (conservationLevel > 0) {
             reg.getHolder(ENCH_ENERGY_CONSERVATION).ifPresent(h -> stack.enchant(h, conservationLevel));
+        }
+    }
+
+    /** Saves damaged vehicle hull HP onto its dropped core/hull/chassis ItemStack so reassembly preserves wear. */
+    public static void saveHullHealth(ItemStack stack, float currentHp, float maxHp) {
+        if (stack.isEmpty() || maxHp <= 0.0F) return;
+        if (currentHp >= maxHp - 0.5F) return;
+        float clamped = Mth.clamp(currentHp, 1.0F, maxHp);
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> {
+            tag.putFloat(TAG_HULL_HP, clamped);
+            tag.putFloat(TAG_HULL_MAX_HP, maxHp);
+        });
+    }
+
+    /** Reads saved hull HP from a core/hull/chassis ItemStack, or returns -1.0F if untouched/full. */
+    public static float readSavedHullHealth(ItemStack stack, float defaultMaxHp) {
+        if (stack.isEmpty()) return -1.0F;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains(TAG_HULL_HP)) return -1.0F;
+        return Mth.clamp(data.copyTag().getFloat(TAG_HULL_HP), 1.0F, defaultMaxHp);
+    }
+
+    /** Appends color-coded hull integrity tooltip lines onto a damaged core/hull/chassis ItemStack. */
+    public static void appendHullTooltip(ItemStack stack, List<Component> tooltip) {
+        if (stack.isEmpty()) return;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null || !data.contains(TAG_HULL_HP)) return;
+        CompoundTag tag = data.copyTag();
+        float hp = tag.getFloat(TAG_HULL_HP);
+        float maxHp = Math.max(1.0F, tag.getFloat(TAG_HULL_MAX_HP));
+        int hpInt = Math.max(1, Math.round(hp));
+        int maxInt = Math.round(maxHp);
+        float ratio = hp / maxHp;
+        ChatFormatting col = ratio < DISABLED_RECOVERY_RATIO
+                ? ChatFormatting.RED
+                : (ratio < 0.65F ? ChatFormatting.YELLOW : ChatFormatting.GREEN);
+        tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.hull_integrity", hpInt, maxInt).withStyle(col));
+        if (ratio < DISABLED_RECOVERY_RATIO) {
+            tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.hull_disabled_hint").withStyle(ChatFormatting.RED));
         }
     }
 }
