@@ -105,7 +105,7 @@ public class TeyvatBossesJadePlugin implements IWailaPlugin {
             if (!(accessor.getEntity() instanceof RuinSubmersibleEntity sub)) return;
             if (!sub.isFullyAssembled()) {
                 int parts = Integer.bitCount(sub.getPartsMask() & RuinSubmersibleEntity.FULL_PARTS);
-                tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.assembly", parts, 4).withStyle(ChatFormatting.AQUA));
+                tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.assembly", parts, 3).withStyle(ChatFormatting.AQUA));
                 return;
             }
             int energy = Math.round(sub.getEnergy());

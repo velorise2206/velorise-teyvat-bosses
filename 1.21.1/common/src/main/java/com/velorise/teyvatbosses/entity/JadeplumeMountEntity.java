@@ -749,9 +749,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
             if (fwd < 0.0F) fwd *= 0.45F;
 
             int act = getActionState();
-            boolean inHeavySkill = (act == ACTION_SPORE_NOVA);
+            boolean inHeavySkill = (act == ACTION_SPORE_NOVA || act == ACTION_BARRAGE);
             boolean inMeleeSkill = (act == ACTION_PECK || act == ACTION_TAIL_WHIP);
-            boolean inSkillSlow = inHeavySkill || inMeleeSkill;
+            boolean inSkillSlow = (act != ACTION_NONE && act != ACTION_CHARGE);
             boolean wantsMove = Math.abs(fwd) > 0.05F || Math.abs(strafe) > 0.05F;
 
             // Momentum ramp-up (slow start -> full stride) and immediate braking when casting skills

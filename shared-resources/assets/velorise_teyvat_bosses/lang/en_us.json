@@ -240,7 +240,7 @@
   "message.velorise_teyvat_bosses.ruin_guard.weakpoint_stun": "Ruin Guard's eye core disrupted! Strike while it is paralyzed!",
   "message.velorise_teyvat_bosses.ruin_sub.assembled": "Ruin Submersible Online! Right-click to pilot underwater.",
   "message.velorise_teyvat_bosses.ruin_sub.disassembled": "Submersible disassembled — all welded parts recovered.",
-  "message.velorise_teyvat_bosses.ruin_sub.hull_placed": "Submersible Hull deployed (1/4) — weld Cockpit, Propeller & Torpedo Pods!",
+  "message.velorise_teyvat_bosses.ruin_sub.hull_placed": "Submersible Hull deployed (1/3) — weld Propeller & Torpedo Pods!",
   "message.velorise_teyvat_bosses.ruin_sub.progress": "Submersible Assembly: %s / %s",
   "message.velorise_teyvat_bosses.thunder_manifestation.locked_on": "Thunder Manifestation has locked onto you and entered its Enraged state!",
   "message.velorise_teyvat_bosses.trounce_blossom.already_claimed": "You have already claimed rewards from this Trounce Blossom!",
