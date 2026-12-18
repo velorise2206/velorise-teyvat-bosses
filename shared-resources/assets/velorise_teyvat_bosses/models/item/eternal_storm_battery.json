@@ -1,6 +1,3 @@
 {
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "velorise_teyvat_bosses:item/eternal_storm_battery"
-  }
+  "parent": "velorise_teyvat_bosses:block/eternal_storm_battery"
 }

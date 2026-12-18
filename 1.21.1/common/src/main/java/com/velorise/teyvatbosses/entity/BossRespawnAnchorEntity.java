@@ -194,7 +194,7 @@ public class BossRespawnAnchorEntity extends Entity {
         } else if (kind == BOSS_THUNDER_MANIFESTATION) {
             ThunderManifestationEntity boss = TeyvatBossesEntities.thunderManifestation().create(sl);
             if (boss != null) {
-                boss.moveTo(getX(), getY() + 2.0D, getZ(), savedYaw, 0.0F);
+                boss.moveTo(getX(), getY(), getZ(), savedYaw, 0.0F);
                 sl.addFreshEntity(boss);
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.5D, getZ(), 48, 1.8D, 1.8D, 1.8D, 0.2D);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.8F, 0.85F);

@@ -266,7 +266,10 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
         ServerLevel sl = (ServerLevel) level();
         if (arenaHome == null) {
-            arenaHome = position();
+            arenaHome = snapToArenaFloor(sl, position());
+            if (getAnimState() == STATE_DORMANT && getY() > arenaHome.y + 0.35D) {
+                setPos(arenaHome.x, arenaHome.y, arenaHome.z);
+            }
         }
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
 
@@ -302,7 +305,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             if (getHealth() < getMaxHealth() && tickCount % 40 == 0) {
                 heal(8.0F);
             }
-            hoverToward(arenaHome.add(0.0D, 0.5D, 0.0D), 0.18D);
+            hoverToward(arenaHome, 0.18D);
             entityData.set(DATA_STATE_TICKS, getStateTicks() + 1);
             return;
         }
@@ -310,7 +313,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (st == STATE_DORMANT) {
             bossEvent.setVisible(false);
             if (distanceToSqr(target) > WAKE_RANGE * WAKE_RANGE) {
-                hoverToward(arenaHome.add(0.0D, 0.5D, 0.0D), 0.18D);
+                hoverToward(arenaHome, 0.18D);
                 entityData.set(DATA_STATE_TICKS, getStateTicks() + 1);
                 return;
             }
@@ -713,6 +716,22 @@ public class ThunderManifestationEntity extends PathfinderMob {
         TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, home.add(0.0D, 0.4D, 0.0D), getYRot());
         BossRespawnAnchorEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, home, getYRot(),
                 BossRespawnAnchorEntity.DEFAULT_RESPAWN_TICKS);
+    }
+
+    /**
+     * Scans downward up to 8 blocks to locate the solid arena floor surface directly beneath {@code pos},
+     * ensuring {@code arenaHome.y} anchors to the floor even if spawned or reloaded slightly elevated.
+     */
+    private Vec3 snapToArenaFloor(ServerLevel sl, Vec3 pos) {
+        net.minecraft.core.BlockPos start = net.minecraft.core.BlockPos.containing(pos.x, pos.y + 0.25D, pos.z);
+        for (int dy = 0; dy <= 8; dy++) {
+            net.minecraft.core.BlockPos check = start.below(dy);
+            net.minecraft.world.level.block.state.BlockState bs = sl.getBlockState(check);
+            if (!bs.isAir() && !bs.getCollisionShape(sl, check).isEmpty()) {
+                return new Vec3(pos.x, check.getY() + 1.0D, pos.z);
+            }
+        }
+        return pos;
     }
 
     private void hoverToward(Vec3 dest, double speed) {
