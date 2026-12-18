@@ -57,6 +57,9 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
         float blendStartTick = -100.0F;
         float blendDurationTicks = 5.0F;
         boolean hasLastPose = false;
+        float walkAnimSec = 0.0F;
+        float lastWalkLiveTick = -1.0F;
+        float smoothWalkPace = 1.0F;
         final Map<String, BonePose> fromPose = new HashMap<>();
         final Map<String, BonePose> lastPose = new HashMap<>();
     }
@@ -117,15 +120,27 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             else if (animTicksF <= 31.0F) clipSec = (6.0F + ((animTicksF - 6.0F) / 25.0F) * 17.0F) / 20.0F;
             else clipSec = (23.0F + Math.min(15.0F, animTicksF - 31.0F)) / 20.0F;
         }
+        float liveTick = entity.tickCount + partialTicks;
+        SmoothState sm = smoothStates.computeIfAbsent(entity.getId(), k -> new SmoothState());
+
         if (animId == RuinMechEntity.ANIM_IDLE && entity.isVehicle()
                 && entity.getDeltaMovement().horizontalDistanceSqr() > 0.00035D) {
             clipName = "walk_combat";
-            clipSec = (entity.tickCount + partialTicks) / 20.0F;
         }
         if ("walk_combat".equals(clipName)) {
             double hSpeed = Math.sqrt(entity.getDeltaMovement().horizontalDistanceSqr());
-            float pace = Mth.clamp(0.88F + (float) (hSpeed * 4.2D), 0.88F, 1.85F);
-            clipSec *= pace;
+            float targetPace = Mth.clamp(0.90F + (float) (hSpeed * 3.4D), 0.90F, 1.80F);
+            sm.smoothWalkPace = Mth.lerp(0.14F, sm.smoothWalkPace, targetPace);
+            if (sm.lastWalkLiveTick < 0.0F || liveTick < sm.lastWalkLiveTick || (liveTick - sm.lastWalkLiveTick) > 6.0F) {
+                sm.lastWalkLiveTick = liveTick;
+            } else {
+                float dtSec = (liveTick - sm.lastWalkLiveTick) / 20.0F;
+                sm.walkAnimSec += dtSec * sm.smoothWalkPace;
+                sm.lastWalkLiveTick = liveTick;
+            }
+            clipSec = sm.walkAnimSec;
+        } else {
+            sm.lastWalkLiveTick = -1.0F;
         }
         RuinGuardAnimations.apply(model, clipName, clipSec);
 
@@ -258,8 +273,6 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
         }
 
         // Smooth 28-bone shortest-arc pose-snapshot cross-fade (eliminates snapping when starting/stopping walk or skills!)
-        float liveTick = entity.tickCount + partialTicks;
-        SmoothState sm = smoothStates.computeIfAbsent(entity.getId(), k -> new SmoothState());
         if (sm.lastClip != null && !sm.lastClip.equals(clipName) && sm.hasLastPose) {
             for (Map.Entry<String, BonePose> entry : sm.lastPose.entrySet()) {
                 BonePose dst = sm.fromPose.computeIfAbsent(entry.getKey(), k -> new BonePose());

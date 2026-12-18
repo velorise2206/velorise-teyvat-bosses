@@ -1386,18 +1386,22 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 return;
             }
 
-            // 2. Weighted stride curve with strong sustained overdrive acceleration:
-            //    Starts weighty (35% pace), reaches normal stride around 1.2s (125%), and builds to fast cruise (255%) on sustained walking
+            // 2. Smoothly blend from heavy stepped startup into continuous silky-smooth high-speed cruise
+            //    (eliminates stop-start stuttering when moving fast!)
             int stepTick = getAnimTick();
             double stepPhase = (stepTick % 24) / 24.0D;
-            double strideSpeed;
+            double heavyStride;
             if (stepPhase >= 0.46D && stepPhase <= 0.66D) {
-                strideSpeed = 0.012D + 0.024D * mCurve;
+                heavyStride = 0.022D;
             } else if (stepPhase < 0.46D) {
-                strideSpeed = 0.045D + 0.030D * Math.sin((stepPhase / 0.46D) * Math.PI);
+                heavyStride = 0.046D + 0.024D * Math.sin((stepPhase / 0.46D) * Math.PI);
             } else {
-                strideSpeed = 0.047D + 0.026D * Math.sin(((stepPhase - 0.66D) / 0.34D) * Math.PI);
+                heavyStride = 0.048D + 0.022D * Math.sin(((stepPhase - 0.66D) / 0.34D) * Math.PI);
             }
+            double smoothCruise = 0.064D + 0.004D * Math.sin(stepPhase * Math.PI * 2.0D);
+            double cruiseBlend = Mth.clamp((walkMomentum - 0.20F) / 0.45F, 0.0F, 1.0F);
+            double strideSpeed = Mth.lerp(cruiseBlend, heavyStride, smoothCruise);
+
             double momentumScale;
             if (walkMomentum <= 0.35F) {
                 float p = walkMomentum / 0.35F;
