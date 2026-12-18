@@ -279,6 +279,7 @@
   "jei.velorise_teyvat_bosses.tidebreaker": "2-in-1 Hydro Tulpa weapon crafted from Water That Failed to Transcend.\n\nPress Shift + Right-Click to transform between Hydro Sword Form (9.0 DMG, 1.6 SPD, underwater Right-Click Hydro Dash) and Hydro Hammer Form (11.5 DMG, 0.95 SPD, Right-Click Heavy Ground Slam AoE, Netherite-tier pickaxe mining).\n\nApplies Hydro Aura on attacks and Hammer Slam when Velorise's Staves is installed. Accepts both Pickaxe enchantments (Efficiency, Fortune, Silk Touch) and Sword enchantments while keeping durability and enchants across form switches.",
   "tooltip.velorise_teyvat_bosses.tidebreaker.hydro_aura": "Applies Hydro Aura on hit & slam (triggers reactions with Velorise's Staves)",
   "item.velorise_teyvat_bosses.eternal_storm_battery": "Eternal Storm Battery",
+  "block.velorise_teyvat_bosses.eternal_storm_battery": "Eternal Storm Battery",
   "tooltip.velorise_teyvat_bosses.eternal_storm_battery.1": "Permanent Infinite Energy Core",
   "tooltip.velorise_teyvat_bosses.eternal_storm_battery.2": "Right-click a Ruin Mech, Ruin Submersible, or Geo Tunnel Driller to install infinite energy permanently (returned when dismantled).",
   "jei.velorise_teyvat_bosses.eternal_storm_battery": "Crafted from 1x Condensed Redstone Block flanked by 2x Storm Beads (dropped by Thunder Manifestation). Right-click any Ruin Mech, Ruin Submersible, or Geo Tunnel Driller to install it permanently — locking energy at 100% forever. Returned automatically if the machine is dismantled.",

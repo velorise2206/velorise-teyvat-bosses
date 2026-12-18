@@ -273,6 +273,7 @@
   "jei.velorise_teyvat_bosses.tidebreaker": "Vũ khí 2-trong-1 rèn từ Nước Chưa Đạt Siêu Việt của Nhân Hình Nước.\n\nNhấn Shift + Chuột phải để đổi qua lại giữa Dạng Kiếm Nước (9.0 sát thương, tốc độ 1.6, Chuột phải dưới nước để Lướt Nước) và Dạng Búa Nước (11.5 sát thương, Chuột phải Đập Đất AoE hất tung, đào block như Cúp Netherite).\n\nTự động gắn ấn Thủy lên mục tiêu khi chém, đập thường và Đập Đất khi cài kèm Velorise's Staves. Hỗ trợ đầy đủ phù phép Cúp (Hiệu Suất, Gia Tài, Mềm Mại) lẫn Kiếm và giữ nguyên toàn bộ phù phép khi đổi dạng.",
   "tooltip.velorise_teyvat_bosses.tidebreaker.hydro_aura": "Gắn ấn Thủy khi đánh & đập đất (kích hoạt phản ứng cùng Velorise's Staves)",
   "item.velorise_teyvat_bosses.eternal_storm_battery": "Pin Sấm Vĩnh Cửu",
+  "block.velorise_teyvat_bosses.eternal_storm_battery": "Pin Sấm Vĩnh Cửu",
   "tooltip.velorise_teyvat_bosses.eternal_storm_battery.1": "Lõi Năng Lượng Lôi - Redstone Vĩnh Cửu",
   "tooltip.velorise_teyvat_bosses.eternal_storm_battery.2": "Chuột phải vào Ruin Mech, Tàu Ngầm Di Tích hoặc Máy Khoan Nham để lắp năng lượng vô hạn vĩnh viễn (trả lại khi tháo máy).",
   "jei.velorise_teyvat_bosses.eternal_storm_battery": "Chế tạo từ 1 Khối Redstone Nén kẹp giữa 2 Hạt Bão Lôi (rơi từ Thể Lôi Âm). Chuột phải vào Ruin Mech, Tàu Ngầm Di Tích hoặc Máy Khoan Nham để lắp trực tiếp vào máy — khóa năng lượng 100% vĩnh viễn không bao giờ tụt pin, và tự động rơi trả lại khi tháo máy.",
