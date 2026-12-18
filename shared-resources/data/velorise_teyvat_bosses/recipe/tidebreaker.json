@@ -2,24 +2,21 @@
   "type": "minecraft:crafting_shaped",
   "category": "equipment",
   "pattern": [
-    "WMW",
-    "PHP",
-    " N "
+    " WH",
+    " NW",
+    "D  "
   ],
   "key": {
     "W": {
       "item": "velorise_teyvat_bosses:water_that_failed_to_transcend"
     },
-    "M": {
+    "H": {
       "item": "minecraft:heart_of_the_sea"
     },
-    "P": {
-      "item": "minecraft:prismarine_crystals"
-    },
-    "H": {
+    "N": {
       "item": "minecraft:netherite_ingot"
     },
-    "N": {
+    "D": {
       "item": "minecraft:diamond"
     }
   },

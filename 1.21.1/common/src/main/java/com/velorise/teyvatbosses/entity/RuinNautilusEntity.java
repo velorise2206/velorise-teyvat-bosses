@@ -54,7 +54,7 @@ import java.util.List;
  * Patrolling Aquatic Ocean Mini-Boss: <b>Ruin Nautilus</b>.
  *
  * <p>Spawns naturally in Deep Ocean biomes and patrols underwater without a fixed arena or respawn cycle.
- * Drops 1–2 Abyssal Clockwork Gears ({@code nautilus_gear}) for assembling the pilotable Ruin Submersible,
+ * Drops 2–3 Abyssal Clockwork Gears ({@code nautilus_gear}) for assembling the pilotable Ruin Submersible,
  * along with its decorative Ruin Nautilus Trophy.
  */
 public class RuinNautilusEntity extends Mob {
@@ -478,7 +478,7 @@ public class RuinNautilusEntity extends Mob {
                     dropsSpawned = true;
                     Vec3 dropPos = position().add(0.0D, 1.4D, 0.0D);
                     if (TeyvatBossesItems.nautilusGear() != null) {
-                        int gearCount = 1 + random.nextInt(2); // 1-2 Submarine Gears
+                        int gearCount = 2 + random.nextInt(2); // 2-3 Submarine Gears
                         spawnAtLocation(new ItemStack(TeyvatBossesItems.nautilusGear(), gearCount), 1.4F);
                     }
                     if (TeyvatBossesBlocks.ruinNautilusTrophy() != null) {
