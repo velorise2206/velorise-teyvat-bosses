@@ -19776,7 +19776,7 @@
                   "z": "-12"
                 }
               ],
-              "uuid": "sw_rotation_0_0",
+              "uuid": "sw8u_rotation_0_0",
               "time": 0.0,
               "color": -1,
               "interpolation": "linear"
@@ -19785,12 +19785,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "20",
+                  "x": "16",
                   "y": "44",
                   "z": "-92"
                 }
               ],
-              "uuid": "sw_rotation_1_105",
+              "uuid": "sw8u_rotation_1_105",
               "time": 1.05,
               "color": -1,
               "interpolation": "linear"
@@ -19799,12 +19799,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "16",
+                  "x": "12",
                   "y": "56",
                   "z": "-104"
                 }
               ],
-              "uuid": "sw_rotation_2_128",
+              "uuid": "sw8u_rotation_2_128",
               "time": 1.28,
               "color": -1,
               "interpolation": "linear"
@@ -19813,12 +19813,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "56",
+                  "x": "44",
                   "y": "-38",
                   "z": "42"
                 }
               ],
-              "uuid": "sw_rotation_3_152",
+              "uuid": "sw8u_rotation_3_152",
               "time": 1.52,
               "color": -1,
               "interpolation": "linear"
@@ -19827,12 +19827,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "52",
+                  "x": "38",
                   "y": "-44",
                   "z": "48"
                 }
               ],
-              "uuid": "sw_rotation_4_178",
+              "uuid": "sw8u_rotation_4_178",
               "time": 1.78,
               "color": -1,
               "interpolation": "linear"
@@ -19846,7 +19846,7 @@
                   "z": "-22"
                 }
               ],
-              "uuid": "sw_rotation_5_240",
+              "uuid": "sw8u_rotation_5_240",
               "time": 2.4,
               "color": -1,
               "interpolation": "linear"
@@ -19860,7 +19860,7 @@
                   "z": "-24"
                 }
               ],
-              "uuid": "sw_rotation_6_265",
+              "uuid": "sw8u_rotation_6_265",
               "time": 2.65,
               "color": -1,
               "interpolation": "linear"
@@ -19874,7 +19874,7 @@
                   "z": "36"
                 }
               ],
-              "uuid": "sw_rotation_7_286",
+              "uuid": "sw8u_rotation_7_286",
               "time": 2.86,
               "color": -1,
               "interpolation": "linear"
@@ -19888,7 +19888,7 @@
                   "z": "40"
                 }
               ],
-              "uuid": "sw_rotation_8_306",
+              "uuid": "sw8u_rotation_8_306",
               "time": 3.06,
               "color": -1,
               "interpolation": "linear"
@@ -19902,7 +19902,7 @@
                   "z": "12"
                 }
               ],
-              "uuid": "sw_rotation_9_365",
+              "uuid": "sw8u_rotation_9_365",
               "time": 3.65,
               "color": -1,
               "interpolation": "linear"
@@ -19916,7 +19916,7 @@
                   "z": "-20"
                 }
               ],
-              "uuid": "sw_rotation_10_428",
+              "uuid": "sw8u_rotation_10_428",
               "time": 4.28,
               "color": -1,
               "interpolation": "linear"
@@ -19930,7 +19930,7 @@
                   "z": "-12"
                 }
               ],
-              "uuid": "sw_rotation_11_459",
+              "uuid": "sw8u_rotation_11_459",
               "time": 4.6,
               "color": -1,
               "interpolation": "linear"
@@ -20082,7 +20082,7 @@
                   "z": "0"
                 }
               ],
-              "uuid": "sw_rotation_0_0",
+              "uuid": "sw8h_rotation_0_0",
               "time": 0.0,
               "color": -1,
               "interpolation": "linear"
@@ -20091,12 +20091,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "-26",
+                  "x": "-22",
                   "y": "26",
-                  "z": "-24"
+                  "z": "42"
                 }
               ],
-              "uuid": "sw_rotation_1_105",
+              "uuid": "sw8h_rotation_1_105",
               "time": 1.05,
               "color": -1,
               "interpolation": "linear"
@@ -20105,12 +20105,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "-36",
+                  "x": "-30",
                   "y": "36",
-                  "z": "-32"
+                  "z": "56"
                 }
               ],
-              "uuid": "sw_rotation_2_128",
+              "uuid": "sw8h_rotation_2_128",
               "time": 1.28,
               "color": -1,
               "interpolation": "linear"
@@ -20119,12 +20119,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "-20",
-                  "y": "18",
-                  "z": "-18"
+                  "x": "-4",
+                  "y": "14",
+                  "z": "62"
                 }
               ],
-              "uuid": "sw_rotation_3_140",
+              "uuid": "sw8h_rotation_3_140",
               "time": 1.4,
               "color": -1,
               "interpolation": "linear"
@@ -20133,12 +20133,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "22",
+                  "x": "34",
                   "y": "-26",
-                  "z": "18"
+                  "z": "68"
                 }
               ],
-              "uuid": "sw_rotation_4_152",
+              "uuid": "sw8h_rotation_4_152",
               "time": 1.52,
               "color": -1,
               "interpolation": "linear"
@@ -20147,12 +20147,12 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": "28",
+                  "x": "38",
                   "y": "-32",
-                  "z": "20"
+                  "z": "64"
                 }
               ],
-              "uuid": "sw_rotation_5_178",
+              "uuid": "sw8h_rotation_5_178",
               "time": 1.78,
               "color": -1,
               "interpolation": "linear"
@@ -20166,7 +20166,7 @@
                   "z": "-14"
                 }
               ],
-              "uuid": "sw_rotation_6_240",
+              "uuid": "sw8h_rotation_6_240",
               "time": 2.4,
               "color": -1,
               "interpolation": "linear"
@@ -20180,7 +20180,7 @@
                   "z": "-16"
                 }
               ],
-              "uuid": "sw_rotation_7_265",
+              "uuid": "sw8h_rotation_7_265",
               "time": 2.65,
               "color": -1,
               "interpolation": "linear"
@@ -20194,7 +20194,7 @@
                   "z": "-8"
                 }
               ],
-              "uuid": "sw_rotation_8_276",
+              "uuid": "sw8h_rotation_8_276",
               "time": 2.76,
               "color": -1,
               "interpolation": "linear"
@@ -20208,7 +20208,7 @@
                   "z": "14"
                 }
               ],
-              "uuid": "sw_rotation_9_286",
+              "uuid": "sw8h_rotation_9_286",
               "time": 2.86,
               "color": -1,
               "interpolation": "linear"
@@ -20222,7 +20222,7 @@
                   "z": "16"
                 }
               ],
-              "uuid": "sw_rotation_10_306",
+              "uuid": "sw8h_rotation_10_306",
               "time": 3.06,
               "color": -1,
               "interpolation": "linear"
@@ -20236,7 +20236,7 @@
                   "z": "4"
                 }
               ],
-              "uuid": "sw_rotation_11_365",
+              "uuid": "sw8h_rotation_11_365",
               "time": 3.65,
               "color": -1,
               "interpolation": "linear"
@@ -20250,7 +20250,7 @@
                   "z": "0"
                 }
               ],
-              "uuid": "sw_rotation_12_459",
+              "uuid": "sw8h_rotation_12_459",
               "time": 4.6,
               "color": -1,
               "interpolation": "linear"
@@ -20484,104 +20484,6 @@
           "type": "bone",
           "keyframes": [
             {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": "0",
-                  "y": "0",
-                  "z": "0"
-                }
-              ],
-              "uuid": "sw_rotation_0_0",
-              "time": 0.0,
-              "color": -1,
-              "interpolation": "linear"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": "0",
-                  "y": "0",
-                  "z": "-76"
-                }
-              ],
-              "uuid": "sw_rotation_1_128",
-              "time": 1.28,
-              "color": -1,
-              "interpolation": "linear"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": "0",
-                  "y": "0",
-                  "z": "-72"
-                }
-              ],
-              "uuid": "sw_rotation_2_178",
-              "time": 1.78,
-              "color": -1,
-              "interpolation": "linear"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": "0",
-                  "y": "0",
-                  "z": "-18"
-                }
-              ],
-              "uuid": "sw_rotation_3_265",
-              "time": 2.65,
-              "color": -1,
-              "interpolation": "linear"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": "0",
-                  "y": "0",
-                  "z": "-24"
-                }
-              ],
-              "uuid": "sw_rotation_4_306",
-              "time": 3.06,
-              "color": -1,
-              "interpolation": "linear"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": "0",
-                  "y": "0",
-                  "z": "-8"
-                }
-              ],
-              "uuid": "sw_rotation_5_365",
-              "time": 3.65,
-              "color": -1,
-              "interpolation": "linear"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": "0",
-                  "y": "0",
-                  "z": "0"
-                }
-              ],
-              "uuid": "sw_rotation_6_459",
-              "time": 4.6,
-              "color": -1,
-              "interpolation": "linear"
-            },
-            {
               "channel": "position",
               "data_points": [
                 {
@@ -20689,6 +20591,104 @@
                 }
               ],
               "uuid": "sw_scale_5_459",
+              "time": 4.6,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
+                }
+              ],
+              "uuid": "sw8w_rotation_0_0",
+              "time": 0.0,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "42"
+                }
+              ],
+              "uuid": "sw8w_rotation_1_128",
+              "time": 1.28,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "38"
+                }
+              ],
+              "uuid": "sw8w_rotation_2_178",
+              "time": 1.78,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "-12"
+                }
+              ],
+              "uuid": "sw8w_rotation_3_265",
+              "time": 2.65,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "-18"
+                }
+              ],
+              "uuid": "sw8w_rotation_4_306",
+              "time": 3.06,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "-6"
+                }
+              ],
+              "uuid": "sw8w_rotation_5_365",
+              "time": 3.65,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
+                }
+              ],
+              "uuid": "sw8w_rotation_6_459",
               "time": 4.6,
               "color": -1,
               "interpolation": "linear"
