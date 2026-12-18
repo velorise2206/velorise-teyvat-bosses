@@ -32,7 +32,9 @@ public class HydroSkyLanceEntity extends Entity {
     public static final int IMPACT_TICK = 62;
     public static final int DROP_TICK = IMPACT_TICK;
     public static final int DETONATE_TICK = IMPACT_TICK;
-    public static final int MAX_LIFE_TICKS = 82;
+    public static final int HOLD_AFTER_IMPACT_TICKS = 10;
+    public static final int FADE_OUT_TICKS = 14;
+    public static final int MAX_LIFE_TICKS = IMPACT_TICK + HOLD_AFTER_IMPACT_TICKS + FADE_OUT_TICKS;
 
     private static final EntityDataAccessor<Integer> DATA_AGE =
             SynchedEntityData.defineId(HydroSkyLanceEntity.class, EntityDataSerializers.INT);

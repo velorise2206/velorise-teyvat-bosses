@@ -634,9 +634,35 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     // 3-hit combo synced to majestic_dance.bbmodel (6.20s / 124t): Tail Whip 360 (t=18) -> Head Slam (t=48) -> High Leap (t=72) & Stomp (t=90)
     private void tickMajesticDance(ServerLevel sl, Player target, int ticks) {
-        if (ticks < 14 || (ticks >= 28 && ticks < 44) || (ticks >= 58 && ticks < 72)) {
+        if (ticks < 14 || (ticks >= 28 && ticks < 44)) {
             faceTarget(target, 12.0F);
             lockTelegraph(position(), getYRot());
+        } else if (ticks == 58) {
+            // Lock a fixed target ground zone for the 3rd-hit leap slam (does not follow the boss's feet)
+            Vec3 rawDelta = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+            double dist = rawDelta.length();
+            double maxLeapDist = 11.5D;
+            Vec3 clamped = (dist > maxLeapDist && dist > 1.0E-4D)
+                    ? position().add(rawDelta.scale(maxLeapDist / dist))
+                    : target.position();
+            double groundY = findSafeGroundY(sl, clamped.x, Math.min(getY(), target.getY()), clamped.z);
+            Vec3 fixedLanding = new Vec3(clamped.x, groundY, clamped.z);
+            float yawToLanding = (dist > 1.0E-4D)
+                    ? (float) (Math.toDegrees(Math.atan2(rawDelta.z, rawDelta.x)) - 90.0D)
+                    : getYRot();
+            lockTelegraph(fixedLanding, yawToLanding);
+            faceTarget(target, 18.0F);
+        } else if (ticks > 58 && ticks < 72) {
+            Vec3 lockedPos = getSyncedTelegraphPos();
+            double dx = lockedPos.x - getX();
+            double dz = lockedPos.z - getZ();
+            if (dx * dx + dz * dz > 1.0E-4D) {
+                float desired = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
+                float next = Mth.approachDegrees(getYRot(), desired, 14.0F);
+                setYRot(next);
+                yBodyRot = next;
+                yHeadRot = next;
+            }
         }
         if (ticks == 18) {
             playTailWhipSound(sl);
@@ -649,19 +675,20 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             Vec3 f = Vec3.directionFromRotation(0.0F, lockedAttackYaw).scale(3.0D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + f.x, getY() + 0.6D, getZ() + f.z, 18, 1.2D, 0.3D, 1.2D, 0.08D);
         } else if (ticks == 72) {
-            // High vertical leap toward target (apex at t=3.95s / tick 79, lands t=4.50s / tick 90)
-            Vec3 lunge = target.position().subtract(position());
-            Vec3 horiz = new Vec3(lunge.x, 0.0D, lunge.z);
+            // High vertical leap directly toward the locked target ground zone (apex tick 79, lands tick 90)
+            Vec3 fixedLanding = getSyncedTelegraphPos();
+            Vec3 horiz = new Vec3(fixedLanding.x - getX(), 0.0D, fixedLanding.z - getZ());
             if (horiz.lengthSqr() > 0.1D) {
-                horiz = horiz.normalize().scale(Math.min(1.15D, horiz.length() * 0.14D));
+                horiz = horiz.normalize().scale(Math.min(1.30D, horiz.length() / 8.8D));
             }
             setDeltaMovement(horiz.x, 0.68D, horiz.z);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.2F, 1.2F);
         } else if (ticks == 90) {
+            Vec3 slamPos = getSyncedTelegraphPos();
             playSlamSound(sl);
-            dealCircleDamage(sl, position(), 6.8D, 16.0F, 1.4D, true);
-            spawnDendroShockwaveRing(sl, 6.5D, 30);
-            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5D, getZ(), 6, 2.2D, 0.2D, 2.2D, 0.0D);
+            dealCircleDamage(sl, slamPos, 6.8D, 16.0F, 1.4D, true);
+            spawnDendroShockwaveRingAt(sl, slamPos, 6.5D, 30);
+            sl.sendParticles(ParticleTypes.EXPLOSION, slamPos.x, slamPos.y + 0.5D, slamPos.z, 6, 2.2D, 0.2D, 2.2D, 0.0D);
         }
         if (ticks >= 124) {
             setAnimState(STATE_IDLE);
@@ -714,13 +741,31 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     private void spawnDendroShockwaveRing(ServerLevel sl, double radius, int points) {
+        spawnDendroShockwaveRingAt(sl, position(), radius, points);
+    }
+
+    private void spawnDendroShockwaveRingAt(ServerLevel sl, Vec3 center, double radius, int points) {
         for (int r = 0; r < points; r++) {
             double ang = (Math.PI * 2.0D * r) / points;
-            double px = getX() + Math.cos(ang) * radius;
-            double pz = getZ() + Math.sin(ang) * radius;
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, px, getY() + 0.5D, pz, 2, 0.25D, 0.2D, 0.25D, 0.04D);
-            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, px, getY() + 0.9D, pz, 2, 0.3D, 0.3D, 0.3D, 0.05D);
+            double px = center.x + Math.cos(ang) * radius;
+            double pz = center.z + Math.sin(ang) * radius;
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, px, center.y + 0.5D, pz, 2, 0.25D, 0.2D, 0.25D, 0.04D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, px, center.y + 0.9D, pz, 2, 0.3D, 0.3D, 0.3D, 0.05D);
         }
+    }
+
+    private double findSafeGroundY(ServerLevel sl, double x, double refY, double z) {
+        int bx = Mth.floor(x);
+        int bz = Mth.floor(z);
+        int startY = Mth.floor(refY) + 4;
+        for (int y = startY; y >= startY - 12; y--) {
+            BlockPos bp = new BlockPos(bx, y, bz);
+            if (!sl.getBlockState(bp).getCollisionShape(sl, bp).isEmpty()
+                    && sl.getBlockState(bp.above()).getCollisionShape(sl, bp.above()).isEmpty()) {
+                return y + 1.0D;
+            }
+        }
+        return refY;
     }
 
     // Activated Fury #1: 4.0s cocoon charge -> snap open roar (t=84) -> rhythmic orb storm (t=96..196) -> Exhausted Stun (11.40s / 228t)

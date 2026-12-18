@@ -24,8 +24,9 @@ import net.minecraft.util.Mth;
 public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance_emissive.png");
-    private static final float HOVER_BASE_Y = 7.8F;
+    private static final float HOVER_BASE_Y = 8.4F;
     private static final float HOVER_RISE_Y = 1.2F;
+    private static final float BASE_SCALE = 1.875F;
     private final HydroSkyLanceModel<HydroSkyLanceEntity> model;
 
     public HydroSkyLanceRenderer(EntityRendererProvider.Context ctx) {
@@ -66,13 +67,15 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
             );
         }
 
-        // Keep lance visible briefly while impaled after slam, then dissolve cleanly
-        if (age >= impactTick + 14.0F) {
+        float holdEnd = impactTick + HydroSkyLanceEntity.HOLD_AFTER_IMPACT_TICKS;
+        float fadeEnd = holdEnd + HydroSkyLanceEntity.FADE_OUT_TICKS;
+        if (age >= fadeEnd) {
             return;
         }
 
         float dropY;
-        float scale = 1.25F;
+        float scale = BASE_SCALE;
+        float alpha = 1.0F;
         if (age < plungeStart) {
             // Suspended in mid-air with gentle float + upward anticipation before the boss slams down
             float hoverFrac = Mth.clamp(age / plungeStart, 0.0F, 1.0F);
@@ -86,24 +89,31 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
             float launchY = HOVER_BASE_Y + HOVER_RISE_Y;
             dropY = launchY * (1.0F - f * f * f);
         } else {
-            // Impaled in the ground, smoothly shrinking out near the end of its lifetime
+            // Impaled in the arena for 0.5s (10 ticks), then gradually fades and dissolves
             dropY = 0.0F;
-            if (age > impactTick + 8.0F) {
-                float fade = Mth.clamp((age - (impactTick + 8.0F)) / 6.0F, 0.0F, 1.0F);
-                scale *= Math.max(0.05F, 1.0F - fade);
+            if (age > holdEnd) {
+                float fade = Mth.clamp((age - holdEnd) / (float) HydroSkyLanceEntity.FADE_OUT_TICKS, 0.0F, 1.0F);
+                alpha = Mth.clamp(1.0F - fade * fade, 0.0F, 1.0F);
+                scale *= (1.0F - fade * 0.25F);
             }
+        }
+
+        if (alpha <= 0.01F) {
+            return;
         }
 
         model.ring_spin.yRot = age * (age < plungeStart ? 0.22F : 0.45F);
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
+        int bodyArgb = (Mth.clamp((int) (alpha * 255.0F), 0, 255) << 24) | 0xFFFFFF;
+        int emArgb = (Mth.clamp((int) (alpha * 240.0F), 0, 255) << 24) | 0xA0F6FF;
         poseStack.pushPose();
         poseStack.translate(0.0D, dropY, 0.0D);
         poseStack.scale(-scale, -scale, scale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
-        model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? RenderType.entityTranslucent(TEX) : RenderType.entityCutoutNoCull(TEX));
+        model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, bodyArgb);
         VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
-        model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xF0A0F6FF);
+        model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emArgb);
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);
     }

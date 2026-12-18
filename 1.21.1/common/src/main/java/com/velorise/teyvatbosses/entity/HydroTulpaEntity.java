@@ -913,9 +913,18 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (ticks == 24) {
             Vec3 center = (target != null) ? target.position() : position();
+            double baseAng = Math.atan2(center.z - getZ(), center.x - getX());
             for (int i = 0; i < 3; i++) {
-                double ang = (i * Math.PI * 2.0D / 3.0D) + random.nextDouble() * 0.5D;
-                double dist = (i == 0) ? 1.5D : (5.0D + random.nextDouble() * 2.2D);
+                double ang;
+                double dist;
+                if (i == 0) {
+                    ang = baseAng + (random.nextDouble() - 0.5D) * 0.4D;
+                    dist = 1.2D;
+                } else {
+                    double sideSign = (i == 1) ? 1.0D : -1.0D;
+                    ang = baseAng + sideSign * (Math.PI * 0.58D + (random.nextDouble() - 0.5D) * 0.16D);
+                    dist = 8.4D + random.nextDouble() * 1.8D;
+                }
                 double lx = center.x + Math.cos(ang) * dist;
                 double lz = center.z + Math.sin(ang) * dist;
                 double ly = findSafeGroundY(sl, lx, center.y, lz);

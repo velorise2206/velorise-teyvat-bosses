@@ -28,7 +28,9 @@ import net.minecraft.world.phys.Vec3;
  * while erupting a 3D Genshin-style water splash crown before dissolving into spray.
  */
 public class HydroSpearProjectileEntity extends Projectile {
-    public static final int STUCK_DURATION_TICKS = 16;
+    public static final int STUCK_HOLD_TICKS = 10;
+    public static final int STUCK_FADE_TICKS = 14;
+    public static final int STUCK_DURATION_TICKS = STUCK_HOLD_TICKS + STUCK_FADE_TICKS;
 
     private static final EntityDataAccessor<Boolean> DATA_ENHANCED =
             SynchedEntityData.defineId(HydroSpearProjectileEntity.class, EntityDataSerializers.BOOLEAN);

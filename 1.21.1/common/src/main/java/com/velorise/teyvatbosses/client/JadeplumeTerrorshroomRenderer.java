@@ -454,7 +454,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             } else if (ticks >= 28.0F && ticks <= 48.0F) {
                 drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 75.0F, Mth.clamp((ticks - 28.0F) / 20.0F, 0.0F, 1.0F));
             } else if (ticks >= 58.0F && ticks <= 90.0F) {
-                drawWarningCircle(poseStack, lvc, 0.0D, 0.12D, 0.0D, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
+                drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
             }
             if (ticks >= 15.0F && ticks <= 27.0F) {
                 float p = (ticks - 15.0F) / 12.0F;
@@ -466,7 +466,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             }
             if (ticks >= 90.0F && ticks <= 106.0F) {
                 float p = (ticks - 90.0F) / 16.0F;
-                drawDualShockwave(poseStack, lvc, 0.0D, 0.15D, 0.0D, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
+                drawDualShockwave(poseStack, lvc, ox, oy + 0.15D, oz, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
             }
         }
 
