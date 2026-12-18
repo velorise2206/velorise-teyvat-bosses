@@ -201,26 +201,17 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
 
     private static void registerThunderElytraInfusionPreviews(IRecipeRegistration registration) {
         Item beads = TeyvatBossesItems.stormBeads();
-        if (beads == null) return;
-        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
-        // 1. Infusion: [Storm Beads][Elytra][Storm Beads] -> Infused Elytra
-        ShapedRecipePattern infPat = ShapedRecipePattern.of(
+        Item thunderElytra = TeyvatBossesItems.thunderElytra();
+        if (beads == null || thunderElytra == null) return;
+        ShapedRecipePattern pat = ShapedRecipePattern.of(
                 Map.of('S', Ingredient.of(beads), 'E', Ingredient.of(Items.ELYTRA)),
                 List.of("SES")
         );
-        holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_elytra_infusion_0"),
-                new ShapedRecipe("thunder_elytra_infusion", CraftingBookCategory.EQUIPMENT, infPat,
-                        ThunderElytraHelper.infuseElytra(new ItemStack(Items.ELYTRA)))));
-        // 2. Upgrade: 4 Storm Beads around Elytra -> Standalone Thunder Surge Elytra
-        if (TeyvatBossesItems.thunderElytra() != null) {
-            ShapedRecipePattern upgPat = ShapedRecipePattern.of(
-                    Map.of('S', Ingredient.of(beads), 'E', Ingredient.of(Items.ELYTRA)),
-                    List.of(" S ", "SES", " S ")
-            );
-            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_elytra_upgrade_0"),
-                    new ShapedRecipe("thunder_elytra_upgrade", CraftingBookCategory.EQUIPMENT, upgPat,
-                            new ItemStack(TeyvatBossesItems.thunderElytra()))));
-        }
+        List<RecipeHolder<CraftingRecipe>> holders = List.of(
+                new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_elytra_infusion_0"),
+                        new ShapedRecipe("thunder_elytra_infusion", CraftingBookCategory.EQUIPMENT, pat,
+                                new ItemStack(thunderElytra)))
+        );
         registration.addRecipes(RecipeTypes.CRAFTING, holders);
     }
 

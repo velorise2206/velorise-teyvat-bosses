@@ -7,6 +7,7 @@ import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -85,6 +86,8 @@ public class RuinSubmersibleEntity extends Mob {
             SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CONSERVATION_LEVEL =
             SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_ETERNAL_BATTERY =
+            SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_TORPEDO_AMMO =
             SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_HEADLIGHT =
@@ -154,6 +157,7 @@ public class RuinSubmersibleEntity extends Mob {
         builder.define(DATA_ENERGY, 0.0F);
         builder.define(DATA_CAPACITY_LEVEL, 0);
         builder.define(DATA_CONSERVATION_LEVEL, 0);
+        builder.define(DATA_ETERNAL_BATTERY, false);
         builder.define(DATA_TORPEDO_AMMO, MAX_TORPEDOES);
         builder.define(DATA_HEADLIGHT, true);
         builder.define(DATA_HULL_PITCH, 0.0F);
@@ -217,6 +221,7 @@ public class RuinSubmersibleEntity extends Mob {
     public float getEnergy() { return entityData.get(DATA_ENERGY); }
     public int getCapacityLevel() { return entityData.get(DATA_CAPACITY_LEVEL); }
     public int getConservationLevel() { return entityData.get(DATA_CONSERVATION_LEVEL); }
+    public boolean hasEternalBattery() { return entityData.get(DATA_ETERNAL_BATTERY); }
     public float getMaxEnergy() { return DeviceEnergyHelper.maxEnergyForLevel(getCapacityLevel()); }
 
     public void setCoreEnchants(int capacityLevel, int conservationLevel) {
@@ -263,6 +268,10 @@ public class RuinSubmersibleEntity extends Mob {
     }
 
     private void addEnergy(float delta) {
+        if (hasEternalBattery()) {
+            if (getEnergy() < getMaxEnergy()) entityData.set(DATA_ENERGY, getMaxEnergy());
+            return;
+        }
         float applied = (delta < 0.0F) ? -DeviceEnergyHelper.scaleCost(-delta, getConservationLevel()) : delta;
         entityData.set(DATA_ENERGY, Mth.clamp(getEnergy() + applied, 0.0F, getMaxEnergy()));
     }
@@ -501,6 +510,7 @@ public class RuinSubmersibleEntity extends Mob {
         if (hasPart(PART_HULL) && TeyvatBossesItems.ruinSubHull() != null) spawnAtLocation(TeyvatBossesItems.ruinSubHull());
         if (hasPart(PART_PROPELLER) && TeyvatBossesItems.ruinSubPropeller() != null) spawnAtLocation(TeyvatBossesItems.ruinSubPropeller());
         if (hasPart(PART_TORPEDO_POD) && TeyvatBossesItems.ruinSubTorpedoPod() != null) spawnAtLocation(TeyvatBossesItems.ruinSubTorpedoPod());
+        if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) spawnAtLocation(TeyvatBossesItems.eternalStormBattery());
     }
 
     private void playSfx(SoundEvent primary, SoundEvent fallback, float vol, float pitch) {
@@ -545,14 +555,27 @@ public class RuinSubmersibleEntity extends Mob {
             return InteractionResult.CONSUME;
         }
 
+        if (DeviceEnergyHelper.isEternalBattery(stack)) {
+            if (hasEternalBattery()) {
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.already_installed")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                return InteractionResult.CONSUME;
+            }
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            entityData.set(DATA_ETERNAL_BATTERY, true);
+            entityData.set(DATA_ENERGY, getMaxEnergy());
+            playSfx(null, SoundEvents.BEACON_ACTIVATE, 1.1F, 1.30F);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(), 28, 0.7D, 0.5D, 0.7D, 0.08D);
+            player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.installed")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            return InteractionResult.CONSUME;
+        }
         float fuelGain = DeviceEnergyHelper.getRedstoneFuelValue(stack);
-        if (fuelGain > 0.0F && getEnergy() < getMaxEnergy() - 0.5F) {
-            boolean eternal = DeviceEnergyHelper.isEternalBattery(stack);
-            addEnergy(eternal ? getMaxEnergy() : fuelGain);
-            if (!eternal && !player.getAbilities().instabuild) stack.shrink(1);
-            playSfx(eternal ? null : TeyvatBossesSounds.subBallastHiss(), SoundEvents.BEACON_POWER_SELECT, 1.0F, eternal ? 1.45F : 1.25F);
-            sl.sendParticles(eternal ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.GLOW,
-                    getX(), getY() + 1.0D, getZ(), eternal ? 24 : 14, 0.6D, 0.4D, 0.6D, 0.06D);
+        if (fuelGain > 0.0F && !hasEternalBattery() && getEnergy() < getMaxEnergy() - 0.5F) {
+            addEnergy(fuelGain);
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            playSfx(TeyvatBossesSounds.subBallastHiss(), SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.25F);
+            sl.sendParticles(ParticleTypes.GLOW, getX(), getY() + 1.0D, getZ(), 14, 0.6D, 0.4D, 0.6D, 0.04D);
             return InteractionResult.CONSUME;
         }
 
@@ -826,6 +849,7 @@ public class RuinSubmersibleEntity extends Mob {
         tag.putFloat("Energy", getEnergy());
         tag.putInt("CoreCapacity", getCapacityLevel());
         tag.putInt("EnergyConservation", getConservationLevel());
+        tag.putBoolean("EternalBattery", hasEternalBattery());
         tag.putInt("TorpedoAmmo", getTorpedoAmmo());
         tag.putBoolean("Headlight", isHeadlightOn());
         if (dynamicLightPos != null) {
@@ -839,6 +863,7 @@ public class RuinSubmersibleEntity extends Mob {
         if (tag.contains("PartsMask")) entityData.set(DATA_PARTS_MASK, tag.getInt("PartsMask"));
         if (tag.contains("CoreCapacity")) entityData.set(DATA_CAPACITY_LEVEL, Mth.clamp(tag.getInt("CoreCapacity"), 0, 5));
         if (tag.contains("EnergyConservation")) entityData.set(DATA_CONSERVATION_LEVEL, Mth.clamp(tag.getInt("EnergyConservation"), 0, 5));
+        if (tag.contains("EternalBattery")) entityData.set(DATA_ETERNAL_BATTERY, tag.getBoolean("EternalBattery"));
         if (tag.contains("Energy")) entityData.set(DATA_ENERGY, Mth.clamp(tag.getFloat("Energy"), 0.0F, getMaxEnergy()));
         if (tag.contains("TorpedoAmmo")) entityData.set(DATA_TORPEDO_AMMO, tag.getInt("TorpedoAmmo"));
         if (tag.contains("Headlight")) entityData.set(DATA_HEADLIGHT, tag.getBoolean("Headlight"));

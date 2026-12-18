@@ -39,7 +39,6 @@ import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.ThunderElytraInfusionRecipe;
-import com.velorise.teyvatbosses.recipe.ThunderElytraUpgradeRecipe;
 import com.velorise.teyvatbosses.recipe.VerdantChestplateInfusionRecipe;
 import com.velorise.teyvatbosses.item.CryoTurretPartItem;
 import com.velorise.teyvatbosses.item.EternalStormBatteryItem;
@@ -341,8 +340,6 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("majestic_hooked_beak", () -> new MajesticHookedBeakItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ThunderElytraInfusionRecipe>> THUNDER_ELYTRA_INFUSION_SERIALIZER =
             RECIPE_SERIALIZERS.register("thunder_elytra_infusion", () -> new SimpleCraftingRecipeSerializer<>(ThunderElytraInfusionRecipe::new));
-    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ThunderElytraUpgradeRecipe>> THUNDER_ELYTRA_UPGRADE_SERIALIZER =
-            RECIPE_SERIALIZERS.register("thunder_elytra_upgrade", () -> new SimpleCraftingRecipeSerializer<>(ThunderElytraUpgradeRecipe::new));
     public static final DeferredHolder<Item, Item> STORM_BEADS =
             ITEMS.register("storm_beads", () -> new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> WATER_THAT_FAILED_TO_TRANSCEND =
@@ -658,7 +655,6 @@ public class VeloriseTeyvatBossesNeoForge {
         TeyvatBossesItems.bindTidebreaker(TIDEBREAKER);
         TeyvatBossesBlocks.bindHydroTulpaBlocks(HYDRO_TULPA_TROPHY, HYDRO_MEMBRANE);
         ThunderElytraInfusionRecipe.bindSerializer(THUNDER_ELYTRA_INFUSION_SERIALIZER::get);
-        ThunderElytraUpgradeRecipe.bindSerializer(THUNDER_ELYTRA_UPGRADE_SERIALIZER::get);
         TeyvatBossesBlocks.bind(
                 CRYO_REGISVINE_TROPHY, ANEMO_HYPOSTASIS_TROPHY,
                 RUIN_GUARD_TROPHY, RUIN_NAUTILUS_TROPHY, PRIMO_GEOVISHAP_TROPHY, GOLDFLAME_QUCUSAUR_TROPHY, BOSS_TROPHY_BE

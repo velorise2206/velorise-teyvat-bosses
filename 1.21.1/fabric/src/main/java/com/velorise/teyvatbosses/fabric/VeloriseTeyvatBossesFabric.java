@@ -39,7 +39,6 @@ import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.ThunderElytraInfusionRecipe;
-import com.velorise.teyvatbosses.recipe.ThunderElytraUpgradeRecipe;
 import com.velorise.teyvatbosses.recipe.VerdantChestplateInfusionRecipe;
 import com.velorise.teyvatbosses.item.CryoTurretPartItem;
 import com.velorise.teyvatbosses.item.EternalStormBatteryItem;
@@ -376,9 +375,6 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final RecipeSerializer<ThunderElytraInfusionRecipe> THUNDER_ELYTRA_INFUSION_SERIALIZER = Registry.register(
             BuiltInRegistries.RECIPE_SERIALIZER, TeyvatBossesConstants.id("thunder_elytra_infusion"),
             new SimpleCraftingRecipeSerializer<>(ThunderElytraInfusionRecipe::new));
-    public static final RecipeSerializer<ThunderElytraUpgradeRecipe> THUNDER_ELYTRA_UPGRADE_SERIALIZER = Registry.register(
-            BuiltInRegistries.RECIPE_SERIALIZER, TeyvatBossesConstants.id("thunder_elytra_upgrade"),
-            new SimpleCraftingRecipeSerializer<>(ThunderElytraUpgradeRecipe::new));
     public static final Item STORM_BEADS = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("storm_beads"),
             new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
@@ -757,7 +753,6 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
         TeyvatBossesItems.bindTidebreaker(() -> TIDEBREAKER);
         TeyvatBossesBlocks.bindHydroTulpaBlocks(() -> HYDRO_TULPA_TROPHY, () -> HYDRO_MEMBRANE);
         ThunderElytraInfusionRecipe.bindSerializer(() -> THUNDER_ELYTRA_INFUSION_SERIALIZER);
-        ThunderElytraUpgradeRecipe.bindSerializer(() -> THUNDER_ELYTRA_UPGRADE_SERIALIZER);
         TeyvatBossesBlocks.bind(
                 () -> CRYO_REGISVINE_TROPHY, () -> ANEMO_HYPOSTASIS_TROPHY,
                 () -> RUIN_GUARD_TROPHY, () -> RUIN_NAUTILUS_TROPHY, () -> PRIMO_GEOVISHAP_TROPHY, () -> GOLDFLAME_QUCUSAUR_TROPHY, () -> BOSS_TROPHY_BE

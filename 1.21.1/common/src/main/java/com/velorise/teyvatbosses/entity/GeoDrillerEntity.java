@@ -95,6 +95,8 @@ public class GeoDrillerEntity extends Mob {
             SynchedEntityData.defineId(GeoDrillerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CONSERVATION_LEVEL =
             SynchedEntityData.defineId(GeoDrillerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_ETERNAL_BATTERY =
+            SynchedEntityData.defineId(GeoDrillerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_DRILL_ARMED =
             SynchedEntityData.defineId(GeoDrillerEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> DATA_PITCH_MODE =
@@ -162,6 +164,7 @@ public class GeoDrillerEntity extends Mob {
         builder.define(DATA_FUEL, 0);
         builder.define(DATA_CAPACITY_LEVEL, 0);
         builder.define(DATA_CONSERVATION_LEVEL, 0);
+        builder.define(DATA_ETERNAL_BATTERY, false);
         builder.define(DATA_DRILL_ARMED, false); // Default OFF so driving near base never breaks walls accidentally
         builder.define(DATA_PITCH_MODE, PITCH_LEVEL);
         builder.define(DATA_HEADLIGHT, false);
@@ -189,6 +192,7 @@ public class GeoDrillerEntity extends Mob {
     public int getFuel() { return entityData.get(DATA_FUEL); }
     public int getCapacityLevel() { return entityData.get(DATA_CAPACITY_LEVEL); }
     public int getConservationLevel() { return entityData.get(DATA_CONSERVATION_LEVEL); }
+    public boolean hasEternalBattery() { return entityData.get(DATA_ETERNAL_BATTERY); }
     public int getMaxFuel() { return DeviceEnergyHelper.maxIntFuelForLevel(getCapacityLevel()); }
 
     public void setCoreEnchants(int capacityLevel, int conservationLevel) {
@@ -377,23 +381,36 @@ public class GeoDrillerEntity extends Mob {
             return InteractionResult.PASS;
         }
 
-        // 5. Energy recharge (Redstone Block +100, Condensed Redstone Block +900, Eternal Storm Battery = Full & Infinite) & Hull repair
+        // 5. Permanent Eternal Storm Battery installation OR Redstone Fuel recharge & Hull repair
+        if (DeviceEnergyHelper.isEternalBattery(stack)) {
+            if (!level().isClientSide()) {
+                if (hasEternalBattery()) {
+                    player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.already_installed")
+                            .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                } else {
+                    if (!player.getAbilities().instabuild) stack.shrink(1);
+                    entityData.set(DATA_ETERNAL_BATTERY, true);
+                    entityData.set(DATA_FUEL, getMaxFuel());
+                    level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.1F, 1.30F);
+                    if (level() instanceof ServerLevel sl) {
+                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.1D, getZ(), 28, 0.7D, 0.5D, 0.7D, 0.08D);
+                    }
+                    player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.installed")
+                            .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                }
+            }
+            return InteractionResult.sidedSuccess(level().isClientSide());
+        }
         int fuelAdd = DeviceEnergyHelper.getRedstoneIntFuelValue(stack);
         int maxFuel = getMaxFuel();
-        if (fuelAdd > 0 && getFuel() < maxFuel) {
+        if (fuelAdd > 0 && !hasEternalBattery() && getFuel() < maxFuel) {
             if (!level().isClientSide()) {
-                boolean eternal = DeviceEnergyHelper.isEternalBattery(stack);
-                int nextFuel = eternal ? maxFuel : Math.min(maxFuel, getFuel() + fuelAdd);
+                int nextFuel = Math.min(maxFuel, getFuel() + fuelAdd);
                 entityData.set(DATA_FUEL, nextFuel);
-                if (!eternal && !player.getAbilities().instabuild) stack.shrink(1);
-                level().playSound(null, getX(), getY() + 1.0D, getZ(),
-                        eternal ? SoundEvents.BEACON_POWER_SELECT : SoundEvents.FIRECHARGE_USE,
-                        SoundSource.PLAYERS, 0.95F, eternal ? 1.35F : 1.1F);
-                if (eternal && level() instanceof ServerLevel sl) {
-                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.1D, getZ(), 22, 0.7D, 0.5D, 0.7D, 0.06D);
-                }
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.9F, 1.1F);
                 player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.geo_driller.recharged",
-                        nextFuel, maxFuel).withStyle(eternal ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD), true);
+                        nextFuel, maxFuel).withStyle(ChatFormatting.GOLD), true);
             }
             return InteractionResult.sidedSuccess(level().isClientSide());
         }
@@ -562,6 +579,9 @@ public class GeoDrillerEntity extends Mob {
         if (getChestCount() > 0) {
             spawnAtLocation(new ItemStack(Items.CHEST, getChestCount()));
             Containers.dropContents(sl, blockPosition(), cargo);
+        }
+        if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) {
+            spawnAtLocation(new ItemStack(TeyvatBossesItems.eternalStormBattery()));
         }
     }
 
@@ -752,6 +772,10 @@ public class GeoDrillerEntity extends Mob {
     }
 
     private void consumeFuel(int amount) {
+        if (hasEternalBattery()) {
+            if (getFuel() < getMaxFuel()) entityData.set(DATA_FUEL, getMaxFuel());
+            return;
+        }
         int unb = getUnbreakingLevel();
         if (unb > 0 && random.nextInt(unb + 1) != 0) return;
         int scaled = DeviceEnergyHelper.scaleIntCost(amount, getConservationLevel(), this.random);
@@ -1038,6 +1062,7 @@ public class GeoDrillerEntity extends Mob {
         tag.putInt("Fuel", getFuel());
         tag.putInt("CoreCapacity", getCapacityLevel());
         tag.putInt("EnergyConservation", getConservationLevel());
+        tag.putBoolean("EternalBattery", hasEternalBattery());
         tag.putBoolean("DrillArmed", isDrillArmed());
         tag.putInt("PitchMode", getPitchMode());
         tag.putBoolean("PaveEnabled", isPaveEnabled());
@@ -1068,6 +1093,7 @@ public class GeoDrillerEntity extends Mob {
         if (tag.contains("ChestCount")) entityData.set(DATA_CHEST_COUNT, Mth.clamp(tag.getInt("ChestCount"), 0, 2));
         if (tag.contains("CoreCapacity")) entityData.set(DATA_CAPACITY_LEVEL, Mth.clamp(tag.getInt("CoreCapacity"), 0, 5));
         if (tag.contains("EnergyConservation")) entityData.set(DATA_CONSERVATION_LEVEL, Mth.clamp(tag.getInt("EnergyConservation"), 0, 5));
+        if (tag.contains("EternalBattery")) entityData.set(DATA_ETERNAL_BATTERY, tag.getBoolean("EternalBattery"));
         if (tag.contains("Fuel")) entityData.set(DATA_FUEL, Mth.clamp(tag.getInt("Fuel"), 0, getMaxFuel()));
         if (tag.contains("DrillArmed")) entityData.set(DATA_DRILL_ARMED, tag.getBoolean("DrillArmed"));
         if (tag.contains("PitchMode")) entityData.set(DATA_PITCH_MODE, Mth.clamp(tag.getInt("PitchMode"), 0, 2));

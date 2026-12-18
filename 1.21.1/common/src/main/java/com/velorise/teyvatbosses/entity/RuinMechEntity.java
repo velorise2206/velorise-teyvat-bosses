@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -143,6 +144,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_CONSERVATION_LEVEL =
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> DATA_ETERNAL_BATTERY =
+            SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_RECHARGE_CONDENSED =
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
     private float pendingRechargeAmount = ENERGY_PER_BLOCK;
@@ -203,6 +206,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         builder.define(DATA_MISSILE_AMMO, MAX_MISSILE_AMMO);
         builder.define(DATA_CAPACITY_LEVEL, 0);
         builder.define(DATA_CONSERVATION_LEVEL, 0);
+        builder.define(DATA_ETERNAL_BATTERY, false);
         builder.define(DATA_RECHARGE_CONDENSED, false);
     }
 
@@ -229,6 +233,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
     public int getMissileAmmo() { return entityData.get(DATA_MISSILE_AMMO); }
     public int getCapacityLevel() { return entityData.get(DATA_CAPACITY_LEVEL); }
     public int getConservationLevel() { return entityData.get(DATA_CONSERVATION_LEVEL); }
+    public boolean hasEternalBattery() { return entityData.get(DATA_ETERNAL_BATTERY); }
     public boolean isRechargingCondensed() { return entityData.get(DATA_RECHARGE_CONDENSED); }
     public float getMaxEnergy() { return DeviceEnergyHelper.maxEnergyForLevel(getCapacityLevel()); }
     public int getMaxRedstoneCells() { return Math.max(9, Math.round(getMaxEnergy() / ENERGY_PER_BLOCK)); }
@@ -327,6 +332,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             if (hasPart(PART_RIGHT_ARM) && TeyvatBossesItems.mechRightArm() != null) spawnAtLocation(TeyvatBossesItems.mechRightArm());
             if (hasPart(PART_LEFT_LEG) && TeyvatBossesItems.mechLeftLeg() != null) spawnAtLocation(TeyvatBossesItems.mechLeftLeg());
             if (hasPart(PART_RIGHT_LEG) && TeyvatBossesItems.mechRightLeg() != null) spawnAtLocation(TeyvatBossesItems.mechRightLeg());
+            if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) spawnAtLocation(TeyvatBossesItems.eternalStormBattery());
         }
         super.die(cause);
     }
@@ -529,6 +535,10 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
     }
 
     private void consumeEnergy(float amt) {
+        if (hasEternalBattery()) {
+            if (getEnergy() < getMaxEnergy()) entityData.set(DATA_ENERGY, getMaxEnergy());
+            return;
+        }
         float scaled = DeviceEnergyHelper.scaleCost(amt, getConservationLevel());
         entityData.set(DATA_ENERGY, Math.max(0.0F, getEnergy() - scaled));
     }
@@ -589,22 +599,36 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             }
         }
 
-        // 3. Energy Recharge (Redstone Block +100, Condensed Redstone Block +900, Eternal Storm Battery = Full & Infinite)
+        // 3. Permanent Eternal Storm Battery installation OR Redstone Energy Recharge
+        if (DeviceEnergyHelper.isEternalBattery(stack)) {
+            if (hasEternalBattery()) {
+                player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.already_installed")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+                return InteractionResult.CONSUME;
+            }
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            entityData.set(DATA_ETERNAL_BATTERY, true);
+            entityData.set(DATA_ENERGY, getMaxEnergy());
+            entityData.set(DATA_RECHARGE_CONDENSED, true);
+            if (getAnimId() != ANIM_RECHARGE_BACK) {
+                pendingRechargeAmount = 0.0F;
+                playAnim(ANIM_RECHARGE_BACK);
+            }
+            sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.3F, 1.25F);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 32, 0.9D, 1.0D, 0.9D, 0.10D);
+            player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.installed")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE), true);
+            return InteractionResult.CONSUME;
+        }
         float fuelVal = DeviceEnergyHelper.getRedstoneFuelValue(stack);
-        if (fuelVal > 0.0F) {
-            boolean eternal = DeviceEnergyHelper.isEternalBattery(stack);
+        if (fuelVal > 0.0F && !hasEternalBattery()) {
             float maxE = getMaxEnergy();
             if (getEnergy() < maxE - 0.5F && getAnimId() != ANIM_RECHARGE_BACK) {
-                if (!eternal && !player.getAbilities().instabuild) stack.shrink(1);
-                pendingRechargeAmount = eternal ? maxE : fuelVal;
-                entityData.set(DATA_RECHARGE_CONDENSED, eternal || DeviceEnergyHelper.isCondensedRedstone(stack));
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+                pendingRechargeAmount = fuelVal;
+                entityData.set(DATA_RECHARGE_CONDENSED, DeviceEnergyHelper.isCondensedRedstone(stack));
                 playAnim(ANIM_RECHARGE_BACK);
-                sl.playSound(null, getX(), getY() + 2.2D, getZ(),
-                        eternal ? SoundEvents.BEACON_ACTIVATE : SoundEvents.IRON_GOLEM_REPAIR,
-                        SoundSource.PLAYERS, 1.3F, eternal ? 1.25F : 0.70F);
-                if (eternal) {
-                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 26, 0.8D, 0.9D, 0.8D, 0.08D);
-                }
+                sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.3F, 0.70F);
                 return InteractionResult.CONSUME;
             }
         }
@@ -642,6 +666,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             spawnAtLocation(new ItemStack(TeyvatBossesItems.mechLeftLeg()));
         if (hasPart(PART_RIGHT_LEG) && TeyvatBossesItems.mechRightLeg() != null)
             spawnAtLocation(new ItemStack(TeyvatBossesItems.mechRightLeg()));
+        if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null)
+            spawnAtLocation(new ItemStack(TeyvatBossesItems.eternalStormBattery()));
         sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ANVIL_BREAK, SoundSource.PLAYERS, 1.15F, 0.85F);
         sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 1.6D, getZ(), 24, 1.0D, 1.2D, 1.0D, 0.06D);
         sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.6D, getZ(), 18, 0.9D, 1.0D, 0.9D, 0.12D);
@@ -1515,6 +1541,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         tag.putInt("MechMissiles", getMissileAmmo());
         tag.putInt("CoreCapacity", getCapacityLevel());
         tag.putInt("EnergyConservation", getConservationLevel());
+        tag.putBoolean("EternalBattery", hasEternalBattery());
     }
 
     @Override
@@ -1523,6 +1550,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         if (tag.contains("PartsMask")) entityData.set(DATA_PARTS_MASK, tag.getInt("PartsMask"));
         if (tag.contains("CoreCapacity")) entityData.set(DATA_CAPACITY_LEVEL, Mth.clamp(tag.getInt("CoreCapacity"), 0, 5));
         if (tag.contains("EnergyConservation")) entityData.set(DATA_CONSERVATION_LEVEL, Mth.clamp(tag.getInt("EnergyConservation"), 0, 5));
+        if (tag.contains("EternalBattery")) entityData.set(DATA_ETERNAL_BATTERY, tag.getBoolean("EternalBattery"));
         if (tag.contains("MechEnergy")) entityData.set(DATA_ENERGY, Mth.clamp(tag.getFloat("MechEnergy"), 0.0F, getMaxEnergy()));
         if (tag.contains("MechArmor")) entityData.set(DATA_ARMOR, tag.getFloat("MechArmor"));
         if (tag.contains("MechMissiles")) entityData.set(DATA_MISSILE_AMMO, Mth.clamp(tag.getInt("MechMissiles"), 0, MAX_MISSILE_AMMO));

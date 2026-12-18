@@ -547,7 +547,11 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                     entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.30F, getFlightPitch(), targetPitch));
                     move(MoverType.SELF, getDeltaMovement());
                     if (onGround() || verticalCollision || horizontalCollision) {
-                        detonateGoldenDive(player);
+                        if (!level().isClientSide()) {
+                            detonateGoldenDive(player);
+                        } else {
+                            setDeltaMovement(Vec3.ZERO);
+                        }
                     }
                     return;
                 }
@@ -651,12 +655,14 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     }
 
     private void detonateGoldenDive(Player rider) {
+        inputAimDive = false;
+        diveCooldown = 18;
         setAction(ACTION_NONE);
         entityData.set(DATA_FLYING, false);
         setNoGravity(false);
         setDeltaMovement(Vec3.ZERO);
         if (level() instanceof ServerLevel sl) {
-            AABB box = getBoundingBox().inflate(6.0D, 3.0D, 6.0D);
+            AABB box = getBoundingBox().inflate(6.0D, 3.5D, 6.0D);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                     t -> t != this && t != rider && t.isAlive() && t.position().distanceToSqr(position()) <= 36.0D)) {
                 StavesElementBridge.dealElementalDamage(e, rider, "PYRO", 18.0F, 1.5F, false, 0.30F);
@@ -664,11 +670,13 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(1.35D);
                 e.push(push.x, 0.52D, push.z);
             }
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 1.3F, 0.9F);
-            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.4D, getZ(), 4, 1.2D, 0.3D, 1.2D, 0.0D);
-            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.4D, getZ(), 45, 2.8D, 0.4D, 2.8D, 0.16D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 1.45F, 0.85F);
+            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.6D, getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5D, getZ(), 6, 1.6D, 0.4D, 1.6D, 0.0D);
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.4D, getZ(), 65, 3.0D, 0.5D, 3.0D, 0.20D);
+            sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.5D, getZ(), 20, 2.2D, 0.4D, 2.2D, 0.12D);
         }
-        BossClientBridge.triggerCameraShake(position(), 0.55F, 16.0D);
+        BossClientBridge.triggerCameraShake(position(), 0.65F, 18.0D);
     }
 
     @Override
@@ -769,7 +777,10 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                     hitEnemy = true;
                     break;
                 }
-                if (hitEnemy) {
+                // Server-authoritative block impact check (travel() runs on client when ridden by a player)
+                boolean hitBlock = ticks >= 2 && (onGround() || verticalCollision || horizontalCollision
+                        || !sl.noCollision(this, getBoundingBox().inflate(0.28D, 0.28D, 0.28D)));
+                if (hitEnemy || hitBlock) {
                     detonateGoldenDive(rp);
                 } else if (!inputAimDive || getPhlogiston() <= 1.0F || ticks >= 120) {
                     inputAimDive = false;
