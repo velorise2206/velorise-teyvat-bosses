@@ -441,7 +441,7 @@ public class GoldflameQucusaurEntity extends Monster {
                     float sweepYaw = getYRot() + Mth.lerp(progress, -28.0F, 28.0F);
                     float pitch = getSyncedBreathPitch();
                     Vec3 dir = Vec3.directionFromRotation(pitch, sweepYaw).normalize();
-                    Vec3 mouth = position().add(0.0D, 2.55D, 0.0D).add(dir.scale(2.25D));
+                    Vec3 mouth = position().add(0.0D, 5.10D, 0.0D).add(dir.scale(4.50D));
                     spawnIceAndFireBreathParticles(this, mouth, dir, 16.5D, 1.15F, progress * 0.75F);
                 }
             }
@@ -668,7 +668,7 @@ public class GoldflameQucusaurEntity extends Monster {
             if (dyAbove >= 3.5D) {
                 // Anti-pillar-cheese: never stare helplessly when player towers up on blocks!
                 if (random.nextFloat() < 0.50F) {
-                    Vec3 mouth = position().add(0.0D, 2.8D, 0.0D);
+                    Vec3 mouth = position().add(0.0D, 5.6D, 0.0D);
                     Vec3 aim = target.position().add(0.0D, 0.8D, 0.0D).subtract(mouth).normalize();
                     float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
                     for (int i = -1; i <= 1; i++) {
@@ -693,7 +693,7 @@ public class GoldflameQucusaurEntity extends Monster {
             } else {
                 if (random.nextFloat() < 0.45F) {
                     // Punish long-range bow snipers with a 3-fireball Goldflame burst
-                    Vec3 mouth = position().add(0.0D, 2.6D, 0.0D);
+                    Vec3 mouth = position().add(0.0D, 5.2D, 0.0D);
                     Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
                     float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 11.0F);
                     for (int i = -1; i <= 1; i++) {

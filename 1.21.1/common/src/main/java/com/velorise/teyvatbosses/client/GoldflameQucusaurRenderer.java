@@ -59,7 +59,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         super(ctx);
         this.bodyModel = new GoldflameQucusaurModel<>(ctx.bakeLayer(GoldflameQucusaurModel.LAYER_LOCATION));
         this.emissiveModel = new GoldflameQucusaurModel<>(ctx.bakeLayer(GoldflameQucusaurModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 2.4F;
+        this.shadowRadius = 4.8F;
     }
 
     @Override
@@ -160,7 +160,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        poseStack.scale(-2.0F, -2.0F, 2.0F);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));

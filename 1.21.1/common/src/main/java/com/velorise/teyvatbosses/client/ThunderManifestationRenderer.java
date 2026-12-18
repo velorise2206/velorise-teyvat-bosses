@@ -64,7 +64,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         super(ctx);
         this.bodyModel = new ThunderManifestationModel<>(ctx.bakeLayer(ThunderManifestationModel.LAYER_LOCATION));
         this.emissiveModel = new ThunderManifestationModel<>(ctx.bakeLayer(ThunderManifestationModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 1.6F;
+        this.shadowRadius = 3.2F;
     }
 
     @Override
@@ -159,7 +159,8 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             if (bst.smoothTilt > 0.1F) {
                 poseStack.mulPose(Axis.XP.rotationDegrees(bst.smoothTilt));
             }
-            poseStack.scale(-summonScale, -summonScale, summonScale);
+            float finalScale = summonScale * 2.0F;
+            poseStack.scale(-finalScale, -finalScale, finalScale);
             poseStack.translate(0.0D, -1.501D, 0.0D);
 
             int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
@@ -258,8 +259,8 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             int a2 = Mth.clamp((int) (alphaF * 205.0F), 0, 255);
             float spinDeg = (stateSec - 1.58F) * 1350.0F;
             VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(SLASH_ARC_TEXTURE, false));
-            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 1.85F, 0.0F, -26.0F, spinDeg, 4.4F, a1);
-            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 2.05F, 0.0F, -26.0F, spinDeg + 175.0F, 3.8F, a2);
+            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.70F, 0.0F, -26.0F, spinDeg, 7.2F, a1);
+            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 4.10F, 0.0F, -26.0F, spinDeg + 175.0F, 6.2F, a2);
         } else if ((st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT || st == ThunderManifestationEntity.STATE_WINGSLASH_RIGHT)
                 && stateSec >= 1.02F && stateSec <= 1.50F) {
             float p = Mth.clamp((stateSec - 1.02F) / 0.48F, 0.0F, 1.0F);
@@ -268,13 +269,13 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             float spinDeg = isLeft ? (-40.0F + p * 180.0F) : (40.0F - p * 180.0F);
             float tiltZ = isLeft ? -16.0F : 16.0F;
             VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(SLASH_ARC_TEXTURE, false));
-            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 1.9F, 0.45F, tiltZ, spinDeg, 4.6F, a);
+            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.8F, 0.90F, tiltZ, spinDeg, 7.6F, a);
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && stateSec >= 0.45F && stateSec <= 3.25F) {
             float pulse = 0.65F + 0.35F * Math.abs(Mth.sin((stateSec - 0.45F) * (float) Math.PI / 0.55F));
             int a = Mth.clamp((int) (pulse * 230.0F), 0, 255);
             VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(ELEC_BURST_TEXTURE, false));
             poseStack.pushPose();
-            poseStack.translate(0.0D, 3.1D, 0.0D);
+            poseStack.translate(0.0D, 6.2D, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
             poseStack.mulPose(Axis.ZP.rotationDegrees(stateSec * 150.0F));
             PoseStack.Pose pose = poseStack.last();

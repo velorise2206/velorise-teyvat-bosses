@@ -167,7 +167,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
 
     public static final EntityType<RuinGuardEntity> RUIN_GUARD = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("ruin_guard"),
-            EntityType.Builder.of(RuinGuardEntity::new, MobCategory.MONSTER).sized(2.4F, 4.0F).clientTrackingRange(14).build("ruin_guard"));
+            EntityType.Builder.of(RuinGuardEntity::new, MobCategory.MONSTER).sized(3.25F, 5.4F).clientTrackingRange(14).build("ruin_guard"));
     public static final EntityType<RuinMissileProjectile> RUIN_MISSILE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("ruin_missile"),
             EntityType.Builder.<RuinMissileProjectile>of(RuinMissileProjectile::new, MobCategory.MISC).sized(0.75F, 0.75F).clientTrackingRange(12).updateInterval(2).build("ruin_missile"));
@@ -191,7 +191,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.of(AnemoCompanionEntity::new, MobCategory.MISC).sized(0.45F, 0.45F).clientTrackingRange(12).build("anemo_companion"));
     public static final EntityType<PrimoGeovishapEntity> PRIMO_GEOVISHAP = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("primo_geovishap"),
-            EntityType.Builder.of(PrimoGeovishapEntity::new, MobCategory.MONSTER).sized(4.4F, 4.0F).clientTrackingRange(16).build("primo_geovishap"));
+            EntityType.Builder.of(PrimoGeovishapEntity::new, MobCategory.MONSTER).sized(8.8F, 8.0F).clientTrackingRange(16).build("primo_geovishap"));
     public static final EntityType<GeoDrillerEntity> GEO_DRILLER = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("geo_driller"),
             EntityType.Builder.of(GeoDrillerEntity::new, MobCategory.MISC).sized(2.4F, 2.1F).clientTrackingRange(14).build("geo_driller"));
@@ -200,7 +200,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.<PrimoInfusedStoneEntity>of(PrimoInfusedStoneEntity::new, MobCategory.MISC).sized(1.3F, 2.2F).clientTrackingRange(14).updateInterval(2).build("primo_infused_stone"));
     public static final EntityType<GoldflameQucusaurEntity> GOLDFLAME_QUCUSAUR = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("goldflame_qucusaur"),
-            EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(3.2F, 3.8F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
+            EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(6.4F, 7.6F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
     public static final EntityType<GoldflameQucusaurMountEntity> GOLDFLAME_QUCUSAUR_MOUNT = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("goldflame_qucusaur_mount"),
             EntityType.Builder.of(GoldflameQucusaurMountEntity::new, MobCategory.CREATURE).sized(2.0F, 2.3F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur_mount"));
@@ -221,7 +221,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE).sized(1.75F, 2.25F).clientTrackingRange(16).build("jadeplume_mount"));
     public static final EntityType<ThunderManifestationEntity> THUNDER_MANIFESTATION = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("thunder_manifestation"),
-            EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER).sized(2.6F, 4.2F).clientTrackingRange(16).build("thunder_manifestation"));
+            EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER).sized(5.2F, 8.4F).clientTrackingRange(16).build("thunder_manifestation"));
     public static final EntityType<ThunderFeatherPlumeEntity> THUNDER_FEATHER_PLUME = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("thunder_feather_plume"),
             EntityType.Builder.<ThunderFeatherPlumeEntity>of(ThunderFeatherPlumeEntity::new, MobCategory.MISC).sized(0.65F, 0.65F).clientTrackingRange(12).build("thunder_feather_plume"));
@@ -251,7 +251,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));
     public static final EntityType<PrimoGeovishapPartEntity> PRIMO_GEOVISHAP_PART = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("primo_geovishap_part"),
-            EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC).sized(2.4F, 2.2F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
+            EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC).sized(4.8F, 4.4F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
 
     // 6 Boss Trophy Blocks
     public static final BossTrophyBlock CRYO_REGISVINE_TROPHY = Registry.register(

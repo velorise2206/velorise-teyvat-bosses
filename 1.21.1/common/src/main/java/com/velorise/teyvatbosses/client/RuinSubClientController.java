@@ -211,6 +211,13 @@ public final class RuinSubClientController {
         boolean moving = (fwd != 0.0F || strafe != 0.0F || vert != 0);
         heartbeat++;
 
+        int impactAction = sub.consumeClientPendingImpact();
+        if (impactAction != RuinSubmersibleEntity.ACTION_NONE) {
+            recoilPitch = (impactAction == RuinSubmersibleEntity.ACTION_IMPACT_HEAVY) ? -4.2F
+                    : (impactAction == RuinSubmersibleEntity.ACTION_IMPACT_MEDIUM ? -2.4F : -1.1F);
+            packetSender.accept(new RuinSubControlPayload(fwd, strafe, vert, impactAction, (float) aim.x, (float) aim.y, (float) aim.z));
+        }
+
         if (inputChanged || action != RuinSubmersibleEntity.ACTION_NONE || (moving && heartbeat >= 5)) {
             lastFwd = fwd;
             lastStrafe = strafe;

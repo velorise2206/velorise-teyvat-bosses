@@ -304,13 +304,14 @@ public class RuinGuardEntity extends Monster {
             }
         }
 
-        // Convert Blockbench units (16u = 1 block) to world space anchored at torso origin (Y = 35u = 2.1875 blk)
-        double torsoY = getY() + (35.0D + pelvisY) / 16.0D;
-        double localDy = (rearCore ? 12.0D : 14.0D) / 16.0D;  // back_reactor=47u (+12u), eye_core=49u (+14u)
-        double localFwd = (rearCore ? -11.0D : 12.0D) / 16.0D; // back_reactor=+11u (-fwd), eye_core=-12u (+fwd)
+        // Convert Blockbench units (16u = 1 block) scaled by 1.35x (5.4b = 3x player height)
+        double sc = 1.35D;
+        double torsoY = getY() + ((35.0D + pelvisY) / 16.0D) * sc;
+        double localDy = ((rearCore ? 12.0D : 14.0D) / 16.0D) * sc;
+        double localFwd = ((rearCore ? -11.0D : 12.0D) / 16.0D) * sc;
 
         double pitchRad = Math.toRadians(torsoPitchDeg);
-        double rotFwd = localFwd * Math.cos(pitchRad) + localDy * Math.sin(pitchRad) - (pelvisZ / 16.0D);
+        double rotFwd = localFwd * Math.cos(pitchRad) + localDy * Math.sin(pitchRad) - ((pelvisZ / 16.0D) * sc);
         double rotDy = -localFwd * Math.sin(pitchRad) + localDy * Math.cos(pitchRad);
 
         float bodyYaw = this.yBodyRot;
@@ -536,9 +537,9 @@ public class RuinGuardEntity extends Monster {
                 double frontDistSq = distSqPointToSegment(frontEye, segA, segB);
                 double rearDistSq = distSqPointToSegment(rearCore, segA, segB);
 
-                // Precise weakpoint sphere radii centered on eye_core (0.64 blk) & back_reactor (0.60 blk)
-                hitFrontEye = frontDistSq <= (0.64D * 0.64D) && frontDistSq <= rearDistSq;
-                hitRearCore = !hitFrontEye && rearDistSq <= (0.60D * 0.60D);
+                // Scaled weakpoint sphere radii matching 1.35x boss scale
+                hitFrontEye = frontDistSq <= (0.86D * 0.86D) && frontDistSq <= rearDistSq;
+                hitRearCore = !hitFrontEye && rearDistSq <= (0.81D * 0.81D);
             } else if (source.getEntity() instanceof LivingEntity shooter && shooter != this
                     && (shooter.distanceToSqr(this) >= 9.0D
                         || source.is(DamageTypeTags.WITCH_RESISTANT_TO)
@@ -550,9 +551,9 @@ public class RuinGuardEntity extends Monster {
                 double frontDistSq = distSqPointToSegment(frontEye, rayStart, rayEnd);
                 double rearDistSq = distSqPointToSegment(rearCore, rayStart, rayEnd);
 
-                // Slightly wider radii (0.72 / 0.68 blk) for aimed spell orbs & elemental beams
-                hitFrontEye = frontDistSq <= (0.72D * 0.72D) && frontDistSq <= rearDistSq;
-                hitRearCore = !hitFrontEye && rearDistSq <= (0.68D * 0.68D);
+                // Scaled wider radii for aimed spell orbs & elemental beams at 1.35x boss scale
+                hitFrontEye = frontDistSq <= (0.98D * 0.98D) && frontDistSq <= rearDistSq;
+                hitRearCore = !hitFrontEye && rearDistSq <= (0.92D * 0.92D);
             }
 
             if (hitFrontEye || hitRearCore) {
@@ -1296,7 +1297,7 @@ public class RuinGuardEntity extends Monster {
         float yawRad = getYRot() * Mth.DEG_TO_RAD;
         Vec3 right = new Vec3(Math.cos(yawRad), 0.0D, Math.sin(yawRad));
         Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-        Vec3 origin = position().add(right.scale(side)).add(0.0D, 3.65D, 0.0D);
+        Vec3 origin = position().add(right.scale(side * 1.35D)).add(0.0D, 3.65D * 1.35D, 0.0D);
         Vec3 launchVel = right.scale(side * 0.25D)
                 .add(forward.scale(0.18D))
                 .add(0.0D, 0.52D + (idx % 3) * 0.06D, 0.0D);

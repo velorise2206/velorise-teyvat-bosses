@@ -75,8 +75,11 @@ public class RuinSubmersibleEntity extends Mob {
     public static final int ACTION_NONE      = 0;
     public static final int ACTION_SONAR     = 1;
     public static final int ACTION_TORPEDO   = 2;
-    public static final int ACTION_DASH      = 3;
-    public static final int ACTION_HEADLIGHT = 4;
+    public static final int ACTION_DASH          = 3;
+    public static final int ACTION_HEADLIGHT     = 4;
+    public static final int ACTION_IMPACT_LIGHT  = 5;
+    public static final int ACTION_IMPACT_MEDIUM = 6;
+    public static final int ACTION_IMPACT_HEAVY  = 7;
 
     private static final EntityDataAccessor<Integer> DATA_PARTS_MASK =
             SynchedEntityData.defineId(RuinSubmersibleEntity.class, EntityDataSerializers.INT);
@@ -127,6 +130,9 @@ public class RuinSubmersibleEntity extends Mob {
     private int sonarCooldown = 0;
     private int torpedoCooldown = 0;
     private int dashCooldown = 0;
+    private int serverImpactCooldown = 0;
+    private int clientImpactCooldown = 0;
+    private int clientPendingImpactAction = ACTION_NONE;
     private int torpedoRegenTicks = 0;
     private double prevServerX = 0.0D;
     private double prevServerY = 0.0D;
@@ -213,6 +219,12 @@ public class RuinSubmersibleEntity extends Mob {
 
     public void markClientSonarTriggered() {
         clientSonarCooldown = SONAR_COOLDOWN_TICKS;
+    }
+
+    public int consumeClientPendingImpact() {
+        int v = clientPendingImpactAction;
+        clientPendingImpactAction = ACTION_NONE;
+        return v;
     }
 
     public int getClientDashCooldown() { return clientDashCooldown; }
@@ -504,8 +516,33 @@ public class RuinSubmersibleEntity extends Mob {
                     nextVel = new Vec3(nextVel.x, Math.max(0.0D, (surfaceY - 1.50D) - getY()) * 0.35D, nextVel.z);
                 }
 
+                Vec3 prePos = position();
                 setDeltaMovement(nextVel);
                 move(MoverType.SELF, nextVel);
+
+                // Hull block-impact damage detection (light scrape, medium bump, heavy boost slam)
+                if ((horizontalCollision || verticalCollision) && clientImpactCooldown <= 0) {
+                    Vec3 actualMove = position().subtract(prePos);
+                    double lostSpeed = nextVel.subtract(actualMove).length();
+                    int impactTier = ACTION_NONE;
+                    double bounce = 0.0D;
+                    if (lostSpeed >= 0.44D) {
+                        impactTier = ACTION_IMPACT_HEAVY;
+                        bounce = -0.45D;
+                    } else if (lostSpeed >= 0.28D) {
+                        impactTier = ACTION_IMPACT_MEDIUM;
+                        bounce = -0.35D;
+                    } else if (lostSpeed >= 0.14D) {
+                        impactTier = ACTION_IMPACT_LIGHT;
+                        bounce = -0.25D;
+                    }
+                    if (impactTier != ACTION_NONE) {
+                        clientPendingImpactAction = Math.max(clientPendingImpactAction, impactTier);
+                        clientImpactCooldown = 12;
+                        engineSpool = Math.max(0.0F, engineSpool - (impactTier == ACTION_IMPACT_HEAVY ? 0.55F : 0.25F));
+                        setDeltaMovement(nextVel.scale(bounce));
+                    }
+                }
 
                 // 6. Smooth banking roll, rudder deflection & pectoral diving fins
                 float targetRoll = Mth.clamp(-yawRate * 2.8F - strafeIn * 9.0F, -22.0F, 22.0F);
@@ -649,6 +686,25 @@ public class RuinSubmersibleEntity extends Mob {
                                    int vertInput, int action, Vec3 aimDir) {
         if (getControllingPassenger() != pilot) return;
 
+        if ((action == ACTION_IMPACT_LIGHT || action == ACTION_IMPACT_MEDIUM || action == ACTION_IMPACT_HEAVY)
+                && serverImpactCooldown <= 0 && !sl.noCollision(this, getBoundingBox().inflate(0.35D))) {
+            float dmg = (action == ACTION_IMPACT_HEAVY) ? 26.0F : (action == ACTION_IMPACT_MEDIUM ? 12.0F : 4.0F);
+            float pitch = (action == ACTION_IMPACT_HEAVY) ? 0.58F : (action == ACTION_IMPACT_MEDIUM ? 0.82F : 1.15F);
+            float vol = (action == ACTION_IMPACT_HEAVY) ? 1.45F : (action == ACTION_IMPACT_MEDIUM ? 1.05F : 0.72F);
+            serverImpactCooldown = 12;
+            hurt(sl.damageSources().flyIntoWall(), dmg);
+            playSfx(TeyvatBossesSounds.mechMetalClank(), SoundEvents.ANVIL_LAND, vol, pitch);
+            int bubbleCount = (action == ACTION_IMPACT_HEAVY) ? 28 : (action == ACTION_IMPACT_MEDIUM ? 16 : 8);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.0D, getZ(), bubbleCount, 1.1D, 0.7D, 1.1D, 0.12D);
+            if (action >= ACTION_IMPACT_MEDIUM) {
+                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.0D, getZ(),
+                        action == ACTION_IMPACT_HEAVY ? 18 : 8, 0.9D, 0.6D, 0.9D, 0.18D);
+            }
+            if (action == ACTION_IMPACT_HEAVY) {
+                sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.1D, getZ(), 14, 0.8D, 0.5D, 0.8D, 0.05D);
+            }
+            return;
+        }
         if (action == ACTION_DASH && getEnergy() > 1.0F && isInOrOnWater()) {
             serverBoostTicks = 6;
             return;
@@ -786,6 +842,7 @@ public class RuinSubmersibleEntity extends Mob {
             if (clientDashCooldown > 0) clientDashCooldown--;
             if (clientSonarCooldown > 0) clientSonarCooldown--;
             if (clientTorpedoCooldown > 0) clientTorpedoCooldown--;
+            if (clientImpactCooldown > 0) clientImpactCooldown--;
             return;
         }
         ServerLevel sl = (ServerLevel) level();
@@ -793,6 +850,7 @@ public class RuinSubmersibleEntity extends Mob {
         if (sonarCooldown > 0) sonarCooldown--;
         if (torpedoCooldown > 0) torpedoCooldown--;
         if (dashCooldown > 0) dashCooldown--;
+        if (serverImpactCooldown > 0) serverImpactCooldown--;
 
         if (getTorpedoAmmo() < MAX_TORPEDOES) {
             torpedoRegenTicks++;

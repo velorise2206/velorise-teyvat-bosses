@@ -1761,28 +1761,28 @@ public class PrimoGeovishapEntity extends Monster {
         double fwdX = -Math.sin(yawRad);
         double fwdZ = Math.cos(yawRad);
 
-        double headFwd = 2.65D;
-        double headY = 0.55D;
-        double tailFwd = -3.55D;
-        double tailY = 0.15D;
+        double headFwd = 5.30D;
+        double headY = 1.10D;
+        double tailFwd = -7.10D;
+        double tailY = 0.30D;
 
         if (st == STATE_DORMANT || st == STATE_STAGGER) {
-            headY = 0.05D;
+            headY = 0.10D;
             tailY = 0.0D;
         } else if (anim == ANIM_BURROW && stateTick >= 22 && stateTick <= 55) {
-            headY = -2.4D;
-            tailY = -2.4D;
+            headY = -4.8D;
+            tailY = -4.8D;
         } else if (anim == ANIM_REAR_TAIL_SLAM) {
             if (stateTick >= 4 && stateTick <= 11) {
-                tailFwd = -2.6D;
-                tailY = 2.65D;
+                tailFwd = -5.2D;
+                tailY = 5.30D;
             } else if (stateTick >= 12 && stateTick <= 20) {
-                tailFwd = -4.2D;
-                tailY = 0.05D;
+                tailFwd = -8.4D;
+                tailY = 0.10D;
             }
         } else if (anim == ANIM_VERTICAL_TAIL_CLEAVE) {
             if (stateTick >= 9 && stateTick <= 22) {
-                headY = 1.85D;
+                headY = 3.70D;
                 tailY = 2.15D;
                 tailFwd = -1.6D;
             } else if (stateTick >= 25 && stateTick <= 34) {

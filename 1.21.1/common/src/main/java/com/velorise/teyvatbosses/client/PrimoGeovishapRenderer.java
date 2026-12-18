@@ -35,7 +35,7 @@ import java.util.WeakHashMap;
  * </ul>
  */
 public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity> {
-    public static final float BOSS_SCALE = 1.35F;
+    public static final float BOSS_SCALE = 2.70F;
 
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss_emissive.png");
@@ -69,7 +69,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         super(ctx);
         this.model = new PrimoGeovishapModel<>(ctx.bakeLayer(PrimoGeovishapModel.LAYER_LOCATION));
         this.emissiveModel = new PrimoGeovishapModel<>(ctx.bakeLayer(PrimoGeovishapModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 3.1F;
+        this.shadowRadius = 6.2F;
     }
 
     @Override
@@ -401,7 +401,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         double fx = -Mth.sin(rad) * 2.45D;
         double fz = Mth.cos(rad) * 2.45D;
         poseStack.pushPose();
-        poseStack.translate(fx, 2.75D, fz);
+        poseStack.translate(fx * 2.0D, 2.75D * 2.0D, fz * 2.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         Matrix4f m = poseStack.last().pose();
         float armH = 0.45F + 1.85F * env;
@@ -638,7 +638,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         float pivotYawRad = (float) Math.toRadians(bodyYaw + sweepRelDeg * 0.68F);
         double mouthAnchorX = -Math.sin(pivotYawRad) * 2.05D;
         double mouthAnchorZ = Math.cos(pivotYawRad) * 2.05D;
-        poseStack.translate(mouthAnchorX, 1.82D, mouthAnchorZ);
+        poseStack.translate(mouthAnchorX * 2.0D, 1.82D * 2.0D, mouthAnchorZ * 2.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - sweepYaw));
         poseStack.mulPose(Axis.XP.rotationDegrees(-11.0F));
         Matrix4f mat = poseStack.last().pose();

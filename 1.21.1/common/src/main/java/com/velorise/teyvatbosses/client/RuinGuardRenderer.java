@@ -38,6 +38,7 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss_emissive.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.ruin_guard_theme");
+    public static final float BOSS_SCALE = 1.35F;
 
     private static final class BonePose {
         float x, y, z, xRot, yRot, zRot, xScale, yScale, zScale;
@@ -92,7 +93,7 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
 
     public RuinGuardRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.shadowRadius = 1.55F;
+        this.shadowRadius = 1.55F * BOSS_SCALE;
         this.model = new RuinGuardModel<>(context.bakeLayer(RuinGuardModel.LAYER_LOCATION));
     }
 
@@ -192,7 +193,7 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         }
 
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        poseStack.scale(-BOSS_SCALE, -BOSS_SCALE, BOSS_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         // 1. Evaluate target keyframe pose (velocity-synced walk playback so feet stay planted with zero sliding!)
@@ -545,7 +546,7 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             float p = Mth.clamp(currSec / 0.36F, 0.0F, 1.0F);
             boolean hit2 = (anim == RuinGuardEntity.ANIM_STUNNED);
             poseStack.pushPose();
-            poseStack.translate(0.0D, 3.05D, 0.0D);
+            poseStack.translate(0.0D, 3.05D * BOSS_SCALE, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
             poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
             float rOut = (hit2 ? 0.60F : 0.42F) + p * (hit2 ? 2.45F : 1.75F);
@@ -590,9 +591,9 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         if (entity.isWeakpointHittable()) {
             if (anim == RuinGuardEntity.ANIM_LEAP_SLAM && currSec >= 0.52F && currSec <= 0.88F) {
                 int gr = 255, gg = entity.isPhase2() ? 42 : 190, gb = entity.isPhase2() ? 32 : 75;
-                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D, 1.05D, (currSec - 0.52F) / 0.36F, gr, gg, gb);
+                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D * BOSS_SCALE, 1.05D * BOSS_SCALE, (currSec - 0.52F) / 0.36F, gr, gg, gb);
             } else if (anim == RuinGuardEntity.ANIM_OVERDRIVE_FINISHER && currSec >= 0.58F && currSec <= 0.96F) {
-                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D, 1.05D, (currSec - 0.58F) / 0.38F, 255, 38, 28);
+                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D * BOSS_SCALE, 1.05D * BOSS_SCALE, (currSec - 0.58F) / 0.38F, 255, 38, 28);
             }
         }
 

@@ -185,7 +185,7 @@ public class VeloriseTeyvatBossesNeoForge {
 
     public static final DeferredHolder<EntityType<?>, EntityType<RuinGuardEntity>> RUIN_GUARD =
             ENTITIES.register("ruin_guard", () -> EntityType.Builder.of(RuinGuardEntity::new, MobCategory.MONSTER)
-                    .sized(2.4F, 4.0F).clientTrackingRange(14).build("ruin_guard"));
+                    .sized(3.25F, 5.4F).clientTrackingRange(14).build("ruin_guard"));
     public static final DeferredHolder<EntityType<?>, EntityType<RuinMissileProjectile>> RUIN_MISSILE =
             ENTITIES.register("ruin_missile", () -> EntityType.Builder.<RuinMissileProjectile>of(RuinMissileProjectile::new, MobCategory.MISC)
                     .sized(0.75F, 0.75F).clientTrackingRange(12).updateInterval(2).build("ruin_missile"));
@@ -209,7 +209,7 @@ public class VeloriseTeyvatBossesNeoForge {
                     .sized(0.45F, 0.45F).clientTrackingRange(12).build("anemo_companion"));
     public static final DeferredHolder<EntityType<?>, EntityType<PrimoGeovishapEntity>> PRIMO_GEOVISHAP =
             ENTITIES.register("primo_geovishap", () -> EntityType.Builder.of(PrimoGeovishapEntity::new, MobCategory.MONSTER)
-                    .sized(4.4F, 4.0F).clientTrackingRange(16).build("primo_geovishap"));
+                    .sized(8.8F, 8.0F).clientTrackingRange(16).build("primo_geovishap"));
     public static final DeferredHolder<EntityType<?>, EntityType<GeoDrillerEntity>> GEO_DRILLER =
             ENTITIES.register("geo_driller", () -> EntityType.Builder.of(GeoDrillerEntity::new, MobCategory.MISC)
                     .sized(2.4F, 2.1F).clientTrackingRange(14).build("geo_driller"));
@@ -217,7 +217,7 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("primo_infused_stone", () -> EntityType.Builder.<PrimoInfusedStoneEntity>of(PrimoInfusedStoneEntity::new, MobCategory.MISC)
                     .sized(1.3F, 2.2F).clientTrackingRange(14).updateInterval(2).build("primo_infused_stone"));
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameQucusaurEntity>> GOLDFLAME_QUCUSAUR =
-            ENTITIES.register("goldflame_qucusaur", () -> EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(3.2F, 3.8F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
+            ENTITIES.register("goldflame_qucusaur", () -> EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(6.4F, 7.6F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameQucusaurMountEntity>> GOLDFLAME_QUCUSAUR_MOUNT =
             ENTITIES.register("goldflame_qucusaur_mount", () -> EntityType.Builder.of(GoldflameQucusaurMountEntity::new, MobCategory.CREATURE).sized(2.0F, 2.3F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur_mount"));
     public static final DeferredHolder<EntityType<?>, EntityType<FlamewindFeatherEntity>> FLAMEWIND_FEATHER =
@@ -231,7 +231,7 @@ public class VeloriseTeyvatBossesNeoForge {
     public static final DeferredHolder<EntityType<?>, EntityType<JadeplumeMountEntity>> JADEPLUME_MOUNT =
             ENTITIES.register("jadeplume_mount", () -> EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE).sized(1.75F, 2.25F).clientTrackingRange(16).build("jadeplume_mount"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderManifestationEntity>> THUNDER_MANIFESTATION =
-            ENTITIES.register("thunder_manifestation", () -> EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER).sized(2.6F, 4.2F).clientTrackingRange(16).build("thunder_manifestation"));
+            ENTITIES.register("thunder_manifestation", () -> EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER).sized(5.2F, 8.4F).clientTrackingRange(16).build("thunder_manifestation"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderFeatherPlumeEntity>> THUNDER_FEATHER_PLUME =
             ENTITIES.register("thunder_feather_plume", () -> EntityType.Builder.<ThunderFeatherPlumeEntity>of(ThunderFeatherPlumeEntity::new, MobCategory.MISC).sized(0.65F, 0.65F).clientTrackingRange(12).build("thunder_feather_plume"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderStrikeProbeEntity>> THUNDER_STRIKE_PROBE =
@@ -252,7 +252,7 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("hydro_bubble", () -> EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));
     public static final DeferredHolder<EntityType<?>, EntityType<PrimoGeovishapPartEntity>> PRIMO_GEOVISHAP_PART =
             ENTITIES.register("primo_geovishap_part", () -> EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC)
-                    .sized(2.4F, 2.2F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
+                    .sized(4.8F, 4.4F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
 
     // 6 3D Miniature Boss Trophy Blocks
     public static final DeferredHolder<Block, BossTrophyBlock> CRYO_REGISVINE_TROPHY =
