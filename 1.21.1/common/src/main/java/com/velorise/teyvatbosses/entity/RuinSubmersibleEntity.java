@@ -674,6 +674,13 @@ public class RuinSubmersibleEntity extends Mob {
             return InteractionResult.CONSUME;
         }
 
+        if (stack.is(Items.COPPER_INGOT) && getHealth() < getMaxHealth()) {
+            heal(20.0F);
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+            playSfx(TeyvatBossesSounds.mechMetalClank(), SoundEvents.IRON_GOLEM_REPAIR, 0.9F, 1.32F);
+            return InteractionResult.CONSUME;
+        }
+
         if (!isVehicle() && !player.isSecondaryUseActive()) {
             player.startRiding(this);
             playSfx(TeyvatBossesSounds.mechVisorSeal(), SoundEvents.IRON_TRAPDOOR_CLOSE, 1.0F, 0.90F);

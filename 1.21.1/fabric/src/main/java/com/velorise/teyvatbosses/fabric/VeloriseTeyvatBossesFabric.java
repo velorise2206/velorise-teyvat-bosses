@@ -107,6 +107,9 @@ import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.item.BlockItem;
+import com.velorise.teyvatbosses.entity.DeviceEnergyHelper;
+import net.minecraft.world.item.EnchantedBookItem;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
@@ -723,6 +726,20 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(MUSIC_DISC_JADEPLUME_TERRORSHROOM);
                         output.accept(MUSIC_DISC_THUNDER_MANIFESTATION);
                         output.accept(MUSIC_DISC_HYDRO_TULPA);
+
+                        // 7. Device Core Enchanted Books (Core Capacity I-III & Energy Conservation I-III)
+                        params.holders().lookup(Registries.ENCHANTMENT).ifPresent(enchLookup -> {
+                            enchLookup.get(DeviceEnergyHelper.ENCH_CORE_CAPACITY).ifPresent(holder -> {
+                                for (int lvl = 1; lvl <= 3; lvl++) {
+                                    output.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(holder, lvl)));
+                                }
+                            });
+                            enchLookup.get(DeviceEnergyHelper.ENCH_ENERGY_CONSERVATION).ifPresent(holder -> {
+                                for (int lvl = 1; lvl <= 3; lvl++) {
+                                    output.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(holder, lvl)));
+                                }
+                            });
+                        });
                     })
                     .build()
     );
