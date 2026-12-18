@@ -257,16 +257,44 @@ public final class StavesElementBridge {
             float gaugeUnits,
             boolean bypassIcd
     ) {
+        return dealPlayerElementalDamage(target, attacker, element, damage, gaugeUnits, bypassIcd, 0.0F);
+    }
+
+    /**
+     * Deals player-attributed elemental damage with an optional armor-piercing magic portion (0.0..0.65)
+     * and elemental aura/reaction application via {@code VeloriseElementAPI}. Respects elemental immunity:
+     * immune targets take 0 damage and display IMMUNE feedback.
+     *
+     * @return {@code true} if damage was dealt, {@code false} if blocked by elemental immunity.
+     */
+    public static boolean dealPlayerElementalDamage(
+            LivingEntity target,
+            Player attacker,
+            String element,
+            float damage,
+            float gaugeUnits,
+            boolean bypassIcd,
+            float magicPierceRatio
+    ) {
         if (target == null || attacker == null || target.level().isClientSide() || !target.isAlive()) return false;
         if (isElementImmune(target, element)) {
             triggerImmuneFeedback(target, attacker, element, gaugeUnits);
             return false;
         }
-        if (damage > 0.0F) {
-            target.hurt(target.damageSources().playerAttack(attacker), damage);
+        float ratio = Math.max(0.0F, Math.min(0.65F, magicPierceRatio));
+        float mainDmg = damage * (1.0F - ratio);
+        float pierceDmg = damage * ratio;
+        if (mainDmg > 0.0F) {
+            target.hurt(target.damageSources().playerAttack(attacker), mainDmg);
         }
         if (target.isAlive()) {
             applyElementalAura(target, attacker, element, gaugeUnits, bypassIcd);
+        }
+        if (pierceDmg > 0.5F && target.isAlive()) {
+            int savedInvuln = target.invulnerableTime;
+            target.invulnerableTime = 0;
+            target.hurt(target.damageSources().magic(), pierceDmg);
+            target.invulnerableTime = Math.max(savedInvuln, target.invulnerableTime);
         }
         return true;
     }
@@ -402,7 +430,17 @@ public final class StavesElementBridge {
                     listenerIface.getClassLoader(),
                     new Class<?>[]{listenerIface},
                     (p, method, args) -> {
-                        if ("onShieldBroken".equals(method.getName()) && args != null && args.length == 5) {
+                        String mName = method.getName();
+                        if ("equals".equals(mName) && args != null && args.length == 1) {
+                            return p == args[0];
+                        }
+                        if ("hashCode".equals(mName)) {
+                            return System.identityHashCode(p);
+                        }
+                        if ("toString".equals(mName)) {
+                            return "StavesShieldBreakListenerProxy@" + Integer.toHexString(System.identityHashCode(p));
+                        }
+                        if ("onShieldBroken".equals(mName) && args != null && args.length == 5) {
                             ServerLevel level = (ServerLevel) args[0];
                             LivingEntity target = (LivingEntity) args[1];
                             LivingEntity attacker = (LivingEntity) args[2];
@@ -426,7 +464,17 @@ public final class StavesElementBridge {
                     listenerIface.getClassLoader(),
                     new Class<?>[]{listenerIface},
                     (p, method, args) -> {
-                        if ("onPreApplyAura".equals(method.getName()) && args != null && args.length == 5) {
+                        String mName = method.getName();
+                        if ("equals".equals(mName) && args != null && args.length == 1) {
+                            return p == args[0];
+                        }
+                        if ("hashCode".equals(mName)) {
+                            return System.identityHashCode(p);
+                        }
+                        if ("toString".equals(mName)) {
+                            return "StavesPreAuraListenerProxy@" + Integer.toHexString(System.identityHashCode(p));
+                        }
+                        if ("onPreApplyAura".equals(mName) && args != null && args.length == 5) {
                             ServerLevel level = (ServerLevel) args[0];
                             LivingEntity target = (LivingEntity) args[1];
                             LivingEntity attacker = (LivingEntity) args[2];

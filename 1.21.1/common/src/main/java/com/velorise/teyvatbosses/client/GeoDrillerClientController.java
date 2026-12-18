@@ -130,8 +130,8 @@ public final class GeoDrillerClientController {
         long win = mc.getWindow().getWindow();
         boolean lmb = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean rmb = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
-        boolean keyR = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_R) == GLFW.GLFW_PRESS;
-        boolean keyB = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_B) == GLFW.GLFW_PRESS;
+        boolean keyR = TeyvatBossesKeybinds.isDown(TeyvatBossesKeybinds.VEHICLE_ACTION);
+        boolean keyB = TeyvatBossesKeybinds.isDown(TeyvatBossesKeybinds.DRILLER_PAVE);
         boolean keySpace = mc.options.keyJump.isDown();
 
         if ((lmb && !prevLmb) || (keyR && !prevR)) {
@@ -197,7 +197,7 @@ public final class GeoDrillerClientController {
         // 2. Surge [R]
         drawPillBg(gui, sx, slotY, 23, 19, surging ? 0x77886611 : 0x44221C16, surging ? 0xFFFFEE55 : 0xFFAA7733);
         drawSurgeIcon(gui, sx + 2, slotY + 3, surging ? 0xFFFFF066 : 0xFFFFAA44);
-        gui.drawString(mc.font, "R", sx + 14, slotY + 6, surging ? 0xFFFFFFBB : 0xFFFFCC88, false);
+        gui.drawString(mc.font, TeyvatBossesKeybinds.shortLabel(TeyvatBossesKeybinds.VEHICLE_ACTION), sx + 14, slotY + 6, surging ? 0xFFFFFFBB : 0xFFFFCC88, false);
         sx += 25;
 
         // 3. Bore Pitch [Sp]
@@ -210,7 +210,7 @@ public final class GeoDrillerClientController {
         // 4. Auto-Pave [B]
         drawPillBg(gui, sx, slotY, 23, 19, paveOn ? 0x55226633 : 0x44221C16, paveOn ? 0xFF55FF77 : 0xFF555555);
         drawPaveIcon(gui, sx + 2, slotY + 3, paveOn ? 0xFF77FF99 : 0xFF777777);
-        gui.drawString(mc.font, "B", sx + 14, slotY + 6, paveOn ? 0xFFCCFFDD : 0xFF888888, false);
+        gui.drawString(mc.font, TeyvatBossesKeybinds.shortLabel(TeyvatBossesKeybinds.DRILLER_PAVE), sx + 14, slotY + 6, paveOn ? 0xFFCCFFDD : 0xFF888888, false);
 
         // Bottom row: Fuel icon + sleek progress bar + compact Bore/Enchant badge
         int botY = y + 25;

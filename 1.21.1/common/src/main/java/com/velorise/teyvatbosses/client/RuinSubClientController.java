@@ -114,7 +114,7 @@ public final class RuinSubClientController {
         } else if (mountGraceTicks > 0) {
             rmb = false;
         }
-        boolean keyR = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_R) == GLFW.GLFW_PRESS;
+        boolean keyR = TeyvatBossesKeybinds.isDown(TeyvatBossesKeybinds.VEHICLE_ACTION);
 
         boolean boostHeld = keyR && sub.getEnergy() > 1.0F && sub.isInOrOnWater();
         sub.setClientPilotInputs(fwd, strafe, vert, boostHeld);

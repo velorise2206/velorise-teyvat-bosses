@@ -612,7 +612,7 @@ public class RuinSubmersibleEntity extends Mob {
                     le -> le.isAlive() && le instanceof Enemy && le != this)) {
                 e.addEffect(new MobEffectInstance(MobEffects.GLOWING, 160, 0));
                 if (e.distanceToSqr(this) <= 11.5D * 11.5D) {
-                    StavesElementBridge.dealElementalDamage(e, pilot, "HYDRO", 16.0F, 1.0F, false, 0.15F);
+                    StavesElementBridge.dealPlayerElementalDamage(e, pilot, "HYDRO", 16.0F, 1.0F, false, 0.15F);
                     Vec3 push = e.position().subtract(position()).normalize();
                     e.push(push.x * 1.2D, 0.28D, push.z * 1.2D);
                     hitAny = true;

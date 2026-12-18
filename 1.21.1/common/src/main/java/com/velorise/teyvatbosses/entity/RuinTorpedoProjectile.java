@@ -157,7 +157,11 @@ public class RuinTorpedoProjectile extends Projectile {
             if (attacker != null && attacker.hasPassenger(e)) continue;
             if (friendlyToPlayers && (e instanceof Player || e instanceof RuinSubmersibleEntity || e instanceof RuinMechEntity)) continue;
             if (e.distanceToSqr(this) <= 3.4D * 3.4D) {
-                StavesElementBridge.dealElementalDamage(e, attacker, "HYDRO", damage, 1.0F, false, 0.20F);
+                if (friendlyToPlayers && attacker instanceof net.minecraft.world.entity.player.Player player) {
+                    StavesElementBridge.dealPlayerElementalDamage(e, player, "HYDRO", damage, 1.0F, false, 0.20F);
+                } else {
+                    StavesElementBridge.dealElementalDamage(e, attacker, "HYDRO", damage, 1.0F, false, 0.20F);
+                }
             }
         }
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.9F, 1.25F);

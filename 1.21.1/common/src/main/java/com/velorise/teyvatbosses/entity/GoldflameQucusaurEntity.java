@@ -102,6 +102,8 @@ public class GoldflameQucusaurEntity extends Monster {
             SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.FLOAT);
 
     private static final float MAX_PYRO_SHIELD = 240.0F; // Represents 24 GU Golden Flame Ward
+    private static final float STAVES_PYRO_SHIELD_UNITS = 12.0F;
+    private static boolean SHIELD_LISTENER_REGISTERED = false;
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.translatable("entity.velorise_teyvat_bosses.goldflame_qucusaur").withStyle(ChatFormatting.GOLD),
@@ -130,6 +132,30 @@ public class GoldflameQucusaurEntity extends Monster {
         this.setPersistenceRequired();
         TeyvatBossesConfig.applyBossScaling(this, BOSS_ID);
         this.bossEvent.setVisible(false);
+        ensureShieldBreakListener();
+    }
+
+    private static void ensureShieldBreakListener() {
+        if (!SHIELD_LISTENER_REGISTERED) {
+            SHIELD_LISTENER_REGISTERED = true;
+            StavesElementBridge.registerShieldBreakListener((level, target, attacker, shieldElem, breakerElem) -> {
+                if (target instanceof GoldflameQucusaurEntity boss && boss.isAlive() && boss.isGoldenFlameActive()) {
+                    boss.triggerCrashStun();
+                }
+            });
+        }
+    }
+
+    private void activateGoldenFlameShield() {
+        entityData.set(DATA_PYRO_SHIELD, MAX_PYRO_SHIELD);
+        if (StavesElementBridge.isAvailable()) {
+            StavesElementBridge.setElementalShield(this, "PYRO", STAVES_PYRO_SHIELD_UNITS, true, 0.15F);
+        }
+    }
+
+    private void clearGoldenFlameShield() {
+        entityData.set(DATA_PYRO_SHIELD, 0.0F);
+        StavesElementBridge.clearElementalShield(this);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -253,16 +279,27 @@ public class GoldflameQucusaurEntity extends Monster {
         featherDestroyedThisCycle = true;
         entityData.set(DATA_FEATHER_BROKEN, true);
         if (isGoldenFlameActive()) {
-            float rem = Math.max(0.0F, getPyroShield() - 80.0F);
-            entityData.set(DATA_PYRO_SHIELD, rem);
-            if (rem <= 0.0F) {
-                triggerCrashStun();
+            if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)) {
+                StavesElementBridge.applyElementalAura(this, null, "HYDRO", 3.0F, true);
+                if (isGoldenFlameActive()) {
+                    float synced = StavesElementBridge.getShieldProgress(this) * MAX_PYRO_SHIELD;
+                    entityData.set(DATA_PYRO_SHIELD, synced);
+                    if (synced <= 0.0F) {
+                        triggerCrashStun();
+                    }
+                }
+            } else {
+                float rem = Math.max(0.0F, getPyroShield() - 80.0F);
+                entityData.set(DATA_PYRO_SHIELD, rem);
+                if (rem <= 0.0F) {
+                    triggerCrashStun();
+                }
             }
         }
     }
 
     private void triggerCrashStun() {
-        entityData.set(DATA_PYRO_SHIELD, 0.0F);
+        clearGoldenFlameShield();
         setState(STATE_CRASH_STUN);
         setDeltaMovement(0.0D, -0.8D, 0.0D);
         if (level() instanceof ServerLevel sl) {
@@ -287,6 +324,21 @@ public class GoldflameQucusaurEntity extends Monster {
             amount *= 0.30F; // 70% Pyro RES
         }
         if (isGoldenFlameActive() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)) {
+                if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FREEZING)) {
+                    LivingEntity atk = source.getEntity() instanceof LivingEntity le ? le : null;
+                    StavesElementBridge.applyElementalAura(
+                            this, atk, source.is(DamageTypeTags.IS_FREEZING) ? "CRYO" : "HYDRO", 1.5F, true);
+                }
+                if (isGoldenFlameActive()) {
+                    float synced = StavesElementBridge.getShieldProgress(this) * MAX_PYRO_SHIELD;
+                    entityData.set(DATA_PYRO_SHIELD, synced);
+                    if (synced <= 0.0F) {
+                        triggerCrashStun();
+                    }
+                }
+                return super.hurt(source, Math.min(amount * 0.15F, Math.max(0.0F, getHealth() - 2.0F)));
+            }
             float shieldHit = source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FREEZING)
                     ? Math.max(18.0F, amount * 2.2F)
                     : Math.max(8.0F, amount * 0.85F);
@@ -310,7 +362,7 @@ public class GoldflameQucusaurEntity extends Monster {
     private void enterSubduedState() {
         setHealth(1.0F);
         setState(STATE_SUBDUED);
-        entityData.set(DATA_PYRO_SHIELD, 0.0F);
+        clearGoldenFlameShield();
         setNoGravity(false);
         bossEvent.setProgress(0.0F);
         bossEvent.setVisible(false);
@@ -424,6 +476,14 @@ public class GoldflameQucusaurEntity extends Monster {
             return;
         }
 
+        if (isGoldenFlameActive() && StavesElementBridge.isAvailable()) {
+            if (StavesElementBridge.hasElementalShield(this)) {
+                entityData.set(DATA_PYRO_SHIELD, StavesElementBridge.getShieldProgress(this) * MAX_PYRO_SHIELD);
+            } else {
+                float restoreUnits = Math.max(1.0F, (getPyroShield() / MAX_PYRO_SHIELD) * STAVES_PYRO_SHIELD_UNITS);
+                StavesElementBridge.setElementalShield(this, "PYRO", restoreUnits, true, 0.15F);
+            }
+        }
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
         bossEvent.setColor(isGoldenFlameActive() ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
         bossEvent.setVisible(st != STATE_DORMANT);
@@ -456,7 +516,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 aerialTimer = 0;
                 featherDestroyedThisCycle = false;
                 entityData.set(DATA_FEATHER_BROKEN, false);
-                entityData.set(DATA_PYRO_SHIELD, MAX_PYRO_SHIELD);
+                activateGoldenFlameShield();
                 setState(STATE_TAKEOFF_ROAR);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.6F, 0.95F);
                 return;
@@ -592,7 +652,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 if (idleOutOfCombatTicks >= 160) {
                     idleOutOfCombatTicks = 0;
                     aerialPhaseCount = 0;
-                    entityData.set(DATA_PYRO_SHIELD, 0.0F);
+                    clearGoldenFlameShield();
                     setState(STATE_DORMANT);
                     bossEvent.setVisible(false);
                 }
@@ -790,7 +850,7 @@ public class GoldflameQucusaurEntity extends Monster {
             faceTarget(target.position(), 8.0F);
         }
         if (target == null && idleOutOfCombatTicks > 100) {
-            entityData.set(DATA_PYRO_SHIELD, 0.0F);
+            clearGoldenFlameShield();
             setState(STATE_RETURN_FLIGHT);
             return;
         }
@@ -798,7 +858,7 @@ public class GoldflameQucusaurEntity extends Monster {
             setState(STATE_FEATHER_BARRAGE);
         } else if (aerialTimer >= 900 || !isGoldenFlameActive()) {
             // End Golden Flame phase cleanly
-            entityData.set(DATA_PYRO_SHIELD, 0.0F);
+            clearGoldenFlameShield();
             setSyncedDiveTarget(target != null ? target.position() : center);
             setState(STATE_DIVE_BOMB);
         }
@@ -866,7 +926,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 if (isGoldenFlameActive() && aerialTimer < 860) {
                     setState(STATE_TAKEOFF_ROAR);
                 } else {
-                    entityData.set(DATA_PYRO_SHIELD, 0.0F);
+                    clearGoldenFlameShield();
                     setState(STATE_IDLE_GROUND);
                     attackCooldown = 45;
                 }

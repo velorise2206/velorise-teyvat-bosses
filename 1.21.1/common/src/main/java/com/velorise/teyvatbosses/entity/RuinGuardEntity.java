@@ -515,25 +515,45 @@ public class RuinGuardEntity extends Monster {
             return false;
         }
 
-        // Exact 3D Eye & Back-Reactor Weakpoint Detection (ray-segment to animated eye_core / back_reactor sphere)
-        if (st == STATE_COMBAT && !level().isClientSide()
-                && source.getDirectEntity() instanceof Projectile proj) {
+        // Exact 3D Eye & Back-Reactor Weakpoint Detection:
+        // 1) Real Projectile entities (arrows, tridents, snowballs, etc.) via velocity ray-segment
+        // 2) Ranged / elemental / hitscan spells (e.g. Velorise's Staves orbs & beams where directEntity is Player/magic)
+        //    via attacker eye-to-look raycast so aimed staff shots reliably crack the eye/back-reactor.
+        if (st == STATE_COMBAT && !level().isClientSide()) {
             Vec3 frontEye = getWeakpointWorldPos(false);
             Vec3 rearCore = getWeakpointWorldPos(true);
+            boolean hitFrontEye = false;
+            boolean hitRearCore = false;
 
-            Vec3 pPos = proj.position();
-            Vec3 pVel = proj.getDeltaMovement();
-            double velLen = pVel.length();
-            Vec3 rayStep = velLen > 0.05D ? pVel.scale(Math.min(2.4D / velLen, 1.35D)) : Vec3.ZERO;
-            Vec3 segA = pPos.subtract(rayStep);
-            Vec3 segB = pPos.add(rayStep);
+            if (source.getDirectEntity() instanceof Projectile proj) {
+                Vec3 pPos = proj.position();
+                Vec3 pVel = proj.getDeltaMovement();
+                double velLen = pVel.length();
+                Vec3 rayStep = velLen > 0.05D ? pVel.scale(Math.min(2.4D / velLen, 1.35D)) : Vec3.ZERO;
+                Vec3 segA = pPos.subtract(rayStep);
+                Vec3 segB = pPos.add(rayStep);
 
-            double frontDistSq = distSqPointToSegment(frontEye, segA, segB);
-            double rearDistSq = distSqPointToSegment(rearCore, segA, segB);
+                double frontDistSq = distSqPointToSegment(frontEye, segA, segB);
+                double rearDistSq = distSqPointToSegment(rearCore, segA, segB);
 
-            // Precise weakpoint sphere radii centered directly on the glowing eye_core (0.64 blk) & back_reactor (0.60 blk)
-            boolean hitFrontEye = frontDistSq <= (0.64D * 0.64D) && frontDistSq <= rearDistSq;
-            boolean hitRearCore = !hitFrontEye && rearDistSq <= (0.60D * 0.60D);
+                // Precise weakpoint sphere radii centered on eye_core (0.64 blk) & back_reactor (0.60 blk)
+                hitFrontEye = frontDistSq <= (0.64D * 0.64D) && frontDistSq <= rearDistSq;
+                hitRearCore = !hitFrontEye && rearDistSq <= (0.60D * 0.60D);
+            } else if (source.getEntity() instanceof LivingEntity shooter && shooter != this
+                    && (shooter.distanceToSqr(this) >= 9.0D
+                        || source.is(DamageTypeTags.WITCH_RESISTANT_TO)
+                        || source.is(DamageTypeTags.BYPASSES_ARMOR))) {
+                Vec3 rayStart = shooter.getEyePosition();
+                double rayLen = Math.min(48.0D, shooter.distanceTo(this) + 3.0D);
+                Vec3 rayEnd = rayStart.add(shooter.getLookAngle().scale(rayLen));
+
+                double frontDistSq = distSqPointToSegment(frontEye, rayStart, rayEnd);
+                double rearDistSq = distSqPointToSegment(rearCore, rayStart, rayEnd);
+
+                // Slightly wider radii (0.72 / 0.68 blk) for aimed spell orbs & elemental beams
+                hitFrontEye = frontDistSq <= (0.72D * 0.72D) && frontDistSq <= rearDistSq;
+                hitRearCore = !hitFrontEye && rearDistSq <= (0.68D * 0.68D);
+            }
 
             if (hitFrontEye || hitRearCore) {
                 Vec3 hitPos = hitFrontEye ? frontEye : rearCore;

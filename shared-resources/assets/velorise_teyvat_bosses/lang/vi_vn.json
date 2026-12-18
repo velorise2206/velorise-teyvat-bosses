@@ -277,5 +277,10 @@
   "tooltip.velorise_teyvat_bosses.eternal_storm_battery.2": "Chuột phải vào Ruin Mech, Tàu Ngầm Di Tích hoặc Máy Khoan Nham để lắp năng lượng vô hạn vĩnh viễn (trả lại khi tháo máy).",
   "jei.velorise_teyvat_bosses.eternal_storm_battery": "Chế tạo từ 1 Khối Redstone Nén kẹp giữa 2 Hạt Bão Lôi (rơi từ Thể Lôi Âm). Chuột phải vào Ruin Mech, Tàu Ngầm Di Tích hoặc Máy Khoan Nham để lắp trực tiếp vào máy — khóa năng lượng 100% vĩnh viễn không bao giờ tụt pin, và tự động rơi trả lại khi tháo máy.",
   "message.velorise_teyvat_bosses.eternal_battery.installed": "Đã lắp Pin Sấm Vĩnh Cửu — Năng lượng vô hạn đã kích hoạt!",
-  "message.velorise_teyvat_bosses.eternal_battery.already_installed": "Máy này đã lắp sẵn Pin Sấm Vĩnh Cửu rồi!"
+  "message.velorise_teyvat_bosses.eternal_battery.already_installed": "Máy này đã lắp sẵn Pin Sấm Vĩnh Cửu rồi!",
+  "key.categories.velorise_teyvat_bosses": "Velorise: Teyvat Bosses",
+  "key.velorise_teyvat_bosses.mount_descend": "Chim Hỏa Hoàng: Hạ Độ Cao",
+  "key.velorise_teyvat_bosses.mount_special": "Nấm Thúy Linh: Kỹ Năng Quá Tải",
+  "key.velorise_teyvat_bosses.vehicle_action": "Phương Tiện: Tăng Tốc Tàu Ngầm / Bật Tắt Mũi Khoan",
+  "key.velorise_teyvat_bosses.driller_pave": "Máy Khoan Nham: Bật/Tắt Tự Lát Đường"
 }

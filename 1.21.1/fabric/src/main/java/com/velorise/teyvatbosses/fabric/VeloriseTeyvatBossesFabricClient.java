@@ -65,6 +65,8 @@ import com.velorise.teyvatbosses.client.RuinMechRenderer;
 import com.velorise.teyvatbosses.client.RuinMissileRenderer;
 import com.velorise.teyvatbosses.client.RuinNautilusRenderer;
 import com.velorise.teyvatbosses.client.RuinSubClientController;
+import com.velorise.teyvatbosses.client.TeyvatBossesKeybinds;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import com.velorise.teyvatbosses.client.RuinSubmersibleRenderer;
 import com.velorise.teyvatbosses.client.RuinTorpedoRenderer;
 import com.velorise.teyvatbosses.client.TrounceBlossomRenderer;
@@ -104,6 +106,7 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BossClientBridge.setShakeHandler(BossCameraShake::triggerAt);
+        TeyvatBossesKeybinds.all().forEach(KeyBindingHelper::registerKeyBinding);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override
             public ResourceLocation getFabricId() {

@@ -110,7 +110,7 @@ public final class JadeplumeMountClientController {
         boolean rmb = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
         boolean space = mc.options.keyJump.isDown();
         boolean sprint = mc.options.keySprint.isDown();
-        boolean overdrive = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_C) == GLFW.GLFW_PRESS;
+        boolean overdrive = TeyvatBossesKeybinds.isDown(TeyvatBossesKeybinds.MOUNT_SPECIAL);
 
         mount.setClientSprint(sprint);
 

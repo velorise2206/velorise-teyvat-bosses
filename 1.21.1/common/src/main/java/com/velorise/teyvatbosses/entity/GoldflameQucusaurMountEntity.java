@@ -427,8 +427,9 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 AABB box = getBoundingBox().inflate(5.0D, 3.0D, 5.0D);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                         t -> t != this && t != player && t.isAlive())) {
-                    StavesElementBridge.dealElementalDamage(e, player, "PYRO", 10.0F, 1.0F, false, 0.2F);
-                    e.igniteForSeconds(4.0F);
+                    if (StavesElementBridge.dealPlayerElementalDamage(e, player, "PYRO", 10.0F, 1.0F, false, 0.2F)) {
+                        e.igniteForSeconds(4.0F);
+                    }
                     Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(1.15D);
                     e.push(push.x, 0.45D, push.z);
                 }
@@ -472,8 +473,9 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
             AABB box = new AABB(center.x - rad, center.y - 2.4D, center.z - rad, center.x + rad, center.y + 2.4D, center.z + rad);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                     t -> t != this && t != player && t.isAlive())) {
-                StavesElementBridge.dealElementalDamage(e, player, "PYRO", dmg, 1.0F, false, 0.25F);
-                e.igniteForSeconds(comboStep == 3 ? 5.0F : 3.0F);
+                if (StavesElementBridge.dealPlayerElementalDamage(e, player, "PYRO", dmg, 1.0F, false, 0.25F)) {
+                    e.igniteForSeconds(comboStep == 3 ? 5.0F : 3.0F);
+                }
                 e.push(look.x * (0.55D + comboStep * 0.18D), 0.28D + comboStep * 0.08D, look.z * (0.55D + comboStep * 0.18D));
             }
             sl.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 18 + comboStep * 8, 1.4D, 0.6D, 1.4D, 0.12D);
@@ -665,8 +667,9 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
             AABB box = getBoundingBox().inflate(6.0D, 3.5D, 6.0D);
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                     t -> t != this && t != rider && t.isAlive() && t.position().distanceToSqr(position()) <= 36.0D)) {
-                StavesElementBridge.dealElementalDamage(e, rider, "PYRO", 18.0F, 1.5F, false, 0.30F);
-                e.igniteForSeconds(5.0F);
+                if (StavesElementBridge.dealPlayerElementalDamage(e, rider, "PYRO", 18.0F, 1.5F, false, 0.30F)) {
+                    e.igniteForSeconds(5.0F);
+                }
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(1.35D);
                 e.push(push.x, 0.52D, push.z);
             }
@@ -755,8 +758,9 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 AABB box = getBoundingBox().inflate(2.2D, 1.4D, 2.2D);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                         t -> t != this && t != rp && t.isAlive())) {
-                    StavesElementBridge.dealElementalDamage(e, rp, "PYRO", 13.5F, 1.0F, false, 0.25F);
-                    e.igniteForSeconds(4.0F);
+                    if (StavesElementBridge.dealPlayerElementalDamage(e, rp, "PYRO", 13.5F, 1.0F, false, 0.25F)) {
+                        e.igniteForSeconds(4.0F);
+                    }
                     e.push(dashDir.x * 0.95D, 0.35D, dashDir.z * 0.95D);
                 }
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.0D, getZ(), 10, 0.9D, 0.5D, 0.9D, 0.08D);
@@ -817,8 +821,9 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                         List<LivingEntity> hits = sl.getEntitiesOfClass(LivingEntity.class, box,
                                 e -> e != this && e != player && e.isAlive());
                         for (LivingEntity e : hits) {
-                            StavesElementBridge.dealElementalDamage(e, player, "PYRO", breathDmg, 0.5F + heatFactor * 0.5F, false, 0.20F);
-                            e.igniteForSeconds(burnSec);
+                            if (StavesElementBridge.dealPlayerElementalDamage(e, player, "PYRO", breathDmg, 0.5F + heatFactor * 0.5F, false, 0.20F)) {
+                                e.igniteForSeconds(burnSec);
+                            }
                         }
                     }
                 }

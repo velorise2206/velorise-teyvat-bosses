@@ -102,7 +102,7 @@ public final class GoldflameQucusaurClientController {
         boolean lmb = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_LEFT) == GLFW.GLFW_PRESS;
         boolean rmb = GLFW.glfwGetMouseButton(win, GLFW.GLFW_MOUSE_BUTTON_RIGHT) == GLFW.GLFW_PRESS;
         boolean space = mc.options.keyJump.isDown();
-        boolean descend = GLFW.glfwGetKey(win, GLFW.GLFW_KEY_C) == GLFW.GLFW_PRESS;
+        boolean descend = TeyvatBossesKeybinds.isDown(TeyvatBossesKeybinds.MOUNT_DESCEND);
         boolean boost = mc.options.keySprint.isDown();
 
         mount.setClientFlightInputs(space, descend, boost);

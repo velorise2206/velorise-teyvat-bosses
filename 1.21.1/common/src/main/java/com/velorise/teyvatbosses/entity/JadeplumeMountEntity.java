@@ -436,7 +436,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                 t -> t != this && !hasPassenger(t) && t.isAlive())) {
             if (e.position().distanceTo(center) <= radius) {
-                StavesElementBridge.dealElementalDamage(e, player, "DENDRO", dmg, 1.0F, false, 0.25F);
+                StavesElementBridge.dealPlayerElementalDamage(e, player, "DENDRO", dmg, 1.0F, false, 0.25F);
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
                 if (push.lengthSqr() > 1.0E-4D) {
                     push = push.normalize().scale(0.65D);
@@ -462,7 +462,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                 t -> t != this && !hasPassenger(t) && t.isAlive())) {
             if (e.position().distanceTo(center) <= radius) {
-                StavesElementBridge.dealElementalDamage(e, player, "DENDRO", dmg, 1.0F, false, 0.25F);
+                StavesElementBridge.dealPlayerElementalDamage(e, player, "DENDRO", dmg, 1.0F, false, 0.25F);
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
                 if (push.lengthSqr() > 1.0E-4D) {
                     push = push.normalize().scale(0.95D);
@@ -516,7 +516,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                 t -> t != this && !hasPassenger(t) && t.isAlive())) {
             if (e.distanceTo(this) <= rad) {
-                StavesElementBridge.dealElementalDamage(e, player, "DENDRO", dmg, 1.0F, false, 0.30F);
+                StavesElementBridge.dealPlayerElementalDamage(e, player, "DENDRO", dmg, 1.0F, false, 0.30F);
                 e.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0));
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
                 if (push.lengthSqr() > 1.0E-4D) {
@@ -690,7 +690,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                     boolean hitAny = false;
                     for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                             t -> t != this && !hasPassenger(t) && t.isAlive())) {
-                        StavesElementBridge.dealElementalDamage(e, sp, "DENDRO", dmg, 1.0F, false, 0.25F);
+                        StavesElementBridge.dealPlayerElementalDamage(e, sp, "DENDRO", dmg, 1.0F, false, 0.25F);
                         e.push(chargeDir.x * 1.15D, 0.38D, chargeDir.z * 1.15D);
                         sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.6D, e.getZ(), 10, 0.4D, 0.3D, 0.4D, 0.14D);
                         hitAny = true;

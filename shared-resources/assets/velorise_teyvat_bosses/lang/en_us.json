@@ -283,5 +283,10 @@
   "tooltip.velorise_teyvat_bosses.eternal_storm_battery.2": "Right-click a Ruin Mech, Ruin Submersible, or Geo Tunnel Driller to install infinite energy permanently (returned when dismantled).",
   "jei.velorise_teyvat_bosses.eternal_storm_battery": "Crafted from 1x Condensed Redstone Block flanked by 2x Storm Beads (dropped by Thunder Manifestation). Right-click any Ruin Mech, Ruin Submersible, or Geo Tunnel Driller to install it permanently — locking energy at 100% forever. Returned automatically if the machine is dismantled.",
   "message.velorise_teyvat_bosses.eternal_battery.installed": "Eternal Storm Battery installed — Infinite Energy active!",
-  "message.velorise_teyvat_bosses.eternal_battery.already_installed": "This machine already has an Eternal Storm Battery installed!"
+  "message.velorise_teyvat_bosses.eternal_battery.already_installed": "This machine already has an Eternal Storm Battery installed!",
+  "key.categories.velorise_teyvat_bosses": "Velorise: Teyvat Bosses",
+  "key.velorise_teyvat_bosses.mount_descend": "Qucusaur Mount: Descend",
+  "key.velorise_teyvat_bosses.mount_special": "Jadeplume Mount: Overdrive Skill",
+  "key.velorise_teyvat_bosses.vehicle_action": "Vehicle: Submersible Boost / Driller Toggle",
+  "key.velorise_teyvat_bosses.driller_pave": "Geo Driller: Toggle Auto-Pave Bridge"
 }
