@@ -547,10 +547,12 @@ public class RuinSubmersibleEntity extends Mob {
 
         float fuelGain = DeviceEnergyHelper.getRedstoneFuelValue(stack);
         if (fuelGain > 0.0F && getEnergy() < getMaxEnergy() - 0.5F) {
-            addEnergy(fuelGain);
-            if (!player.getAbilities().instabuild) stack.shrink(1);
-            playSfx(TeyvatBossesSounds.subBallastHiss(), SoundEvents.BEACON_POWER_SELECT, 1.0F, 1.25F);
-            sl.sendParticles(ParticleTypes.GLOW, getX(), getY() + 1.0D, getZ(), 14, 0.6D, 0.4D, 0.6D, 0.04D);
+            boolean eternal = DeviceEnergyHelper.isEternalBattery(stack);
+            addEnergy(eternal ? getMaxEnergy() : fuelGain);
+            if (!eternal && !player.getAbilities().instabuild) stack.shrink(1);
+            playSfx(eternal ? null : TeyvatBossesSounds.subBallastHiss(), SoundEvents.BEACON_POWER_SELECT, 1.0F, eternal ? 1.45F : 1.25F);
+            sl.sendParticles(eternal ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.GLOW,
+                    getX(), getY() + 1.0D, getZ(), eternal ? 24 : 14, 0.6D, 0.4D, 0.6D, 0.06D);
             return InteractionResult.CONSUME;
         }
 

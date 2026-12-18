@@ -32,6 +32,7 @@ public final class DeviceEnergyHelper {
 
     public static final float ENERGY_REDSTONE_BLOCK = 100.0F;
     public static final float ENERGY_CONDENSED_REDSTONE_BLOCK = 900.0F;
+    public static final float ENERGY_ETERNAL_STORM_BATTERY = 3600.0F;
 
     public static final ResourceKey<Enchantment> ENCH_CORE_CAPACITY =
             ResourceKey.create(Registries.ENCHANTMENT, TeyvatBossesConstants.id("core_capacity"));
@@ -69,14 +70,21 @@ public final class DeviceEnergyHelper {
         return condensed != null && stack.is(condensed);
     }
 
-    /** Unified Redstone-only recharge value across all devices. */
+    public static boolean isEternalBattery(ItemStack stack) {
+        Item battery = TeyvatBossesItems.eternalStormBattery();
+        return battery != null && stack.is(battery);
+    }
+
+    /** Unified Redstone & Eternal Storm Battery recharge value across all devices. */
     public static float getRedstoneFuelValue(ItemStack stack) {
+        if (isEternalBattery(stack)) return ENERGY_ETERNAL_STORM_BATTERY;
         if (isCondensedRedstone(stack)) return ENERGY_CONDENSED_REDSTONE_BLOCK;
         if (stack.is(Items.REDSTONE_BLOCK)) return ENERGY_REDSTONE_BLOCK;
         return 0.0F;
     }
 
     public static int getRedstoneIntFuelValue(ItemStack stack) {
+        if (isEternalBattery(stack)) return 3600;
         if (isCondensedRedstone(stack)) return 900;
         if (stack.is(Items.REDSTONE_BLOCK)) return 100;
         return 0;

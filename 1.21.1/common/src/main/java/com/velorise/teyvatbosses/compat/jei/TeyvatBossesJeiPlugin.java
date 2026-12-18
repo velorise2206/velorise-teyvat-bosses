@@ -112,6 +112,7 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
 
         // 8. High-Density Vehicle Fuel Block
         addInfo(registration, TeyvatBossesItems.condensedRedstoneBlock(), "jei.velorise_teyvat_bosses.condensed_redstone");
+        addInfo(registration, TeyvatBossesItems.eternalStormBattery(), "jei.velorise_teyvat_bosses.eternal_storm_battery");
 
         // 9. All 8 Boss Music Discs
         addInfo(registration, TeyvatBossesItems.anemoDisc(), "jei.velorise_teyvat_bosses.music_discs");

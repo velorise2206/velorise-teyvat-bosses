@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "SBS"
+  ],
+  "key": {
+    "S": {
+      "item": "velorise_teyvat_bosses:storm_beads"
+    },
+    "B": {
+      "item": "velorise_teyvat_bosses:condensed_redstone_block"
+    }
+  },
+  "result": {
+    "id": "velorise_teyvat_bosses:eternal_storm_battery",
+    "count": 1
+  }
+}

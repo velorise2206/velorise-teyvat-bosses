@@ -42,6 +42,7 @@ import com.velorise.teyvatbosses.recipe.ThunderElytraInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.ThunderElytraUpgradeRecipe;
 import com.velorise.teyvatbosses.recipe.VerdantChestplateInfusionRecipe;
 import com.velorise.teyvatbosses.item.CryoTurretPartItem;
+import com.velorise.teyvatbosses.item.EternalStormBatteryItem;
 import com.velorise.teyvatbosses.item.GeoDrillerPartItem;
 import com.velorise.teyvatbosses.item.GeovishapArmorItem;
 import net.minecraft.core.Holder;
@@ -328,6 +329,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final Item CONDENSED_REDSTONE_BLOCK_ITEM = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("condensed_redstone_block"),
             new BlockItem(CONDENSED_REDSTONE_BLOCK, new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final Item ETERNAL_STORM_BATTERY = Registry.register(
+            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("eternal_storm_battery"),
+            new EternalStormBatteryItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     // Modular Salvage Parts & Gear
     public static final Item RUIN_MECH_CORE = Registry.register(
@@ -698,6 +702,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(GEO_DRILLER_DRILL);
                         output.accept(GEO_DRILLER_ENGINE);
                         output.accept(CONDENSED_REDSTONE_BLOCK_ITEM);
+                        output.accept(ETERNAL_STORM_BATTERY);
 
                         // 5. Boss Trophies (8)
                         output.accept(CRYO_REGISVINE_TROPHY_ITEM);
@@ -759,6 +764,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
         );
         TeyvatBossesBlocks.bindCondensedRedstone(() -> CONDENSED_REDSTONE_BLOCK);
         TeyvatBossesItems.bindCondensedRedstone(() -> CONDENSED_REDSTONE_BLOCK_ITEM);
+        TeyvatBossesItems.bindEternalStormBattery(() -> ETERNAL_STORM_BATTERY);
         TeyvatBossesItems.bindGeovishapGear(
                 () -> PRIMORDIAL_JADE, () -> PRIMORDIAL_GEO_INGOT,
                 () -> GEOVISHAP_HELMET, () -> GEOVISHAP_CHESTPLATE, () -> GEOVISHAP_LEGGINGS, () -> GEOVISHAP_BOOTS);

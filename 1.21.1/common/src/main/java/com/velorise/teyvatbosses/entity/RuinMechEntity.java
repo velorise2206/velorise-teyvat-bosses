@@ -589,16 +589,22 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             }
         }
 
-        // 3. Redstone-only Energy Recharge (Dust +11.12 instant, Block +100, Condensed Redstone Block +900)
+        // 3. Energy Recharge (Redstone Block +100, Condensed Redstone Block +900, Eternal Storm Battery = Full & Infinite)
         float fuelVal = DeviceEnergyHelper.getRedstoneFuelValue(stack);
         if (fuelVal > 0.0F) {
+            boolean eternal = DeviceEnergyHelper.isEternalBattery(stack);
             float maxE = getMaxEnergy();
             if (getEnergy() < maxE - 0.5F && getAnimId() != ANIM_RECHARGE_BACK) {
-                if (!player.getAbilities().instabuild) stack.shrink(1);
-                pendingRechargeAmount = fuelVal;
-                entityData.set(DATA_RECHARGE_CONDENSED, DeviceEnergyHelper.isCondensedRedstone(stack));
+                if (!eternal && !player.getAbilities().instabuild) stack.shrink(1);
+                pendingRechargeAmount = eternal ? maxE : fuelVal;
+                entityData.set(DATA_RECHARGE_CONDENSED, eternal || DeviceEnergyHelper.isCondensedRedstone(stack));
                 playAnim(ANIM_RECHARGE_BACK);
-                sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.3F, 0.70F);
+                sl.playSound(null, getX(), getY() + 2.2D, getZ(),
+                        eternal ? SoundEvents.BEACON_ACTIVATE : SoundEvents.IRON_GOLEM_REPAIR,
+                        SoundSource.PLAYERS, 1.3F, eternal ? 1.25F : 0.70F);
+                if (eternal) {
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 26, 0.8D, 0.9D, 0.8D, 0.08D);
+                }
                 return InteractionResult.CONSUME;
             }
         }

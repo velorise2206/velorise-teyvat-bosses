@@ -377,17 +377,23 @@ public class GeoDrillerEntity extends Mob {
             return InteractionResult.PASS;
         }
 
-        // 5. Redstone-only Fuel recharge (Dust +11, Redstone Block +100, Condensed Redstone Block +900) & Hull repair
+        // 5. Energy recharge (Redstone Block +100, Condensed Redstone Block +900, Eternal Storm Battery = Full & Infinite) & Hull repair
         int fuelAdd = DeviceEnergyHelper.getRedstoneIntFuelValue(stack);
         int maxFuel = getMaxFuel();
         if (fuelAdd > 0 && getFuel() < maxFuel) {
             if (!level().isClientSide()) {
-                int nextFuel = Math.min(maxFuel, getFuel() + fuelAdd);
+                boolean eternal = DeviceEnergyHelper.isEternalBattery(stack);
+                int nextFuel = eternal ? maxFuel : Math.min(maxFuel, getFuel() + fuelAdd);
                 entityData.set(DATA_FUEL, nextFuel);
-                if (!player.getAbilities().instabuild) stack.shrink(1);
-                level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.PLAYERS, 0.9F, 1.1F);
+                if (!eternal && !player.getAbilities().instabuild) stack.shrink(1);
+                level().playSound(null, getX(), getY() + 1.0D, getZ(),
+                        eternal ? SoundEvents.BEACON_POWER_SELECT : SoundEvents.FIRECHARGE_USE,
+                        SoundSource.PLAYERS, 0.95F, eternal ? 1.35F : 1.1F);
+                if (eternal && level() instanceof ServerLevel sl) {
+                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.1D, getZ(), 22, 0.7D, 0.5D, 0.7D, 0.06D);
+                }
                 player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.geo_driller.recharged",
-                        nextFuel, maxFuel).withStyle(ChatFormatting.GOLD), true);
+                        nextFuel, maxFuel).withStyle(eternal ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GOLD), true);
             }
             return InteractionResult.sidedSuccess(level().isClientSide());
         }
