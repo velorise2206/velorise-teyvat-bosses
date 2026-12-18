@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import org.jetbrains.annotations.Nullable;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
 
@@ -328,11 +329,17 @@ public class RuinNautilusEntity extends Mob {
         int st = getBossState();
         if (st == STATE_DEATH || st == STATE_AWAKEN || st == STATE_PHASE2_CIN) return false;
         if (returnHelper.isHardReset()) return false;
-        if (!level().isClientSide() && returnHelper.isActive() && source.getEntity() instanceof LivingEntity) {
-            returnHelper.reset();
+        LivingEntity attacker = resolveAttacker(source);
+        if (!level().isClientSide() && attacker != null) {
+            if (returnHelper.isActive()) {
+                returnHelper.reset();
+            }
+            setTarget(attacker);
         }
         if (st == STATE_DORMANT) {
-            if (source.getEntity() instanceof Player) startAwaken();
+            if (!level().isClientSide() && attacker != null) {
+                startAwaken();
+            }
             return false;
         }
 
@@ -342,8 +349,8 @@ public class RuinNautilusEntity extends Mob {
         if (!isSubmergedOrWet()) {
             dmg *= 0.20F;
         }
-        Entity attacker = source.getEntity();
-        if (attacker != null && attacker.distanceToSqr(this) > 36.0D * 36.0D) {
+        Entity rawAttacker = source.getEntity();
+        if (rawAttacker != null && rawAttacker.distanceToSqr(this) > 36.0D * 36.0D) {
             dmg *= 0.40F;
         }
 
@@ -487,8 +494,9 @@ public class RuinNautilusEntity extends Mob {
 
         if (st == STATE_DORMANT) {
             if (inWater) setDeltaMovement(Vec3.ZERO);
-            Player near = sl.getNearestPlayer(this, 18.0D);
-            if (near != null && !near.isSpectator() && !near.isCreative()) {
+            LivingEntity near = findTarget(sl, 18.0D);
+            if (near != null) {
+                setTarget(near);
                 startAwaken();
             }
             return;
@@ -550,7 +558,7 @@ public class RuinNautilusEntity extends Mob {
         }
 
         // STATE_COMBAT
-        Player target = findTarget(sl, 42.0D);
+        LivingEntity target = findTarget(sl, 42.0D);
         if (returnHelper.isActive()) {
             if (target != null) {
                 returnHelper.reset();
@@ -936,7 +944,32 @@ public class RuinNautilusEntity extends Mob {
         return pick;
     }
 
-    private Player findTarget(ServerLevel sl, double range) {
+    private boolean isValidCombatTarget(@Nullable LivingEntity le, double range) {
+        if (le == null || !le.isAlive() || le == this || le instanceof RuinNautilusEntity) {
+            return false;
+        }
+        if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        return le.distanceToSqr(this) <= range * range;
+    }
+
+    @Nullable
+    private LivingEntity resolveAttacker(DamageSource source) {
+        Entity direct = source.getEntity();
+        if (direct instanceof LivingEntity le) {
+            if (isValidCombatTarget(le, 42.0D)) return le;
+            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh, 42.0D)) return veh;
+        }
+        Entity immediate = source.getDirectEntity();
+        if (immediate instanceof LivingEntity le && isValidCombatTarget(le, 42.0D)) {
+            return le;
+        }
+        return null;
+    }
+
+    @Nullable
+    private LivingEntity findTarget(ServerLevel sl, double range) {
         Player best = null;
         double bestSq = range * range;
         for (Player p : sl.players()) {
@@ -944,7 +977,26 @@ public class RuinNautilusEntity extends Mob {
             double d = p.distanceToSqr(this);
             if (d < bestSq) { bestSq = d; best = p; }
         }
-        return best;
+        if (best != null) return best;
+
+        LivingEntity cur = getTarget();
+        if (isValidCombatTarget(cur, range)) return cur;
+
+        LivingEntity lastAttacker = getLastHurtByMob();
+        if (isValidCombatTarget(lastAttacker, range)) return lastAttacker;
+
+        List<Mob> aggroMobs = sl.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(range),
+                m -> isValidCombatTarget(m, range) && m.getTarget() == this);
+        Mob closestMob = null;
+        double bestMobSq = range * range;
+        for (Mob m : aggroMobs) {
+            double d = m.distanceToSqr(this);
+            if (d < bestMobSq) {
+                bestMobSq = d;
+                closestMob = m;
+            }
+        }
+        return closestMob;
     }
 
     @Override

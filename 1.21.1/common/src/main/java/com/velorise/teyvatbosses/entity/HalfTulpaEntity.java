@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import java.util.List;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.item.TidebreakerItem;
@@ -282,7 +283,8 @@ public class HalfTulpaEntity extends PathfinderMob {
             return;
         }
 
-        Player target = findNearestTarget();
+        LivingEntity target = findCombatTarget(sl);
+        setTarget(target);
         if (target != null) {
             facePos(target.position(), 10.0F);
         }
@@ -350,11 +352,22 @@ public class HalfTulpaEntity extends PathfinderMob {
         }
     }
 
+    private boolean isValidCombatTarget(@Nullable LivingEntity le) {
+        if (le == null || !le.isAlive() || le == this
+                || le instanceof HydroTulpaEntity || le instanceof HalfTulpaEntity) {
+            return false;
+        }
+        if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        return le.distanceToSqr(this) <= 30.0D * 30.0D;
+    }
+
     @Nullable
-    private Player findNearestTarget() {
+    private LivingEntity findCombatTarget(ServerLevel sl) {
         Player best = null;
         double bestDist = 30.0D * 30.0D;
-        for (Player p : level().players()) {
+        for (Player p : sl.players()) {
             if (!p.isAlive() || p.isCreative() || p.isSpectator()) continue;
             double d = p.distanceToSqr(this);
             if (d < bestDist) {
@@ -362,7 +375,31 @@ public class HalfTulpaEntity extends PathfinderMob {
                 best = p;
             }
         }
-        return best;
+        if (best != null) return best;
+
+        if (parentBossUuid != null && sl.getEntity(parentBossUuid) instanceof HydroTulpaEntity parent) {
+            LivingEntity pt = parent.getTarget();
+            if (isValidCombatTarget(pt)) return pt;
+        }
+
+        LivingEntity cur = getTarget();
+        if (isValidCombatTarget(cur)) return cur;
+
+        LivingEntity lastAttacker = getLastHurtByMob();
+        if (isValidCombatTarget(lastAttacker)) return lastAttacker;
+
+        List<Mob> aggroMobs = sl.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(30.0D),
+                m -> isValidCombatTarget(m) && m.getTarget() == this);
+        Mob closestMob = null;
+        double bestMobDist = 30.0D * 30.0D;
+        for (Mob m : aggroMobs) {
+            double d = m.distanceToSqr(this);
+            if (d < bestMobDist) {
+                bestMobDist = d;
+                closestMob = m;
+            }
+        }
+        return closestMob;
     }
 
     private void facePos(Vec3 target, float maxTurn) {

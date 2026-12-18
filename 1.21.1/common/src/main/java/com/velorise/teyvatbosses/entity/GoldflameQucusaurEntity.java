@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import org.jetbrains.annotations.Nullable;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.ChatFormatting;
@@ -317,8 +318,12 @@ public class GoldflameQucusaurEntity extends Monster {
             // Subdued dragon waits at 1 HP to be tamed & mounted; only /kill bypasses
             return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
         }
-        if (st == STATE_DORMANT && !level().isClientSide()) {
-            triggerWakeUp((ServerLevel) level());
+        LivingEntity attacker = resolveAttacker(source);
+        if (!level().isClientSide() && attacker != null) {
+            setTarget(attacker);
+            if (st == STATE_DORMANT) {
+                triggerWakeUp((ServerLevel) level());
+            }
         }
         if (source.is(DamageTypeTags.IS_FIRE)) {
             amount *= 0.30F; // 70% Pyro RES
@@ -488,8 +493,7 @@ public class GoldflameQucusaurEntity extends Monster {
         bossEvent.setColor(isGoldenFlameActive() ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
         bossEvent.setVisible(st != STATE_DORMANT);
 
-        Player target = sl.getNearestPlayer(getX(), getY(), getZ(), 42.0D,
-                e -> e instanceof Player p && !p.isCreative() && !p.isSpectator() && p.isAlive());
+        LivingEntity target = findCombatTarget(sl);
         setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
 
@@ -545,6 +549,56 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
+    private boolean isValidCombatTarget(@Nullable LivingEntity le) {
+        if (le == null || !le.isAlive() || le == this || le instanceof GoldflameQucusaurEntity) {
+            return false;
+        }
+        if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        return le.distanceToSqr(this) <= 42.0D * 42.0D;
+    }
+
+    @Nullable
+    private LivingEntity resolveAttacker(DamageSource source) {
+        Entity direct = source.getEntity();
+        if (direct instanceof LivingEntity le) {
+            if (isValidCombatTarget(le)) return le;
+            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
+        }
+        Entity immediate = source.getDirectEntity();
+        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
+            return le;
+        }
+        return null;
+    }
+
+    @Nullable
+    private LivingEntity findCombatTarget(ServerLevel sl) {
+        Player nearestPlayer = sl.getNearestPlayer(getX(), getY(), getZ(), 42.0D,
+                e -> e instanceof Player p && !p.isCreative() && !p.isSpectator() && p.isAlive());
+        if (nearestPlayer != null) return nearestPlayer;
+
+        LivingEntity cur = getTarget();
+        if (isValidCombatTarget(cur)) return cur;
+
+        LivingEntity lastAttacker = getLastHurtByMob();
+        if (isValidCombatTarget(lastAttacker)) return lastAttacker;
+
+        List<Mob> aggroMobs = sl.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(40.0D),
+                m -> isValidCombatTarget(m) && m.getTarget() == this);
+        Mob closestMob = null;
+        double bestMobDist = 42.0D * 42.0D;
+        for (Mob m : aggroMobs) {
+            double d = m.distanceToSqr(this);
+            if (d < bestMobDist) {
+                bestMobDist = d;
+                closestMob = m;
+            }
+        }
+        return closestMob;
+    }
+
     private void triggerWakeUp(ServerLevel sl) {
         if (getAnimState() != STATE_DORMANT) return;
         idleOutOfCombatTicks = 0;
@@ -553,7 +607,7 @@ public class GoldflameQucusaurEntity extends Monster {
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.2F, 0.85F);
     }
 
-    private void tickDormant(ServerLevel sl, Player target) {
+    private void tickDormant(ServerLevel sl, LivingEntity target) {
         setDeltaMovement(0.0D, onGround() ? 0.0D : -0.35D, 0.0D);
         bossEvent.setVisible(false);
         if (target != null && distanceToSqr(target) <= 16.0D * 16.0D) {
@@ -561,7 +615,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickWakeUp(ServerLevel sl, Player target, int ticks) {
+    private void tickWakeUp(ServerLevel sl, LivingEntity target, int ticks) {
         setDeltaMovement(0.0D, onGround() ? 0.0D : -0.35D, 0.0D);
         if (target != null && ticks >= 10) {
             faceTarget(target.position(), 6.0F);
@@ -581,7 +635,7 @@ public class GoldflameQucusaurEntity extends Monster {
      * Smooth aerial return-home flight: ascends above terrain, glides directly over {@code homePos},
      * and lands cleanly on the arena pedestal without digging through hills or getting stuck below grade.
      */
-    private void tickReturnFlight(ServerLevel sl, Player target, int ticks) {
+    private void tickReturnFlight(ServerLevel sl, LivingEntity target, int ticks) {
         if (homePos == null) {
             setState(STATE_IDLE_GROUND);
             return;
@@ -634,7 +688,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickGroundLocomotion(ServerLevel sl, Player target) {
+    private void tickGroundLocomotion(ServerLevel sl, LivingEntity target) {
         if (target == null) {
             if (homePos != null && position().distanceToSqr(homePos) > 16.0D) {
                 getNavigation().stop();
@@ -718,7 +772,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickWingSwipe(ServerLevel sl, Player target, int ticks) {
+    private void tickWingSwipe(ServerLevel sl, LivingEntity target, int ticks) {
         // Synced 1:1 with 3.80s (76 ticks) wing_swipe 3-hit combo:
         // Hit 1: tick 15 (0.75s), Hit 2: tick 38 (1.90s), Hit 3 Cyclone Dash: ticks 58..69 (2.90..3.45s)
         if (target != null && ((ticks >= 16 && ticks <= 21) || (ticks >= 39 && ticks <= 45))) {
@@ -760,7 +814,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickChargeDrill(ServerLevel sl, Player target, int ticks) {
+    private void tickChargeDrill(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks <= 6 && target != null) {
             // Aim at the player's current position during initial windup before locking the lane
             Vec3 to = target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
@@ -795,7 +849,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickBreathSweep(ServerLevel sl, Player target, int ticks) {
+    private void tickBreathSweep(ServerLevel sl, LivingEntity target, int ticks) {
         setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
         Vec3 origin = position().add(0.0D, 2.5D, 0.0D);
         if (target != null) {
@@ -838,7 +892,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickGoldenFlameHover(ServerLevel sl, Player target, int ticks) {
+    private void tickGoldenFlameHover(ServerLevel sl, LivingEntity target, int ticks) {
         aerialTimer++;
         Vec3 center = homePos != null ? homePos : position();
         double desiredY = center.y + 10.0D;
@@ -864,7 +918,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickFeatherBarrage(ServerLevel sl, Player target, int ticks) {
+    private void tickFeatherBarrage(ServerLevel sl, LivingEntity target, int ticks) {
         setDeltaMovement(0.0D, 0.02D, 0.0D);
         if (target != null) faceTarget(target.position(), 10.0F);
         if (ticks == 14) {

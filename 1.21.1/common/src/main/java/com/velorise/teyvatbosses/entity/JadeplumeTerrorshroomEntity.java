@@ -318,6 +318,11 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
         boolean ok = super.hurt(source, finalDmg);
         if (!ok || level().isClientSide()) return ok;
+        LivingEntity attacker = resolveAttacker(source);
+        if (attacker != null) {
+            returnHelper.reset();
+            setTarget(attacker);
+        }
 
         // Elemental reaction checks when in Normal combat state
         if (!vulnerable && getAnimState() != STATE_DEFEATED && level() instanceof ServerLevel sl) {
@@ -450,8 +455,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             return;
         }
 
-        // Acquire nearest survival/adventure player within arena range
-        Player target = findBestPlayer(sl);
+        // Acquire nearest survival/adventure player or hostile/provoked mob within arena range
+        LivingEntity target = findCombatTarget(sl);
+        setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
 
         if (target == null) {
@@ -530,7 +536,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    private void tickIdle(ServerLevel sl, Player target) {
+    private void tickIdle(ServerLevel sl, LivingEntity target) {
         faceTarget(target, 10.0F);
         double dist = distanceTo(target);
         if (dist > 4.8D) {
@@ -621,7 +627,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    private void tickSpawnRoar(ServerLevel sl, Player target, int ticks) {
+    private void tickSpawnRoar(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         if (ticks == 22) {
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 2.5D, getZ(), 28, 1.5D, 1.0D, 1.5D, 0.05D);
@@ -633,7 +639,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     // 3-hit combo synced to majestic_dance.bbmodel (6.20s / 124t): Tail Whip 360 (t=18) -> Head Slam (t=48) -> High Leap (t=72) & Stomp (t=90)
-    private void tickMajesticDance(ServerLevel sl, Player target, int ticks) {
+    private void tickMajesticDance(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 14 || (ticks >= 28 && ticks < 44)) {
             faceTarget(target, 12.0F);
             lockTelegraph(position(), getYRot());
@@ -697,7 +703,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     // 4-volley barrage synced to barrage.bbmodel (6.80s / 136t): L whip (t=26), R whip (t=51), sweep (t=73), high leap (t=86) & aerial volley (t=101)
-    private void tickBarrage(ServerLevel sl, Player target, int ticks) {
+    private void tickBarrage(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         if (ticks == 26 || ticks == 51 || ticks == 73 || ticks == 101) {
             playBarrageSound(sl);
@@ -717,7 +723,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     // Low spore shake (0..32) -> tall peacock charge (32..88) -> skyward roar (t=89) -> 3 AoE bursts (t=96, 104, 112) synced to 7.20s / 144t
-    private void tickVolatileSporeCloud(ServerLevel sl, Player target, int ticks) {
+    private void tickVolatileSporeCloud(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 88) {
             faceTarget(target, 8.0F);
             lockTelegraph(position(), getYRot());
@@ -769,7 +775,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     // Activated Fury #1: 4.0s cocoon charge -> snap open roar (t=84) -> rhythmic orb storm (t=96..196) -> Exhausted Stun (11.40s / 228t)
-    private void tickFeatherSpreading(ServerLevel sl, Player target, int ticks) {
+    private void tickFeatherSpreading(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 12.0F);
         if (ticks == 84) {
             playRoarSound(sl);
@@ -788,7 +794,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     // Activated Fury #2: 3-pass raptor charge (196t fury, 72t normal) with wall-deflection & re-aim -> Exhausted Stun
-    private void tickFuriousCharge(ServerLevel sl, Player target, int ticks) {
+    private void tickFuriousCharge(ServerLevel sl, LivingEntity target, int ticks) {
         boolean chargingPass1 = (ticks > 24 && ticks <= 62);
         boolean chargingPass2 = (currentAttackIsFury && ticks > 84 && ticks <= 122);
         boolean chargingPass3 = (currentAttackIsFury && ticks > 144 && ticks <= 184);
@@ -834,7 +840,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     // Activated Fury #3: 4 multi-direction circling beak slams (6.60s / 132t) -> Exhausted Stun
-    private void tickRapidPecks(ServerLevel sl, Player target, int ticks) {
+    private void tickRapidPecks(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 105) {
             faceTarget(target, 16.0F);
             boolean peckLunge = (ticks >= 24 && ticks <= 30) || (ticks >= 48 && ticks <= 54)
@@ -857,7 +863,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     // Scorched reaction: flinch + fling 3 fiery Scorched Spore Pods (5.60s / 112t)
-    private void tickProliferatingSpores(ServerLevel sl, Player target, int ticks) {
+    private void tickProliferatingSpores(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 10.0F);
         if (ticks == 45 || ticks == 60 || ticks == 75) {
             sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.1F, 0.9F);
@@ -977,8 +983,32 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
+    private boolean isValidCombatTarget(@Nullable LivingEntity le) {
+        if (le == null || !le.isAlive() || le == this || le instanceof JadeplumeTerrorshroomEntity) {
+            return false;
+        }
+        if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        return le.distanceToSqr(this) <= AGGRO_RANGE * AGGRO_RANGE;
+    }
+
     @Nullable
-    private Player findBestPlayer(ServerLevel sl) {
+    private LivingEntity resolveAttacker(DamageSource source) {
+        Entity direct = source.getEntity();
+        if (direct instanceof LivingEntity le) {
+            if (isValidCombatTarget(le)) return le;
+            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
+        }
+        Entity immediate = source.getDirectEntity();
+        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
+            return le;
+        }
+        return null;
+    }
+
+    @Nullable
+    private LivingEntity findCombatTarget(ServerLevel sl) {
         List<ServerPlayer> players = sl.players();
         Player best = null;
         double bestDist = AGGRO_RANGE * AGGRO_RANGE;
@@ -990,7 +1020,26 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 best = p;
             }
         }
-        return best;
+        if (best != null) return best;
+
+        LivingEntity cur = getTarget();
+        if (isValidCombatTarget(cur)) return cur;
+
+        LivingEntity lastAttacker = getLastHurtByMob();
+        if (isValidCombatTarget(lastAttacker)) return lastAttacker;
+
+        List<Mob> aggroMobs = sl.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(AGGRO_RANGE),
+                m -> isValidCombatTarget(m) && m.getTarget() == this);
+        Mob closestMob = null;
+        double bestMobDist = AGGRO_RANGE * AGGRO_RANGE;
+        for (Mob m : aggroMobs) {
+            double d = m.distanceToSqr(this);
+            if (d < bestMobDist) {
+                bestMobDist = d;
+                closestMob = m;
+            }
+        }
+        return closestMob;
     }
 
     // Layered vanilla Minecraft 1.21.1 SoundEvents

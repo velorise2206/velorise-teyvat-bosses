@@ -224,9 +224,13 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (capped <= 0.0F) return false;
         boolean ok = super.hurt(source, capped);
         if (ok && !level().isClientSide() && level() instanceof ServerLevel sl) {
-            if (getAnimState() == STATE_DORMANT) {
-                setAnimState(STATE_WAKE_UP);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.8F, 0.85F);
+            LivingEntity attacker = resolveAttacker(source);
+            if (attacker != null) {
+                setTarget(attacker);
+                if (getAnimState() == STATE_DORMANT) {
+                    setAnimState(STATE_WAKE_UP);
+                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.8F, 0.85F);
+                }
             }
             if (!isEnraged() && getHealth() <= getMaxHealth() * 0.72F && getAnimState() == STATE_HOVER_IDLE) {
                 triggerLockOnEnrage(sl);
@@ -291,7 +295,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
             return;
         }
 
-        Player target = findBestPlayer(sl);
+        LivingEntity target = findCombatTarget(sl);
+        setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
 
         int st = getAnimState();
@@ -347,7 +352,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
-    private void tickWakeUp(ServerLevel sl, Player target, int ticks) {
+    private void tickWakeUp(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         hoverToward(arenaHome.add(0.0D, HOVER_HEIGHT, 0.0D), 0.16D);
         if (ticks == 10) {
@@ -371,7 +376,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
      * Hovers calmly & regally IN PLACE facing the player (zero continuous orbiting/strafing),
      * repositions ONLY via {@link #STATE_BLINK}, and follows a deterministic Phase 1 -> Lock-On -> Phase 2 rotation.
      */
-    private void tickHoverIdle(ServerLevel sl, Player target) {
+    private void tickHoverIdle(ServerLevel sl, LivingEntity target) {
         faceTarget(target, 10.0F);
         // Calm stationary hover at anchor height (gently settle Y only, never strafe or chase continuously!)
         double desiredY = arenaHome.y + HOVER_HEIGHT;
@@ -438,7 +443,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         blinkTarget = new Vec3(arenaHome.x, arenaHome.y + HOVER_HEIGHT, arenaHome.z);
     }
 
-    private void prepareBlinkToRim(Player target) {
+    private void prepareBlinkToRim(LivingEntity target) {
         double ang = Math.atan2(getZ() - target.getZ(), getX() - target.getX()) + (random.nextDouble() - 0.5D) * 0.9D;
         double r = 13.5D;
         double tx = Mth.clamp(arenaHome.x + Math.cos(ang) * r, arenaHome.x - 16.0D, arenaHome.x + 16.0D);
@@ -446,7 +451,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         blinkTarget = new Vec3(tx, arenaHome.y + HOVER_HEIGHT, tz);
     }
 
-    private void tickBlink(ServerLevel sl, Player target, int ticks) {
+    private void tickBlink(ServerLevel sl, LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 4) {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 28, 1.0D, 1.2D, 1.0D, 0.2D);
@@ -468,7 +473,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     // Genshin 00:05-00:08: wing-slam at t=28 deploys 5 Electro probes around arena
-    private void tickLightningProbes(ServerLevel sl, Player target, int ticks) {
+    private void tickLightningProbes(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 10.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 28) {
@@ -491,7 +496,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
-    private void tickLockOnRoar(ServerLevel sl, Player target, int ticks) {
+    private void tickLockOnRoar(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 1) lockTelegraph(new Vec3(getX(), target.getY(), getZ()), getYRot());
@@ -507,7 +512,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     // Genshin 00:09.6-00:12.2 (52t = 2.60s): 360 spiral windup (t=0..29) -> blazing 720 tilted slash spin (hits at t=35 & t=43!)
-    private void tickSlicingStorm(ServerLevel sl, Player target, int ticks) {
+    private void tickSlicingStorm(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 30) faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 35 || ticks == 43) {
@@ -523,7 +528,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     // Genshin 00:47.4-00:49.4 (40t = 2.00s): explosive 3-tick whip slash at t=17; chains Left -> Right when Enraged
-    private void tickWingslash(ServerLevel sl, Player target, int ticks) {
+    private void tickWingslash(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 18) faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 22) {
@@ -544,7 +549,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
-    private void tickSunderingPlumes(ServerLevel sl, Player target, int ticks) {
+    private void tickSunderingPlumes(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 16 || ticks == 24) {
@@ -569,7 +574,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     // Genshin 00:58-01:03: spawns twin walls at t=17, slams inward when wings close at t=34
-    private void tickWallsOfLightning(ServerLevel sl, Player target, int ticks) {
+    private void tickWallsOfLightning(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 12.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 22) {
@@ -591,7 +596,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     // Genshin 01:04-01:10: shows lock circle under player (t=1..24) then summons Homing Thunder Cage
-    private void tickHomingCageCast(ServerLevel sl, Player target, int ticks) {
+    private void tickHomingCageCast(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 12.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks <= 24) {
@@ -610,7 +615,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     // Genshin 01:11-01:22: 2 consecutive high-speed Dive Bomb dashes with rectangular lane telegraphs
-    private void tickDiveBomb(ServerLevel sl, Player target, int ticks) {
+    private void tickDiveBomb(ServerLevel sl, LivingEntity target, int ticks) {
         boolean lockPass1 = (ticks <= 14);
         boolean dashPass1 = (ticks > 14 && ticks <= 34);
         boolean lockPass2 = (ticks >= 38 && ticks <= 52);
@@ -639,7 +644,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     // Genshin 01:23-01:31: ascends high and calls 5 sequential tracking lightning circles on the player!
-    private void tickTorrentialDescent(ServerLevel sl, Player target, int ticks) {
+    private void tickTorrentialDescent(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         hoverToward(new Vec3(arenaHome.x, arenaHome.y + (ticks < 64 ? 5.2D : HOVER_HEIGHT), arenaHome.z), 0.26D);
         // Lock a new strike circle every 12 ticks (at 10, 22, 34, 46, 58) and detonate 8 ticks later (18, 30, 42, 54, 66)
@@ -756,8 +761,32 @@ public class ThunderManifestationEntity extends PathfinderMob {
         yHeadRot = next;
     }
 
+    private boolean isValidCombatTarget(@Nullable LivingEntity le) {
+        if (le == null || !le.isAlive() || le == this || le instanceof ThunderManifestationEntity) {
+            return false;
+        }
+        if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        return le.distanceToSqr(this) <= AGGRO_RANGE * AGGRO_RANGE;
+    }
+
     @Nullable
-    private Player findBestPlayer(ServerLevel sl) {
+    private LivingEntity resolveAttacker(DamageSource source) {
+        Entity direct = source.getEntity();
+        if (direct instanceof LivingEntity le) {
+            if (isValidCombatTarget(le)) return le;
+            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
+        }
+        Entity immediate = source.getDirectEntity();
+        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
+            return le;
+        }
+        return null;
+    }
+
+    @Nullable
+    private LivingEntity findCombatTarget(ServerLevel sl) {
         Player best = null;
         double bestDist = AGGRO_RANGE * AGGRO_RANGE;
         for (ServerPlayer p : sl.players()) {
@@ -768,7 +797,26 @@ public class ThunderManifestationEntity extends PathfinderMob {
                 best = p;
             }
         }
-        return best;
+        if (best != null) return best;
+
+        LivingEntity cur = getTarget();
+        if (isValidCombatTarget(cur)) return cur;
+
+        LivingEntity lastAttacker = getLastHurtByMob();
+        if (isValidCombatTarget(lastAttacker)) return lastAttacker;
+
+        List<Mob> aggroMobs = sl.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(AGGRO_RANGE),
+                m -> isValidCombatTarget(m) && m.getTarget() == this);
+        Mob closestMob = null;
+        double bestMobDist = AGGRO_RANGE * AGGRO_RANGE;
+        for (Mob m : aggroMobs) {
+            double d = m.distanceToSqr(this);
+            if (d < bestMobDist) {
+                bestMobDist = d;
+                closestMob = m;
+            }
+        }
+        return closestMob;
     }
 
     @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.AMETHYST_CLUSTER_BREAK; }

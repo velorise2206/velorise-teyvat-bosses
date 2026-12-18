@@ -256,8 +256,14 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
                 || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
+        LivingEntity attacker = resolveAttacker(source);
+        if (!level().isClientSide() && attacker != null) {
+            returnHelper.reset();
+            setTarget(attacker);
+        }
         if (getAnimState() == STATE_DORMANT) {
-            if (!level().isClientSide()) {
+            if (!level().isClientSide() && attacker != null) {
+                facePos(attacker.position(), 180.0F);
                 setAnimState(STATE_INTRO);
                 bossEvent.setVisible(true);
             }
@@ -371,7 +377,8 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
 
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
-        Player target = findNearestTarget();
+        LivingEntity target = findCombatTarget(sl);
+        setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
 
         // Dormant state waiting for challenger
@@ -487,7 +494,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
     }
 
-    private void tickIdleAndChooseAttack(ServerLevel sl, @Nullable Player target) {
+    private void tickIdleAndChooseAttack(ServerLevel sl, @Nullable LivingEntity target) {
         // Hydro Tulpa stays anchored on its vortex in combat — no awkward walking/sliding!
         getNavigation().stop();
         setDeltaMovement(getDeltaMovement().multiply(0.55D, 1.0D, 0.55D));
@@ -594,7 +601,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         return fallback;
     }
 
-    private void startSkill(int state, @Nullable Player target) {
+    private void startSkill(int state, @Nullable LivingEntity target) {
         enhancedConsumedThisAttack = false;
         lastAttackState = state;
         attacksSinceDive++;
@@ -629,7 +636,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         return refY;
     }
 
-    private Vec3 computeDiveDestination(ServerLevel sl, Player target, double desiredDist) {
+    private Vec3 computeDiveDestination(ServerLevel sl, LivingEntity target, double desiredDist) {
         double baseAng = Math.atan2(getZ() - target.getZ(), getX() - target.getX());
         double jitter = (random.nextDouble() - 0.5D) * 1.4D;
         double ang = baseAng + jitter;
@@ -712,7 +719,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     }
 
     // Animation #3: dive_teleport (2.0s = 40 ticks; submerge 0..12, underwater relocate at t=18, erupt 24..40)
-    private void tickDiveTeleport(ServerLevel sl, @Nullable Player target, int ticks) {
+    private void tickDiveTeleport(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 10) {
             sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.3D, getZ(), 28, 1.6D, 0.4D, 1.6D, 0.12D);
@@ -748,7 +755,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     }
 
     // Animation #4: fist_strike (2.8s = 56 ticks; hit at t=26)
-    private void tickFistStrike(ServerLevel sl, @Nullable Player target, int ticks) {
+    private void tickFistStrike(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
         if (ticks < 22 && target != null) {
             facePos(target.position(), 18.0F);
@@ -769,7 +776,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     }
 
     // Animation #5: spear_toss (3.3s = 66 ticks; release at t=37 matching exact weapon_spear handoff!)
-    private void tickSpearToss(ServerLevel sl, @Nullable Player target, int ticks) {
+    private void tickSpearToss(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         if (ticks < 35 && target != null) {
             facePos(target.position(), 18.0F);
@@ -814,7 +821,7 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     // Animation #6: hammer_whirl (5.8s = 116 ticks; 3-hit Genshin sequence:
     // diagonal whirl #1 at t=39, diagonal whirl #2 at t=61, overhead heavy slam at t=86)
-    private void tickHammerWhirl(ServerLevel sl, @Nullable Player target, int ticks) {
+    private void tickHammerWhirl(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         boolean enh = isEnhanced();
         if (((ticks >= 32 && ticks <= 46) || (ticks >= 54 && ticks <= 68)) && target != null && distanceTo(target) > 3.5D) {
             Vec3 to = target.position().subtract(position());
@@ -868,7 +875,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     }
 
     // Animation #7: sword_combo (4.6s = 92 ticks; diagonal sweep at t=30, giant overhead wave cleave at t=57)
-    private void tickSwordCombo(ServerLevel sl, @Nullable Player target, int ticks) {
+    private void tickSwordCombo(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         boolean enh = isEnhanced();
         setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
         if ((ticks < 25 || (ticks >= 36 && ticks < 52)) && target != null) {
@@ -906,7 +913,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     }
 
     // Animation #8: triple_lancestrike (6.5s = 130 ticks; spawns 3 sky lances at t=24, detonates all at t=86!)
-    private void tickTripleLancestrike(ServerLevel sl, @Nullable Player target, int ticks) {
+    private void tickTripleLancestrike(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         if (ticks < 82 && target != null) {
             facePos(target.position(), 12.0F);
@@ -1010,7 +1017,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
     }
 
-    private void spawnHalfTulpa(ServerLevel sl, Player target) {
+    private void spawnHalfTulpa(ServerLevel sl, LivingEntity target) {
         double ang = random.nextDouble() * Math.PI * 2.0D;
         double dist = 5.5D + random.nextDouble() * 3.5D;
         Vec3 pos = new Vec3(getX() + Math.cos(ang) * dist, getY(), getZ() + Math.sin(ang) * dist);
@@ -1086,19 +1093,63 @@ public class HydroTulpaEntity extends PathfinderMob {
         discard();
     }
 
+    private boolean isValidCombatTarget(@Nullable LivingEntity le) {
+        if (le == null || !le.isAlive() || le == this
+                || le instanceof HydroTulpaEntity || le instanceof HalfTulpaEntity) {
+            return false;
+        }
+        if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        return le.distanceToSqr(this) <= AGGRO_RANGE * AGGRO_RANGE;
+    }
+
     @Nullable
-    private Player findNearestTarget() {
-        Player best = null;
+    private LivingEntity resolveAttacker(DamageSource source) {
+        Entity direct = source.getEntity();
+        if (direct instanceof LivingEntity le) {
+            if (isValidCombatTarget(le)) return le;
+            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
+        }
+        Entity immediate = source.getDirectEntity();
+        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
+            return le;
+        }
+        return null;
+    }
+
+    @Nullable
+    private LivingEntity findCombatTarget(ServerLevel sl) {
+        Player bestPlayer = null;
         double bestDist = AGGRO_RANGE * AGGRO_RANGE;
-        for (Player p : level().players()) {
+        for (Player p : sl.players()) {
             if (!p.isAlive() || p.isCreative() || p.isSpectator()) continue;
             double d = p.distanceToSqr(this);
             if (d < bestDist) {
                 bestDist = d;
-                best = p;
+                bestPlayer = p;
             }
         }
-        return best;
+        if (bestPlayer != null) return bestPlayer;
+
+        LivingEntity cur = getTarget();
+        if (isValidCombatTarget(cur)) return cur;
+
+        LivingEntity lastAttacker = getLastHurtByMob();
+        if (isValidCombatTarget(lastAttacker)) return lastAttacker;
+
+        List<Mob> aggroMobs = sl.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(AGGRO_RANGE),
+                m -> isValidCombatTarget(m) && m.getTarget() == this);
+        Mob closestMob = null;
+        double bestMobDist = AGGRO_RANGE * AGGRO_RANGE;
+        for (Mob m : aggroMobs) {
+            double d = m.distanceToSqr(this);
+            if (d < bestMobDist) {
+                bestMobDist = d;
+                closestMob = m;
+            }
+        }
+        return closestMob;
     }
 
     @Override
