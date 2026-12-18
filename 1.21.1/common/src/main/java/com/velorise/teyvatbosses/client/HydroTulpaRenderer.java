@@ -392,11 +392,14 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         if (animState == HydroTulpaEntity.STATE_SPEAR_TOSS && evalSec >= 1.80F && evalSec <= 2.00F) {
             return 0.045F;
         }
-        if (animState == HydroTulpaEntity.STATE_HAMMER_WHIRL && evalSec >= 3.55F && evalSec <= 3.85F) {
-            return 0.075F;
+        if (animState == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
+            if (evalSec >= 4.28F && evalSec <= 4.62F) return 0.085F;
+            if (evalSec >= 3.02F && evalSec <= 3.22F) return 0.045F;
+            if (evalSec >= 1.92F && evalSec <= 2.10F) return 0.035F;
         }
-        if (animState == HydroTulpaEntity.STATE_SWORD_COMBO && evalSec >= 2.75F && evalSec <= 3.00F) {
-            return 0.055F;
+        if (animState == HydroTulpaEntity.STATE_SWORD_COMBO) {
+            if (evalSec >= 2.82F && evalSec <= 3.10F) return 0.065F;
+            if (evalSec >= 1.48F && evalSec <= 1.64F) return 0.035F;
         }
         if (animState == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE && evalSec >= 4.25F && evalSec <= 4.60F) {
             return 0.080F;
@@ -411,11 +414,13 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         if (animState == HydroTulpaEntity.STATE_FIST_STRIKE && t >= 10.0F && t <= 24.0F) {
             return Mth.sin(((t - 10.0F) / 14.0F) * (float) Math.PI);
         }
-        if (animState == HydroTulpaEntity.STATE_SWORD_COMBO && t >= 14.0F && t <= 28.0F) {
-            return Mth.sin(((t - 14.0F) / 14.0F) * (float) Math.PI);
+        if (animState == HydroTulpaEntity.STATE_SWORD_COMBO && ((t >= 16.0F && t <= 27.0F) || (t >= 44.0F && t <= 55.0F))) {
+            return t <= 27.0F
+                    ? Mth.sin(((t - 16.0F) / 11.0F) * (float) Math.PI)
+                    : Mth.sin(((t - 44.0F) / 11.0F) * (float) Math.PI);
         }
-        if (animState == HydroTulpaEntity.STATE_HAMMER_WHIRL && t >= 54.0F && t <= 70.0F) {
-            return Mth.sin(((t - 54.0F) / 16.0F) * (float) Math.PI);
+        if (animState == HydroTulpaEntity.STATE_HAMMER_WHIRL && t >= 68.0F && t <= 84.0F) {
+            return Mth.sin(((t - 68.0F) / 16.0F) * (float) Math.PI);
         }
         if (animState == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE && t >= 66.0F && t <= 84.0F) {
             return Mth.sin(((t - 66.0F) / 18.0F) * (float) Math.PI);
@@ -513,47 +518,58 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             }
         }
 
-        // 6. Hammer Whirl multi-layered spinning hydro arcs + Slam telegraph + dual impact shockwave
+        // 6. Hammer Whirl tilted 3D diagonal hydro arcs (2 sweeps) + Slam telegraph + dual impact shockwave
         if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
-            if (t >= 26.0F && t <= 48.0F) {
-                float p = (t - 26.0F) / 22.0F;
+            if (t >= 33.0F && t <= 46.0F) {
+                float p = (t - 33.0F) / 13.0F;
                 float r = enh ? 5.6F : 4.6F;
-                int a = (int) (Math.sin(p * Math.PI) * 215);
-                drawHorizontalSlashArc(poseStack, vc, bodyYaw + p * 360.0F, r, 1.45F, 220.0F, 110, 232, 255, a);
-                drawHorizontalSlashArc(poseStack, vc, bodyYaw + p * 360.0F + 120.0F, r * 0.85F, 2.05F, 180.0F, 185, 248, 255, (int) (a * 0.72F));
+                int a = (int) (Math.sin(p * Math.PI) * 225);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 40.0F + p * 290.0F, r, 1.15F, 210.0F, 24.0F, 110, 232, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 20.0F + p * 290.0F, r * 0.84F, 1.45F, 170.0F, 28.0F, 195, 250, 255, (int) (a * 0.72F));
             }
-            if (t >= 38.0F && t <= 50.0F) {
-                float p = (t - 38.0F) / 12.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.11D, 0.0D, 1.8F + p * (enh ? 5.2F : 4.2F), 0.45F, 120, 235, 255, (int) ((1.0F - p) * 190));
+            if (t >= 39.0F && t <= 50.0F) {
+                float p = (t - 39.0F) / 11.0F;
+                drawDualShockwave(poseStack, vc, 0.0D, 0.11D, 0.0D, 1.6F + p * (enh ? 5.0F : 4.0F), 0.45F, 120, 235, 255, (int) ((1.0F - p) * 185));
+            }
+            if (t >= 55.0F && t <= 68.0F) {
+                float p = (t - 55.0F) / 13.0F;
+                float r = enh ? 6.1F : 5.1F;
+                int a = (int) (Math.sin(p * Math.PI) * 240);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 50.0F + p * 310.0F, r, 1.25F, 225.0F, 30.0F, 130, 238, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 30.0F + p * 310.0F, r * 0.84F, 1.60F, 185.0F, 34.0F, 215, 252, 255, (int) (a * 0.78F));
+            }
+            if (t >= 61.0F && t <= 72.0F) {
+                float p = (t - 61.0F) / 11.0F;
+                drawDualShockwave(poseStack, vc, 0.0D, 0.12D, 0.0D, 1.8F + p * (enh ? 5.6F : 4.5F), 0.52F, 145, 242, 255, (int) ((1.0F - p) * 210));
             }
             Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
-            float slamR = enh ? 6.4F : 5.0F;
-            if (t >= 54.0F && t <= 73.0F) {
-                float prog = Mth.clamp((t - 54.0F) / 18.0F, 0.0F, 1.0F);
+            float slamR = enh ? 6.6F : 5.2F;
+            if (t >= 68.0F && t <= 87.0F) {
+                float prog = Mth.clamp((t - 68.0F) / 18.0F, 0.0F, 1.0F);
                 drawTelegraphCircle(poseStack, vc, rel.x, 0.09D, rel.z, slamR, prog);
             }
-            if (t >= 72.0F && t <= 86.0F) {
-                float p = (t - 72.0F) / 14.0F;
-                drawDualShockwave(poseStack, vc, rel.x, 0.14D, rel.z, 1.2F + p * (slamR + 1.0F), 0.72F, 195, 250, 255, (int) ((1.0F - p) * 240));
+            if (t >= 86.0F && t <= 102.0F) {
+                float p = (t - 86.0F) / 16.0F;
+                drawDualShockwave(poseStack, vc, rel.x, 0.14D, rel.z, 1.2F + p * (slamR + 1.2F), 0.76F, 195, 250, 255, (int) ((1.0F - p) * 245));
             }
         }
 
-        // 7. Sword Combo glowing dual-layer Hydro crescent slash waves
+        // 7. Sword Combo glowing dual-layer tilted diagonal Hydro crescent slash waves
         if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
-            if (t >= 28.0F && t <= 40.0F) {
-                float p = (t - 28.0F) / 12.0F;
-                float r = (enh ? 5.2F : 4.3F) + p * 1.4F;
-                int a = (int) ((1.0F - p) * 235);
-                drawHorizontalSlashArc(poseStack, vc, bodyYaw - 70.0F + p * 130.0F, r, 1.35F, 150.0F, 130, 240, 255, a);
-                drawHorizontalSlashArc(poseStack, vc, bodyYaw - 62.0F + p * 130.0F, r * 0.84F, 1.55F, 130.0F, 225, 252, 255, (int) (a * 0.75F));
+            if (t >= 26.0F && t <= 37.0F) {
+                float p = (t - 26.0F) / 11.0F;
+                float r = (enh ? 5.2F : 4.3F) + p * 1.5F;
+                int a = (int) ((1.0F - p) * 238);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 75.0F + p * 145.0F, r, 1.45F, 155.0F, -22.0F, 130, 240, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 66.0F + p * 145.0F, r * 0.84F, 1.65F, 135.0F, -22.0F, 225, 252, 255, (int) (a * 0.75F));
             }
-            if (t >= 53.0F && t <= 68.0F) {
-                float p = (t - 53.0F) / 15.0F;
-                float r = (enh ? 6.0F : 4.8F) + p * 2.2F;
-                int a = (int) ((1.0F - p) * 245);
-                drawHorizontalSlashArc(poseStack, vc, bodyYaw - 95.0F + p * 165.0F, r, 1.85F, 185.0F, 175, 248, 255, a);
-                drawHorizontalSlashArc(poseStack, vc, bodyYaw - 85.0F + p * 165.0F, r * 0.82F, 2.15F, 160.0F, 235, 254, 255, (int) (a * 0.75F));
-                drawDualShockwave(poseStack, vc, 0.0D, 0.12D, 0.0D, 1.5F + p * r, 0.55F, 120, 232, 255, (int) ((1.0F - p) * 190));
+            if (t >= 54.0F && t <= 68.0F) {
+                float p = (t - 54.0F) / 14.0F;
+                float r = (enh ? 6.2F : 5.0F) + p * 2.2F;
+                int a = (int) ((1.0F - p) * 248);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 90.0F + p * 170.0F, r, 1.75F, 185.0F, 34.0F, 175, 248, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 80.0F + p * 170.0F, r * 0.82F, 2.00F, 160.0F, 34.0F, 235, 254, 255, (int) (a * 0.78F));
+                drawDualShockwave(poseStack, vc, 0.0D, 0.12D, 0.0D, 1.5F + p * r, 0.58F, 120, 232, 255, (int) ((1.0F - p) * 200));
             }
         }
 
@@ -648,10 +664,19 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
 
     private static void drawHorizontalSlashArc(PoseStack poseStack, VertexConsumer vc, float centerYawDeg,
                                                float radius, float heightY, float arcDeg, int r, int g, int b, int alpha) {
+        drawTiltedSlashArc(poseStack, vc, centerYawDeg, radius, heightY, arcDeg, 0.0F, r, g, b, alpha);
+    }
+
+    private static void drawTiltedSlashArc(PoseStack poseStack, VertexConsumer vc, float centerYawDeg,
+                                           float radius, float heightY, float arcDeg, float tiltDeg,
+                                           int r, int g, int b, int alpha) {
         if (alpha <= 4) return;
         poseStack.pushPose();
         poseStack.translate(0.0D, heightY, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - centerYawDeg));
+        if (Math.abs(tiltDeg) > 0.1F) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees(tiltDeg));
+        }
         Matrix4f mat = poseStack.last().pose();
         int segs = 22;
         float halfRad = (arcDeg * 0.5F) * Mth.DEG_TO_RAD;
@@ -705,17 +730,19 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             BossCameraShake.triggerHitstop(pos, 2, 0.54F, 26.0D);
         } else if (st == HydroTulpaEntity.STATE_SPEAR_TOSS && t == 38) {
             BossCameraShake.triggerAt(pos, 0.34F, 24.0D);
-        } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && (t == 38 || t == 72)) {
-            if (t == 72) {
-                BossCameraShake.triggerHitstop(pos, 3, 0.72F, 30.0D);
+        } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && (t == 39 || t == 61 || t == 86)) {
+            if (t == 86) {
+                BossCameraShake.triggerHitstop(pos, 3, 0.78F, 32.0D);
+            } else if (t == 61) {
+                BossCameraShake.triggerAt(pos, 0.46F, 28.0D);
             } else {
-                BossCameraShake.triggerAt(pos, 0.40F, 26.0D);
+                BossCameraShake.triggerAt(pos, 0.36F, 26.0D);
             }
-        } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO && (t == 32 || t == 56)) {
-            if (t == 56) {
-                BossCameraShake.triggerHitstop(pos, 2, 0.58F, 28.0D);
+        } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO && (t == 30 || t == 57)) {
+            if (t == 57) {
+                BossCameraShake.triggerHitstop(pos, 2, 0.62F, 28.0D);
             } else {
-                BossCameraShake.triggerAt(pos, 0.36F, 24.0D);
+                BossCameraShake.triggerAt(pos, 0.38F, 24.0D);
             }
         } else if (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE && t == 86) {
             BossCameraShake.triggerHitstop(pos, 4, 0.80F, 34.0D);
