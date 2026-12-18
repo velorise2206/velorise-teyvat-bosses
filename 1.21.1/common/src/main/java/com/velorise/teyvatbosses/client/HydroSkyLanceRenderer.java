@@ -13,9 +13,11 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
-import org.joml.Matrix4f;
 
-/** Renderer for {@link HydroSkyLanceEntity} with sky-drop plunge, crisp Genshin white-cyan AoE telegraph ring, and detonation shockwave. */
+/**
+ * Renderer for {@link HydroSkyLanceEntity} with sky-drop plunge, hitbox-matched 5.4m Genshin
+ * AoE telegraph, textured conical landing splash skirt, and massive 100% ATK Hydro detonation burst.
+ */
 public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance_emissive.png");
@@ -32,11 +34,39 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     public void render(HydroSkyLanceEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float age = entity.getLanceAge() + partialTicks;
-        // Draw crisp white-rimmed cyan AoE ground telegraph before detonation
+
+        // 1. Hitbox-matched 1:1 AoE ground telegraph (5.4F) before detonation
         if (age < HydroSkyLanceEntity.DETONATE_TICK + 4.0F) {
             float prog = Mth.clamp(age / (float) HydroSkyLanceEntity.DETONATE_TICK, 0.0F, 1.0F);
-            drawHydroRing(poseStack, buffer.getBuffer(RenderType.lightning()), 5.4F, prog);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.0D, 0.0D, 5.4F, prog);
         }
+
+        // 2. Textured conical water bursts (batched on SHOCKWAVE_SKIRT_TEX)
+        boolean plungeBurst = age >= HydroSkyLanceEntity.DROP_TICK && age <= HydroSkyLanceEntity.DROP_TICK + 14.0F;
+        boolean detonateBurst = age >= HydroSkyLanceEntity.DETONATE_TICK && age <= HydroSkyLanceEntity.DETONATE_TICK + 18.0F;
+        if (plungeBurst || detonateBurst) {
+            VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
+            if (plungeBurst) {
+                float p = (age - HydroSkyLanceEntity.DROP_TICK) / 14.0F;
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 2.4F, 2.4F, p);
+            }
+            if (detonateBurst) {
+                float p = (age - HydroSkyLanceEntity.DETONATE_TICK) / 18.0F;
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.4F, 4.8F, p);
+            }
+        }
+
+        // 3. Impact star flare right at detonation hit-frame
+        if (age >= HydroSkyLanceEntity.DETONATE_TICK && age <= HydroSkyLanceEntity.DETONATE_TICK + 8.0F) {
+            float fp = (age - HydroSkyLanceEntity.DETONATE_TICK) / 8.0F;
+            VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+            GenshinVfxHelper.drawBillboardFlare(
+                    poseStack, flareVc, 0.0D, 1.4D, 0.0D,
+                    3.2F * (1.0F - fp * 0.4F), fp * 90.0F,
+                    225, 252, 255, (int) ((1.0F - fp) * 255.0F)
+            );
+        }
+
         if (age >= HydroSkyLanceEntity.DETONATE_TICK + 6.0F) {
             return;
         }
@@ -62,31 +92,5 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
         model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xF0A0F6FF);
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);
-    }
-
-    private static void drawHydroRing(PoseStack poseStack, VertexConsumer vc, float radius, float progress) {
-        poseStack.pushPose();
-        poseStack.translate(0.0D, 0.09D, 0.0D);
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 36;
-        float fillR = Math.max(0.25F, radius * progress);
-        float rIn = Math.max(0.1F, radius - 0.26F);
-        int rimAlpha = (int) (185 + 70 * progress);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            // Bright white-cyan outer ring (Genshin Impact Triple Lancestrike style)
-            vc.addVertex(mat, c0 * rIn, 0.01F, s0 * rIn).setColor(165, 244, 255, rimAlpha);
-            vc.addVertex(mat, c1 * rIn, 0.01F, s1 * rIn).setColor(165, 244, 255, rimAlpha);
-            vc.addVertex(mat, c1 * radius, 0.01F, s1 * radius).setColor(235, 253, 255, rimAlpha);
-            vc.addVertex(mat, c0 * radius, 0.01F, s0 * radius).setColor(235, 253, 255, rimAlpha);
-
-            vc.addVertex(mat, c0 * 0.1F, 0.015F, s0 * 0.1F).setColor(45, 185, 255, 65);
-            vc.addVertex(mat, c1 * 0.1F, 0.015F, s1 * 0.1F).setColor(45, 185, 255, 65);
-            vc.addVertex(mat, c1 * fillR, 0.015F, s1 * fillR).setColor(135, 242, 255, 125);
-            vc.addVertex(mat, c0 * fillR, 0.015F, s0 * fillR).setColor(135, 242, 255, 125);
-        }
-        poseStack.popPose();
     }
 }

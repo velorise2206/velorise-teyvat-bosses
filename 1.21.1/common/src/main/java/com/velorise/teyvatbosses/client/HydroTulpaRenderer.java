@@ -20,7 +20,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -317,7 +316,13 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         // 3D Eye Glint Star telegraph before major strikes (Ruin Guard style)
         float glint = computeEyeGlintIntensity(animState, stateTicks);
         if (glint > 0.02F && !hiddenInDive) {
-            drawEyeGlintStar(poseStack, buffer.getBuffer(RenderType.lightning()), bodyYaw, renderScale, glint, clientSec);
+            VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+            Vec3 eyeFwd = Vec3.directionFromRotation(0.0F, bodyYaw).scale(1.05D * renderScale);
+            GenshinVfxHelper.drawBillboardFlare(
+                    poseStack, flareVc, eyeFwd.x, 2.55D * renderScale, eyeFwd.z,
+                    (0.65F + 0.50F * glint) * renderScale, clientSec * 65.0F,
+                    225, 252, 255, Mth.clamp((int) (glint * 250.0F), 0, 255)
+            );
         }
 
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
@@ -428,39 +433,13 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         return 0.0F;
     }
 
-    private static void drawEyeGlintStar(PoseStack poseStack, VertexConsumer vc, float bodyYaw,
-                                         float scale, float intensity, float clientSec) {
-        poseStack.pushPose();
-        Vec3 forward = Vec3.directionFromRotation(0.0F, bodyYaw).scale(1.05D * scale);
-        poseStack.translate(forward.x, 2.55D * scale, forward.z);
-        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
-        poseStack.mulPose(Axis.ZP.rotationDegrees(clientSec * 45.0F));
-        Matrix4f mat = poseStack.last().pose();
-
-        float len = (0.55F + 0.45F * intensity) * scale;
-        float thick = 0.09F * scale;
-        int alpha = Mth.clamp((int) (intensity * 245.0F), 0, 255);
-
-        // Horizontal + Vertical + Diagonal 4-point Hydro glint star
-        emitStarRay(mat, vc, len, thick, 235, 252, 255, alpha);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(90.0F));
-        emitStarRay(poseStack.last().pose(), vc, len * 0.85F, thick, 180, 245, 255, alpha);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(45.0F));
-        emitStarRay(poseStack.last().pose(), vc, len * 0.48F, thick * 0.7F, 120, 232, 255, (int) (alpha * 0.75F));
-        poseStack.popPose();
-    }
-
-    private static void emitStarRay(Matrix4f mat, VertexConsumer vc, float halfLen, float halfThick,
-                                    int r, int g, int b, int alpha) {
-        vc.addVertex(mat, -halfLen, 0.0F, 0.0F).setColor(r, g, b, 0);
-        vc.addVertex(mat, 0.0F, -halfThick, 0.0F).setColor(r, g, b, alpha);
-        vc.addVertex(mat, halfLen, 0.0F, 0.0F).setColor(r, g, b, 0);
-        vc.addVertex(mat, 0.0F, halfThick, 0.0F).setColor(r, g, b, alpha);
-    }
-
+    /**
+     * Renders all Hydro Tulpa combat VFX using textured 3D meshes under
+     * {@link RenderType#entityTranslucentEmissive} with strict per-texture buffer batching
+     * and 1:1 entity hitbox parity (following MINECRAFT_GENSHIN_VFX_GUIDE.md).
+     */
     private void renderCombatVfx(HydroTulpaEntity entity, int st, float t, float bodyYaw, float clientSec,
                                  float partialTicks, PoseStack poseStack, MultiBufferSource buffer) {
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
         boolean enh = entity.isEnhanced();
         Vec3 entityPos = new Vec3(
                 Mth.lerp(partialTicks, entity.xo, entity.getX()),
@@ -468,255 +447,172 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 Mth.lerp(partialTicks, entity.zo, entity.getZ())
         );
 
-        // 1. Dormant water ripples
-        if (st == HydroTulpaEntity.STATE_DORMANT) {
-            float wave = (clientSec * 0.65F) % 1.0F;
-            drawShockwaveRing(poseStack, vc, 0.0D, 0.08D, 0.0D, 0.8F + wave * 2.4F, 0.22F, 95, 225, 255, (int) ((1.0F - wave) * 160));
-            return;
-        }
-
-        // 2. Intro emergence shockwaves
-        if (st == HydroTulpaEntity.STATE_INTRO && t >= 4.0F && t <= 36.0F) {
-            float prog = (t - 4.0F) / 32.0F;
-            drawDualShockwave(poseStack, vc, 0.0D, 0.10D, 0.0D, 1.2F + prog * 5.8F, 0.45F, 120, 235, 255, (int) ((1.0F - prog) * 210));
-        }
-
-        // 3. Dive & Teleport splash rings (submerge & emerge)
-        if (st == HydroTulpaEntity.STATE_DIVE_TELEPORT) {
-            if (t >= 2.0F && t <= 16.0F) {
-                float p = (t - 2.0F) / 14.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.10D, 0.0D, 1.0F + p * 4.2F, 0.38F, 110, 230, 255, (int) ((1.0F - p) * 200));
-            } else if (t >= 24.0F && t <= 39.0F) {
-                float p = (t - 24.0F) / 15.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.10D, 0.0D, 1.2F + p * 5.2F, 0.48F, 145, 245, 255, (int) ((1.0F - p) * 220));
-            }
-        }
-
-        // 4. Fist Strike ground telegraph + dual impact shockwave
-        if (st == HydroTulpaEntity.STATE_FIST_STRIKE) {
+        // =====================================================================
+        // PASS 1: Ground Telegraphs (Pattern C — 1:1 hitbox radii)
+        // =====================================================================
+        if (st == HydroTulpaEntity.STATE_FIST_STRIKE && t >= 4.0F && t <= 27.0F) {
             Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
-            if (t >= 4.0F && t <= 27.0F) {
-                float prog = Mth.clamp((t - 4.0F) / 22.0F, 0.0F, 1.0F);
-                drawTelegraphCircle(poseStack, vc, rel.x, 0.09D, rel.z, 4.4F, prog);
-            }
-            if (t >= 26.0F && t <= 38.0F) {
-                float p = (t - 26.0F) / 12.0F;
-                drawDualShockwave(poseStack, vc, rel.x, 0.12D, rel.z, 1.0F + p * 4.8F, 0.55F, 160, 245, 255, (int) ((1.0F - p) * 230));
-            }
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, rel.x, 0.0D, rel.z, 4.4F, Mth.clamp((t - 4.0F) / 22.0F, 0.0F, 1.0F));
+        } else if (st == HydroTulpaEntity.STATE_SPEAR_TOSS && t >= 12.0F && t <= 39.0F) {
+            Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, rel.x, 0.0D, rel.z, enh ? 5.2F : 3.4F, Mth.clamp((t - 12.0F) / 26.0F, 0.0F, 1.0F));
+        } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && t >= 68.0F && t <= 87.0F) {
+            Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, rel.x, 0.0D, rel.z, enh ? 6.6F : 5.2F, Mth.clamp((t - 68.0F) / 18.0F, 0.0F, 1.0F));
         }
 
-        // 5. Spear Toss ground target telegraph + release burst ring
-        if (st == HydroTulpaEntity.STATE_SPEAR_TOSS) {
-            if (t >= 12.0F && t <= 39.0F) {
-                Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
-                float prog = Mth.clamp((t - 12.0F) / 26.0F, 0.0F, 1.0F);
-                drawTelegraphCircle(poseStack, vc, rel.x, 0.09D, rel.z, enh ? 4.8F : 3.4F, prog);
-            }
-            if (t >= 37.0F && t <= 47.0F) {
-                float p = (t - 37.0F) / 10.0F;
-                drawShockwaveRing(poseStack, vc, 0.0D, 0.12D, 0.0D, 1.2F + p * 3.4F, 0.35F, 165, 246, 255, (int) ((1.0F - p) * 200));
-            }
-        }
-
-        // 6. Hammer Whirl tilted 3D diagonal hydro arcs (2 sweeps) + Slam telegraph + dual impact shockwave
+        // =====================================================================
+        // PASS 2: Textured 4x2 Alpha-Erosion Hydro Slashes (Pattern A — batched)
+        // =====================================================================
         if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
-            if (t >= 33.0F && t <= 46.0F) {
-                float p = (t - 33.0F) / 13.0F;
-                float r = enh ? 5.6F : 4.6F;
-                int a = (int) (Math.sin(p * Math.PI) * 225);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 40.0F + p * 290.0F, r * 1.5F, 2.30F, 210.0F, 24.0F, 110, 232, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 20.0F + p * 290.0F, r * 1.26F, 2.90F, 170.0F, 28.0F, 195, 250, 255, (int) (a * 0.72F));
-            }
-            if (t >= 39.0F && t <= 50.0F) {
-                float p = (t - 39.0F) / 11.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.11D, 0.0D, 1.6F + p * (enh ? 5.0F : 4.0F), 0.45F, 120, 235, 255, (int) ((1.0F - p) * 185));
-            }
-            if (t >= 55.0F && t <= 68.0F) {
-                float p = (t - 55.0F) / 13.0F;
-                float r = enh ? 6.1F : 5.1F;
-                int a = (int) (Math.sin(p * Math.PI) * 240);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 50.0F + p * 310.0F, r * 1.5F, 2.50F, 225.0F, 30.0F, 130, 238, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 30.0F + p * 310.0F, r * 1.26F, 3.20F, 185.0F, 34.0F, 215, 252, 255, (int) (a * 0.78F));
-            }
-            if (t >= 61.0F && t <= 72.0F) {
-                float p = (t - 61.0F) / 11.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.12D, 0.0D, 1.8F + p * (enh ? 5.6F : 4.5F), 0.52F, 145, 242, 255, (int) ((1.0F - p) * 210));
-            }
-            Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
-            float slamR = enh ? 6.6F : 5.2F;
-            if (t >= 68.0F && t <= 87.0F) {
-                float prog = Mth.clamp((t - 68.0F) / 18.0F, 0.0F, 1.0F);
-                drawTelegraphCircle(poseStack, vc, rel.x, 0.09D, rel.z, slamR, prog);
-            }
-            if (t >= 86.0F && t <= 102.0F) {
-                float p = (t - 86.0F) / 16.0F;
-                drawDualShockwave(poseStack, vc, rel.x, 0.14D, rel.z, 1.2F + p * (slamR + 1.2F), 0.76F, 195, 250, 255, (int) ((1.0F - p) * 245));
-            }
-        }
-
-        // 7. Sword Combo glowing dual-layer tilted diagonal Hydro crescent slash waves
-        if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
-            if (t >= 26.0F && t <= 37.0F) {
-                float p = (t - 26.0F) / 11.0F;
-                float r = (enh ? 5.2F : 4.3F) + p * 1.5F;
-                int a = (int) ((1.0F - p) * 238);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 75.0F + p * 145.0F, r * 1.5F, 2.90F, 155.0F, -22.0F, 130, 240, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 66.0F + p * 145.0F, r * 1.26F, 3.30F, 135.0F, -22.0F, 225, 252, 255, (int) (a * 0.75F));
-            }
-            if (t >= 54.0F && t <= 68.0F) {
-                float p = (t - 54.0F) / 14.0F;
-                float r = (enh ? 6.2F : 5.0F) + p * 2.2F;
-                int a = (int) ((1.0F - p) * 248);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 90.0F + p * 170.0F, r * 1.5F, 3.50F, 185.0F, 34.0F, 175, 248, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 80.0F + p * 170.0F, r * 1.23F, 4.00F, 160.0F, 34.0F, 235, 254, 255, (int) (a * 0.78F));
-                drawDualShockwave(poseStack, vc, 0.0D, 0.12D, 0.0D, 1.5F + p * r, 0.58F, 120, 232, 255, (int) ((1.0F - p) * 200));
-            }
-        }
-
-        // 8. Triple Lancestrike summon & detonation dual shockwaves
-        if (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE) {
-            if (t >= 24.0F && t <= 36.0F) {
-                float p = (t - 24.0F) / 12.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.10D, 0.0D, 1.2F + p * 4.5F, 0.42F, 100, 228, 255, (int) ((1.0F - p) * 200));
-            }
-            if (t >= 86.0F && t <= 102.0F) {
-                float p = (t - 86.0F) / 16.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.14D, 0.0D, 1.4F + p * 6.8F, 0.78F, 190, 250, 255, (int) ((1.0F - p) * 245));
-            }
-        }
-
-        // 9. Absorb Half-Tulpa 3D Hydro siphon beam + Enhanced surge ring
-        if (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA) {
-            if (t >= 1.0F && t <= 50.0F) {
-                int targetId = entity.getAbsorbTargetEntityId();
-                Entity half = (targetId >= 0) ? entity.level().getEntity(targetId) : null;
-                if (half != null && half.isAlive()) {
-                    Vec3 halfPos = new Vec3(
-                            Mth.lerp(partialTicks, half.xo, half.getX()),
-                            Mth.lerp(partialTicks, half.yo, half.getY()) + 0.9D,
-                            Mth.lerp(partialTicks, half.zo, half.getZ())
-                    );
-                    Vec3 relTarget = halfPos.subtract(entityPos);
-                    drawSiphonBeam(poseStack, vc, new Vec3(0.0D, 4.4D, 0.0D), relTarget, clientSec);
+            boolean sw1 = (t >= 33.0F && t <= 49.0F);
+            boolean sw2 = (t >= 55.0F && t <= 71.0F);
+            if (sw1 || sw2) {
+                VertexConsumer slashVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SLASH_EROSION_TEX, false));
+                if (sw1) {
+                    float p = (t - 33.0F) / 16.0F;
+                    float rad = enh ? 5.8F : 4.8F;
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 35.0F + GenshinVfxHelper.easeOutExpo(p) * 240.0F,
+                            2.35D, rad, 1.85F, 215.0F, 24.0F, 6.0F);
                 }
-            } else if (t >= 50.0F && t <= 68.0F) {
-                float p = (t - 50.0F) / 18.0F;
-                drawDualShockwave(poseStack, vc, 0.0D, 0.14D, 0.0D, 1.2F + p * 6.2F, 0.65F, 200, 250, 255, (int) ((1.0F - p) * 235));
+                if (sw2) {
+                    float p = (t - 55.0F) / 16.0F;
+                    float rad = enh ? 6.2F : 5.2F;
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 45.0F + GenshinVfxHelper.easeOutExpo(p) * 260.0F,
+                            2.55D, rad, 2.05F, 225.0F, 30.0F, 8.0F);
+                }
+            }
+        } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
+            boolean s1 = (t >= 26.0F && t <= 41.0F);
+            boolean s2 = (t >= 54.0F && t <= 72.0F);
+            if (s1 || s2) {
+                VertexConsumer slashVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SLASH_EROSION_TEX, false));
+                if (s1) {
+                    float p = (t - 26.0F) / 15.0F;
+                    float rad = enh ? 7.6F : 6.4F;
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 55.0F + GenshinVfxHelper.easeOutExpo(p) * 115.0F,
+                            2.85D, rad, 2.15F, 155.0F, -22.0F, 4.0F);
+                }
+                if (s2) {
+                    float p = (t - 54.0F) / 18.0F;
+                    float rad = enh ? 8.8F : 7.4F;
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 68.0F + GenshinVfxHelper.easeOutExpo(p) * 140.0F,
+                            3.35D, rad, 2.55F, 185.0F, 34.0F, -6.0F);
+                }
             }
         }
 
-        // 10. Absorb Interrupted shatter burst ring
-        if (st == HydroTulpaEntity.STATE_ABSORB_INTERRUPTED && t >= 0.0F && t <= 16.0F) {
-            float p = t / 16.0F;
-            drawDualShockwave(poseStack, vc, 0.0D, 0.14D, 0.0D, 0.9F + p * 4.6F, 0.50F, 210, 250, 255, (int) ((1.0F - p) * 230));
+        // =====================================================================
+        // PASS 3: Textured Conical Shockwave & Splash Skirts (Pattern B — batched)
+        // =====================================================================
+        boolean needsSkirt =
+                (st == HydroTulpaEntity.STATE_DORMANT)
+                || (st == HydroTulpaEntity.STATE_INTRO && t >= 4.0F && t <= 36.0F)
+                || (st == HydroTulpaEntity.STATE_DIVE_TELEPORT && ((t >= 2.0F && t <= 16.0F) || (t >= 24.0F && t <= 39.0F)))
+                || (st == HydroTulpaEntity.STATE_FIST_STRIKE && t >= 26.0F && t <= 42.0F)
+                || (st == HydroTulpaEntity.STATE_SPEAR_TOSS && t >= 37.0F && t <= 48.0F)
+                || (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && ((t >= 39.0F && t <= 51.0F) || (t >= 61.0F && t <= 73.0F) || (t >= 86.0F && t <= 106.0F)))
+                || (st == HydroTulpaEntity.STATE_SWORD_COMBO && t >= 55.0F && t <= 72.0F)
+                || (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE && ((t >= 24.0F && t <= 38.0F) || (t >= 86.0F && t <= 106.0F)))
+                || (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA && t >= 50.0F && t <= 68.0F)
+                || (st == HydroTulpaEntity.STATE_ABSORB_INTERRUPTED && t >= 0.0F && t <= 16.0F);
+
+        if (needsSkirt) {
+            VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
+            if (st == HydroTulpaEntity.STATE_DORMANT) {
+                float wave = (clientSec * 0.65F) % 1.0F;
+                float r = 0.9F + wave * 2.5F;
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.08D, 0.0D,
+                        r * 0.72F, r, 0.16F, 2.0F, clientSec * 0.2F, 70, 215, 255, (int) ((1.0F - wave) * 165.0F), 20);
+            } else if (st == HydroTulpaEntity.STATE_INTRO) {
+                float prog = (t - 4.0F) / 32.0F;
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.4F, 3.8F, prog);
+            } else if (st == HydroTulpaEntity.STATE_DIVE_TELEPORT) {
+                if (t <= 16.0F) {
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.2F, 2.8F, (t - 2.0F) / 14.0F);
+                } else {
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.0F, 4.0F, (t - 24.0F) / 15.0F);
+                }
+            } else if (st == HydroTulpaEntity.STATE_FIST_STRIKE) {
+                Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, 0.0D, rel.z, 4.4F, 3.4F, (t - 26.0F) / 16.0F);
+            } else if (st == HydroTulpaEntity.STATE_SPEAR_TOSS) {
+                float p = (t - 37.0F) / 11.0F;
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.10D, 0.0D,
+                        1.0F + p * 2.4F, 1.4F + p * 3.4F, 0.45F * (1.0F - p), 3.0F, p * 0.3F,
+                        165, 244, 255, (int) ((1.0F - p) * 210.0F), 30);
+            } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
+                if (t >= 39.0F && t <= 51.0F) {
+                    float p = (t - 39.0F) / 12.0F;
+                    float rad = enh ? 5.8F : 4.8F;
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.10D, 0.0D,
+                            rad * (0.45F + 0.35F * p), rad * (0.65F + 0.35F * p), 0.75F * (1.0F - p), 3.0F, p * 0.4F,
+                            70, 215, 255, (int) ((1.0F - p) * 200.0F), 25);
+                }
+                if (t >= 61.0F && t <= 73.0F) {
+                    float p = (t - 61.0F) / 12.0F;
+                    float rad = enh ? 6.2F : 5.2F;
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.10D, 0.0D,
+                            rad * (0.45F + 0.35F * p), rad * (0.65F + 0.35F * p), 0.90F * (1.0F - p), 3.0F, -p * 0.4F,
+                            110, 232, 255, (int) ((1.0F - p) * 220.0F), 30);
+                }
+                if (t >= 86.0F && t <= 106.0F) {
+                    Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
+                    float slamR = enh ? 6.6F : 5.2F;
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, 0.0D, rel.z, slamR, enh ? 5.2F : 4.2F, (t - 86.0F) / 20.0F);
+                }
+            } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
+                float p = (t - 55.0F) / 17.0F;
+                Vec3 fwd = Vec3.directionFromRotation(0.0F, bodyYaw).scale(4.0D);
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, fwd.x, 0.0D, fwd.z, enh ? 5.2F : 4.2F, enh ? 3.2F : 2.5F, p);
+            } else if (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE) {
+                if (t <= 38.0F) {
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.4F, 3.0F, (t - 24.0F) / 14.0F);
+                } else {
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 6.4F, 5.0F, (t - 86.0F) / 20.0F);
+                }
+            } else if (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA) {
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 6.0F, 4.2F, (t - 50.0F) / 18.0F);
+            } else if (st == HydroTulpaEntity.STATE_ABSORB_INTERRUPTED) {
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.6F, 3.2F, t / 16.0F);
+            }
         }
-    }
 
-    private static void drawDualShockwave(PoseStack poseStack, VertexConsumer vc, double x, double y, double z,
-                                          float radius, float thickness, int r, int g, int b, int alpha) {
-        drawShockwaveRing(poseStack, vc, x, y, z, radius, thickness, r, g, b, alpha);
-        drawShockwaveRing(poseStack, vc, x, y + 0.05D, z, radius * 0.78F, thickness * 0.55F, 235, 253, 255, (int) (alpha * 0.72F));
-    }
-
-    private static void drawTelegraphCircle(PoseStack poseStack, VertexConsumer vc, double x, double y, double z, float radius, float progress) {
-        poseStack.pushPose();
-        poseStack.translate(x, y, z);
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 36;
-        float fillR = Math.max(0.25F, radius * progress);
-        float rIn = Math.max(0.1F, radius - 0.24F);
-        int rimAlpha = (int) (175 + 75 * progress);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn, 0.01F, s0 * rIn).setColor(165, 244, 255, rimAlpha);
-            vc.addVertex(mat, c1 * rIn, 0.01F, s1 * rIn).setColor(165, 244, 255, rimAlpha);
-            vc.addVertex(mat, c1 * radius, 0.01F, s1 * radius).setColor(230, 252, 255, rimAlpha);
-            vc.addVertex(mat, c0 * radius, 0.01F, s0 * radius).setColor(230, 252, 255, rimAlpha);
-            vc.addVertex(mat, c0 * 0.08F, 0.015F, s0 * 0.08F).setColor(45, 185, 255, 55);
-            vc.addVertex(mat, c1 * 0.08F, 0.015F, s1 * 0.08F).setColor(45, 185, 255, 55);
-            vc.addVertex(mat, c1 * fillR, 0.015F, s1 * fillR).setColor(115, 236, 255, 110);
-            vc.addVertex(mat, c0 * fillR, 0.015F, s0 * fillR).setColor(115, 236, 255, 110);
+        // =====================================================================
+        // PASS 4: Textured Flowing Siphon Beam (beam_flow.png)
+        // =====================================================================
+        if (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA && t >= 1.0F && t <= 50.0F) {
+            int targetId = entity.getAbsorbTargetEntityId();
+            Entity half = (targetId >= 0) ? entity.level().getEntity(targetId) : null;
+            if (half != null && half.isAlive()) {
+                Vec3 halfPos = new Vec3(
+                        Mth.lerp(partialTicks, half.xo, half.getX()),
+                        Mth.lerp(partialTicks, half.yo, half.getY()) + 0.9D,
+                        Mth.lerp(partialTicks, half.zo, half.getZ())
+                );
+                Vec3 relTarget = halfPos.subtract(entityPos);
+                VertexConsumer beamVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.BEAM_FLOW_TEX, false));
+                float w = 0.34F + 0.07F * Mth.sin(clientSec * 18.0F);
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, new Vec3(0.0D, 4.4D, 0.0D), relTarget, w, -clientSec * 2.2F, 70, 215, 255, 225);
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, new Vec3(0.0D, 4.4D, 0.0D), relTarget, w * 0.45F, -clientSec * 3.4F, 225, 252, 255, 250);
+            }
         }
-        poseStack.popPose();
-    }
 
-    private static void drawShockwaveRing(PoseStack poseStack, VertexConsumer vc, double x, double y, double z,
-                                          float radius, float thickness, int r, int g, int b, int alpha) {
-        if (alpha <= 4) return;
-        poseStack.pushPose();
-        poseStack.translate(x, y, z);
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 32;
-        float rIn = Math.max(0.08F, radius - thickness);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn, 0.02F, s0 * rIn).setColor(r, g, b, alpha / 3);
-            vc.addVertex(mat, c1 * rIn, 0.02F, s1 * rIn).setColor(r, g, b, alpha / 3);
-            vc.addVertex(mat, c1 * radius, 0.08F, s1 * radius).setColor(r, g, b, alpha);
-            vc.addVertex(mat, c0 * radius, 0.08F, s0 * radius).setColor(r, g, b, alpha);
+        // =====================================================================
+        // PASS 5: Impact Hit-Frame Star Flares (Pattern D — flare_star.png)
+        // =====================================================================
+        if ((st == HydroTulpaEntity.STATE_FIST_STRIKE && t >= 26.0F && t <= 33.0F)
+                || (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && t >= 86.0F && t <= 94.0F)) {
+            Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
+            float fp = (st == HydroTulpaEntity.STATE_FIST_STRIKE) ? (t - 26.0F) / 7.0F : (t - 86.0F) / 8.0F;
+            float sz = (st == HydroTulpaEntity.STATE_FIST_STRIKE) ? 2.4F : (enh ? 3.8F : 3.0F);
+            VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+            GenshinVfxHelper.drawBillboardFlare(
+                    poseStack, flareVc, rel.x, 0.85D, rel.z,
+                    sz * (1.0F - fp * 0.4F), fp * 85.0F,
+                    225, 252, 255, (int) ((1.0F - fp) * 255.0F)
+            );
         }
-        poseStack.popPose();
-    }
-
-    private static void drawHorizontalSlashArc(PoseStack poseStack, VertexConsumer vc, float centerYawDeg,
-                                               float radius, float heightY, float arcDeg, int r, int g, int b, int alpha) {
-        drawTiltedSlashArc(poseStack, vc, centerYawDeg, radius, heightY, arcDeg, 0.0F, r, g, b, alpha);
-    }
-
-    private static void drawTiltedSlashArc(PoseStack poseStack, VertexConsumer vc, float centerYawDeg,
-                                           float radius, float heightY, float arcDeg, float tiltDeg,
-                                           int r, int g, int b, int alpha) {
-        if (alpha <= 4) return;
-        poseStack.pushPose();
-        poseStack.translate(0.0D, heightY, 0.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - centerYawDeg));
-        if (Math.abs(tiltDeg) > 0.1F) {
-            poseStack.mulPose(Axis.ZP.rotationDegrees(tiltDeg));
-        }
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 22;
-        float halfRad = (arcDeg * 0.5F) * Mth.DEG_TO_RAD;
-        float rIn = Math.max(0.5F, radius - 1.35F);
-        for (int i = 0; i < segs; i++) {
-            float f0 = (float) i / segs;
-            float f1 = (float) (i + 1) / segs;
-            float a0 = -halfRad + f0 * (halfRad * 2.0F);
-            float a1 = -halfRad + f1 * (halfRad * 2.0F);
-            float s0 = Mth.sin(a0), c0 = -Mth.cos(a0);
-            float s1 = Mth.sin(a1), c1 = -Mth.cos(a1);
-            int aOuter0 = (int) (alpha * Mth.sin(f0 * (float) Math.PI));
-            int aOuter1 = (int) (alpha * Mth.sin(f1 * (float) Math.PI));
-            vc.addVertex(mat, s0 * rIn, -0.18F, c0 * rIn).setColor(r, g, b, aOuter0 / 4);
-            vc.addVertex(mat, s1 * rIn, -0.18F, c1 * rIn).setColor(r, g, b, aOuter1 / 4);
-            vc.addVertex(mat, s1 * radius, 0.28F, c1 * radius).setColor(235, 252, 255, aOuter1);
-            vc.addVertex(mat, s0 * radius, 0.28F, c0 * radius).setColor(235, 252, 255, aOuter0);
-        }
-        poseStack.popPose();
-    }
-
-    private static void drawSiphonBeam(PoseStack poseStack, VertexConsumer vc, Vec3 start, Vec3 end, float timeSec) {
-        Vec3 diff = end.subtract(start);
-        double len = diff.length();
-        if (len < 0.2D) return;
-        Vec3 dir = diff.scale(1.0D / len);
-        Vec3 up = Math.abs(dir.y) > 0.92D ? new Vec3(1.0D, 0.0D, 0.0D) : new Vec3(0.0D, 1.0D, 0.0D);
-        Vec3 right = dir.cross(up).normalize();
-        Vec3 ortho = right.cross(dir).normalize();
-        float w = 0.22F + 0.06F * Mth.sin(timeSec * 18.0F);
-        Matrix4f mat = poseStack.last().pose();
-        emitBeamQuad(mat, vc, start, end, right.scale(w), 115, 238, 255, 210);
-        emitBeamQuad(mat, vc, start, end, ortho.scale(w), 185, 248, 255, 210);
-    }
-
-    private static void emitBeamQuad(Matrix4f mat, VertexConsumer vc, Vec3 a, Vec3 b, Vec3 halfWidth, int r, int g, int bl, int alpha) {
-        vc.addVertex(mat, (float) (a.x - halfWidth.x), (float) (a.y - halfWidth.y), (float) (a.z - halfWidth.z)).setColor(r, g, bl, alpha);
-        vc.addVertex(mat, (float) (a.x + halfWidth.x), (float) (a.y + halfWidth.y), (float) (a.z + halfWidth.z)).setColor(r, g, bl, alpha);
-        vc.addVertex(mat, (float) (b.x + halfWidth.x), (float) (b.y + halfWidth.y), (float) (b.z + halfWidth.z)).setColor(r, g, bl, alpha);
-        vc.addVertex(mat, (float) (b.x - halfWidth.x), (float) (b.y - halfWidth.y), (float) (b.z - halfWidth.z)).setColor(r, g, bl, alpha);
     }
 
     private static void triggerCameraShake(HydroTulpaEntity entity, AnimSM sm) {

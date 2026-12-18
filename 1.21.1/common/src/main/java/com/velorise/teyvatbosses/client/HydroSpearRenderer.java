@@ -13,9 +13,13 @@ import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
-/** Renderer for {@link HydroSpearProjectileEntity} with spinning water-vortex collar and Enhanced scaling. */
+/**
+ * Renderer for {@link HydroSpearProjectileEntity} with tip-first flight alignment,
+ * spinning water-vortex collar, Enhanced scaling, and textured Genshin-style 3D water burst on impact.
+ */
 public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_spear.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_spear_emissive.png");
@@ -32,17 +36,52 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
     public void render(HydroSpearProjectileEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
-        float s = entity.isEnhanced() ? 1.35F : 1.0F;
-        model.vortex_ring.zRot = (entity.tickCount + partialTicks) * 0.45F;
+        boolean enh = entity.isEnhanced();
+        float s = enh ? 1.35F : 1.0F;
+        int stuckTicks = entity.getStuckTicks();
+
+        // Textured Genshin-style conical water burst + impact star flare upon ground impact (1:1 hitbox radius)
+        if (stuckTicks > 0) {
+            float prog = Mth.clamp((stuckTicks + partialTicks) / (float) HydroSpearProjectileEntity.STUCK_DURATION_TICKS, 0.0F, 1.0F);
+            float burstRad = enh ? 5.2F : 3.4F;
+            float burstH = enh ? 3.8F : 2.6F;
+
+            VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
+            GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, burstRad, burstH, prog);
+
+            if (prog < 0.45F) {
+                float fp = prog / 0.45F;
+                VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+                GenshinVfxHelper.drawBillboardFlare(
+                        poseStack, flareVc, 0.0D, 0.65D, 0.0D,
+                        (enh ? 2.4F : 1.7F) * (1.0F - fp * 0.45F), fp * 75.0F,
+                        225, 252, 255, (int) ((1.0F - fp) * 245.0F)
+                );
+            }
+
+            if (prog > 0.65F) {
+                float fade = 1.0F - (prog - 0.65F) / 0.35F;
+                s *= Mth.clamp(fade, 0.05F, 1.0F);
+            }
+        }
+
+        model.vortex_ring.zRot = (stuckTicks > 0) ? 0.0F : (entity.tickCount + partialTicks) * 0.48F;
 
         poseStack.pushPose();
-        Vec3 v = entity.getDeltaMovement();
-        if (v.lengthSqr() > 1.0E-4D) {
-            float yDeg = (float) Math.toDegrees(Math.atan2(v.x, v.z));
-            float pDeg = (float) Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)));
-            poseStack.mulPose(Axis.YP.rotationDegrees(yDeg));
-            poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
+        if (stuckTicks > 0) {
+            poseStack.mulPose(Axis.YP.rotationDegrees(entity.getStuckYaw()));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-entity.getStuckPitch()));
+        } else {
+            Vec3 v = entity.getDeltaMovement();
+            if (v.lengthSqr() > 1.0E-4D) {
+                float yDeg = (float) Math.toDegrees(Math.atan2(v.x, v.z));
+                float pDeg = (float) Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)));
+                poseStack.mulPose(Axis.YP.rotationDegrees(yDeg));
+                poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
+            }
         }
+        // Model tip points along -Z; rotate 180 deg around Y so the spearhead flies tip-first along +velocity
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.scale(-s, -s, s);
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);

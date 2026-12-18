@@ -717,12 +717,14 @@ public class HydroTulpaEntity extends PathfinderMob {
             double rad = enh ? 5.8D : 4.8D;
             dealHydroAoe(sl, position(), rad, enh ? 16.0F : 12.0F, 0.62D);
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.9D, getZ(), 56, rad * 0.5D, 0.7D, rad * 0.5D, 0.30D);
+            spawnWaterArcSpray(sl, rad, 2.2D, 240.0F, 22);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.74F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.3F, 0.90F);
         } else if (ticks == 61) {
             double rad = enh ? 6.2D : 5.2D;
             dealHydroAoe(sl, position(), rad, enh ? 18.0F : 13.5F, 0.72D);
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.0D, getZ(), 68, rad * 0.52D, 0.85D, rad * 0.52D, 0.34D);
+            spawnWaterArcSpray(sl, rad, 2.5D, 260.0F, 26);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.65F, 0.64F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.45F, 0.82F);
         } else if (ticks == 86) {
@@ -759,6 +761,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.4D));
             dealArcDamage(sl, enh ? 7.6D : 6.4D, 155.0F, enh ? 19.0F : 14.5F, 0.65D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.0D, hitPos.z, 46, 2.0D, 0.9D, 2.0D, 0.26D);
+            spawnWaterArcSpray(sl, enh ? 6.4D : 5.2D, 2.6D, 155.0F, 18);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.6F, 0.88F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.2F, 1.05F);
         } else if (ticks == 57) {
@@ -767,6 +770,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             dealArcDamage(sl, enh ? 8.8D : 7.4D, 185.0F, enh ? 23.0F : 16.5F, 0.90D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.1D, hitPos.z, 76, rad * 0.45D, 1.4D, rad * 0.45D, 0.34D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.8D, hitPos.z, 30, rad * 0.35D, 0.8D, rad * 0.35D, 0.16D);
+            spawnWaterArcSpray(sl, enh ? 7.6D : 6.2D, 3.0D, 185.0F, 26);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.5F, 0.82F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.6F, 0.72F);
             if (enh) enhancedConsumedThisAttack = true;
@@ -1011,4 +1015,21 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         setEnhanced(tag.getBoolean("Enhanced"));
     }
+
+    private void spawnWaterArcSpray(ServerLevel sl, double radius, double heightY, float arcDeg, int points) {
+        float halfRad = (arcDeg * 0.5F) * Mth.DEG_TO_RAD;
+        float baseYaw = (yBodyRot + 90.0F) * Mth.DEG_TO_RAD;
+        for (int i = 0; i < points; i++) {
+            float f = (float) i / Math.max(1, points - 1);
+            float ang = baseYaw - halfRad + f * (halfRad * 2.0F);
+            double px = getX() + Math.cos(ang) * radius;
+            double pz = getZ() + Math.sin(ang) * radius;
+            double py = getY() + heightY + Math.sin(f * Math.PI) * 0.8D;
+            sl.sendParticles(ParticleTypes.SPLASH, px, py, pz, 4, 0.25D, 0.25D, 0.25D, 0.16D);
+            if (i % 2 == 0) {
+                sl.sendParticles(ParticleTypes.FALLING_WATER, px, py, pz, 2, 0.20D, 0.20D, 0.20D, 0.08D);
+            }
+        }
+    }
+
 }

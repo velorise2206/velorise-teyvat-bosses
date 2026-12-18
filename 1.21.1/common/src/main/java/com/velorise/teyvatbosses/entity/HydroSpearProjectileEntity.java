@@ -22,10 +22,22 @@ import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-/** Thrown crystalline Hydro Spear projectile launched by {@link HydroTulpaEntity}. */
+/**
+ * Thrown Tidebreaker-styled Hydro Spear projectile launched by {@link HydroTulpaEntity}.
+ * On impact, triggers AoE Hydro damage and briefly embeds into the ground (16 ticks)
+ * while erupting a 3D Genshin-style water splash crown before dissolving into spray.
+ */
 public class HydroSpearProjectileEntity extends Projectile {
+    public static final int STUCK_DURATION_TICKS = 16;
+
     private static final EntityDataAccessor<Boolean> DATA_ENHANCED =
             SynchedEntityData.defineId(HydroSpearProjectileEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_STUCK_TICKS =
+            SynchedEntityData.defineId(HydroSpearProjectileEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_STUCK_YAW =
+            SynchedEntityData.defineId(HydroSpearProjectileEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_STUCK_PITCH =
+            SynchedEntityData.defineId(HydroSpearProjectileEntity.class, EntityDataSerializers.FLOAT);
 
     private int lifeTicks = 0;
 
@@ -42,15 +54,58 @@ public class HydroSpearProjectileEntity extends Projectile {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_ENHANCED, false);
+        builder.define(DATA_STUCK_TICKS, 0);
+        builder.define(DATA_STUCK_YAW, 0.0F);
+        builder.define(DATA_STUCK_PITCH, -25.0F);
     }
 
     public boolean isEnhanced() {
         return entityData.get(DATA_ENHANCED);
     }
 
+    public int getStuckTicks() {
+        return entityData.get(DATA_STUCK_TICKS);
+    }
+
+    public boolean isStuck() {
+        return getStuckTicks() > 0;
+    }
+
+    public float getStuckYaw() {
+        return entityData.get(DATA_STUCK_YAW);
+    }
+
+    public float getStuckPitch() {
+        return entityData.get(DATA_STUCK_PITCH);
+    }
+
     @Override
     public void tick() {
         super.tick();
+        int stuck = getStuckTicks();
+        if (stuck > 0) {
+            if (level().isClientSide()) {
+                if (stuck >= 10) {
+                    for (int i = 0; i < 4; i++) {
+                        level().addParticle(ParticleTypes.SPLASH,
+                                getX() + (random.nextDouble() - 0.5D) * 2.2D,
+                                getY() + 0.4D + random.nextDouble() * 2.0D,
+                                getZ() + (random.nextDouble() - 0.5D) * 2.2D,
+                                0.0D, 0.14D, 0.0D);
+                    }
+                }
+            } else {
+                if (stuck >= STUCK_DURATION_TICKS) {
+                    ServerLevel sl = (ServerLevel) level();
+                    sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 24, 1.0D, 0.8D, 1.0D, 0.16D);
+                    discard();
+                    return;
+                }
+                entityData.set(DATA_STUCK_TICKS, stuck + 1);
+            }
+            return;
+        }
+
         if (++lifeTicks > 90) {
             discard();
             return;
@@ -64,9 +119,16 @@ public class HydroSpearProjectileEntity extends Projectile {
         setPos(getX() + v.x, getY() + v.y, getZ() + v.z);
         setDeltaMovement(v.x, v.y - 0.015D, v.z);
         if (level().isClientSide()) {
-            level().addParticle(ParticleTypes.SPLASH, getX(), getY(), getZ(), 0.0D, 0.02D, 0.0D);
+            for (int i = 0; i < 2; i++) {
+                level().addParticle(ParticleTypes.SPLASH,
+                        getX() + (random.nextDouble() - 0.5D) * 0.45D,
+                        getY() + (random.nextDouble() - 0.5D) * 0.45D,
+                        getZ() + (random.nextDouble() - 0.5D) * 0.45D,
+                        -v.x * 0.15D, 0.05D, -v.z * 0.15D);
+            }
+            level().addParticle(ParticleTypes.FALLING_WATER, getX(), getY(), getZ(), 0.0D, -0.05D, 0.0D);
             if (tickCount % 2 == 0) {
-                level().addParticle(ParticleTypes.BUBBLE_POP, getX(), getY(), getZ(), 0.0D, 0.0D, 0.0D);
+                level().addParticle(ParticleTypes.BUBBLE_POP, getX(), getY(), getZ(), 0.0D, 0.02D, 0.0D);
             }
         }
     }
@@ -77,8 +139,8 @@ public class HydroSpearProjectileEntity extends Projectile {
         return super.canHitEntity(target);
     }
 
-    private void detonate() {
-        if (level().isClientSide()) return;
+    private void detonate(Vec3 impactPos) {
+        if (level().isClientSide() || isStuck()) return;
         ServerLevel sl = (ServerLevel) level();
         boolean enh = isEnhanced();
         double radius = enh ? 5.2D : 3.4D;
@@ -86,6 +148,15 @@ public class HydroSpearProjectileEntity extends Projectile {
         Entity owner = getOwner();
         LivingEntity lo = (owner instanceof LivingEntity l) ? l : null;
         float dmg = TeyvatBossesConfig.scaleDamage(HydroTulpaEntity.BOSS_ID, baseDmg);
+
+        Vec3 v = getDeltaMovement();
+        float yDeg = v.lengthSqr() > 1.0E-4D ? (float) Math.toDegrees(Math.atan2(v.x, v.z)) : 0.0F;
+        float pDeg = v.lengthSqr() > 1.0E-4D ? (float) Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z))) : -28.0F;
+        entityData.set(DATA_STUCK_YAW, yDeg);
+        entityData.set(DATA_STUCK_PITCH, pDeg);
+        entityData.set(DATA_STUCK_TICKS, 1);
+        setPos(impactPos.x, impactPos.y, impactPos.z);
+        setDeltaMovement(Vec3.ZERO);
 
         AABB box = new AABB(getX() - radius, getY() - 2.0D, getZ() - radius, getX() + radius, getY() + 3.0D, getZ() + radius);
         for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {
@@ -96,31 +167,38 @@ public class HydroSpearProjectileEntity extends Projectile {
                 living.push(push.x, 0.32D, push.z);
             }
         }
-        sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.4D, getZ(), enh ? 64 : 36, radius * 0.45D, 0.8D, radius * 0.45D, 0.25D);
-        sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.6D, getZ(), enh ? 32 : 18, radius * 0.35D, 0.6D, radius * 0.35D, 0.12D);
+        sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.5D, getZ(), enh ? 96 : 54, radius * 0.48D, 1.2D, radius * 0.48D, 0.32D);
+        sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.7D, getZ(), enh ? 42 : 24, radius * 0.38D, 0.8D, radius * 0.38D, 0.16D);
+        sl.sendParticles(ParticleTypes.FALLING_WATER, getX(), getY() + 1.4D, getZ(), enh ? 36 : 20, radius * 0.40D, 1.1D, radius * 0.40D, 0.10D);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, enh ? 1.6F : 1.2F, enh ? 0.72F : 0.95F);
-        discard();
+        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, enh ? 1.4F : 1.0F, enh ? 0.80F : 1.05F);
     }
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
-        detonate();
+        detonate(result.getLocation());
     }
 
     @Override
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
-        detonate();
+        detonate(result.getLocation());
     }
 
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(DATA_ENHANCED, tag.getBoolean("Enhanced"));
+        entityData.set(DATA_STUCK_TICKS, tag.getInt("StuckTicks"));
+        entityData.set(DATA_STUCK_YAW, tag.getFloat("StuckYaw"));
+        entityData.set(DATA_STUCK_PITCH, tag.getFloat("StuckPitch"));
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean("Enhanced", isEnhanced());
+        tag.putInt("StuckTicks", getStuckTicks());
+        tag.putFloat("StuckYaw", getStuckYaw());
+        tag.putFloat("StuckPitch", getStuckPitch());
     }
 }
