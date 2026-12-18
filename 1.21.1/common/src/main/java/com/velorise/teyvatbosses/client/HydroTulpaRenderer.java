@@ -465,23 +465,25 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         // PASS 2: Textured 4x2 Alpha-Erosion Hydro Slashes (Pattern A — batched)
         // =====================================================================
         if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
-            boolean sw1 = (t >= 34.0F && t <= 50.0F);
-            boolean sw2 = (t >= 56.0F && t <= 72.0F);
+            boolean sw1 = (t >= 34.0F && t <= 48.0F);
+            boolean sw2 = (t >= 56.0F && t <= 70.0F);
             if (sw1 || sw2) {
                 VertexConsumer slashVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SLASH_EROSION_TEX, false));
                 if (sw1) {
-                    float p = (t - 34.0F) / 16.0F;
+                    float p = (t - 34.0F) / 14.0F;
+                    float sweep = 0.55F * p + 0.45F * GenshinVfxHelper.easeOutExpo(p);
                     float rad = enh ? 5.8F : 4.8F;
-                    // Exact FK sweep direction: increasing mcYaw (-95 -> +145) matching right-arm clockwise whirl #1
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 95.0F + GenshinVfxHelper.easeOutExpo(p) * 240.0F,
-                            2.45D, rad, 1.95F, 215.0F, 20.0F, 6.0F);
+                    // Exact FK sweep tracking: increasing mcYaw (-140 -> +170) trailing right behind the level hammer head
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 140.0F + sweep * 310.0F,
+                            3.25D, rad, 1.95F, 210.0F, 8.0F, 3.0F);
                 }
                 if (sw2) {
-                    float p = (t - 56.0F) / 16.0F;
+                    float p = (t - 56.0F) / 14.0F;
+                    float sweep = 0.55F * p + 0.45F * GenshinVfxHelper.easeOutExpo(p);
                     float rad = enh ? 6.2F : 5.2F;
-                    // Exact FK sweep direction: increasing mcYaw (-105 -> +155) matching right-arm clockwise whirl #2
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 105.0F + GenshinVfxHelper.easeOutExpo(p) * 260.0F,
-                            2.65D, rad, 2.15F, 225.0F, 24.0F, 8.0F);
+                    // Exact FK sweep tracking: increasing mcYaw (-125 -> +190) trailing right behind the level hammer head
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 125.0F + sweep * 315.0F,
+                            3.15D, rad, 2.15F, 220.0F, 8.0F, 3.0F);
                 }
             }
         } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
