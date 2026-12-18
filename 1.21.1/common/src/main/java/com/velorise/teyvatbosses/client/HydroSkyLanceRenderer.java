@@ -15,12 +15,17 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * Renderer for {@link HydroSkyLanceEntity} with sky-drop plunge, hitbox-matched 5.4m Genshin
- * AoE telegraph, textured conical landing splash skirt, and massive 100% ATK Hydro detonation burst.
+ * Renderer for {@link HydroSkyLanceEntity}:
+ *   - Ticks 0..54:  Materializes and hovers suspended high in mid-air while Hydro Tulpa holds arms raised,
+ *                   charging the 1:1 hitbox-matched 5.4m ground AoE telegraph underneath.
+ *   - Ticks 54..62: Plummets straight down in lockstep with Hydro Tulpa's downward double-arm slam.
+ *   - Tick 62+:     Impales the ground with conical Hydro splash skirt + star flare, then dissolves.
  */
 public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance_emissive.png");
+    private static final float HOVER_BASE_Y = 7.8F;
+    private static final float HOVER_RISE_Y = 1.2F;
     private final HydroSkyLanceModel<HydroSkyLanceEntity> model;
 
     public HydroSkyLanceRenderer(EntityRendererProvider.Context ctx) {
@@ -34,31 +39,25 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     public void render(HydroSkyLanceEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float age = entity.getLanceAge() + partialTicks;
+        float plungeStart = (float) HydroSkyLanceEntity.PLUNGE_START_TICK;
+        float impactTick = (float) HydroSkyLanceEntity.IMPACT_TICK;
 
-        // 1. Hitbox-matched 1:1 AoE ground telegraph (5.4F) before detonation
-        if (age < HydroSkyLanceEntity.DETONATE_TICK + 4.0F) {
-            float prog = Mth.clamp(age / (float) HydroSkyLanceEntity.DETONATE_TICK, 0.0F, 1.0F);
+        // 1. Hitbox-matched 1:1 AoE ground telegraph (5.4F) while hovering & plunging
+        if (age < impactTick + 4.0F) {
+            float prog = Mth.clamp(age / impactTick, 0.0F, 1.0F);
             GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.0D, 0.0D, 5.4F, prog);
         }
 
-        // 2. Textured conical water bursts (batched on SHOCKWAVE_SKIRT_TEX)
-        boolean plungeBurst = age >= HydroSkyLanceEntity.DROP_TICK && age <= HydroSkyLanceEntity.DROP_TICK + 14.0F;
-        boolean detonateBurst = age >= HydroSkyLanceEntity.DETONATE_TICK && age <= HydroSkyLanceEntity.DETONATE_TICK + 18.0F;
-        if (plungeBurst || detonateBurst) {
+        // 2. Synchronized textured conical Hydro slam burst right when the lance impales the ground
+        if (age >= impactTick && age <= impactTick + 18.0F) {
+            float p = (age - impactTick) / 18.0F;
             VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
-            if (plungeBurst) {
-                float p = (age - HydroSkyLanceEntity.DROP_TICK) / 14.0F;
-                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 2.4F, 2.4F, p);
-            }
-            if (detonateBurst) {
-                float p = (age - HydroSkyLanceEntity.DETONATE_TICK) / 18.0F;
-                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.4F, 4.8F, p);
-            }
+            GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.4F, 4.8F, p);
         }
 
-        // 3. Impact star flare right at detonation hit-frame
-        if (age >= HydroSkyLanceEntity.DETONATE_TICK && age <= HydroSkyLanceEntity.DETONATE_TICK + 8.0F) {
-            float fp = (age - HydroSkyLanceEntity.DETONATE_TICK) / 8.0F;
+        // 3. Impact star flare right at slam hit-frame
+        if (age >= impactTick && age <= impactTick + 8.0F) {
+            float fp = (age - impactTick) / 8.0F;
             VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
             GenshinVfxHelper.drawBillboardFlare(
                     poseStack, flareVc, 0.0D, 1.4D, 0.0D,
@@ -67,24 +66,39 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
             );
         }
 
-        if (age >= HydroSkyLanceEntity.DETONATE_TICK + 6.0F) {
+        // Keep lance visible briefly while impaled after slam, then dissolve cleanly
+        if (age >= impactTick + 14.0F) {
             return;
         }
 
-        // Plunge from sky during ticks 8..24
-        float dropY = 0.0F;
-        if (age < 8.0F) {
-            dropY = 18.0F;
-        } else if (age < HydroSkyLanceEntity.DROP_TICK) {
-            float f = (age - 8.0F) / (HydroSkyLanceEntity.DROP_TICK - 8.0F);
-            dropY = 18.0F * (1.0F - f * f);
+        float dropY;
+        float scale = 1.25F;
+        if (age < plungeStart) {
+            // Suspended in mid-air with gentle float + upward anticipation before the boss slams down
+            float hoverFrac = Mth.clamp(age / plungeStart, 0.0F, 1.0F);
+            float spawnScale = GenshinVfxHelper.easeOutCubic(Mth.clamp(age / 8.0F, 0.0F, 1.0F));
+            scale *= Math.max(0.08F, spawnScale);
+            float bob = Mth.sin(age * 0.22F) * 0.30F * (1.0F - hoverFrac * 0.5F);
+            dropY = HOVER_BASE_Y + HOVER_RISE_Y * GenshinVfxHelper.easeOutCubic(hoverFrac) + bob;
+        } else if (age < impactTick) {
+            // Fast accelerating plunge synced with Hydro Tulpa's downward arm slam
+            float f = Mth.clamp((age - plungeStart) / (impactTick - plungeStart), 0.0F, 1.0F);
+            float launchY = HOVER_BASE_Y + HOVER_RISE_Y;
+            dropY = launchY * (1.0F - f * f * f);
+        } else {
+            // Impaled in the ground, smoothly shrinking out near the end of its lifetime
+            dropY = 0.0F;
+            if (age > impactTick + 8.0F) {
+                float fade = Mth.clamp((age - (impactTick + 8.0F)) / 6.0F, 0.0F, 1.0F);
+                scale *= Math.max(0.05F, 1.0F - fade);
+            }
         }
 
-        model.ring_spin.yRot = age * 0.25F;
+        model.ring_spin.yRot = age * (age < plungeStart ? 0.22F : 0.45F);
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         poseStack.pushPose();
         poseStack.translate(0.0D, dropY, 0.0D);
-        poseStack.scale(-1.25F, -1.25F, 1.25F);
+        poseStack.scale(-scale, -scale, scale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);

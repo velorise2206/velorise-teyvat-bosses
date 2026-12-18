@@ -6,6 +6,7 @@ import com.velorise.teyvatbosses.entity.ai.BossGroundNavigation;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
 import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -33,7 +34,9 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
@@ -104,6 +107,8 @@ public class HydroTulpaEntity extends PathfinderMob {
     private boolean spawnYawSaved = false;
     private int attackCooldown = 22;
     private int summonHalfCooldown = 120;
+    private int tripleLanceCooldown = 0;
+    private int destroyBlocksTick = 0;
     private int attacksSinceDive = 0;
     private int lastAttackState = -1;
     private int comboCycle = 0;
@@ -341,6 +346,8 @@ public class HydroTulpaEntity extends PathfinderMob {
             spawnYawSaved = true;
         }
 
+        if (tripleLanceCooldown > 0) tripleLanceCooldown--;
+
         int st = getAnimState();
         int ticks = getStateTicks() + 1;
         entityData.set(DATA_STATE_TICKS, ticks);
@@ -420,6 +427,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             BossReturnHomeHelper.tickGradualRegen(this, 0.06F);
             if (phase == BossReturnHomeHelper.PHASE_RETURN) {
                 if (st != STATE_IDLE) setAnimState(STATE_IDLE);
+                tickAntiTrapBlockBreak(sl, false);
                 getNavigation().moveTo(arenaHome.x, arenaHome.y, arenaHome.z, 1.15D);
                 if (!getNavigation().isInProgress() && horizDist > 2.5D) {
                     Vec3 back = arenaHome.subtract(position());
@@ -458,6 +466,11 @@ public class HydroTulpaEntity extends PathfinderMob {
                     spawnHalfTulpa(sl, target);
                 }
             }
+        }
+
+        // Anti-trap block breaking (matches RuinGuardEntity / GoldflameQucusaurEntity)
+        if (target != null && st != STATE_DIVE_TELEPORT) {
+            tickAntiTrapBlockBreak(sl, !hasLineOfSight(target));
         }
 
         // Dispatch active combat states
@@ -501,17 +514,23 @@ public class HydroTulpaEntity extends PathfinderMob {
             }
         }
 
-        // Anti-pillar & anti-hole / anti-LOS overrides
+        // Anti-pillar & anti-hole / anti-LOS overrides (with anti-spam + dive repositioning)
         double dy = target.getY() - getY();
         boolean elevatedTarget = dy >= 3.0D;
         boolean hiddenOrBuried = !hasLineOfSight(target) || dy <= -2.0D;
 
         if (hiddenOrBuried) {
-            startSkill(STATE_TRIPLE_LANCESTRIKE, target);
+            if (tripleLanceCooldown <= 0 && lastAttackState != STATE_TRIPLE_LANCESTRIKE) {
+                startSkill(STATE_TRIPLE_LANCESTRIKE, target);
+            } else {
+                Vec3 dest = computeDiveDestination(sl, target, 5.2D);
+                int followUp = pickNonRepeatingSkill(new int[]{STATE_SWORD_COMBO, STATE_HAMMER_WHIRL, STATE_SPEAR_TOSS});
+                beginDiveTeleport(sl, dest, followUp);
+            }
             return;
         }
         if (elevatedTarget) {
-            int ranged = (comboCycle++ % 2 == 0) ? STATE_SPEAR_TOSS : STATE_TRIPLE_LANCESTRIKE;
+            int ranged = pickNonRepeatingSkill(new int[]{STATE_SPEAR_TOSS, STATE_TRIPLE_LANCESTRIKE});
             startSkill(ranged, target);
             return;
         }
@@ -521,48 +540,68 @@ public class HydroTulpaEntity extends PathfinderMob {
                 || (attacksSinceDive >= 2 && random.nextFloat() < 0.60F);
         if (shouldDiveReposition) {
             boolean diveClose = (dist > 8.5D) || random.nextFloat() < 0.65F;
-            Vec3 dest = computeDiveDestination(target, diveClose ? 5.2D : 11.5D);
+            Vec3 dest = computeDiveDestination(sl, target, diveClose ? 5.2D : 11.5D);
             int followUp;
             if (diveClose) {
-                int[] closePool = {STATE_HAMMER_WHIRL, STATE_SWORD_COMBO, STATE_FIST_STRIKE};
-                followUp = closePool[comboCycle++ % closePool.length];
+                followUp = pickNonRepeatingSkill(new int[]{STATE_HAMMER_WHIRL, STATE_SWORD_COMBO, STATE_FIST_STRIKE});
             } else {
-                followUp = (comboCycle++ % 2 == 0) ? STATE_SPEAR_TOSS : STATE_TRIPLE_LANCESTRIKE;
+                followUp = pickNonRepeatingSkill(new int[]{STATE_SPEAR_TOSS, STATE_TRIPLE_LANCESTRIKE, STATE_SWORD_COMBO});
             }
             beginDiveTeleport(sl, dest, followUp);
             return;
         }
 
-        // Choose distance-appropriate skill directly
+        // Choose distance-appropriate skill directly with strict anti-repeat guard
         int next;
         if (isEnhanced()) {
             if (dist > 10.0D) {
-                next = STATE_SPEAR_TOSS;
+                next = pickNonRepeatingSkill(new int[]{STATE_SPEAR_TOSS, STATE_TRIPLE_LANCESTRIKE, STATE_HAMMER_WHIRL});
             } else if (dist > 6.2D) {
-                next = (comboCycle++ % 2 == 0) ? STATE_HAMMER_WHIRL : STATE_SWORD_COMBO;
+                next = pickNonRepeatingSkill(new int[]{STATE_HAMMER_WHIRL, STATE_SWORD_COMBO, STATE_SPEAR_TOSS});
             } else {
-                next = (comboCycle++ % 2 == 0) ? STATE_SWORD_COMBO : STATE_HAMMER_WHIRL;
+                next = pickNonRepeatingSkill(new int[]{STATE_SWORD_COMBO, STATE_HAMMER_WHIRL, STATE_FIST_STRIKE});
             }
         } else {
             if (dist > 11.0D) {
-                next = (comboCycle++ % 2 == 0) ? STATE_SPEAR_TOSS : STATE_TRIPLE_LANCESTRIKE;
+                next = pickNonRepeatingSkill(new int[]{STATE_SPEAR_TOSS, STATE_TRIPLE_LANCESTRIKE});
             } else if (dist > 6.2D) {
-                int[] midPool = {STATE_SPEAR_TOSS, STATE_SWORD_COMBO, STATE_HAMMER_WHIRL};
-                next = midPool[comboCycle++ % midPool.length];
-                if (next == lastAttackState) next = midPool[comboCycle++ % midPool.length];
+                next = pickNonRepeatingSkill(new int[]{STATE_SPEAR_TOSS, STATE_SWORD_COMBO, STATE_HAMMER_WHIRL});
             } else {
-                int[] closePool = {STATE_FIST_STRIKE, STATE_SWORD_COMBO, STATE_HAMMER_WHIRL};
-                next = closePool[comboCycle++ % closePool.length];
-                if (next == lastAttackState) next = closePool[comboCycle++ % closePool.length];
+                next = pickNonRepeatingSkill(new int[]{STATE_FIST_STRIKE, STATE_SWORD_COMBO, STATE_HAMMER_WHIRL});
             }
         }
         startSkill(next, target);
+    }
+
+    private int pickNonRepeatingSkill(int[] pool) {
+        int fallback = pool[0];
+        for (int attempt = 0; attempt < pool.length; attempt++) {
+            int candidate = pool[comboCycle++ % pool.length];
+            if (candidate == STATE_TRIPLE_LANCESTRIKE && tripleLanceCooldown > 0) {
+                continue;
+            }
+            if (candidate != lastAttackState) {
+                return candidate;
+            }
+            fallback = candidate;
+        }
+        // If all candidates were filtered by cooldown/repeat, pick first non-cooldown option
+        for (int candidate : pool) {
+            if (candidate != STATE_TRIPLE_LANCESTRIKE || tripleLanceCooldown <= 0) {
+                return candidate;
+            }
+        }
+        return fallback;
     }
 
     private void startSkill(int state, @Nullable Player target) {
         enhancedConsumedThisAttack = false;
         lastAttackState = state;
         attacksSinceDive++;
+        if (state == STATE_TRIPLE_LANCESTRIKE) {
+            // 130 ticks skill duration + 160 ticks post-skill cooldown (8s) so it can never be spammed
+            tripleLanceCooldown = 290;
+        }
         if (target != null) {
             facePos(target.position(), 35.0F);
             lockTelegraph(target.position());
@@ -570,24 +609,97 @@ public class HydroTulpaEntity extends PathfinderMob {
         setAnimState(state);
     }
 
-    private Vec3 computeDiveDestination(Player target, double desiredDist) {
+    private double findSafeGroundY(ServerLevel sl, double x, double refY, double z) {
+        int bx = Mth.floor(x);
+        int bz = Mth.floor(z);
+        int baseY = Mth.floor(refY);
+        int[] offsets = {0, 1, -1, 2, -2, 3, -3, 4, -4};
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int dy : offsets) {
+            int y = baseY + dy;
+            pos.set(bx, y - 1, bz);
+            BlockState below = sl.getBlockState(pos);
+            if (below.getCollisionShape(sl, pos).isEmpty()) continue;
+            pos.set(bx, y, bz);
+            if (!sl.getBlockState(pos).getCollisionShape(sl, pos).isEmpty()) continue;
+            pos.set(bx, y + 1, bz);
+            if (!sl.getBlockState(pos).getCollisionShape(sl, pos).isEmpty()) continue;
+            return y;
+        }
+        return refY;
+    }
+
+    private Vec3 computeDiveDestination(ServerLevel sl, Player target, double desiredDist) {
         double baseAng = Math.atan2(getZ() - target.getZ(), getX() - target.getX());
         double jitter = (random.nextDouble() - 0.5D) * 1.4D;
         double ang = baseAng + jitter;
         double tx = target.getX() + Math.cos(ang) * desiredDist;
         double tz = target.getZ() + Math.sin(ang) * desiredDist;
-        double ty = (arenaHome != null) ? arenaHome.y : getY();
-        Vec3 candidate = new Vec3(tx, ty, tz);
+        double refY = target.getY();
         if (arenaHome != null) {
-            Vec3 fromHome = candidate.subtract(arenaHome);
-            double horiz = Math.hypot(fromHome.x, fromHome.z);
+            double dx = tx - arenaHome.x;
+            double dz = tz - arenaHome.z;
+            double horiz = Math.hypot(dx, dz);
             double maxR = ARENA_LEASH_RADIUS - 4.0D;
             if (horiz > maxR) {
                 double scale = maxR / horiz;
-                candidate = new Vec3(arenaHome.x + fromHome.x * scale, arenaHome.y, arenaHome.z + fromHome.z * scale);
+                tx = arenaHome.x + dx * scale;
+                tz = arenaHome.z + dz * scale;
             }
         }
-        return candidate;
+        double ty = findSafeGroundY(sl, tx, refY, tz);
+        return new Vec3(tx, ty, tz);
+    }
+
+    /**
+     * Anti-trap block breaking (matching RuinGuardEntity / GoldflameQucusaurEntity):
+     * shatters obstructing blocks intersecting the boss's hitbox when pinned against walls,
+     * ceilings/bridges, or blocked from line-of-sight, respecting config and mobGriefing
+     * while preserving BlockEntities, Bedrock, Obsidian, and the floor underneath.
+     */
+    private void tickAntiTrapBlockBreak(ServerLevel sl, boolean obstructed) {
+        if (!TeyvatBossesConfig.get().enableBossBlockBreaking) return;
+        if ((this.horizontalCollision || this.isInWall() || obstructed) && destroyBlocksTick <= 0) {
+            destroyBlocksTick = 8;
+        }
+        if (destroyBlocksTick <= 0) return;
+        destroyBlocksTick--;
+        if (destroyBlocksTick != 0) return;
+        breakIntersectingBlocks(sl, 0.45D, 0.25D);
+    }
+
+    private void breakIntersectingBlocks(ServerLevel sl, double horizInflate, double vertInflate) {
+        if (!TeyvatBossesConfig.get().enableBossBlockBreaking) return;
+        if (!sl.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+
+        AABB box = getBoundingBox().inflate(horizInflate, vertInflate, horizInflate);
+        int minX = Mth.floor(box.minX);
+        int minY = Mth.floor(getY());
+        int minZ = Mth.floor(box.minZ);
+        int maxX = Mth.floor(box.maxX);
+        int maxY = Mth.floor(box.maxY);
+        int maxZ = Mth.floor(box.maxZ);
+
+        boolean brokeAny = false;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = minY; y <= maxY; y++) {
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    pos.set(x, y, z);
+                    BlockState state = sl.getBlockState(pos);
+                    if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) continue;
+                    float hardness = state.getDestroySpeed(sl, pos);
+                    if (hardness < 0.0F || hardness >= 50.0F) continue;
+                    if (sl.destroyBlock(pos, true, this)) {
+                        brokeAny = true;
+                    }
+                }
+            }
+        }
+        if (brokeAny) {
+            sl.levelEvent(null, 1022, blockPosition(), 0);
+            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 2.0D, getZ(), 28, 1.8D, 1.4D, 1.8D, 0.20D);
+        }
     }
 
     private void beginDiveTeleport(ServerLevel sl, Vec3 dest, int followUpState) {
@@ -614,6 +726,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.2D, getZ(), 24, 1.4D, 0.3D, 1.4D, 0.10D);
         }
         if (ticks == 25) {
+            breakIntersectingBlocks(sl, 0.45D, 0.25D);
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 68, 2.2D, 1.2D, 2.2D, 0.32D);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.6F, 0.85F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.HOSTILE, 1.2F, 0.90F);
@@ -798,10 +911,11 @@ public class HydroTulpaEntity extends PathfinderMob {
                 double dist = (i == 0) ? 1.5D : (5.0D + random.nextDouble() * 2.2D);
                 double lx = center.x + Math.cos(ang) * dist;
                 double lz = center.z + Math.sin(ang) * dist;
+                double ly = findSafeGroundY(sl, lx, center.y, lz);
                 HydroSkyLanceEntity lance = TeyvatBossesEntities.hydroSkyLance().create(sl);
                 if (lance != null) {
                     lance.setOwner(this);
-                    lance.moveTo(lx, getY(), lz, 0.0F, 0.0F);
+                    lance.moveTo(lx, ly, lz, 0.0F, 0.0F);
                     sl.addFreshEntity(lance);
                 }
             }
@@ -823,6 +937,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (ticks >= 130) {
             attackCooldown = 26;
+            tripleLanceCooldown = 160;
             setAnimState(STATE_IDLE);
         }
     }
