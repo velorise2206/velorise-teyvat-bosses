@@ -241,7 +241,7 @@ public class VeloriseTeyvatBossesNeoForge {
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderWallEntity>> THUNDER_WALL =
             ENTITIES.register("thunder_wall", () -> EntityType.Builder.<ThunderWallEntity>of(ThunderWallEntity::new, MobCategory.MISC).sized(4.4F, 3.8F).clientTrackingRange(12).build("thunder_wall"));
     public static final DeferredHolder<EntityType<?>, EntityType<HydroTulpaEntity>> HYDRO_TULPA =
-            ENTITIES.register("hydro_tulpa", () -> EntityType.Builder.of(HydroTulpaEntity::new, MobCategory.MONSTER).sized(2.8F, 4.4F).clientTrackingRange(16).build("hydro_tulpa"));
+            ENTITIES.register("hydro_tulpa", () -> EntityType.Builder.of(HydroTulpaEntity::new, MobCategory.MONSTER).sized(5.6F, 8.8F).clientTrackingRange(16).build("hydro_tulpa"));
     public static final DeferredHolder<EntityType<?>, EntityType<HalfTulpaEntity>> HALF_TULPA =
             ENTITIES.register("half_tulpa", () -> EntityType.Builder.of(HalfTulpaEntity::new, MobCategory.MONSTER).sized(1.1F, 1.45F).clientTrackingRange(12).build("half_tulpa"));
     public static final DeferredHolder<EntityType<?>, EntityType<HydroSpearProjectileEntity>> HYDRO_SPEAR =
@@ -277,6 +277,8 @@ public class VeloriseTeyvatBossesNeoForge {
             BLOCKS.register("hydro_membrane", () -> new HydroMembraneBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().strength(-1.0F, 3600000.0F).lightLevel(s -> 7)));
     public static final DeferredHolder<Block, Block> CONDENSED_REDSTONE_BLOCK =
             BLOCKS.register("condensed_redstone_block", () -> new PoweredBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK).strength(7.0F, 9.0F)));
+    public static final DeferredHolder<Block, Block> ETERNAL_STORM_BATTERY_BLOCK =
+            BLOCKS.register("eternal_storm_battery", () -> new PoweredBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK).strength(8.0F, 12.0F).lightLevel(s -> 12)));
 
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<BossTrophyBlockEntity>> BOSS_TROPHY_BE =
             BLOCK_ENTITIES.register("boss_trophy", () -> BlockEntityType.Builder.of(
@@ -309,7 +311,7 @@ public class VeloriseTeyvatBossesNeoForge {
     public static final DeferredHolder<Item, Item> CONDENSED_REDSTONE_BLOCK_ITEM =
             ITEMS.register("condensed_redstone_block", () -> new BlockItem(CONDENSED_REDSTONE_BLOCK.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final DeferredHolder<Item, Item> ETERNAL_STORM_BATTERY =
-            ITEMS.register("eternal_storm_battery", () -> new EternalStormBatteryItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+            ITEMS.register("eternal_storm_battery", () -> new EternalStormBatteryItem(ETERNAL_STORM_BATTERY_BLOCK.get(), new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     // Modular Salvage Parts & Gear
     public static final DeferredHolder<Item, Item> RUIN_MECH_CORE =

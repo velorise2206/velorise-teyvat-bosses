@@ -667,7 +667,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (ticks == 38) {
             boolean enh = isEnhanced();
-            Vec3 origin = position().add(0.0D, 2.8D, 0.0D).add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(1.6D));
+            Vec3 origin = position().add(0.0D, 5.6D, 0.0D).add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.2D));
             Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.7D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.7D, 0.0D);
             Vec3 dir = aimPos.subtract(origin);
             if (dir.lengthSqr() < 1.0E-4D) dir = Vec3.directionFromRotation(0.0F, yBodyRot);

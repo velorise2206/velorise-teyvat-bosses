@@ -107,7 +107,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         super(ctx);
         this.bodyModel = new HydroTulpaModel<>(ctx.bakeLayer(HydroTulpaModel.LAYER_LOCATION));
         this.emissiveModel = new HydroTulpaModel<>(ctx.bakeLayer(HydroTulpaModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 1.8F;
+        this.shadowRadius = 3.6F;
     }
 
     @Override
@@ -204,7 +204,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         }
 
         boolean hiddenInDive = (animState == HydroTulpaEntity.STATE_DIVE_TELEPORT && stateTicks > 12.0F && stateTicks < 24.0F);
-        this.shadowRadius = hiddenInDive ? 0.0F : 1.8F * (1.0F - sm.submergeProgress);
+        this.shadowRadius = hiddenInDive ? 0.0F : 3.6F * (1.0F - sm.submergeProgress);
 
         // Detect clip or animEpoch transition -> snapshot all 21 bones into fromPose for shortest-arc crossfade
         if (sm.lastClip != null && (!sm.lastClip.equals(targetClip) || sm.lastEpoch != animEpoch)) {
@@ -284,7 +284,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         // Smooth 1.00x <-> 1.35x Enhanced scale
         float targetScale = entity.isEnhanced() ? 1.35F : 1.0F;
         sm.smoothEnhancedScale = Mth.lerp(Math.min(1.0F, dt * 4.2F), sm.smoothEnhancedScale, targetScale);
-        float renderScale = sm.smoothEnhancedScale;
+        float renderScale = sm.smoothEnhancedScale * 2.0F;
 
         // High-frequency model-space impact shudder (Ruin Guard style)
         float shudder = computeImpactShudder(animState, evalSec, sm.wasHitstop);
@@ -292,7 +292,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         double shudderZ = shudder > 0.0F ? Mth.cos(liveTick * 27.0F) * shudder : 0.0D;
 
         poseStack.pushPose();
-        poseStack.translate(shudderX, -sm.submergeProgress * 3.8D, shudderZ);
+        poseStack.translate(shudderX, -sm.submergeProgress * 7.6D, shudderZ);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.scale(-renderScale, -renderScale, renderScale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
@@ -524,8 +524,8 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 float p = (t - 33.0F) / 13.0F;
                 float r = enh ? 5.6F : 4.6F;
                 int a = (int) (Math.sin(p * Math.PI) * 225);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 40.0F + p * 290.0F, r, 1.15F, 210.0F, 24.0F, 110, 232, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 20.0F + p * 290.0F, r * 0.84F, 1.45F, 170.0F, 28.0F, 195, 250, 255, (int) (a * 0.72F));
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 40.0F + p * 290.0F, r * 1.5F, 2.30F, 210.0F, 24.0F, 110, 232, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 20.0F + p * 290.0F, r * 1.26F, 2.90F, 170.0F, 28.0F, 195, 250, 255, (int) (a * 0.72F));
             }
             if (t >= 39.0F && t <= 50.0F) {
                 float p = (t - 39.0F) / 11.0F;
@@ -535,8 +535,8 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 float p = (t - 55.0F) / 13.0F;
                 float r = enh ? 6.1F : 5.1F;
                 int a = (int) (Math.sin(p * Math.PI) * 240);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 50.0F + p * 310.0F, r, 1.25F, 225.0F, 30.0F, 130, 238, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 30.0F + p * 310.0F, r * 0.84F, 1.60F, 185.0F, 34.0F, 215, 252, 255, (int) (a * 0.78F));
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 50.0F + p * 310.0F, r * 1.5F, 2.50F, 225.0F, 30.0F, 130, 238, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 30.0F + p * 310.0F, r * 1.26F, 3.20F, 185.0F, 34.0F, 215, 252, 255, (int) (a * 0.78F));
             }
             if (t >= 61.0F && t <= 72.0F) {
                 float p = (t - 61.0F) / 11.0F;
@@ -560,15 +560,15 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 float p = (t - 26.0F) / 11.0F;
                 float r = (enh ? 5.2F : 4.3F) + p * 1.5F;
                 int a = (int) ((1.0F - p) * 238);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 75.0F + p * 145.0F, r, 1.45F, 155.0F, -22.0F, 130, 240, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 66.0F + p * 145.0F, r * 0.84F, 1.65F, 135.0F, -22.0F, 225, 252, 255, (int) (a * 0.75F));
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 75.0F + p * 145.0F, r * 1.5F, 2.90F, 155.0F, -22.0F, 130, 240, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 66.0F + p * 145.0F, r * 1.26F, 3.30F, 135.0F, -22.0F, 225, 252, 255, (int) (a * 0.75F));
             }
             if (t >= 54.0F && t <= 68.0F) {
                 float p = (t - 54.0F) / 14.0F;
                 float r = (enh ? 6.2F : 5.0F) + p * 2.2F;
                 int a = (int) ((1.0F - p) * 248);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 90.0F + p * 170.0F, r, 1.75F, 185.0F, 34.0F, 175, 248, 255, a);
-                drawTiltedSlashArc(poseStack, vc, bodyYaw - 80.0F + p * 170.0F, r * 0.82F, 2.00F, 160.0F, 34.0F, 235, 254, 255, (int) (a * 0.78F));
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 90.0F + p * 170.0F, r * 1.5F, 3.50F, 185.0F, 34.0F, 175, 248, 255, a);
+                drawTiltedSlashArc(poseStack, vc, bodyYaw - 80.0F + p * 170.0F, r * 1.23F, 4.00F, 160.0F, 34.0F, 235, 254, 255, (int) (a * 0.78F));
                 drawDualShockwave(poseStack, vc, 0.0D, 0.12D, 0.0D, 1.5F + p * r, 0.58F, 120, 232, 255, (int) ((1.0F - p) * 200));
             }
         }
@@ -597,7 +597,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                             Mth.lerp(partialTicks, half.zo, half.getZ())
                     );
                     Vec3 relTarget = halfPos.subtract(entityPos);
-                    drawSiphonBeam(poseStack, vc, new Vec3(0.0D, 2.2D, 0.0D), relTarget, clientSec);
+                    drawSiphonBeam(poseStack, vc, new Vec3(0.0D, 4.4D, 0.0D), relTarget, clientSec);
                 }
             } else if (t >= 50.0F && t <= 68.0F) {
                 float p = (t - 50.0F) / 18.0F;

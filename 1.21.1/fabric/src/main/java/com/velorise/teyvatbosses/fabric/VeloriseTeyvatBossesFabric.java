@@ -236,7 +236,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.<ThunderWallEntity>of(ThunderWallEntity::new, MobCategory.MISC).sized(4.4F, 3.8F).clientTrackingRange(12).build("thunder_wall"));
     public static final EntityType<HydroTulpaEntity> HYDRO_TULPA = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("hydro_tulpa"),
-            EntityType.Builder.of(HydroTulpaEntity::new, MobCategory.MONSTER).sized(2.8F, 4.4F).clientTrackingRange(16).build("hydro_tulpa"));
+            EntityType.Builder.of(HydroTulpaEntity::new, MobCategory.MONSTER).sized(5.6F, 8.8F).clientTrackingRange(16).build("hydro_tulpa"));
     public static final EntityType<HalfTulpaEntity> HALF_TULPA = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("half_tulpa"),
             EntityType.Builder.of(HalfTulpaEntity::new, MobCategory.MONSTER).sized(1.1F, 1.45F).clientTrackingRange(12).build("half_tulpa"));
@@ -287,6 +287,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final Block CONDENSED_REDSTONE_BLOCK = Registry.register(
             BuiltInRegistries.BLOCK, TeyvatBossesConstants.id("condensed_redstone_block"),
             new PoweredBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK).strength(7.0F, 9.0F)));
+    public static final Block ETERNAL_STORM_BATTERY_BLOCK = Registry.register(
+            BuiltInRegistries.BLOCK, TeyvatBossesConstants.id("eternal_storm_battery"),
+            new PoweredBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.REDSTONE_BLOCK).strength(8.0F, 12.0F).lightLevel(s -> 12)));
 
     public static final BlockEntityType<BossTrophyBlockEntity> BOSS_TROPHY_BE = Registry.register(
             BuiltInRegistries.BLOCK_ENTITY_TYPE, TeyvatBossesConstants.id("boss_trophy"),
@@ -330,7 +333,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             new BlockItem(CONDENSED_REDSTONE_BLOCK, new Item.Properties().rarity(Rarity.UNCOMMON)));
     public static final Item ETERNAL_STORM_BATTERY = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("eternal_storm_battery"),
-            new EternalStormBatteryItem(new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+            new EternalStormBatteryItem(ETERNAL_STORM_BATTERY_BLOCK, new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
 
     // Modular Salvage Parts & Gear
     public static final Item RUIN_MECH_CORE = Registry.register(

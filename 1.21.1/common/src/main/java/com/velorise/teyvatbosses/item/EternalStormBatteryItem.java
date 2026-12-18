@@ -2,9 +2,10 @@ package com.velorise.teyvatbosses.item;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Item;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.block.Block;
 
 import java.util.List;
 
@@ -13,9 +14,9 @@ import java.util.List;
  * dropped by the Thunder Manifestation. Instantly recharges any Ruin Mech, Ruin Submersible,
  * or Geo Tunnel Driller to 100% energy without ever being consumed.
  */
-public class EternalStormBatteryItem extends Item {
-    public EternalStormBatteryItem(Properties properties) {
-        super(properties);
+public class EternalStormBatteryItem extends BlockItem {
+    public EternalStormBatteryItem(Block block, Properties properties) {
+        super(block, properties);
     }
 
     @Override
