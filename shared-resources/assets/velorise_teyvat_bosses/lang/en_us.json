@@ -275,6 +275,7 @@
   "tooltip.velorise_teyvat_bosses.tidebreaker.mode_hammer": "Form: Hydro Hammer (Heavy + Pickaxe Mining)",
   "tooltip.velorise_teyvat_bosses.tidebreaker.switch": "Shift + Right-Click: Switch Form (Sword <-> Hammer)",
   "tooltip.velorise_teyvat_bosses.tidebreaker.sword_skill": "Sword: Right-Click while swimming underwater to Hydro Dash",
-  "tooltip.velorise_teyvat_bosses.tidebreaker.hammer_skill": "Hammer: Mines blocks like a Netherite Pickaxe (accepts Pickaxe & Sword enchants)",
-  "jei.velorise_teyvat_bosses.tidebreaker": "2-in-1 Hydro Tulpa weapon crafted from Water That Failed to Transcend.\n\nPress Shift + Right-Click to transform between Hydro Sword Form (9.0 DMG, 1.6 SPD, underwater Right-Click Hydro Dash) and Hydro Hammer Form (11.5 DMG, 0.95 SPD, heavy knockback, Netherite-tier pickaxe mining).\n\nAccepts both Pickaxe enchantments (Efficiency, Fortune, Silk Touch) and Sword enchantments while keeping durability and enchants across form switches."
+  "tooltip.velorise_teyvat_bosses.tidebreaker.hammer_skill": "Hammer: Right-Click for Heavy Ground Slam AoE; mines like a Netherite Pickaxe",
+  "jei.velorise_teyvat_bosses.tidebreaker": "2-in-1 Hydro Tulpa weapon crafted from Water That Failed to Transcend.\n\nPress Shift + Right-Click to transform between Hydro Sword Form (9.0 DMG, 1.6 SPD, underwater Right-Click Hydro Dash) and Hydro Hammer Form (11.5 DMG, 0.95 SPD, Right-Click Heavy Ground Slam AoE, Netherite-tier pickaxe mining).\n\nApplies Hydro Aura on attacks and Hammer Slam when Velorise's Staves is installed. Accepts both Pickaxe enchantments (Efficiency, Fortune, Silk Touch) and Sword enchantments while keeping durability and enchants across form switches.",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.hydro_aura": "Applies Hydro Aura on hit & slam (triggers reactions with Velorise's Staves)"
 }

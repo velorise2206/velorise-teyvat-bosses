@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.item;
 
+import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -16,6 +17,7 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
@@ -29,6 +31,7 @@ import net.minecraft.world.item.component.Tool;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
@@ -41,8 +44,12 @@ import java.util.List;
  *       preserving durability and all weapon/pickaxe enchantments.</li>
  *   <li><b>Sword Form — Right-Click underwater / swimming</b>: Perform a rapid Hydro Dash forward
  *       along the look vector with bubble/splash wake (1.5s cooldown).</li>
- *   <li><b>Hammer Form</b>: Functions as a Netherite-tier pickaxe (Efficiency, Fortune, Silk Touch
+ *   <li><b>Hammer Form — Right-Click</b>: Perform a heavy Hydro Ground Slam AoE that deals heavy
+ *       impact damage, launches nearby enemies, and applies a strong Hydro aura (3.5s cooldown).</li>
+ *   <li><b>Hammer Form Mining</b>: Functions as a Netherite-tier pickaxe (Efficiency, Fortune, Silk Touch
  *       supported) with heavy knockback melee strikes and boosted mining speed.</li>
+ *   <li><b>Velorise's Staves Integration</b>: Every Sword strike (1.0U), Hammer strike (1.5U), and
+ *       Hammer Ground Slam (2.0U) applies Hydro aura via {@link StavesElementBridge}.</li>
  * </ul>
  */
 public class TidebreakerItem extends Item {
@@ -52,7 +59,12 @@ public class TidebreakerItem extends Item {
     public static final byte FORM_HAMMER = 1;
 
     private static final int DASH_COOLDOWN_TICKS = 30;
+    private static final int SLAM_COOLDOWN_TICKS = 70;
     private static final int SWITCH_COOLDOWN_TICKS = 6;
+
+    private static final float SWORD_HYDRO_GAUGE = 1.0F;
+    private static final float HAMMER_HYDRO_GAUGE = 1.5F;
+    private static final float SLAM_HYDRO_GAUGE = 2.0F;
 
     public TidebreakerItem(Properties properties) {
         super(properties
@@ -168,8 +180,17 @@ public class TidebreakerItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
 
+        // Hammer Form + Right-Click: Heavy Hydro Ground Slam AoE
+        if (isHammerForm(stack)) {
+            if (player.getCooldowns().isOnCooldown(this)) {
+                return InteractionResultHolder.fail(stack);
+            }
+            performHammerSlam(level, player, hand, stack);
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
+
         // Sword Form + Right-Click while swimming / underwater: Hydro Dash
-        if (!isHammerForm(stack) && (player.isInWater() || player.isSwimming())) {
+        if (player.isInWater() || player.isSwimming()) {
             Vec3 look = player.getLookAngle().normalize();
             Vec3 dashVel = look.scale(1.65D);
             player.setDeltaMovement(dashVel.x, Math.max(dashVel.y, -0.35D), dashVel.z);
@@ -214,6 +235,96 @@ public class TidebreakerItem extends Item {
         return InteractionResultHolder.pass(stack);
     }
 
+    private void performHammerSlam(Level level, Player player, InteractionHand hand, ItemStack stack) {
+        boolean airborne = !player.onGround() || player.fallDistance > 1.0F;
+        double radius = airborne ? 5.0D : 4.5D;
+        float slamDamage = airborne ? 15.5F : 12.0F;
+
+        Vec3 look = player.getLookAngle();
+        Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
+        if (horiz.lengthSqr() < 1.0E-4D) {
+            horiz = new Vec3(0.0D, 0.0D, 1.0D);
+        } else {
+            horiz = horiz.normalize();
+        }
+        Vec3 impact = new Vec3(
+                player.getX() + horiz.x * 2.2D,
+                player.getY() + 0.15D,
+                player.getZ() + horiz.z * 2.2D
+        );
+
+        player.swing(hand, true);
+        if (airborne) {
+            Vec3 curVel = player.getDeltaMovement();
+            player.setDeltaMovement(curVel.x * 0.65D, Math.min(curVel.y, -0.55D), curVel.z * 0.65D);
+            player.hurtMarked = true;
+            player.resetFallDistance();
+        }
+
+        if (level.isClientSide()) return;
+
+        player.getCooldowns().addCooldown(this, SLAM_COOLDOWN_TICKS);
+        EquipmentSlot slot = (hand == InteractionHand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+        stack.hurtAndBreak(2, player, slot);
+
+        AABB box = new AABB(
+                impact.x - radius, impact.y - 2.0D, impact.z - radius,
+                impact.x + radius, impact.y + 3.0D, impact.z + radius
+        );
+        List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box, e -> {
+            if (e == player || !e.isAlive() || e.isSpectator()) return false;
+            if (e.isAlliedTo(player)) return false;
+            if (e instanceof OwnableEntity ownable && player.getUUID().equals(ownable.getOwnerUUID())) return false;
+            return e.position().distanceToSqr(impact) <= radius * radius;
+        });
+
+        for (LivingEntity target : targets) {
+            StavesElementBridge.dealPlayerElementalDamage(
+                    target, player, "HYDRO", slamDamage, SLAM_HYDRO_GAUGE, true
+            );
+            Vec3 push = target.position().subtract(impact);
+            double dist = Math.sqrt(push.x * push.x + push.z * push.z);
+            double nx = dist > 1.0E-4D ? (push.x / dist) : horiz.x;
+            double nz = dist > 1.0E-4D ? (push.z / dist) : horiz.z;
+            target.push(nx * 0.78D, airborne ? 0.50D : 0.40D, nz * 0.78D);
+            target.hurtMarked = true;
+        }
+
+        if (level instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.EXPLOSION, impact.x, impact.y + 0.35D, impact.z, 2, 0.35D, 0.15D, 0.35D, 0.0D);
+            sl.sendParticles(ParticleTypes.SPLASH, impact.x, impact.y + 0.45D, impact.z, 46, 1.4D, 0.45D, 1.4D, 0.30D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, impact.x, impact.y + 0.40D, impact.z, 24, 1.2D, 0.35D, 1.2D, 0.14D);
+
+            int ringPoints = 24;
+            for (int i = 0; i < ringPoints; i++) {
+                double angle = (Math.PI * 2.0D * i) / ringPoints;
+                double cos = Math.cos(angle);
+                double sin = Math.sin(angle);
+                double innerR = radius * 0.52D;
+                double outerR = radius * 0.92D;
+                sl.sendParticles(
+                        ParticleTypes.SPLASH,
+                        impact.x + cos * innerR, impact.y + 0.25D, impact.z + sin * innerR,
+                        3, 0.12D, 0.20D, 0.12D, 0.18D
+                );
+                sl.sendParticles(
+                        ParticleTypes.CLOUD,
+                        impact.x + cos * outerR, impact.y + 0.18D, impact.z + sin * outerR,
+                        1, 0.08D, 0.06D, 0.08D, 0.04D
+                );
+                sl.sendParticles(
+                        ParticleTypes.FALLING_WATER,
+                        impact.x + cos * outerR, impact.y + 0.90D, impact.z + sin * outerR,
+                        2, 0.15D, 0.25D, 0.15D, 0.05D
+                );
+            }
+        }
+
+        level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.0F, 0.74F);
+        level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.55F, 0.55F);
+        level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1.15F, 0.68F);
+    }
+
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         return true;
@@ -223,7 +334,13 @@ public class TidebreakerItem extends Item {
     public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
         if (attacker.level() instanceof ServerLevel sl) {
-            if (isHammerForm(stack)) {
+            boolean hammer = isHammerForm(stack);
+            // Apply Hydro aura via Velorise's Staves (triggers Vaporize, Freeze, Electro-Charged, Bloom, shield shred)
+            StavesElementBridge.applyElementalAura(
+                    target, attacker, "HYDRO", hammer ? HAMMER_HYDRO_GAUGE : SWORD_HYDRO_GAUGE, false
+            );
+
+            if (hammer) {
                 // Heavy Hammer knockback & splash shockwave
                 Vec3 dir = target.position().subtract(attacker.position());
                 double horiz = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
@@ -289,5 +406,7 @@ public class TidebreakerItem extends Item {
                 .withStyle(ChatFormatting.DARK_AQUA));
         tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.tidebreaker.hammer_skill")
                 .withStyle(ChatFormatting.DARK_AQUA));
+        tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.tidebreaker.hydro_aura")
+                .withStyle(ChatFormatting.AQUA));
     }
 }

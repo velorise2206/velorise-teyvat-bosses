@@ -6,6 +6,7 @@ import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -40,6 +41,7 @@ public final class StavesElementBridge {
     private static Class<?> clsIcdPolicy;
 
     private static Method mParseElement;
+    private static Method mApplyAura5;
     private static Method mDealElementalDamage;
     private static Method mSetInnateElement;
     private static Method mClearInnateElement;
@@ -62,6 +64,14 @@ public final class StavesElementBridge {
                 clsIcdPolicy = Class.forName("com.velorise.staves.api.IcdPolicy");
 
                 mParseElement = clsApi.getMethod("parseElement", String.class);
+                try {
+                    mApplyAura5 = clsApi.getMethod(
+                            "applyAura",
+                            LivingEntity.class, clsElement, float.class, LivingEntity.class, clsIcdPolicy
+                    );
+                } catch (NoSuchMethodException ignored) {
+                    mApplyAura5 = null;
+                }
                 mDealElementalDamage = clsApi.getMethod(
                         "dealElementalDamage",
                         LivingEntity.class, LivingEntity.class, clsElement, float.class, float.class, clsIcdPolicy
@@ -103,6 +113,56 @@ public final class StavesElementBridge {
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static Object toIcdPolicy(boolean bypass) {
         return Enum.valueOf((Class<? extends Enum>) clsIcdPolicy, bypass ? "BYPASS" : "STANDARD");
+    }
+
+    /**
+     * Applies an elemental aura (0 bonus physical damage) via {@code VeloriseElementAPI.applyAura}
+     * when Velorise's Staves is loaded. Ideal for player melee weapons whose vanilla hit already
+     * applied physical damage, while still triggering elemental reactions and shield shred.
+     */
+    public static void applyElementalAura(
+            LivingEntity target,
+            @Nullable LivingEntity attacker,
+            String element,
+            float gaugeUnits,
+            boolean bypassIcd
+    ) {
+        if (!isAvailable() || target == null || target.level().isClientSide() || !target.isAlive()) return;
+        Object elem = toElement(element);
+        if (elem == null) return;
+        int savedInvuln = target.invulnerableTime;
+        try {
+            target.invulnerableTime = 0;
+            if (mApplyAura5 != null) {
+                mApplyAura5.invoke(null, target, elem, gaugeUnits, attacker, toIcdPolicy(bypassIcd));
+            } else if (mDealElementalDamage != null) {
+                mDealElementalDamage.invoke(null, target, attacker, elem, 0.0F, gaugeUnits, toIcdPolicy(bypassIcd));
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            target.invulnerableTime = Math.max(savedInvuln, target.invulnerableTime);
+        }
+    }
+
+    /**
+     * Deals player-attributed damage followed by elemental aura/reaction application via
+     * {@code VeloriseElementAPI} when Velorise's Staves is loaded.
+     */
+    public static void dealPlayerElementalDamage(
+            LivingEntity target,
+            Player attacker,
+            String element,
+            float damage,
+            float gaugeUnits,
+            boolean bypassIcd
+    ) {
+        if (target == null || attacker == null || target.level().isClientSide() || !target.isAlive()) return;
+        if (damage > 0.0F) {
+            target.hurt(target.damageSources().playerAttack(attacker), damage);
+        }
+        if (target.isAlive()) {
+            applyElementalAura(target, attacker, element, gaugeUnits, bypassIcd);
+        }
     }
 
     public static void dealElementalDamage(
