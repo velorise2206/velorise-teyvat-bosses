@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
+import com.velorise.teyvatbosses.entity.RuinSubmersibleEntity;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,6 +26,16 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity> {
             T entity, PoseStack poseStack, float bob, float yBodyRot,
             float partialTick, float scale, CallbackInfo ci
     ) {
+        if (entity.getVehicle() instanceof RuinSubmersibleEntity sub) {
+            // Keep pilot seated cleanly inside the enclosed cockpit cabin, tilted 1:1 with hull pitch & roll
+            float hullPitch = sub.getHullPitchDeg(partialTick);
+            float hullRoll = sub.getHullRollDeg(partialTick);
+            poseStack.translate(0.0D, 0.50D, 0.0D);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(hullRoll));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-hullPitch));
+            poseStack.translate(0.0D, -0.50D, 0.0D);
+            return;
+        }
         if (entity.getVehicle() instanceof JadeplumeMountEntity bird) {
             float smoothBank = Mth.lerp(partialTick, bird.getPrevBankRoll(), bird.getBankRoll());
             poseStack.translate(bird.getClientSaddleDx(), bird.getClientSaddleDy(), bird.getClientSaddleDz());

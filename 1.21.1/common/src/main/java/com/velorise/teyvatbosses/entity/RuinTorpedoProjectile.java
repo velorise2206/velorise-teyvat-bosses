@@ -89,15 +89,15 @@ public class RuinTorpedoProjectile extends Projectile {
 
         Vec3 vel = getDeltaMovement();
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
-            // Smooth homing steering after 4 ticks
-            if (targetUuid != null && tickCount >= 4) {
+            // Immediate crisp homing steering from tick 1 so locked torpedoes track directly into the mob
+            if (targetUuid != null && tickCount >= 1) {
                 Entity t = sl.getEntity(targetUuid);
                 if (t instanceof LivingEntity le && le.isAlive()) {
                     Vec3 aim = le.position().add(0.0D, le.getBbHeight() * 0.5D, 0.0D).subtract(position());
                     if (aim.lengthSqr() > 1e-4D) {
-                        double speed = Mth.clamp(vel.length() + 0.035D, 0.65D, 1.05D);
+                        double speed = Mth.clamp(vel.length() + 0.04D, 0.80D, 1.15D);
                         Vec3 desired = aim.normalize().scale(speed);
-                        vel = vel.lerp(desired, 0.16D).normalize().scale(speed);
+                        vel = vel.lerp(desired, 0.34D).normalize().scale(speed);
                         setDeltaMovement(vel);
                     }
                 }

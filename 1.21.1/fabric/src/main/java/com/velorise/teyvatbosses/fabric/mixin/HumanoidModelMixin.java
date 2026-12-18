@@ -3,6 +3,7 @@ package com.velorise.teyvatbosses.fabric.mixin;
 import com.velorise.teyvatbosses.entity.GeoDrillerEntity;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
+import com.velorise.teyvatbosses.entity.RuinSubmersibleEntity;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
@@ -31,12 +32,51 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
     @Shadow @Final public ModelPart leftArm;
     @Shadow @Final public ModelPart rightLeg;
     @Shadow @Final public ModelPart leftLeg;
+    @Shadow public float swimAmount;
 
     @Inject(require = 0, method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void velorise$applyGeoDrillerDrivingPose(
             T entity, float limbSwing, float limbSwingAmount, float ageInTicks,
             float netHeadYaw, float headPitch, CallbackInfo ci
     ) {
+        if (entity.getVehicle() instanceof RuinSubmersibleEntity sub) {
+            // Pressurized cockpit seated posture: eliminate any swimming pose and place hands on control levers
+            this.swimAmount = 0.0F;
+            this.body.xRot = 0.05F;
+            this.body.yRot = 0.0F;
+            this.body.zRot = 0.0F;
+
+            this.leftLeg.xRot = -1.42F;
+            this.rightLeg.xRot = -1.42F;
+            this.leftLeg.yRot = -0.10F;
+            this.rightLeg.yRot = 0.10F;
+            this.leftLeg.zRot = 0.0F;
+            this.rightLeg.zRot = 0.0F;
+
+            float pitchRad = sub.getHullPitchDeg() * Mth.DEG_TO_RAD;
+            float rollRad = sub.getHullRollDeg() * Mth.DEG_TO_RAD;
+            float lLever = Mth.clamp(pitchRad * 0.70F - rollRad * 0.50F, -0.45F, 0.45F);
+            float rLever = Mth.clamp(pitchRad * 0.70F + rollRad * 0.50F, -0.45F, 0.45F);
+            this.leftArm.xRot = -1.02F + lLever * 0.65F;
+            this.rightArm.xRot = -1.02F + rLever * 0.65F;
+            this.leftArm.yRot = 0.16F;
+            this.rightArm.yRot = -0.16F;
+            this.leftArm.zRot = -0.05F;
+            this.rightArm.zRot = 0.05F;
+
+            this.head.yRot = Mth.clamp(this.head.yRot, -1.15F, 1.15F);
+            this.head.xRot = Mth.clamp(this.head.xRot, -0.65F, 0.65F);
+            this.hat.copyFrom(this.head);
+
+            if ((Object) this instanceof PlayerModel<?> pm) {
+                pm.leftSleeve.copyFrom(this.leftArm);
+                pm.rightSleeve.copyFrom(this.rightArm);
+                pm.leftPants.copyFrom(this.leftLeg);
+                pm.rightPants.copyFrom(this.rightLeg);
+                pm.jacket.copyFrom(this.body);
+            }
+            return;
+        }
         if (entity.getVehicle() instanceof JadeplumeMountEntity bird) {
             float lean = (bird.getActionState() == JadeplumeMountEntity.ACTION_CHARGE || bird.isSprintingMount()) ? 0.28F : 0.10F;
             this.body.xRot = lean;

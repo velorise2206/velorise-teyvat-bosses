@@ -23,6 +23,7 @@ import java.util.function.Consumer;
 public final class RuinSubClientController {
     public static final float THIRD_PERSON_ZOOM = 7.8F;
     private static final ResourceLocation VISOR_TEX = TeyvatBossesConstants.id("textures/gui/sub_cockpit_visor.png");
+    private static final ResourceLocation HUD_TEX = TeyvatBossesConstants.id("textures/gui/ruin_sub_hud.png");
     private static final String[] COMPASS_DIRS = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};
 
     private static Consumer<RuinSubControlPayload> packetSender = p -> {};
@@ -36,9 +37,18 @@ public final class RuinSubClientController {
     private static int lastVert = 0;
     private static int heartbeat = 0;
 
-    // Smooth camera recoil & banking feedback
+    // Smooth 1st-person cockpit camera inertia/delay, banking & recoil feedback
     private static float recoilPitch = 0.0F;
     private static float prevRecoilPitch = 0.0F;
+    private static float lagYaw = 0.0F;
+    private static float prevLagYaw = 0.0F;
+    private static float lagPitch = 0.0F;
+    private static float prevLagPitch = 0.0F;
+    private static float lagRoll = 0.0F;
+    private static float prevLagRoll = 0.0F;
+    private static float lastPilotYaw = 0.0F;
+    private static float lastPilotPitch = 0.0F;
+    private static boolean hasLastPilotAngles = false;
     private static boolean targetLocked = false;
 
     private RuinSubClientController() {}
@@ -67,17 +77,31 @@ public final class RuinSubClientController {
             return new float[]{0.0F, 0.0F, 0.0F};
         }
         float pitchOff = Mth.lerp(partialTick, prevRecoilPitch, recoilPitch);
+        float yawOff = 0.0F;
         float rollOff = 0.0F;
         if (mc.options.getCameraType() == CameraType.FIRST_PERSON) {
-            rollOff = Mth.clamp(sub.getHullRollDeg(partialTick) * 0.22F, -5.5F, 5.5F);
+            yawOff = Mth.lerp(partialTick, prevLagYaw, lagYaw);
+            pitchOff += Mth.lerp(partialTick, prevLagPitch, lagPitch);
+            rollOff = Mth.lerp(partialTick, prevLagRoll, lagRoll);
+            float spool = sub.getEngineSpool();
+            if (spool > 0.05F && spool < 0.92F) {
+                float t = sub.tickCount + partialTick;
+                float amp = Mth.sin(spool * Mth.PI) * 0.35F;
+                pitchOff += Mth.sin(t * 2.4F) * amp;
+                rollOff += Mth.cos(t * 2.9F) * amp * 1.15F;
+            }
         }
-        return new float[]{0.0F, pitchOff, rollOff};
+        return new float[]{yawOff, pitchOff, rollOff};
     }
 
     public static void tick(Minecraft mc) {
         prevRecoilPitch = recoilPitch;
         recoilPitch *= 0.68F;
         if (Math.abs(recoilPitch) < 0.02F) recoilPitch = 0.0F;
+
+        prevLagYaw = lagYaw;
+        prevLagPitch = lagPitch;
+        prevLagRoll = lagRoll;
 
         if (mc.player == null || mc.screen != null || !(mc.player.getVehicle() instanceof RuinSubmersibleEntity sub)) {
             prevRmb = false;
@@ -89,8 +113,43 @@ public final class RuinSubClientController {
             lastStrafe = 0.0F;
             lastVert = 0;
             heartbeat = 0;
+            lagYaw = prevLagYaw = 0.0F;
+            lagPitch = prevLagPitch = 0.0F;
+            lagRoll = prevLagRoll = 0.0F;
+            hasLastPilotAngles = false;
             targetLocked = false;
             return;
+        }
+
+        // Enforce 180-deg cockpit look clamp (±90 deg yaw, ±52 deg pitch) & weighty camera inertia in 1st-person
+        boolean firstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON;
+        sub.setFirstPersonClampActive(firstPerson);
+        if (firstPerson) {
+            sub.clampFirstPersonLook(mc.player);
+            float curYaw = mc.player.getYRot();
+            float curPitch = mc.player.getXRot();
+            if (!hasLastPilotAngles || sub.getId() != lastSubId) {
+                lastPilotYaw = curYaw;
+                lastPilotPitch = curPitch;
+                hasLastPilotAngles = true;
+            }
+            float dYaw = Mth.wrapDegrees(curYaw - lastPilotYaw);
+            float dPitch = curPitch - lastPilotPitch;
+            lastPilotYaw = curYaw;
+            lastPilotPitch = curPitch;
+
+            float targetLagYaw = Mth.clamp(-dYaw * 0.42F - sub.getYawRate() * 1.35F, -12.0F, 12.0F);
+            float targetLagPitch = Mth.clamp(-dPitch * 0.34F + sub.getHullPitchDeg() * 0.14F, -8.5F, 8.5F);
+            float targetLagRoll = Mth.clamp(sub.getHullRollDeg() * 0.34F - dYaw * 0.16F, -8.5F, 8.5F);
+
+            lagYaw = Mth.lerp(0.20F, lagYaw, targetLagYaw);
+            lagPitch = Mth.lerp(0.20F, lagPitch, targetLagPitch);
+            lagRoll = Mth.lerp(0.18F, lagRoll, targetLagRoll);
+        } else {
+            lagYaw = Mth.lerp(0.28F, lagYaw, 0.0F);
+            lagPitch = Mth.lerp(0.28F, lagPitch, 0.0F);
+            lagRoll = Mth.lerp(0.28F, lagRoll, 0.0F);
+            hasLastPilotAngles = false;
         }
         long win = mc.getWindow().getWindow();
         float fwd = (mc.options.keyUp.isDown() ? 1.0F : 0.0F) - (mc.options.keyDown.isDown() ? 1.0F : 0.0F);
@@ -144,7 +203,7 @@ public final class RuinSubClientController {
 
         if (mc.level != null && (sub.tickCount & 1) == 0) {
             Vec3 eyePos = mc.player.getEyePosition();
-            LivingEntity lock = sub.findConeTarget(mc.level, eyePos, aim, 34.0D);
+            LivingEntity lock = sub.findConeTarget(mc.level, eyePos, aim, 42.0D);
             targetLocked = lock != null;
         }
 
@@ -207,55 +266,93 @@ public final class RuinSubClientController {
             }
         }
 
-        int yBase = sh - 52;
+        RenderSystem.enableBlend();
 
-        // Left Panel: Hull, Power, Depth + Speed + Compass
-        int lw = 104;
-        int lh = 46;
-        int lx = cx - 98 - lw;
-        g.fill(lx, yBase, lx + lw, yBase + lh, 0xB807121C);
-        g.renderOutline(lx, yBase, lw, lh, 0xFF22D3EE);
+        // Compact Bottom-Left Telemetry Panel (matches RuinMechCockpitHud craft, clear of vanilla hotbar)
+        int panelX = 6;
+        int panelW = 124;
+        int panelH = 48;
+        int panelY = sh - panelH - 6;
+        drawFontainePanel(g, panelX, panelY, panelW, panelH, 0xFF22D3EE);
 
-        int hpPct = Math.round(sub.getHealth() * 100.0F / sub.getMaxHealth());
-        int enPct = Math.round(sub.getEnergy() * 100.0F / Math.max(1.0F, sub.getMaxEnergy()));
-        int hpBarCol = hpPct > 40 ? 0xFF22D3EE : (hpPct > 20 ? 0xFFF59E0B : 0xFFEF4444);
+        float hpFrac = Mth.clamp(sub.getHealth() / Math.max(1.0F, sub.getMaxHealth()), 0.0F, 1.0F);
+        int hpPct = Math.round(hpFrac * 100.0F);
+        g.blit(HUD_TEX, panelX + 4, panelY + 2, 0, 0, 14, 14, 256, 128);
+        drawSpriteGauge(g, panelX + 19, panelY + 4, 48, hpPct <= 25 ? 72 : 60, hpFrac);
+        g.drawString(mc.font, hpPct + "%", panelX + 96, panelY + 6, hpPct <= 25 ? 0xFFFF8888 : 0xFFA5F3FC, true);
 
-        g.drawString(mc.font, Component.translatable("hud.velorise_teyvat_bosses.sub.hull", hpPct), lx + 5, yBase + 4, 0xFF67E8F9, false);
-        g.fill(lx + 5, yBase + 13, lx + lw - 5, yBase + 16, 0xFF17293B);
-        g.fill(lx + 5, yBase + 13, lx + 5 + Math.round((lw - 10) * (hpPct / 100.0F)), yBase + 16, hpBarCol);
-
-        g.drawString(mc.font, Component.translatable("hud.velorise_teyvat_bosses.sub.power", enPct), lx + 5, yBase + 19, 0xFFFCD34D, false);
-        g.fill(lx + 5, yBase + 28, lx + lw - 5, yBase + 31, 0xFF17293B);
-        g.fill(lx + 5, yBase + 28, lx + 5 + Math.round((lw - 10) * (enPct / 100.0F)), yBase + 31, 0xFFF59E0B);
+        float enFrac = Mth.clamp(sub.getEnergy() / Math.max(1.0F, sub.getMaxEnergy()), 0.0F, 1.0F);
+        int enPct = Math.round(enFrac * 100.0F);
+        boolean eternal = sub.hasEternalBattery();
+        g.blit(HUD_TEX, panelX + 4, panelY + 17, 32, 0, 14, 14, 256, 128);
+        drawSpriteGauge(g, panelX + 19, panelY + 19, 84, eternal ? 108 : 96, eternal ? 1.0F : enFrac);
+        g.drawString(mc.font, eternal ? "∞" : (enPct + "%"), panelX + 96, panelY + 21, eternal ? 0xFFE8B4FF : 0xFFFCD34D, true);
 
         int speedKt = Math.round((float) (sub.getDeltaMovement().length() * 20.0D * 1.94D));
         float normYaw = ((sub.getYRot() % 360.0F) + 360.0F) % 360.0F;
         String heading = COMPASS_DIRS[Math.round(normYaw / 45.0F) & 7];
-        String navLine = "Y:" + (int) sub.getY() + "  " + speedKt + "kt  " + heading;
-        g.drawString(mc.font, navLine, lx + 5, yBase + 35, 0xFFC2D4E6, false);
+        g.blit(HUD_TEX, panelX + 4, panelY + 32, 16, 0, 14, 14, 256, 128);
+        g.drawString(mc.font, "Y:" + (int) sub.getY() + " " + speedKt + "kt " + heading, panelX + 20, panelY + 35, 0xFFC2D4E6, true);
 
-        // Right Panel: Torpedoes [LMB], Sonar [RMB], Dash [R], Light [F] - zero text overlap!
-        int rx = cx + 98;
-        int rw = 126;
-        int rh = 46;
-        g.fill(rx, yBase, rx + rw, yBase + rh, 0xB807121C);
-        g.renderOutline(rx, yBase, rw, rh, 0xFFF59E0B);
+        // Compact Bottom-Right Icon Dock (6 Torpedo Pips + 3 Bordered Skill Icons -> ZERO text overlap!)
+        int slotSize = 20;
+        int gap = 3;
+        int dockW = 3 * slotSize + 2 * gap + 10; // 76px wide, identical to RuinMechCockpitHud
+        int dockH = 44;
+        int dockX = sw - dockW - 6;
+        int dockY = sh - dockH - 6;
+        drawFontainePanel(g, dockX, dockY, dockW, dockH, 0xFFF59E0B);
 
         int ammo = sub.getTorpedoAmmo();
-        g.drawString(mc.font, Component.translatable("hud.velorise_teyvat_bosses.sub.torpedoes_lmb", ammo, RuinSubmersibleEntity.MAX_TORPEDOES), rx + 5, yBase + 4, 0xFFFCD34D, false);
         for (int i = 0; i < RuinSubmersibleEntity.MAX_TORPEDOES; i++) {
-            int px = rx + 6 + i * 19;
-            int col = i < ammo ? (targetLocked ? 0xFFFBBF24 : 0xFF22D3EE) : 0xFF1E3448;
-            g.fill(px, yBase + 14, px + 14, yBase + 19, col);
+            int px = dockX + 8 + i * 10;
+            int py = dockY + 4;
+            int u = (i < ammo) ? (targetLocked ? 64 : 48) : 56;
+            g.blit(HUD_TEX, px, py, u, 2, 6, 10, 256, 128);
         }
 
-        boolean sonarReady = sub.getClientSonarCooldown() <= 0;
+        boolean torpReady = sub.canClientFireTorpedo();
+        boolean sonarReady = sub.canClientTriggerSonar();
         boolean boostingNow = sub.isClientBoosting();
-        int sonarCol = sonarReady ? 0xFF67E8F9 : 0xFF64748B;
-        int dashCol = boostingNow ? 0xFF22D3EE : (sub.getEnergy() > 1.0F ? 0xFFFCD34D : 0xFF64748B);
-        Component sonarTxt = Component.translatable("hud.velorise_teyvat_bosses.sub.sonar_rmb");
-        Component dashTxt = Component.translatable("hud.velorise_teyvat_bosses.sub.dash_r");
-        g.drawString(mc.font, sonarTxt, rx + 5, yBase + 26, sonarCol, false);
-        g.drawString(mc.font, dashTxt, rx + rw - 5 - mc.font.width(dashTxt), yBase + 26, dashCol, false);
+        boolean boostReady = sub.getEnergy() > 1.0F && sub.isInOrOnWater();
+
+        String boostKey = TeyvatBossesKeybinds.VEHICLE_ACTION.getTranslatedKeyMessage().getString();
+        if (boostKey.length() > 2) boostKey = boostKey.substring(0, 2).toUpperCase(java.util.Locale.ROOT);
+        String[] badges = {"L", "R", boostKey};
+        boolean[] ready = {torpReady, sonarReady, boostReady};
+        int[] badgeColors = {0xFFFCD34D, 0xFF67E8F9, boostingNow ? 0xFF22D3EE : 0xFFFCD34D};
+
+        for (int i = 0; i < 3; i++) {
+            int sx = dockX + 5 + i * (slotSize + gap);
+            int sy = dockY + 18;
+            g.blit(HUD_TEX, sx, sy, i * 24, 24, 20, 20, 256, 128);
+            if (!ready[i]) {
+                g.fill(sx, sy, sx + 20, sy + 20, 0x99000000);
+            } else if (i == 2 && boostingNow) {
+                g.fill(sx + 1, sy + 1, sx + 19, sy + 19, 0x5522D3EE);
+            } else if (i == 0 && targetLocked) {
+                g.renderOutline(sx, sy, 20, 20, 0xFFFBBF24);
+            }
+            String lbl = badges[i];
+            int lw = mc.font.width(lbl);
+            g.fill(sx + 20 - lw - 2, sy + 11, sx + 20, sy + 20, 0xCC0A1420);
+            g.drawString(mc.font, lbl, sx + 19 - lw, sy + 12, badgeColors[i], false);
+        }
+
+        RenderSystem.disableBlend();
+    }
+
+    private static void drawFontainePanel(GuiGraphics g, int x, int y, int w, int h, int accentCol) {
+        g.fill(x, y, x + w, y + h, 0xCC07121C);
+        g.renderOutline(x, y, w, h, accentCol);
+        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x44FFFFFF);
+    }
+
+    private static void drawSpriteGauge(GuiGraphics g, int x, int y, int frameV, int fillV, float pct) {
+        g.blit(HUD_TEX, x, y, 0, frameV, 74, 10, 256, 128);
+        int fillW = Math.round(74 * Mth.clamp(pct, 0.0F, 1.0F));
+        if (fillW > 0) {
+            g.blit(HUD_TEX, x, y, 0, fillV, fillW, 10, 256, 128);
+        }
     }
 }

@@ -108,6 +108,8 @@ public class RuinSubmersibleEntity extends Mob {
     private int clientTorpedoCooldown = 0;
 
     private float yawRate = 0.0F;
+    private float engineSpool = 0.0F;
+    private boolean firstPersonClampActive = false;
     private float localPitchDeg = 0.0F;
     private float prevLocalPitchDeg = 0.0F;
     private float localRollDeg = 0.0F;
@@ -267,6 +269,42 @@ public class RuinSubmersibleEntity extends Mob {
         return Mth.lerp(partialTick, prevPropSpinAngle, propSpinAngle);
     }
 
+    public float getEngineSpool() { return engineSpool; }
+    public float getYawRate() { return yawRate; }
+    public void setFirstPersonClampActive(boolean active) { this.firstPersonClampActive = active; }
+
+    /**
+     * Clamps the pilot's look angle to a realistic 180-degree front panoramic cockpit arc
+     * (±90 deg yaw relative to the submarine nose, ±52 deg pitch) while in 1st-person view.
+     */
+    public void clampFirstPersonLook(Player pilot) {
+        float relYaw = Mth.wrapDegrees(pilot.getYRot() - this.getYRot());
+        float clampedYaw = Mth.clamp(relYaw, -90.0F, 90.0F);
+        if (clampedYaw != relYaw) {
+            float targetYaw = this.getYRot() + clampedYaw;
+            pilot.setYRot(targetYaw);
+            pilot.yRotO = targetYaw;
+            pilot.setYHeadRot(targetYaw);
+        }
+        float clampedPitch = Mth.clamp(pilot.getXRot(), -52.0F, 52.0F);
+        if (clampedPitch != pilot.getXRot()) {
+            pilot.setXRot(clampedPitch);
+            pilot.xRotO = clampedPitch;
+        }
+    }
+
+    @Override
+    public void onPassengerTurned(Entity entity) {
+        if (firstPersonClampActive && entity instanceof Player pilot && level().isClientSide()) {
+            clampFirstPersonLook(pilot);
+        }
+    }
+
+    @Override
+    public boolean dismountsUnderwater() {
+        return false;
+    }
+
     private void addEnergy(float delta) {
         if (hasEternalBattery()) {
             if (getEnergy() < getMaxEnergy()) entityData.set(DATA_ENERGY, getMaxEnergy());
@@ -332,12 +370,12 @@ public class RuinSubmersibleEntity extends Mob {
         float pitchRad = getHullPitchDeg() * Mth.DEG_TO_RAD;
         double cosP = Mth.cos(pitchRad);
         double sinP = Mth.sin(pitchRad);
-        // Rotate seat offset cleanly with hull pitch so pilot stays centered inside the curved glass canopy
-        double fwdDist = 1.90D;
+        // Seat pilot cleanly inside the enclosed pressurized cockpit canopy (separate from exterior water)
+        double fwdDist = 1.82D;
         double fwdX = -Mth.sin(yawRad) * cosP * fwdDist;
         double fwdZ = Mth.cos(yawRad) * cosP * fwdDist;
-        double pitchLiftY = -sinP * fwdDist * 0.72D;
-        moveFunc.accept(passenger, getX() + fwdX, getY() + 1.05D + pitchLiftY, getZ() + fwdZ);
+        double pitchLiftY = -sinP * fwdDist * 0.70D;
+        moveFunc.accept(passenger, getX() + fwdX, getY() + 0.90D + pitchLiftY, getZ() + fwdZ);
     }
 
     @Override
@@ -368,28 +406,38 @@ public class RuinSubmersibleEntity extends Mob {
                 float strafeIn = Math.abs(clientStrafe) > 0.01F ? clientStrafe : p.xxa;
                 boolean thrusting = Math.abs(fwdIn) > 0.01F || Math.abs(strafeIn) > 0.01F || boosting;
 
-                // 1. Smooth hydrodynamic yaw steering with comfortable free-look deadzone when idling
+                // 1. Heavy submarine yaw steering with inertial lag & free-look deadzone when idling
                 float deltaYaw = Mth.wrapDegrees(p.getYRot() - getYRot());
                 float targetYawRate;
                 if (thrusting) {
-                    targetYawRate = Mth.clamp(deltaYaw * 0.24F, -6.5F, 6.5F);
+                    float maxTurn = boosting ? 5.0F : 3.9F;
+                    targetYawRate = Mth.clamp(deltaYaw * 0.16F, -maxTurn, maxTurn);
                 } else {
-                    float deadzone = 32.0F;
+                    float deadzone = 36.0F;
                     if (Math.abs(deltaYaw) > deadzone) {
                         float excess = (Math.abs(deltaYaw) - deadzone) * Math.signum(deltaYaw);
-                        targetYawRate = Mth.clamp(excess * 0.16F, -4.2F, 4.2F);
+                        targetYawRate = Mth.clamp(excess * 0.11F, -2.8F, 2.8F);
                     } else {
                         targetYawRate = 0.0F;
                     }
                 }
-                yawRate = Mth.lerp(0.26F, yawRate, targetYawRate);
+                yawRate = Mth.lerp(0.11F, yawRate, targetYawRate);
                 float nextYaw = getYRot() + yawRate;
                 setYRot(nextYaw);
                 // Do NOT overwrite yRotO / yBodyRotO so Minecraft interpolates rotation smoothly every frame
                 this.yBodyRot = nextYaw;
                 this.yHeadRot = nextYaw;
 
-                // 2. True 3D look-guided pitch when moving forward/reverse; auto-level neutral trim when hovering
+                // 2. Heavy turbine spool-up delay (0 -> 1 over ~0.9s) before full momentum engages
+                boolean anyInput = thrusting || clientVert != 0;
+                if (anyInput) {
+                    engineSpool = Mth.clamp(engineSpool + (boosting ? 0.055F : 0.032F), 0.0F, 1.0F);
+                } else {
+                    engineSpool = Math.max(0.0F, engineSpool - 0.045F);
+                }
+                float spoolCurve = engineSpool * engineSpool * (3.0F - 2.0F * engineSpool);
+
+                // 3. True 3D look-guided pitch when moving forward/reverse; smooth heavy trim leveling
                 float targetPitch;
                 if (Math.abs(fwdIn) > 0.01F) {
                     float lookPitch = Mth.clamp(p.getXRot(), -42.0F, 42.0F);
@@ -398,18 +446,19 @@ public class RuinSubmersibleEntity extends Mob {
                 } else {
                     targetPitch = -clientVert * 14.0F;
                 }
-                localPitchDeg = Mth.lerp(0.14F, localPitchDeg, targetPitch);
+                localPitchDeg = Mth.lerp(0.09F, localPitchDeg, targetPitch);
 
-                // 3. Compute 3D hydrodynamic thrust vector
+                // 4. Compute 3D hydrodynamic thrust vector scaled by turbine spool-up curve
                 float yawRad = nextYaw * Mth.DEG_TO_RAD;
                 float pitchRad = localPitchDeg * Mth.DEG_TO_RAD;
                 double cosP = Mth.cos(pitchRad);
                 Vec3 fwd3D = new Vec3(-Mth.sin(yawRad) * cosP, -Mth.sin(pitchRad), Mth.cos(yawRad) * cosP);
                 Vec3 left = new Vec3(Mth.cos(yawRad), 0.0D, Mth.sin(yawRad));
 
-                double forwardSpeed = fwdIn >= 0.0F ? (boosting ? 1.38D : 0.78D) : 0.44D;
-                double strafeSpeed = 0.36D;
-                double ballastSpeed = 0.40D;
+                double spoolScale = 0.16D + 0.84D * spoolCurve;
+                double forwardSpeed = (fwdIn >= 0.0F ? (boosting ? 1.42D : 0.82D) : 0.46D) * spoolScale;
+                double strafeSpeed = 0.36D * spoolScale;
+                double ballastSpeed = 0.40D * (0.25D + 0.75D * spoolCurve);
 
                 Vec3 wish = fwd3D.scale(fwdIn * forwardSpeed)
                         .add(left.scale(strafeIn * strafeSpeed))
@@ -435,15 +484,16 @@ public class RuinSubmersibleEntity extends Mob {
                     }
                 }
 
-                // 5. Hydrodynamic acceleration when thrusting vs smooth gliding drag when coasting
+                // 5. Heavy momentum build-up when thrusting vs long inertial underwater drift when coasting
                 Vec3 curVel = getDeltaMovement();
                 Vec3 nextVel;
-                if (thrusting || clientVert != 0) {
-                    nextVel = curVel.lerp(wish, boosting ? 0.24D : 0.15D);
+                if (anyInput) {
+                    double accelAlpha = boosting ? (0.045D + 0.065D * spoolCurve) : (0.025D + 0.045D * spoolCurve);
+                    nextVel = curVel.lerp(wish, accelAlpha);
                 } else {
-                    // Realistic underwater coasting + subtle neutral-buoyancy micro-bob
-                    double bob = Mth.sin(tickCount * 0.07F) * 0.004D;
-                    nextVel = new Vec3(curVel.x * 0.90D, curVel.y * 0.86D + bob, curVel.z * 0.90D);
+                    // Heavy hull inertial coasting: glides smoothly for several blocks after releasing throttle
+                    double bob = Mth.sin(tickCount * 0.07F) * 0.0035D;
+                    nextVel = new Vec3(curVel.x * 0.968D, curVel.y * 0.935D + bob, curVel.z * 0.968D);
                     if (nextVel.horizontalDistanceSqr() < 1.0e-5D) {
                         nextVel = new Vec3(0.0D, nextVel.y, 0.0D);
                     }
@@ -466,6 +516,7 @@ public class RuinSubmersibleEntity extends Mob {
                 localFinPitchDeg = Mth.lerp(0.20F, localFinPitchDeg, targetFin);
             } else {
                 // Out of water or out of energy: heavy grounded/sinking feel
+                engineSpool = Math.max(0.0F, engineSpool - 0.08F);
                 yawRate *= 0.70F;
                 double vy = inWaterNow ? -0.02D : Math.max(-0.40D, getDeltaMovement().y - 0.055D);
                 Vec3 damp = new Vec3(getDeltaMovement().x * 0.78D, vy, getDeltaMovement().z * 0.78D);
@@ -640,16 +691,33 @@ public class RuinSubmersibleEntity extends Mob {
 
             float rad = yBodyRot * Mth.DEG_TO_RAD;
             Vec3 left = new Vec3(Mth.cos(rad), 0.0D, Mth.sin(rad));
-            Vec3 fwd = aimDir.lengthSqr() > 1e-4D ? aimDir.normalize() : Vec3.directionFromRotation(getHullPitchDeg(), yBodyRot);
+            Vec3 lookDir = aimDir.lengthSqr() > 1e-4D ? aimDir.normalize() : pilot.getLookAngle().normalize();
+            Vec3 eyePos = pilot.getEyePosition();
             double side = (ammo % 2 == 0) ? 1.45D : -1.45D;
-            Vec3 origin = position().add(left.scale(side)).add(fwd.scale(2.1D)).add(0.0D, 1.15D, 0.0D);
+            Vec3 origin = position().add(left.scale(side)).add(lookDir.scale(2.1D)).add(0.0D, 1.15D, 0.0D);
 
-            LivingEntity lock = findConeTarget(sl, origin, fwd, 34.0D);
+            // Raycast directly from the pilot's crosshair eye position (zero left/right pod parallax!)
+            LivingEntity lock = findConeTarget(sl, eyePos, lookDir, 42.0D);
+            Vec3 targetPoint;
+            if (lock != null) {
+                targetPoint = lock.position().add(0.0D, lock.getBbHeight() * 0.5D, 0.0D);
+            } else {
+                Vec3 farEnd = eyePos.add(lookDir.scale(48.0D));
+                HitResult hit = sl.clip(new ClipContext(eyePos, farEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+                if (hit.getType() != HitResult.Type.MISS && hit.getLocation().distanceToSqr(eyePos) >= 12.25D) {
+                    targetPoint = hit.getLocation();
+                } else {
+                    targetPoint = farEnd;
+                }
+            }
+            Vec3 launchDir = targetPoint.subtract(origin);
+            launchDir = launchDir.lengthSqr() > 1e-4D ? launchDir.normalize() : lookDir;
+
             // Pass pilot as owner so player receives XP/kill credit (friendlyToPlayers protects pilot & sub)
             if (lock != null) {
-                RuinTorpedoProjectile.launchHoming(sl, pilot, lock, origin, fwd.scale(0.92D), 20.0F, true);
+                RuinTorpedoProjectile.launchHoming(sl, pilot, lock, origin, launchDir.scale(1.05D), 20.0F, true);
             } else {
-                RuinTorpedoProjectile.launchFreeAim(sl, pilot, origin, fwd, 20.0F, true);
+                RuinTorpedoProjectile.launchFreeAim(sl, pilot, origin, launchDir, 20.0F, true);
             }
             sl.sendParticles(ParticleTypes.BUBBLE_POP, origin.x, origin.y, origin.z, 8, 0.25D, 0.25D, 0.25D, 0.06D);
             playSfx(TeyvatBossesSounds.subTorpedoLaunch(), SoundEvents.CROSSBOW_SHOOT, 1.1F, 0.98F + (MAX_TORPEDOES - ammo) * 0.04F);
@@ -669,8 +737,8 @@ public class RuinSubmersibleEntity extends Mob {
         LivingEntity pilot = getControllingPassenger();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, searchBox,
                 le -> le.isAlive() && le != this && le != pilot)) {
-            // Strict crosshair raycast only — no wide-cone auto-aim magnet
-            var hit = e.getBoundingBox().inflate(0.25D).clip(origin, endPos);
+            // Crosshair raycast with comfortable 0.45-block lock margin for underwater targets
+            var hit = e.getBoundingBox().inflate(0.45D).clip(origin, endPos);
             if (hit.isPresent()) {
                 double dSq = hit.get().distanceToSqr(origin);
                 if (dSq < bestDistSq) {
@@ -698,10 +766,20 @@ public class RuinSubmersibleEntity extends Mob {
 
         super.tick();
         setAirSupply(getMaxAirSupply());
+        // Keep the pilot dry & seated inside the pressurized cockpit (never enter vanilla swimming pose!)
+        if (getFirstPassenger() instanceof Player rider) {
+            rider.setSwimming(false);
+            rider.setSprinting(false);
+            if (rider.getPose() == net.minecraft.world.entity.Pose.SWIMMING) {
+                rider.setPose(net.minecraft.world.entity.Pose.STANDING);
+            }
+            rider.setAirSupply(rider.getMaxAirSupply());
+            rider.fallDistance = 0.0F;
+        }
         double speed = getDeltaMovement().length();
-        // Keep gears & propeller completely still while assembling, unpiloted, out of energy, or stationary
-        if (isFullyAssembled() && isVehicle() && getEnergy() > 0.1F && speed > 0.015D) {
-            propSpinAngle += (float) (speed * 1.85D);
+        // Spin gears & propeller during turbine spool-up or forward momentum
+        if (isFullyAssembled() && isVehicle() && getEnergy() > 0.1F && (speed > 0.015D || engineSpool > 0.05F)) {
+            propSpinAngle += (float) Math.max(speed * 1.85D, engineSpool * 0.42D);
         }
 
         if (level().isClientSide()) {
