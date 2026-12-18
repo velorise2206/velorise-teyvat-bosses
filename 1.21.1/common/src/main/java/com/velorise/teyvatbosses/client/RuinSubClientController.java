@@ -50,6 +50,8 @@ public final class RuinSubClientController {
     private static float lastPilotPitch = 0.0F;
     private static boolean hasLastPilotAngles = false;
     private static boolean targetLocked = false;
+    private static float trailHpFrac = 1.0F;
+    private static float trailEnFrac = 1.0F;
 
     private RuinSubClientController() {}
 
@@ -118,6 +120,8 @@ public final class RuinSubClientController {
             lagRoll = prevLagRoll = 0.0F;
             hasLastPilotAngles = false;
             targetLocked = false;
+            trailHpFrac = 1.0F;
+            trailEnFrac = 1.0F;
             return;
         }
 
@@ -275,31 +279,46 @@ public final class RuinSubClientController {
 
         RenderSystem.enableBlend();
 
-        // Compact Bottom-Left Telemetry Panel (matches RuinMechCockpitHud craft, clear of vanilla hotbar)
+        // Fontaine Bottom-Left Telemetry Panel with layered glass-and-brass pressure gauges
         int panelX = 6;
-        int panelW = 124;
-        int panelH = 48;
+        int panelW = 148;
+        int panelH = 54;
         int panelY = sh - panelH - 6;
-        drawFontainePanel(g, panelX, panelY, panelW, panelH, 0xFF22D3EE);
+        drawFontainePanel(g, panelX, panelY, panelW, panelH, 0xFF38BDF8);
+
+        long nowMs = System.currentTimeMillis();
+        float animPhase = (nowMs % 2400L) / 2400.0F;
+        float pulse = 0.5F + 0.5F * Mth.sin((nowMs % 900L) / 900.0F * Mth.TWO_PI);
 
         float hpFrac = Mth.clamp(sub.getHealth() / Math.max(1.0F, sub.getMaxHealth()), 0.0F, 1.0F);
+        trailHpFrac = hpFrac < trailHpFrac ? Mth.lerp(0.08F, trailHpFrac, hpFrac) : hpFrac;
         int hpPct = Math.round(hpFrac * 100.0F);
-        g.blit(HUD_TEX, panelX + 4, panelY + 2, 0, 0, 14, 14, 256, 128);
-        drawSpriteGauge(g, panelX + 19, panelY + 4, 48, hpPct <= 25 ? 72 : 60, hpFrac);
-        g.drawString(mc.font, hpPct + "%", panelX + 96, panelY + 6, hpPct <= 25 ? 0xFFFF8888 : 0xFFA5F3FC, true);
+        boolean hpCrit = hpPct <= 25;
+        g.blit(HUD_TEX, panelX + 5, panelY + 4, 0, 0, 14, 14, 256, 128);
+        drawFontaineGauge(g, panelX + 21, panelY + 4, 0, hpCrit ? 80 : 64, hpFrac, trailHpFrac,
+                hpCrit ? 0xAAFF7A70 : 0x88E0FCFF, animPhase, hpCrit ? pulse : 0.0F, 0xFFEF4444);
+        g.drawString(mc.font, hpPct + "%", panelX + 117, panelY + 7, hpCrit ? 0xFFFF8888 : 0xFFA5F3FC, true);
 
         float enFrac = Mth.clamp(sub.getEnergy() / Math.max(1.0F, sub.getMaxEnergy()), 0.0F, 1.0F);
-        int enPct = Math.round(enFrac * 100.0F);
         boolean eternal = sub.hasEternalBattery();
-        g.blit(HUD_TEX, panelX + 4, panelY + 17, 32, 0, 14, 14, 256, 128);
-        drawSpriteGauge(g, panelX + 19, panelY + 19, 84, eternal ? 108 : 96, eternal ? 1.0F : enFrac);
-        g.drawString(mc.font, eternal ? "∞" : (enPct + "%"), panelX + 96, panelY + 21, eternal ? 0xFFE8B4FF : 0xFFFCD34D, true);
+        float shownEn = eternal ? 1.0F : enFrac;
+        trailEnFrac = shownEn < trailEnFrac ? Mth.lerp(0.10F, trailEnFrac, shownEn) : shownEn;
+        int enPct = Math.round(enFrac * 100.0F);
+        boolean enLow = !eternal && enPct <= 15;
+        boolean boostingNowHud = sub.isClientBoosting();
+        g.blit(HUD_TEX, panelX + 5, panelY + 21, 32, 0, 14, 14, 256, 128);
+        drawFontaineGauge(g, panelX + 21, panelY + 21, 104, eternal ? 80 : 64, shownEn, trailEnFrac,
+                eternal ? 0x99F5D0FE : 0x88FEF08A, (animPhase + 0.35F) % 1.0F,
+                enLow ? pulse : (boostingNowHud ? pulse * 0.85F : 0.0F),
+                enLow ? 0xFFF59E0B : 0xFF38BDF8);
+        g.drawString(mc.font, eternal ? "∞" : (enPct + "%"), panelX + 117, panelY + 24,
+                eternal ? 0xFFE8B4FF : (enLow ? 0xFFFF9E64 : 0xFFFCD34D), true);
 
         int speedKt = Math.round((float) (sub.getDeltaMovement().length() * 20.0D * 1.94D));
         float normYaw = ((sub.getYRot() % 360.0F) + 360.0F) % 360.0F;
         String heading = COMPASS_DIRS[Math.round(normYaw / 45.0F) & 7];
-        g.blit(HUD_TEX, panelX + 4, panelY + 32, 16, 0, 14, 14, 256, 128);
-        g.drawString(mc.font, "Y:" + (int) sub.getY() + " " + speedKt + "kt " + heading, panelX + 20, panelY + 35, 0xFFC2D4E6, true);
+        g.blit(HUD_TEX, panelX + 5, panelY + 37, 16, 0, 14, 14, 256, 128);
+        g.drawString(mc.font, "Y:" + (int) sub.getY() + "  " + speedKt + "kt  " + heading, panelX + 22, panelY + 40, 0xFFC8DCEB, true);
 
         // Compact Bottom-Right Icon Dock (6 Torpedo Pips + 3 Bordered Skill Icons -> ZERO text overlap!)
         int slotSize = 20;
@@ -350,16 +369,79 @@ public final class RuinSubClientController {
     }
 
     private static void drawFontainePanel(GuiGraphics g, int x, int y, int w, int h, int accentCol) {
-        g.fill(x, y, x + w, y + h, 0xCC07121C);
-        g.renderOutline(x, y, w, h, accentCol);
-        g.fill(x + 1, y + 1, x + w - 1, y + 2, 0x44FFFFFF);
+        // Deep oceanic glass backdrop + subtle inner bezel
+        g.fill(x + 1, y + 1, x + w - 1, y + h - 1, 0xD206111B);
+        g.renderOutline(x, y, w, h, 0xFF0C1D2B);
+        g.renderOutline(x + 1, y + 1, w - 2, h - 2, (accentCol & 0x00FFFFFF) | 0x66000000);
+        g.fill(x + 2, y + 2, x + w - 2, y + 3, 0x33A5F3FC);
+        // Fontaine burnished-brass corner brackets
+        int brass = 0xFFE6BA65;
+        int brassDk = 0xFF8C6126;
+        // Top-left
+        g.fill(x, y, x + 5, y + 1, brass);
+        g.fill(x, y, x + 1, y + 5, brass);
+        g.fill(x + 1, y + 1, x + 2, y + 2, brassDk);
+        // Top-right
+        g.fill(x + w - 5, y, x + w, y + 1, brass);
+        g.fill(x + w - 1, y, x + w, y + 5, brass);
+        g.fill(x + w - 2, y + 1, x + w - 1, y + 2, brassDk);
+        // Bottom-left
+        g.fill(x, y + h - 1, x + 5, y + h, brass);
+        g.fill(x, y + h - 5, x + 1, y + h, brass);
+        g.fill(x + 1, y + h - 2, x + 2, y + h - 1, brassDk);
+        // Bottom-right
+        g.fill(x + w - 5, y + h - 1, x + w, y + h, brass);
+        g.fill(x + w - 1, y + h - 5, x + w, y + h, brass);
+        g.fill(x + w - 2, y + h - 2, x + w - 1, y + h - 1, brassDk);
     }
 
-    private static void drawSpriteGauge(GuiGraphics g, int x, int y, int frameV, int fillV, float pct) {
-        g.blit(HUD_TEX, x, y, 0, frameV, 74, 10, 256, 128);
-        int fillW = Math.round(74 * Mth.clamp(pct, 0.0F, 1.0F));
+    private static void drawFontaineGauge(GuiGraphics g, int x, int y, int baseU, int fillV,
+                                          float pct, float trailPct, int trailCol,
+                                          float shimmerPhase, float alertPulse, int alertRgb) {
+        final int gw = 92;
+        final int gh = 14;
+        final int innerX = 3;
+        final int innerW = 86;
+
+        // 1. Dark recessed glass channel background
+        g.blit(HUD_TEX, x, y, baseU, 48, gw, gh, 256, 128);
+
+        // 2. Smooth trailing damage / drain lag bar
+        int fillW = Math.round(innerW * Mth.clamp(pct, 0.0F, 1.0F));
+        int trailW = Math.round(innerW * Mth.clamp(trailPct, 0.0F, 1.0F));
+        if (trailW > fillW) {
+            g.fill(x + innerX + fillW, y + 3, x + innerX + trailW, y + 11, trailCol);
+        }
+
+        // 3. Rich 3D glass-tube fill clipped strictly inside the inner window
         if (fillW > 0) {
-            g.blit(HUD_TEX, x, y, 0, fillV, fillW, 10, 256, 128);
+            g.blit(HUD_TEX, x + innerX, y + 3, baseU + innerX, fillV + 3, fillW, 8, 256, 128);
+            // Live traveling specular shimmer gliding across the filled portion
+            int sheenCenter = Math.round(shimmerPhase * (innerW + 24)) - 12;
+            int sx0 = Math.max(0, sheenCenter - 6);
+            int sx1 = Math.min(fillW, sheenCenter + 6);
+            if (sx1 > sx0) {
+                g.fill(x + innerX + sx0, y + 3, x + innerX + sx1, y + 6, 0x38FFFFFF);
+                int core0 = Math.max(0, sheenCenter - 2);
+                int core1 = Math.min(fillW, sheenCenter + 2);
+                if (core1 > core0) {
+                    g.fill(x + innerX + core0, y + 3, x + innerX + core1, y + 10, 0x2CFFFFFF);
+                }
+            }
+            // Crisp glowing leading meniscus at the right edge of the liquid/energy
+            if (fillW < innerW) {
+                g.fill(x + innerX + fillW - 1, y + 3, x + innerX + fillW, y + 11, 0xBBFFFFFF);
+            }
+        }
+
+        // 4. Ornate Fontaine brass/verdigris bezel + glass highlight + gauge ticks OVER the fill
+        g.blit(HUD_TEX, x, y, baseU, 96, gw, gh, 256, 128);
+
+        // 5. Optional pulsing glow border on low HP / low energy / boost overdrive
+        if (alertPulse > 0.02F) {
+            int alpha = Mth.clamp(Math.round(alertPulse * 150.0F), 0, 150);
+            int pulseCol = (alpha << 24) | (alertRgb & 0x00FFFFFF);
+            g.renderOutline(x, y, gw, gh, pulseCol);
         }
     }
 }
