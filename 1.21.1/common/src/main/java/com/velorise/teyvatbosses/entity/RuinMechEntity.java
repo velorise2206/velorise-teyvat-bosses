@@ -170,6 +170,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
     private double smoothCoreSide = 0.0D;
     private double smoothCoreY = 0.0D;
     private double smoothCoreFwd = 0.0D;
+    private float walkMomentum = 0.0F;
 
     public RuinMechEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
@@ -367,10 +368,11 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         smoothCoreSide = Mth.lerp(blend, smoothCoreSide, targetSide);
         smoothCoreY    = Mth.lerp(blend, smoothCoreY, targetY);
         smoothCoreFwd  = Mth.lerp(blend, smoothCoreFwd, targetFwd);
-        double fwdDist = 0.78D + smoothCoreFwd;
+        // Place pilot so 1st-person eye height (+1.62b) lands dead-center inside the mech's eye lens (Y ~3.30b, fwd ~0.86b at MECH_SCALE=1.12)
+        double fwdDist = 0.86D + smoothCoreFwd;
         double fwdX = -Math.sin(rad) * fwdDist + Math.cos(rad) * smoothCoreSide;
         double fwdZ =  Math.cos(rad) * fwdDist + Math.sin(rad) * smoothCoreSide;
-        callback.accept(passenger, getX() + fwdX, getY() + 2.85D + smoothCoreY, getZ() + fwdZ);
+        callback.accept(passenger, getX() + fwdX, getY() + 1.68D + smoothCoreY, getZ() + fwdZ);
     }
 
     @Nullable
@@ -1276,14 +1278,22 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             boolean wantsMove = Math.abs(fwd) > 0.05F || Math.abs(side) > 0.05F;
             boolean needsPivotStep = (anim == ANIM_WALK) ? (Math.abs(yawDelta) > 7.5F) : (Math.abs(yawDelta) > 15.0F);
 
+            // Smooth heavy mechanical momentum: slow initial startup step that builds up to full stride speed
+            if (wantsMove) {
+                walkMomentum = Math.min(1.0F, walkMomentum + 0.036F);
+            } else {
+                walkMomentum = Math.max(0.0F, walkMomentum - 0.065F);
+            }
+            float mCurve = walkMomentum * walkMomentum * (3.0F - 2.0F * walkMomentum);
+
             if (anim == ANIM_CYCLONE_ACTIVE) {
-                this.setSpeed(0.16F);
+                this.setSpeed(0.075F + 0.095F * mCurve);
                 super.travel(new Vec3(side, travelVector.y, fwd));
                 return;
             }
 
-            // 2. Authentic RuinGuardEntity 24-tick zero-slide weighted stride curve:
-            //    Anchors firmly at footplant (stepPhase 0.46..0.66) so giant metal feet NEVER skate across ground!
+            // 2. Authentic RuinGuardEntity 24-tick zero-slide weighted stride curve scaled by heavy walk momentum:
+            //    Starts slow & weighty (28% pace) and ramps smoothly up to full momentum (140% pace)
             int stepTick = getAnimTick();
             double stepPhase = (stepTick % 24) / 24.0D;
             double strideSpeed;
@@ -1294,13 +1304,19 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             } else {
                 strideSpeed = 0.044D + 0.024D * Math.sin(((stepPhase - 0.66D) / 0.34D) * Math.PI);
             }
+            double momentumScale = 0.28D + 1.12D * mCurve;
 
             if (wantsMove) {
-                this.setSpeed((float) strideSpeed);
+                this.setSpeed((float) (strideSpeed * momentumScale));
                 super.travel(new Vec3(side, travelVector.y, fwd));
             } else {
+                // Heavy inertial settle when releasing WASD (coasts slightly instead of snapping dead)
                 Vec3 cur = getDeltaMovement();
-                setDeltaMovement(cur.x * 0.32D, cur.y, cur.z * 0.32D);
+                double decel = 0.72D - 0.28D * (1.0D - walkMomentum);
+                double nx = cur.x * decel;
+                double nz = cur.z * decel;
+                if (nx * nx + nz * nz < 1.0e-5D) { nx = 0.0D; nz = 0.0D; }
+                setDeltaMovement(nx, cur.y, nz);
                 super.travel(Vec3.ZERO);
             }
 
@@ -1315,6 +1331,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             }
             return;
         }
+        walkMomentum = Math.max(0.0F, walkMomentum - 0.12F);
         super.travel(Vec3.ZERO);
     }
 
