@@ -171,10 +171,13 @@ public final class TeyvatBossesItems {
 
     private static Supplier<Item> waterThatFailedToTranscend;
     private static Supplier<Item> hydroTulpaDisc;
+    private static Supplier<Item> tidebreaker;
     public static void bindHydroTulpa(Supplier<Item> waterDrop, Supplier<Item> disc) {
         waterThatFailedToTranscend = waterDrop;
         hydroTulpaDisc = disc;
     }
+    public static void bindTidebreaker(Supplier<Item> item) { tidebreaker = item; }
     public static Item waterThatFailedToTranscend() { return waterThatFailedToTranscend != null ? waterThatFailedToTranscend.get() : null; }
     public static Item hydroTulpaDisc() { return hydroTulpaDisc != null ? hydroTulpaDisc.get() : null; }
+    public static Item tidebreaker() { return tidebreaker != null ? tidebreaker.get() : null; }
 }

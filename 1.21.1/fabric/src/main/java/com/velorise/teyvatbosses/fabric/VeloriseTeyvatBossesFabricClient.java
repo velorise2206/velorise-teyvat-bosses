@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.fabric;
 
+import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.AnemoBootsClientController;
 import com.velorise.teyvatbosses.client.AnemoCompanionRenderer;
 import com.velorise.teyvatbosses.client.AnemoHypostasisRenderer;
@@ -94,6 +95,7 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import com.velorise.teyvatbosses.item.TeyvatBossLocatorItem;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
+import com.velorise.teyvatbosses.item.TidebreakerItem;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -211,6 +213,11 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         }) {
             ItemProperties.register(compass, ResourceLocation.withDefaultNamespace("angle"), bossCompassProp);
         }
+        ItemProperties.register(
+                VeloriseTeyvatBossesFabric.TIDEBREAKER,
+                TeyvatBossesConstants.id("hammer_form"),
+                (stack, level, entity, seed) -> TidebreakerItem.isHammerForm(stack) ? 1.0F : 0.0F
+        );
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             RuinMechCameraController.clientTick();

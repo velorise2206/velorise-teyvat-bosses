@@ -1,6 +1,7 @@
 {
   "replace": false,
   "values": [
-    "velorise_teyvat_bosses:geo_driller_drill"
+    "velorise_teyvat_bosses:geo_driller_drill",
+    "velorise_teyvat_bosses:tidebreaker"
   ]
 }

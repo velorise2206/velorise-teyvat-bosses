@@ -1,0 +1,30 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WMW",
+    "PHP",
+    " N "
+  ],
+  "key": {
+    "W": {
+      "item": "velorise_teyvat_bosses:water_that_failed_to_transcend"
+    },
+    "M": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "P": {
+      "item": "minecraft:prismarine_crystals"
+    },
+    "H": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "N": {
+      "item": "minecraft:breeze_rod"
+    }
+  },
+  "result": {
+    "id": "velorise_teyvat_bosses:tidebreaker",
+    "count": 1
+  }
+}

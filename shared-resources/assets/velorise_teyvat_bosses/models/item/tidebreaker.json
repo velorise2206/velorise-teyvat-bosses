@@ -1,0 +1,11 @@
+{
+  "parent": "velorise_teyvat_bosses:item/tidebreaker_sword",
+  "overrides": [
+    {
+      "predicate": {
+        "velorise_teyvat_bosses:hammer_form": 1.0
+      },
+      "model": "velorise_teyvat_bosses:item/tidebreaker_hammer"
+    }
+  ]
+}

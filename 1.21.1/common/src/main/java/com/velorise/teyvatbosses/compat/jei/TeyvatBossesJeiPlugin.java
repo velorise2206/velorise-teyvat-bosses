@@ -108,6 +108,7 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
 
         // 7d. Hydro Tulpa drops -> Abyssal Diving Helmet Infusion
         addInfo(registration, TeyvatBossesItems.waterThatFailedToTranscend(), "jei.velorise_teyvat_bosses.water_that_failed_to_transcend");
+        addInfo(registration, TeyvatBossesItems.tidebreaker(), "jei.velorise_teyvat_bosses.tidebreaker");
 
         // 8. High-Density Vehicle Fuel Block
         addInfo(registration, TeyvatBossesItems.condensedRedstoneBlock(), "jei.velorise_teyvat_bosses.condensed_redstone");

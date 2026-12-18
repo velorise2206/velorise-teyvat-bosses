@@ -267,5 +267,14 @@
   "tooltip.velorise_teyvat_bosses.thunder_elytra": "Thunder Surge",
   "tooltip.velorise_teyvat_bosses.thunder_elytra.1": "Press Sprint (Ctrl) while gliding to trigger Electro Dash Boost (2 charges)",
   "tooltip.velorise_teyvat_bosses.thunder_elytra.2": "Forged from Storm Beads dropped by the Thunder Manifestation",
-  "tooltip.velorise_teyvat_bosses.verdant_spore_chestplate": "Verdant Spore"
+  "tooltip.velorise_teyvat_bosses.verdant_spore_chestplate": "Verdant Spore",
+  "item.velorise_teyvat_bosses.tidebreaker": "Tidebreaker",
+  "message.velorise_teyvat_bosses.tidebreaker.sword_form": "Tidebreaker: Hydro Sword Form",
+  "message.velorise_teyvat_bosses.tidebreaker.hammer_form": "Tidebreaker: Hydro Hammer Form",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.mode_sword": "Form: Hydro Sword (Fast + Underwater Dash)",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.mode_hammer": "Form: Hydro Hammer (Heavy + Pickaxe Mining)",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.switch": "Shift + Right-Click: Switch Form (Sword <-> Hammer)",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.sword_skill": "Sword: Right-Click while swimming underwater to Hydro Dash",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.hammer_skill": "Hammer: Mines blocks like a Netherite Pickaxe (accepts Pickaxe & Sword enchants)",
+  "jei.velorise_teyvat_bosses.tidebreaker": "2-in-1 Hydro Tulpa weapon crafted from Water That Failed to Transcend.\n\nPress Shift + Right-Click to transform between Hydro Sword Form (9.0 DMG, 1.6 SPD, underwater Right-Click Hydro Dash) and Hydro Hammer Form (11.5 DMG, 0.95 SPD, heavy knockback, Netherite-tier pickaxe mining).\n\nAccepts both Pickaxe enchantments (Efficiency, Fortune, Silk Touch) and Sword enchantments while keeping durability and enchants across form switches."
 }

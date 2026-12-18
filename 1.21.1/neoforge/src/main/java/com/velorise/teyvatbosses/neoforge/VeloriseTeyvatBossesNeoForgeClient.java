@@ -84,6 +84,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import com.velorise.teyvatbosses.item.TeyvatBossLocatorItem;
 import net.minecraft.client.renderer.item.CompassItemPropertyFunction;
+import com.velorise.teyvatbosses.item.TidebreakerItem;
 import net.minecraft.client.renderer.item.ItemProperties;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.Item;
@@ -208,6 +209,11 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
             }) {
                 ItemProperties.register(compass, ResourceLocation.withDefaultNamespace("angle"), bossCompassProp);
             }
+            ItemProperties.register(
+                    VeloriseTeyvatBossesNeoForge.TIDEBREAKER.get(),
+                    TeyvatBossesConstants.id("hammer_form"),
+                    (stack, level, entity, seed) -> TidebreakerItem.isHammerForm(stack) ? 1.0F : 0.0F
+            );
         });
     }
 

@@ -261,5 +261,14 @@
   "item.velorise_teyvat_bosses.music_disc_hydro_tulpa.desc": "Khúc Bi Ca Hang Ngầm Đáy Biển",
   "jukebox_song.velorise_teyvat_bosses.hydro_tulpa_theme": "Khúc Bi Ca Hang Ngầm Đáy Biển",
   "jei.velorise_teyvat_bosses.water_that_failed_to_transcend": "Rơi từ Nhân Hình Nước (Hang Đấu Trường Ngầm Dưới Đại Dương — 2–4 mỗi lần hạ gục).\n\nMột khối nước nguyên thủy kết tinh chưa từng hòa tan hoàn toàn vào đại dương.\n\nCường Hóa Mũ Lặn: Đặt bất kỳ mũ giáp nào vào giữa Bàn Chế Tạo kèm 2 viên ở hai bên ([Nước][Mũ][Nước]) để truyền Thở Dưới Nước & Tầm Nhìn Đáy Biển vĩnh viễn mà vẫn giữ nguyên mọi phù phép!",
-  "message.velorise_teyvat_bosses.hydro_tulpa.absorbed": "Nhân Hình Nước đã hấp thụ Bán Hình Nước và tiến vào trạng thái Cường Hóa!"
+  "message.velorise_teyvat_bosses.hydro_tulpa.absorbed": "Nhân Hình Nước đã hấp thụ Bán Hình Nước và tiến vào trạng thái Cường Hóa!",
+  "item.velorise_teyvat_bosses.tidebreaker": "Thủy Phá (Tidebreaker)",
+  "message.velorise_teyvat_bosses.tidebreaker.sword_form": "Thủy Phá: Dạng Kiếm Nước",
+  "message.velorise_teyvat_bosses.tidebreaker.hammer_form": "Thủy Phá: Dạng Búa Nước",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.mode_sword": "Dạng hiện tại: Kiếm Nước (Đánh nhanh + Lướt dưới nước)",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.mode_hammer": "Dạng hiện tại: Búa Nước (Đánh nặng + Đào như Cúp Netherite)",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.switch": "Shift + Chuột phải: Đổi dạng Kiếm <-> Búa",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.sword_skill": "Kiếm: Chuột phải khi đang bơi dưới nước để Lướt Nước",
+  "tooltip.velorise_teyvat_bosses.tidebreaker.hammer_skill": "Búa: Đào block như Cúp Netherite (hỗ trợ đủ enchant Cúp & Kiếm)",
+  "jei.velorise_teyvat_bosses.tidebreaker": "Vũ khí 2-trong-1 rèn từ Nước Chưa Đạt Siêu Việt của Nhân Hình Nước.\n\nNhấn Shift + Chuột phải để đổi qua lại giữa Dạng Kiếm Nước (9.0 sát thương, tốc độ 1.6, Chuột phải dưới nước để Lướt Nước) và Dạng Búa Nước (11.5 sát thương, đẩy lùi mạnh, đào block như Cúp Netherite).\n\nHỗ trợ đầy đủ phù phép Cúp (Hiệu Suất, Gia Tài, Mềm Mại) lẫn Kiếm và giữ nguyên toàn bộ phù phép khi đổi dạng."
 }

@@ -34,6 +34,7 @@ import com.velorise.teyvatbosses.item.MajesticHookedBeakItem;
 import com.velorise.teyvatbosses.item.StormBeadsItem;
 import com.velorise.teyvatbosses.item.ThunderElytraHelper;
 import com.velorise.teyvatbosses.item.ThunderElytraItem;
+import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
@@ -380,6 +381,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final Item WATER_THAT_FAILED_TO_TRANSCEND = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("water_that_failed_to_transcend"),
             new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
+    public static final Item TIDEBREAKER = Registry.register(
+            BuiltInRegistries.ITEM, TeyvatBossesConstants.id("tidebreaker"),
+            new TidebreakerItem(new Item.Properties().durability(2400).fireResistant().rarity(Rarity.EPIC)));
     public static final Item THUNDER_ELYTRA = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("thunder_elytra"),
             new ThunderElytraItem(new Item.Properties().durability(2160).rarity(Rarity.EPIC)));
@@ -668,6 +672,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         output.accept(MAJESTIC_HOOKED_BEAK);
                         output.accept(STORM_BEADS);
                         output.accept(WATER_THAT_FAILED_TO_TRANSCEND);
+                        output.accept(TIDEBREAKER);
                         output.accept(HYDRO_MEMBRANE_ITEM);
                         output.accept(GOLDFLAME_QUCUSAUR_CREST);
                         output.accept(JADEPLUME_CREST);
@@ -744,6 +749,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
         TeyvatBossesBlocks.bindThunderTrophy(() -> THUNDER_MANIFESTATION_TROPHY);
         TeyvatBossesEntities.bindHydroTulpa(() -> HYDRO_TULPA, () -> HALF_TULPA, () -> HYDRO_SPEAR, () -> HYDRO_SKY_LANCE, () -> HYDRO_BUBBLE);
         TeyvatBossesItems.bindHydroTulpa(() -> WATER_THAT_FAILED_TO_TRANSCEND, () -> MUSIC_DISC_HYDRO_TULPA);
+        TeyvatBossesItems.bindTidebreaker(() -> TIDEBREAKER);
         TeyvatBossesBlocks.bindHydroTulpaBlocks(() -> HYDRO_TULPA_TROPHY, () -> HYDRO_MEMBRANE);
         ThunderElytraInfusionRecipe.bindSerializer(() -> THUNDER_ELYTRA_INFUSION_SERIALIZER);
         ThunderElytraUpgradeRecipe.bindSerializer(() -> THUNDER_ELYTRA_UPGRADE_SERIALIZER);

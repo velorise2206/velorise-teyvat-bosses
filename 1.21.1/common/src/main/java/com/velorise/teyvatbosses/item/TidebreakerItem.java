@@ -1,0 +1,293 @@
+package com.velorise.teyvatbosses.item;
+
+import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.EquipmentSlotGroup;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+
+/**
+ * Tidebreaker — 2-in-1 transforming Hydro Tulpa boss weapon (Hydro Sword <-> Hydro Hammer-Pickaxe).
+ *
+ * <ul>
+ *   <li><b>Shift + Right-Click</b>: Switch instantaneously between Sword Form and Hammer Form while
+ *       preserving durability and all weapon/pickaxe enchantments.</li>
+ *   <li><b>Sword Form — Right-Click underwater / swimming</b>: Perform a rapid Hydro Dash forward
+ *       along the look vector with bubble/splash wake (1.5s cooldown).</li>
+ *   <li><b>Hammer Form</b>: Functions as a Netherite-tier pickaxe (Efficiency, Fortune, Silk Touch
+ *       supported) with heavy knockback melee strikes and boosted mining speed.</li>
+ * </ul>
+ */
+public class TidebreakerItem extends Item {
+
+    public static final String TAG_FORM = "tidebreaker_form";
+    public static final byte FORM_SWORD = 0;
+    public static final byte FORM_HAMMER = 1;
+
+    private static final int DASH_COOLDOWN_TICKS = 30;
+    private static final int SWITCH_COOLDOWN_TICKS = 6;
+
+    public TidebreakerItem(Properties properties) {
+        super(properties
+                .attributes(createSwordAttributes())
+                .component(DataComponents.TOOL, createSwordTool()));
+    }
+
+    public static ItemAttributeModifiers createSwordAttributes() {
+        return ItemAttributeModifiers.builder()
+                .add(
+                        Attributes.ATTACK_DAMAGE,
+                        new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 8.0D, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND
+                )
+                .add(
+                        Attributes.ATTACK_SPEED,
+                        new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4D, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND
+                )
+                .build();
+    }
+
+    public static ItemAttributeModifiers createHammerAttributes() {
+        return ItemAttributeModifiers.builder()
+                .add(
+                        Attributes.ATTACK_DAMAGE,
+                        new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 10.5D, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND
+                )
+                .add(
+                        Attributes.ATTACK_SPEED,
+                        new AttributeModifier(BASE_ATTACK_SPEED_ID, -3.05D, AttributeModifier.Operation.ADD_VALUE),
+                        EquipmentSlotGroup.MAINHAND
+                )
+                .build();
+    }
+
+    public static Tool createSwordTool() {
+        return new Tool(
+                List.of(
+                        Tool.Rule.minesAndDrops(List.of(Blocks.COBWEB), 15.0F),
+                        Tool.Rule.overrideSpeed(BlockTags.SWORD_EFFICIENT, 1.5F)
+                ),
+                1.0F,
+                2
+        );
+    }
+
+    public static Tool createHammerTool() {
+        return new Tool(
+                List.of(
+                        Tool.Rule.deniesDrops(BlockTags.INCORRECT_FOR_NETHERITE_TOOL),
+                        Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_PICKAXE, 10.0F)
+                ),
+                1.0F,
+                1
+        );
+    }
+
+    public static boolean isHammerForm(ItemStack stack) {
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data == null) return false;
+        return data.copyTag().getByte(TAG_FORM) == FORM_HAMMER;
+    }
+
+    public static void setHammerForm(ItemStack stack, boolean hammer) {
+        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        tag.putByte(TAG_FORM, hammer ? FORM_HAMMER : FORM_SWORD);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, hammer ? createHammerAttributes() : createSwordAttributes());
+        stack.set(DataComponents.TOOL, hammer ? createHammerTool() : createSwordTool());
+    }
+
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
+
+        // Shift + Right-Click: Transform between Sword Form and Hammer Form anywhere
+        if (player.isShiftKeyDown()) {
+            boolean toHammer = !isHammerForm(stack);
+            if (!level.isClientSide()) {
+                setHammerForm(stack, toHammer);
+                player.getCooldowns().addCooldown(this, SWITCH_COOLDOWN_TICKS);
+
+                if (level instanceof ServerLevel sl) {
+                    sl.sendParticles(
+                            ParticleTypes.SPLASH,
+                            player.getX(), player.getY() + 1.1D, player.getZ(),
+                            18, 0.45D, 0.35D, 0.45D, 0.15D
+                    );
+                    sl.sendParticles(
+                            ParticleTypes.BUBBLE_POP,
+                            player.getX(), player.getY() + 1.1D, player.getZ(),
+                            10, 0.35D, 0.30D, 0.35D, 0.08D
+                    );
+                }
+                level.playSound(
+                        null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, 0.9F, toHammer ? 0.78F : 1.18F
+                );
+                level.playSound(
+                        null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.85F, toHammer ? 0.82F : 1.25F
+                );
+                player.displayClientMessage(
+                        Component.translatable(toHammer
+                                ? "message.velorise_teyvat_bosses.tidebreaker.hammer_form"
+                                : "message.velorise_teyvat_bosses.tidebreaker.sword_form")
+                                .withStyle(toHammer ? ChatFormatting.AQUA : ChatFormatting.BLUE),
+                        true
+                );
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
+
+        // Sword Form + Right-Click while swimming / underwater: Hydro Dash
+        if (!isHammerForm(stack) && (player.isInWater() || player.isSwimming())) {
+            Vec3 look = player.getLookAngle().normalize();
+            Vec3 dashVel = look.scale(1.65D);
+            player.setDeltaMovement(dashVel.x, Math.max(dashVel.y, -0.35D), dashVel.z);
+            player.hurtMarked = true;
+            player.resetFallDistance();
+            player.startAutoSpinAttack(12, 6.0F, stack);
+
+            if (!level.isClientSide()) {
+                player.getCooldowns().addCooldown(this, DASH_COOLDOWN_TICKS);
+                EquipmentSlot slot = (hand == InteractionHand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
+                stack.hurtAndBreak(1, player, slot);
+
+                if (level instanceof ServerLevel sl) {
+                    for (int i = 0; i < 6; i++) {
+                        double back = i * 0.35D;
+                        sl.sendParticles(
+                                ParticleTypes.BUBBLE,
+                                player.getX() - look.x * back,
+                                player.getY() + 0.9D - look.y * back,
+                                player.getZ() - look.z * back,
+                                6, 0.35D, 0.30D, 0.35D, 0.10D
+                        );
+                    }
+                    sl.sendParticles(
+                            ParticleTypes.SPLASH,
+                            player.getX(), player.getY() + 1.0D, player.getZ(),
+                            28, 0.55D, 0.45D, 0.55D, 0.25D
+                    );
+                }
+                level.playSound(
+                        null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.PLAYERS, 1.0F, 1.08F
+                );
+                level.playSound(
+                        null, player.getX(), player.getY(), player.getZ(),
+                        SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 0.95F, 1.12F
+                );
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
+        }
+
+        return InteractionResultHolder.pass(stack);
+    }
+
+    @Override
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        return true;
+    }
+
+    @Override
+    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
+        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
+        if (attacker.level() instanceof ServerLevel sl) {
+            if (isHammerForm(stack)) {
+                // Heavy Hammer knockback & splash shockwave
+                Vec3 dir = target.position().subtract(attacker.position());
+                double horiz = Math.sqrt(dir.x * dir.x + dir.z * dir.z);
+                if (horiz > 1.0E-4D) {
+                    target.push((dir.x / horiz) * 0.55D, 0.24D, (dir.z / horiz) * 0.55D);
+                    target.hurtMarked = true;
+                }
+                sl.sendParticles(ParticleTypes.SPLASH, target.getX(), target.getY() + 0.9D, target.getZ(), 18, 0.45D, 0.35D, 0.45D, 0.18D);
+                sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.PLAYERS, 0.95F, 0.80F);
+            } else {
+                // Hydro Sword splash burst (bonus surge when wet/in water)
+                sl.sendParticles(ParticleTypes.BUBBLE_POP, target.getX(), target.getY() + 1.0D, target.getZ(), 10, 0.35D, 0.30D, 0.35D, 0.10D);
+                if (attacker.isInWaterOrRain() || target.isInWaterOrRain()) {
+                    sl.sendParticles(ParticleTypes.SPLASH, target.getX(), target.getY() + 1.0D, target.getZ(), 16, 0.40D, 0.35D, 0.40D, 0.16D);
+                }
+            }
+        }
+    }
+
+    @Override
+    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miningEntity) {
+        boolean result = super.mineBlock(stack, level, state, pos, miningEntity);
+        if (!level.isClientSide() && isHammerForm(stack) && state.getDestroySpeed(level, pos) > 0.0F && level instanceof ServerLevel sl) {
+            sl.sendParticles(ParticleTypes.SPLASH, pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D, 8, 0.3D, 0.3D, 0.3D, 0.08D);
+        }
+        return result;
+    }
+
+    @Override
+    public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
+        // Allow breaking blocks in Creative while in Hammer Form; behave like a sword in Sword Form
+        ItemStack stack = player.getMainHandItem();
+        return !player.isCreative() || isHammerForm(stack);
+    }
+
+    @Override
+    public boolean isValidRepairItem(ItemStack toRepair, ItemStack repair) {
+        Item waterDrop = TeyvatBossesItems.waterThatFailedToTranscend();
+        if (waterDrop != null && repair.is(waterDrop)) return true;
+        return repair.is(Items.NETHERITE_INGOT) || super.isValidRepairItem(toRepair, repair);
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return 18;
+    }
+
+    @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return true;
+    }
+
+    @Override
+    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltipComponents, TooltipFlag tooltipFlag) {
+        boolean hammer = isHammerForm(stack);
+        tooltipComponents.add(Component.translatable(hammer
+                ? "tooltip.velorise_teyvat_bosses.tidebreaker.mode_hammer"
+                : "tooltip.velorise_teyvat_bosses.tidebreaker.mode_sword")
+                .withStyle(hammer ? ChatFormatting.AQUA : ChatFormatting.BLUE));
+        tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.tidebreaker.switch")
+                .withStyle(ChatFormatting.GRAY));
+        tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.tidebreaker.sword_skill")
+                .withStyle(ChatFormatting.DARK_AQUA));
+        tooltipComponents.add(Component.translatable("tooltip.velorise_teyvat_bosses.tidebreaker.hammer_skill")
+                .withStyle(ChatFormatting.DARK_AQUA));
+    }
+}
