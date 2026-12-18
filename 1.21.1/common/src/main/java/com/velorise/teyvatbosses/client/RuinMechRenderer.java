@@ -122,6 +122,11 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             clipName = "walk_combat";
             clipSec = (entity.tickCount + partialTicks) / 20.0F;
         }
+        if ("walk_combat".equals(clipName)) {
+            double hSpeed = Math.sqrt(entity.getDeltaMovement().horizontalDistanceSqr());
+            float pace = Mth.clamp(0.88F + (float) (hSpeed * 4.2D), 0.88F, 1.85F);
+            clipSec *= pace;
+        }
         RuinGuardAnimations.apply(model, clipName, clipSec);
 
         // Upper-body turret aim lag: torso tracks pilot camera (+-38 deg) while heavy legs pivot slowly behind
@@ -334,9 +339,14 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             }
         }
 
-        // Unobstructed 1st-person cockpit view
+        // Unobstructed 1st-person cockpit view: skip drawing hull/torso/pods while keeping arms visible in peripheral view
         setBoneVisible("eye_assembly", !firstPersonPilot);
         setBoneVisible("back_reactor", !firstPersonPilot);
+        setBoneVisible("missile_pod_l", !firstPersonPilot);
+        setBoneVisible("missile_pod_r", !firstPersonPilot);
+        setBoneSkipDraw("torso", firstPersonPilot);
+        setBoneSkipDraw("waist", firstPersonPilot);
+        setBoneSkipDraw("pelvis", firstPersonPilot);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
@@ -402,6 +412,11 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
         setBoneVisible("hip_r", true);
         setBoneVisible("eye_assembly", true);
         setBoneVisible("back_reactor", true);
+        setBoneVisible("missile_pod_l", true);
+        setBoneVisible("missile_pod_r", true);
+        setBoneSkipDraw("torso", false);
+        setBoneSkipDraw("waist", false);
+        setBoneSkipDraw("pelvis", false);
         for (int i = 0; i < 6; i++) setBoneVisible("missile_tip_" + i, true);
         poseStack.popPose();
 
@@ -418,6 +433,11 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
     private void setBoneVisible(String name, boolean vis) {
         ModelPart part = model.getBone(name);
         if (part != null) part.visible = vis;
+    }
+
+    private void setBoneSkipDraw(String name, boolean skip) {
+        ModelPart part = model.getBone(name);
+        if (part != null) part.skipDraw = skip;
     }
 
     /**

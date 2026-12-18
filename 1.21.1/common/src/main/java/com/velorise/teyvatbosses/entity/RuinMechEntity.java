@@ -422,11 +422,11 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         smoothCoreSide = Mth.lerp(blend, smoothCoreSide, targetSide);
         smoothCoreY    = Mth.lerp(blend, smoothCoreY, targetY);
         smoothCoreFwd  = Mth.lerp(blend, smoothCoreFwd, targetFwd);
-        // Place pilot so 1st-person eye height (+1.62b) lands dead-center inside the mech's eye lens (Y ~4.95b, fwd ~1.29b at MECH_SCALE=1.68)
-        double fwdDist = 1.29D + smoothCoreFwd;
+        // Place pilot slightly ahead of the eye lens plane (Y ~4.87b, fwd ~1.58b at MECH_SCALE=1.68) so 1st-person view is never occluded
+        double fwdDist = 1.58D + smoothCoreFwd;
         double fwdX = -Math.sin(rad) * fwdDist + Math.cos(rad) * smoothCoreSide;
         double fwdZ =  Math.cos(rad) * fwdDist + Math.sin(rad) * smoothCoreSide;
-        callback.accept(passenger, getX() + fwdX, getY() + 3.33D + smoothCoreY, getZ() + fwdZ);
+        callback.accept(passenger, getX() + fwdX, getY() + 3.25D + smoothCoreY, getZ() + fwdZ);
     }
 
     @Nullable
@@ -1369,37 +1369,50 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             boolean wantsMove = Math.abs(fwd) > 0.05F || Math.abs(side) > 0.05F;
             boolean needsPivotStep = (anim == ANIM_WALK) ? (Math.abs(yawDelta) > 7.5F) : (Math.abs(yawDelta) > 15.0F);
 
-            // Smooth heavy mechanical momentum: slow initial startup step that builds up to full stride speed
+            // 2-stage sustained walking momentum: weighty startup (0..0.35), then continuous stride overdrive up to 2.55x speed (~4s ramp)
             if (wantsMove) {
-                walkMomentum = Math.min(1.0F, walkMomentum + 0.036F);
+                walkMomentum = Math.min(1.0F, walkMomentum + 0.014F);
             } else {
-                walkMomentum = Math.max(0.0F, walkMomentum - 0.065F);
+                walkMomentum = Math.max(0.0F, walkMomentum - 0.055F);
             }
             float mCurve = walkMomentum * walkMomentum * (3.0F - 2.0F * walkMomentum);
 
             if (anim == ANIM_CYCLONE_ACTIVE) {
-                this.setSpeed(0.075F + 0.095F * mCurve);
+                this.setSpeed(0.085F + 0.135F * mCurve);
                 super.travel(new Vec3(side, travelVector.y, fwd));
+                if (level() instanceof ServerLevel sl && (this.tickCount % 2 == 0)) {
+                    breakSurroundingBlocks(sl, true);
+                }
                 return;
             }
 
-            // 2. Authentic RuinGuardEntity 24-tick zero-slide weighted stride curve scaled by heavy walk momentum:
-            //    Starts slow & weighty (28% pace) and ramps smoothly up to full momentum (140% pace)
+            // 2. Weighted stride curve with strong sustained overdrive acceleration:
+            //    Starts weighty (35% pace), reaches normal stride around 1.2s (125%), and builds to fast cruise (255%) on sustained walking
             int stepTick = getAnimTick();
             double stepPhase = (stepTick % 24) / 24.0D;
             double strideSpeed;
             if (stepPhase >= 0.46D && stepPhase <= 0.66D) {
-                strideSpeed = 0.008D;
+                strideSpeed = 0.012D + 0.024D * mCurve;
             } else if (stepPhase < 0.46D) {
-                strideSpeed = 0.042D + 0.028D * Math.sin((stepPhase / 0.46D) * Math.PI);
+                strideSpeed = 0.045D + 0.030D * Math.sin((stepPhase / 0.46D) * Math.PI);
             } else {
-                strideSpeed = 0.044D + 0.024D * Math.sin(((stepPhase - 0.66D) / 0.34D) * Math.PI);
+                strideSpeed = 0.047D + 0.026D * Math.sin(((stepPhase - 0.66D) / 0.34D) * Math.PI);
             }
-            double momentumScale = 0.28D + 1.12D * mCurve;
+            double momentumScale;
+            if (walkMomentum <= 0.35F) {
+                float p = walkMomentum / 0.35F;
+                momentumScale = 0.35D + 0.90D * (p * p * (3.0F - 2.0F * p));
+            } else {
+                float p = (walkMomentum - 0.35F) / 0.65F;
+                momentumScale = 1.25D + 1.30D * (p * p * (3.0F - 2.0F * p));
+            }
 
             if (wantsMove) {
                 this.setSpeed((float) (strideSpeed * momentumScale));
                 super.travel(new Vec3(side, travelVector.y, fwd));
+                if (level() instanceof ServerLevel sl && (this.tickCount % 2 == 0 || this.horizontalCollision || this.isInWall())) {
+                    breakSurroundingBlocks(sl, false);
+                }
             } else {
                 // Heavy inertial settle when releasing WASD (coasts slightly instead of snapping dead)
                 Vec3 cur = getDeltaMovement();
@@ -1424,6 +1437,56 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         }
         walkMomentum = Math.max(0.0F, walkMomentum - 0.12F);
         super.travel(Vec3.ZERO);
+    }
+
+    /**
+     * Breaks obstructing surrounding blocks while the giant piloted Ruin Mech moves.
+     * Preserves the floor directly underneath its feet, Bedrock/Obsidian/Ancient Debris, fluids, and BlockEntities (chests, etc.).
+     */
+    private void breakSurroundingBlocks(ServerLevel sl, boolean fullRadius) {
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, this.getYRot()).scale(fullRadius ? 0.0D : 0.65D);
+        AABB box = getBoundingBox().move(fwd).inflate(fullRadius ? 0.85D : 0.45D, 0.05D, fullRadius ? 0.85D : 0.45D);
+        int footY = Mth.floor(getY());
+        int minX = Mth.floor(box.minX);
+        int maxX = Mth.floor(box.maxX);
+        int minZ = Mth.floor(box.minZ);
+        int maxZ = Mth.floor(box.maxZ);
+        int maxY = Mth.floor(box.maxY);
+
+        boolean blocked = this.horizontalCollision || this.isInWall() || fullRadius;
+        int broken = 0;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int y = footY; y <= maxY; y++) {
+            for (int x = minX; x <= maxX; x++) {
+                for (int z = minZ; z <= maxZ; z++) {
+                    pos.set(x, y, z);
+                    net.minecraft.world.level.block.state.BlockState state = sl.getBlockState(pos);
+                    if (state.isAir() || !state.getFluidState().isEmpty() || state.hasBlockEntity()) continue;
+                    float hardness = state.getDestroySpeed(sl, pos);
+                    if (hardness < 0.0F || hardness >= 50.0F) continue;
+                    // At foot level (y == footY), preserve gentle 1-block ground steps unless colliding/wall-blocked or soft foliage/wood
+                    if (y == footY && !blocked) {
+                        boolean softOrWood = !state.blocksMotion()
+                                || state.is(net.minecraft.tags.BlockTags.LEAVES)
+                                || state.is(net.minecraft.tags.BlockTags.LOGS)
+                                || state.is(net.minecraft.tags.BlockTags.FENCES)
+                                || state.is(net.minecraft.tags.BlockTags.WALLS)
+                                || state.is(net.minecraft.tags.BlockTags.WOODEN_DOORS)
+                                || hardness <= 0.6F;
+                        if (!softOrWood) continue;
+                    }
+                    if (sl.destroyBlock(pos, true, this)) {
+                        broken++;
+                        if (broken >= 28) break;
+                    }
+                }
+                if (broken >= 28) break;
+            }
+            if (broken >= 28) break;
+        }
+        if (broken > 0 && this.tickCount % 4 == 0) {
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 0.75F, 0.68F);
+        }
     }
 
     /**
