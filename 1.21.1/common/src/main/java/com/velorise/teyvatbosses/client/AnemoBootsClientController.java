@@ -2,7 +2,9 @@ package com.velorise.teyvatbosses.client;
 
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.item.ThunderElytraHelper;
+import com.velorise.teyvatbosses.item.ThunderLeggingsHelper;
 import com.velorise.teyvatbosses.network.AnemoDoubleJumpPayload;
+import com.velorise.teyvatbosses.network.ThunderLeggingsDashPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
@@ -22,6 +24,7 @@ public final class AnemoBootsClientController {
     private static boolean wasSprintDown = false;
     private static int airJumpsRemaining = 1;
     private static int airborneTicks = 0;
+    private static int thunderDashClientCd = 0;
 
     private AnemoBootsClientController() {}
 
@@ -32,15 +35,18 @@ public final class AnemoBootsClientController {
     public static void tick(Minecraft mc) {
         if (mc.player == null || mc.level == null) {
             wasJumpDown = false;
+            wasSprintDown = false;
             airJumpsRemaining = 1;
             airborneTicks = 0;
+            thunderDashClientCd = 0;
             return;
         }
+        if (thunderDashClientCd > 0) thunderDashClientCd--;
 
         LocalPlayer player = mc.player;
         boolean jumpDown = mc.options.keyJump.isDown();
-        // Thunder Surge Elytra: Sprint (Ctrl) pressed mid-glide triggers Electro Dash Boost (no Space conflict!)
         boolean sprintDown = mc.options.keySprint.isDown();
+        // Thunder Surge Elytra: Sprint (Ctrl) pressed mid-glide triggers Electro Dash Boost
         if (player.isFallFlying() && ThunderElytraHelper.isWearingThunderElytra(player)) {
             if (sprintDown && !wasSprintDown && packetSender != null) {
                 packetSender.accept(AnemoDoubleJumpPayload.INSTANCE);
@@ -48,6 +54,26 @@ public final class AnemoBootsClientController {
             wasSprintDown = sprintDown;
             wasJumpDown = jumpDown;
             return;
+        }
+        // Thunder Leggings: Sprint (Ctrl) triggers a long forward Electro Dash with lingering DoT trail
+        if (sprintDown && !wasSprintDown && mc.screen == null
+                && !player.isPassenger() && !player.isFallFlying()
+                && ThunderLeggingsHelper.isWearingInfusedLeggings(player)) {
+            if (thunderDashClientCd <= 0) {
+                thunderDashClientCd = ThunderLeggingsHelper.COOLDOWN_TICKS;
+                Vec3 look = player.getLookAngle();
+                Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
+                if (horiz.lengthSqr() > 1e-4D) {
+                    horiz = horiz.normalize();
+                    double lift = player.onGround() ? 0.14D : Math.max(0.04D, player.getDeltaMovement().y * 0.25D);
+                    player.setDeltaMovement(horiz.x * 1.65D, lift, horiz.z * 1.65D);
+                    player.hasImpulse = true;
+                    player.fallDistance = 0.0F;
+                }
+            }
+            if (packetSender != null) {
+                packetSender.accept(ThunderLeggingsDashPayload.INSTANCE);
+            }
         }
         wasSprintDown = sprintDown;
         if (player.onGround() || player.isInWater() || player.isInLava()

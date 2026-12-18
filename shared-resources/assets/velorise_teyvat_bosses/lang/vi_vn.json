@@ -291,5 +291,7 @@
   "message.velorise_teyvat_bosses.vehicle.disabled_driller": "Xe khoan Nham đã hỏng! Sửa bằng Phôi/Khối Sắt lên 25% HP để khởi động lại.",
   "message.velorise_teyvat_bosses.vehicle.disabled_board_blocked": "Phương tiện đang hỏng (%s / %s HP cần thiết) — hãy sửa trước!",
   "message.velorise_teyvat_bosses.vehicle.repaired_online": "Đã khôi phục thân vỏ — hệ thống phương tiện hoạt động trở lại!",
-  "jade.velorise_teyvat_bosses.vehicle_disabled": "Trạng thái: HỎNG (Cần sửa lên 25% HP)"
+  "jade.velorise_teyvat_bosses.vehicle_disabled": "Trạng thái: HỎNG (Cần sửa lên 25% HP)",
+  "tooltip.velorise_teyvat_bosses.thunder_leggings_dash": "Lôi Thiểm (Nhấn Ctrl lướt dài về trước, để lại vệt Lôi gây sát thương theo thời gian)",
+  "message.velorise_teyvat_bosses.thunder_dash.cooldown": "Lôi Thiểm đang hồi chiêu (%ss)"
 }

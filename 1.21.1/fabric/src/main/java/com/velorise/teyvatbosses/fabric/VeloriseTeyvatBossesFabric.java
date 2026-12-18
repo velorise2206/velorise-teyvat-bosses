@@ -27,8 +27,10 @@ import com.velorise.teyvatbosses.entity.RuinTorpedoProjectile;
 import com.velorise.teyvatbosses.entity.TrounceBlossomEntity;
 import com.velorise.teyvatbosses.entity.WindCurrentEntity;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.item.ThunderLeggingsHelper;
 import com.velorise.teyvatbosses.item.AnemoPrismCubeItem;
 import com.velorise.teyvatbosses.network.AnemoDoubleJumpPayload;
+import com.velorise.teyvatbosses.network.ThunderLeggingsDashPayload;
 import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
 import com.velorise.teyvatbosses.item.MajesticHookedBeakItem;
 import com.velorise.teyvatbosses.item.StormBeadsItem;
@@ -37,6 +39,7 @@ import com.velorise.teyvatbosses.item.ThunderElytraItem;
 import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.ThunderLeggingsInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.ThunderElytraInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.VerdantChestplateInfusionRecipe;
@@ -381,6 +384,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final RecipeSerializer<ThunderElytraInfusionRecipe> THUNDER_ELYTRA_INFUSION_SERIALIZER = Registry.register(
             BuiltInRegistries.RECIPE_SERIALIZER, TeyvatBossesConstants.id("thunder_elytra_infusion"),
             new SimpleCraftingRecipeSerializer<>(ThunderElytraInfusionRecipe::new));
+    public static final RecipeSerializer<ThunderLeggingsInfusionRecipe> THUNDER_LEGGINGS_INFUSION_SERIALIZER = Registry.register(
+            BuiltInRegistries.RECIPE_SERIALIZER, TeyvatBossesConstants.id("thunder_leggings_infusion"),
+            new SimpleCraftingRecipeSerializer<>(ThunderLeggingsInfusionRecipe::new));
     public static final Item STORM_BEADS = Registry.register(
             BuiltInRegistries.ITEM, TeyvatBossesConstants.id("storm_beads"),
             new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
@@ -784,6 +790,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                 () -> PRIMORDIAL_JADE, () -> PRIMORDIAL_GEO_INGOT,
                 () -> GEOVISHAP_HELMET, () -> GEOVISHAP_CHESTPLATE, () -> GEOVISHAP_LEGGINGS, () -> GEOVISHAP_BOOTS);
         AnemoBootsInfusionRecipe.bindSerializer(() -> ANEMO_BOOTS_INFUSION_SERIALIZER);
+        ThunderLeggingsInfusionRecipe.bindSerializer(() -> THUNDER_LEGGINGS_INFUSION_SERIALIZER);
         DivingHelmetInfusionRecipe.bindSerializer(() -> DIVING_HELMET_INFUSION_SERIALIZER);
         TeyvatBossesItems.bindNautilusGear(() -> NAUTILUS_GEAR);
         TeyvatBossesStructures.bind(() -> FLAT_ARENA);
@@ -833,6 +840,9 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
         PayloadTypeRegistry.playC2S().register(AnemoDoubleJumpPayload.TYPE, AnemoDoubleJumpPayload.STREAM_CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AnemoDoubleJumpPayload.TYPE, (payload, ctx) ->
                 ctx.server().execute(() -> AnemoDoubleJumpPayload.handleOnServer(payload, ctx.player())));
+        PayloadTypeRegistry.playC2S().register(ThunderLeggingsDashPayload.TYPE, ThunderLeggingsDashPayload.STREAM_CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ThunderLeggingsDashPayload.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> ThunderLeggingsDashPayload.handleOnServer(payload, ctx.player())));
         EntityElytraEvents.CUSTOM.register((entity, tickElytra) -> {
             net.minecraft.world.item.ItemStack chest = entity.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST);
             return chest.is(THUNDER_ELYTRA) && net.minecraft.world.item.ElytraItem.isFlyEnabled(chest);
@@ -850,6 +860,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                 AbyssalDivingHelper.tickServerPlayer(sp);
                 VerdantSporeHelper.tickServerPlayer(sp);
                 ThunderElytraHelper.tickServerPlayer(sp);
+                ThunderLeggingsHelper.tickServerPlayer(sp);
             }
         });
         ServerPlayNetworking.registerGlobalReceiver(RuinSubControlPayload.TYPE, (payload, ctx) ->

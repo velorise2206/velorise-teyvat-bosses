@@ -27,8 +27,10 @@ import com.velorise.teyvatbosses.entity.RuinTorpedoProjectile;
 import com.velorise.teyvatbosses.entity.TrounceBlossomEntity;
 import com.velorise.teyvatbosses.entity.WindCurrentEntity;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.item.ThunderLeggingsHelper;
 import com.velorise.teyvatbosses.item.AnemoPrismCubeItem;
 import com.velorise.teyvatbosses.network.AnemoDoubleJumpPayload;
+import com.velorise.teyvatbosses.network.ThunderLeggingsDashPayload;
 import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
 import com.velorise.teyvatbosses.item.MajesticHookedBeakItem;
 import com.velorise.teyvatbosses.item.StormBeadsItem;
@@ -37,6 +39,7 @@ import com.velorise.teyvatbosses.item.ThunderElytraItem;
 import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.ThunderLeggingsInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.ThunderElytraInfusionRecipe;
 import com.velorise.teyvatbosses.recipe.VerdantChestplateInfusionRecipe;
@@ -345,6 +348,8 @@ public class VeloriseTeyvatBossesNeoForge {
             ITEMS.register("majestic_hooked_beak", () -> new MajesticHookedBeakItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ThunderElytraInfusionRecipe>> THUNDER_ELYTRA_INFUSION_SERIALIZER =
             RECIPE_SERIALIZERS.register("thunder_elytra_infusion", () -> new SimpleCraftingRecipeSerializer<>(ThunderElytraInfusionRecipe::new));
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<ThunderLeggingsInfusionRecipe>> THUNDER_LEGGINGS_INFUSION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("thunder_leggings_infusion", () -> new SimpleCraftingRecipeSerializer<>(ThunderLeggingsInfusionRecipe::new));
     public static final DeferredHolder<Item, Item> STORM_BEADS =
             ITEMS.register("storm_beads", () -> new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
     public static final DeferredHolder<Item, Item> WATER_THAT_FAILED_TO_TRANSCEND =
@@ -685,6 +690,7 @@ public class VeloriseTeyvatBossesNeoForge {
                 PRIMORDIAL_JADE, PRIMORDIAL_GEO_INGOT,
                 GEOVISHAP_HELMET, GEOVISHAP_CHESTPLATE, GEOVISHAP_LEGGINGS, GEOVISHAP_BOOTS);
         AnemoBootsInfusionRecipe.bindSerializer(ANEMO_BOOTS_INFUSION_SERIALIZER::get);
+        ThunderLeggingsInfusionRecipe.bindSerializer(THUNDER_LEGGINGS_INFUSION_SERIALIZER::get);
         DivingHelmetInfusionRecipe.bindSerializer(DIVING_HELMET_INFUSION_SERIALIZER::get);
         TeyvatBossesItems.bindNautilusGear(NAUTILUS_GEAR::get);
         NeoForge.EVENT_BUS.addListener((LivingIncomingDamageEvent event) -> {
@@ -701,6 +707,7 @@ public class VeloriseTeyvatBossesNeoForge {
                 AbyssalDivingHelper.tickServerPlayer(sp);
                 VerdantSporeHelper.tickServerPlayer(sp);
                 ThunderElytraHelper.tickServerPlayer(sp);
+                ThunderLeggingsHelper.tickServerPlayer(sp);
             }
         });
         TeyvatBossesItems.bind(
@@ -753,6 +760,13 @@ public class VeloriseTeyvatBossesNeoForge {
                 AnemoDoubleJumpPayload.STREAM_CODEC,
                 (payload, ctx) -> ctx.enqueueWork(() -> {
                     if (ctx.player() instanceof ServerPlayer sp) AnemoDoubleJumpPayload.handleOnServer(payload, sp);
+                })
+        );
+        event.registrar("1").playToServer(
+                ThunderLeggingsDashPayload.TYPE,
+                ThunderLeggingsDashPayload.STREAM_CODEC,
+                (payload, ctx) -> ctx.enqueueWork(() -> {
+                    if (ctx.player() instanceof ServerPlayer sp) ThunderLeggingsDashPayload.handleOnServer(payload, sp);
                 })
         );
         event.registrar("1").playToServer(

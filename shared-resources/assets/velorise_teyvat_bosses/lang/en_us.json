@@ -297,5 +297,7 @@
   "message.velorise_teyvat_bosses.vehicle.disabled_driller": "Geo Driller disabled! Repair with Iron Ingots/Blocks to 25% HP to reactivate.",
   "message.velorise_teyvat_bosses.vehicle.disabled_board_blocked": "Vehicle disabled (%s / %s HP needed) — repair first!",
   "message.velorise_teyvat_bosses.vehicle.repaired_online": "Hull integrity restored — vehicle systems online!",
-  "jade.velorise_teyvat_bosses.vehicle_disabled": "Status: DISABLED (Repair to 25% HP)"
+  "jade.velorise_teyvat_bosses.vehicle_disabled": "Status: DISABLED (Repair to 25% HP)",
+  "tooltip.velorise_teyvat_bosses.thunder_leggings_dash": "Thunder Dash (Ctrl to surge forward & leave an Electro DoT trail)",
+  "message.velorise_teyvat_bosses.thunder_dash.cooldown": "Thunder Dash recharging (%ss)"
 }

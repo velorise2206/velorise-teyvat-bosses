@@ -832,18 +832,24 @@ public class RuinSubmersibleEntity extends Mob {
             Vec3 left = new Vec3(Mth.cos(rad), 0.0D, Mth.sin(rad));
             Vec3 lookDir = aimDir.lengthSqr() > 1e-4D ? aimDir.normalize() : pilot.getLookAngle().normalize();
             Vec3 eyePos = pilot.getEyePosition();
-            double side = (ammo % 2 == 0) ? 1.45D : -1.45D;
-            Vec3 origin = position().add(left.scale(side)).add(lookDir.scale(2.1D)).add(0.0D, 1.15D, 0.0D);
+            double side = (ammo % 2 == 0) ? 0.85D : -0.85D;
+            Vec3 candidateOrigin = eyePos.add(left.scale(side)).add(lookDir.scale(1.45D)).add(0.0D, -0.25D, 0.0D);
+            // Prevent spawning inside seafloor/walls when hovering low over terrain
+            HitResult spawnClip = sl.clip(new ClipContext(eyePos, candidateOrigin, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            Vec3 origin = spawnClip.getType() == HitResult.Type.MISS ? candidateOrigin : eyePos.add(lookDir.scale(0.85D));
 
-            // Raycast directly from the pilot's crosshair eye position (zero left/right pod parallax!)
-            LivingEntity lock = findConeTarget(sl, eyePos, lookDir, 42.0D);
+            // Raycast directly from the pilot's crosshair eye position (with generous server latency fallback)
+            LivingEntity lock = findConeTarget(sl, eyePos, lookDir, 44.0D);
+            if (lock == null) {
+                lock = findConeTargetWithMargin(sl, eyePos, lookDir, 44.0D, 1.25D);
+            }
             Vec3 targetPoint;
             if (lock != null) {
-                targetPoint = lock.position().add(0.0D, lock.getBbHeight() * 0.5D, 0.0D);
+                targetPoint = lock.getBoundingBox().getCenter();
             } else {
                 Vec3 farEnd = eyePos.add(lookDir.scale(48.0D));
                 HitResult hit = sl.clip(new ClipContext(eyePos, farEnd, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-                if (hit.getType() != HitResult.Type.MISS && hit.getLocation().distanceToSqr(eyePos) >= 12.25D) {
+                if (hit.getType() != HitResult.Type.MISS && hit.getLocation().distanceToSqr(eyePos) >= 6.25D) {
                     targetPoint = hit.getLocation();
                 } else {
                     targetPoint = farEnd;
@@ -854,7 +860,7 @@ public class RuinSubmersibleEntity extends Mob {
 
             // Pass pilot as owner so player receives XP/kill credit (friendlyToPlayers protects pilot & sub)
             if (lock != null) {
-                RuinTorpedoProjectile.launchHoming(sl, pilot, lock, origin, launchDir.scale(1.05D), 20.0F, true);
+                RuinTorpedoProjectile.launchHoming(sl, pilot, lock, origin, launchDir.scale(1.10D), 20.0F, true);
             } else {
                 RuinTorpedoProjectile.launchFreeAim(sl, pilot, origin, launchDir, 20.0F, true);
             }
@@ -864,29 +870,42 @@ public class RuinSubmersibleEntity extends Mob {
     }
 
     public LivingEntity findConeTarget(Level level, Vec3 origin, Vec3 dir, double range) {
+        return findConeTargetWithMargin(level, origin, dir, range, 0.75D);
+    }
+
+    private LivingEntity findConeTargetWithMargin(Level level, Vec3 origin, Vec3 dir, double range, double margin) {
         Vec3 normDir = dir.normalize();
         Vec3 endPos = origin.add(normDir.scale(range));
         HitResult blockHit = level.clip(new ClipContext(origin, endPos, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
-        double bestDistSq = blockHit.getType() != HitResult.Type.MISS
-                ? blockHit.getLocation().distanceToSqr(origin)
+        double maxDistSq = blockHit.getType() != HitResult.Type.MISS
+                ? blockHit.getLocation().distanceToSqr(origin) + 1.0D
                 : range * range;
 
-        AABB searchBox = new AABB(origin, endPos).inflate(1.5D);
-        LivingEntity best = null;
+        AABB searchBox = new AABB(origin, endPos).inflate(margin + 1.2D);
+        LivingEntity bestHostile = null;
+        double bestHostileDistSq = maxDistSq;
+        LivingEntity bestPassive = null;
+        double bestPassiveDistSq = maxDistSq;
         LivingEntity pilot = getControllingPassenger();
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, searchBox,
-                le -> le.isAlive() && le != this && le != pilot)) {
-            // Crosshair raycast with comfortable 0.45-block lock margin for underwater targets
-            var hit = e.getBoundingBox().inflate(0.45D).clip(origin, endPos);
+                le -> le.isAlive() && le != this && le != pilot && !(le instanceof Player))) {
+            boolean hostile = e instanceof Enemy;
+            double effMargin = hostile ? margin : Math.min(margin, 0.35D);
+            var hit = e.getBoundingBox().inflate(effMargin).clip(origin, endPos);
             if (hit.isPresent()) {
                 double dSq = hit.get().distanceToSqr(origin);
-                if (dSq < bestDistSq) {
-                    bestDistSq = dSq;
-                    best = e;
+                if (hostile) {
+                    if (dSq < bestHostileDistSq) {
+                        bestHostileDistSq = dSq;
+                        bestHostile = e;
+                    }
+                } else if (dSq < bestPassiveDistSq) {
+                    bestPassiveDistSq = dSq;
+                    bestPassive = e;
                 }
             }
         }
-        return best;
+        return bestHostile != null ? bestHostile : bestPassive;
     }
 
     @Override

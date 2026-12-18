@@ -4,6 +4,7 @@ import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
 import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.item.ThunderLeggingsHelper;
 import com.velorise.teyvatbosses.item.ThunderElytraHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.ItemTags;
@@ -60,6 +61,7 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         registerAnemoBootsInfusionPreviews(registration);
         registerDivingHelmetInfusionPreviews(registration);
         registerVerdantChestplateInfusionPreviews(registration);
+        registerThunderLeggingsInfusionPreviews(registration);
         registerThunderElytraInfusionPreviews(registration);
 
         // 1. Ruin Submersible (3 modular parts)
@@ -195,6 +197,25 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
             ItemStack out = AnemoDoubleJumpHelper.infuseBoots(new ItemStack(boots));
             holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_anemo_boots_infusion_" + (idx++)),
                     new ShapedRecipe("anemo_boots_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
+        }
+        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
+    }
+
+    private static void registerThunderLeggingsInfusionPreviews(IRecipeRegistration registration) {
+        Item beads = TeyvatBossesItems.stormBeads();
+        if (beads == null) return;
+        List<Item> legsList = collectSlotArmors(ArmorItem.Type.LEGGINGS, EquipmentSlot.LEGS, ItemTags.LEG_ARMOR,
+                Items.IRON_LEGGINGS, Items.DIAMOND_LEGGINGS, Items.NETHERITE_LEGGINGS, TeyvatBossesItems.geovishapLeggings());
+        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        int idx = 0;
+        for (Item legs : legsList) {
+            ShapedRecipePattern pattern = ShapedRecipePattern.of(
+                    Map.of('S', Ingredient.of(beads), 'L', Ingredient.of(legs)),
+                    List.of("SLS")
+            );
+            ItemStack out = ThunderLeggingsHelper.infuseLeggings(new ItemStack(legs));
+            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_leggings_infusion_" + (idx++)),
+                    new ShapedRecipe("thunder_leggings_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
         }
         if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
     }

@@ -12,6 +12,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.WaterAnimal;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
@@ -88,18 +90,60 @@ public class RuinTorpedoProjectile extends Projectile {
         }
 
         Vec3 vel = getDeltaMovement();
+        Vec3 curPos = position();
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
-            // Immediate crisp homing steering from tick 1 so locked torpedoes track directly into the mob
+            // Auto-acquire nearby hostile mob in forward cone if fired free-aim
+            if (targetUuid == null && friendlyToPlayers && tickCount >= 2 && vel.lengthSqr() > 1e-4D) {
+                Vec3 fwd = vel.normalize();
+                Vec3 scanEnd = curPos.add(fwd.scale(10.0D));
+                AABB scanBox = new AABB(curPos, scanEnd).inflate(2.2D);
+                double bestD = Double.MAX_VALUE;
+                LivingEntity best = null;
+                for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, scanBox,
+                        le -> le.isAlive() && le instanceof Enemy && canHitEntity(le))) {
+                    if (e.getBoundingBox().inflate(1.6D).clip(curPos, scanEnd).isPresent()) {
+                        double d = e.distanceToSqr(this);
+                        if (d < bestD) {
+                            bestD = d;
+                            best = e;
+                        }
+                    }
+                }
+                if (best != null) {
+                    targetUuid = best.getUUID();
+                }
+            }
+            // Strong homing steering from tick 1 directly toward target's center mass
+            LivingEntity lockedTarget = null;
             if (targetUuid != null && tickCount >= 1) {
                 Entity t = sl.getEntity(targetUuid);
                 if (t instanceof LivingEntity le && le.isAlive()) {
-                    Vec3 aim = le.position().add(0.0D, le.getBbHeight() * 0.5D, 0.0D).subtract(position());
+                    lockedTarget = le;
+                    Vec3 aim = le.getBoundingBox().getCenter().subtract(curPos);
                     if (aim.lengthSqr() > 1e-4D) {
-                        double speed = Mth.clamp(vel.length() + 0.04D, 0.80D, 1.15D);
+                        double speed = Mth.clamp(vel.length() + 0.05D, 0.90D, 1.25D);
                         Vec3 desired = aim.normalize().scale(speed);
-                        vel = vel.lerp(desired, 0.34D).normalize().scale(speed);
+                        vel = vel.lerp(desired, 0.55D).normalize().scale(speed);
                         setDeltaMovement(vel);
                     }
+                }
+            }
+            // Proximity fuse along the swept movement segment so fast torpedoes NEVER overshoot or miss mobs
+            Vec3 segEnd = curPos.add(vel);
+            if (lockedTarget != null && lockedTarget.getBoundingBox().inflate(1.15D).clip(curPos, segEnd).isPresent()) {
+                Vec3 center = lockedTarget.getBoundingBox().getCenter();
+                setPos(center.x, center.y, center.z);
+                detonate(sl, lockedTarget);
+                return;
+            }
+            AABB sweepBox = new AABB(curPos, segEnd).inflate(0.95D);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, sweepBox, this::canHitEntity)) {
+                double fuseMargin = (e instanceof Enemy) ? 0.80D : 0.35D;
+                if (e.getBoundingBox().inflate(fuseMargin).clip(curPos, segEnd).isPresent()) {
+                    Vec3 center = e.getBoundingBox().getCenter();
+                    setPos(center.x, center.y, center.z);
+                    detonate(sl, e);
+                    return;
                 }
             }
             // Straight tight bubble contrail behind torpedo
@@ -111,6 +155,8 @@ public class RuinTorpedoProjectile extends Projectile {
 
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
         if (hit.getType() != HitResult.Type.MISS) {
+            Vec3 loc = hit.getLocation();
+            setPos(loc.x, loc.y, loc.z);
             onHit(hit);
             return;
         }
@@ -135,33 +181,57 @@ public class RuinTorpedoProjectile extends Projectile {
         if (friendlyToPlayers && (entity instanceof Player || entity instanceof RuinSubmersibleEntity || entity instanceof RuinMechEntity)) {
             return false;
         }
+        // When locked onto a target, ignore tiny ambient fish swimming across the flight path
+        if (friendlyToPlayers && targetUuid != null && entity instanceof WaterAnimal && !entity.getUUID().equals(targetUuid)) {
+            return false;
+        }
         return entity instanceof LivingEntity;
     }
 
     @Override
     protected void onHitEntity(EntityHitResult result) {
-        if (level() instanceof ServerLevel sl) detonate(sl);
+        if (level() instanceof ServerLevel sl) {
+            LivingEntity direct = result.getEntity() instanceof LivingEntity le ? le : null;
+            detonate(sl, direct);
+        }
     }
 
     @Override
     protected void onHitBlock(BlockHitResult result) {
-        if (level() instanceof ServerLevel sl) detonate(sl);
+        if (level() instanceof ServerLevel sl) detonate(sl, null);
     }
 
     private void detonate(ServerLevel sl) {
+        detonate(sl, null);
+    }
+
+    private void detonate(ServerLevel sl, LivingEntity directTarget) {
         Entity owner = getOwner();
         LivingEntity attacker = owner instanceof LivingEntity le ? le : null;
-        AABB aoe = getBoundingBox().inflate(3.2D);
+        Vec3 blastCenter = position();
+        AABB aoe = getBoundingBox().inflate(3.8D);
+        boolean directHitApplied = false;
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, aoe, LivingEntity::isAlive)) {
             if (e == attacker) continue;
             if (attacker != null && attacker.hasPassenger(e)) continue;
             if (friendlyToPlayers && (e instanceof Player || e instanceof RuinSubmersibleEntity || e instanceof RuinMechEntity)) continue;
-            if (e.distanceToSqr(this) <= 3.4D * 3.4D) {
+            boolean isDirect = (e == directTarget);
+            if (isDirect || e.getBoundingBox().getCenter().distanceToSqr(blastCenter) <= 3.8D * 3.8D) {
+                e.invulnerableTime = 0;
                 if (friendlyToPlayers && attacker instanceof net.minecraft.world.entity.player.Player player) {
                     StavesElementBridge.dealPlayerElementalDamage(e, player, "HYDRO", damage, 1.0F, false, 0.20F);
                 } else {
                     StavesElementBridge.dealElementalDamage(e, attacker, "HYDRO", damage, 1.0F, false, 0.20F);
                 }
+                if (isDirect) directHitApplied = true;
+            }
+        }
+        if (directTarget != null && !directHitApplied && directTarget.isAlive() && canHitEntity(directTarget)) {
+            directTarget.invulnerableTime = 0;
+            if (friendlyToPlayers && attacker instanceof net.minecraft.world.entity.player.Player player) {
+                StavesElementBridge.dealPlayerElementalDamage(directTarget, player, "HYDRO", damage, 1.0F, false, 0.20F);
+            } else {
+                StavesElementBridge.dealElementalDamage(directTarget, attacker, "HYDRO", damage, 1.0F, false, 0.20F);
             }
         }
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.9F, 1.25F);
