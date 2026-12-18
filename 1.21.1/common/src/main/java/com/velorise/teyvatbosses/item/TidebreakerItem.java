@@ -24,6 +24,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.TooltipFlag;
@@ -56,7 +58,7 @@ import java.util.List;
  *       Hydro-innate / Hydro-shield / Omni-innate mobs).</li>
  * </ul>
  */
-public class TidebreakerItem extends Item {
+public class TidebreakerItem extends SwordItem {
 
     public static final String TAG_FORM = "tidebreaker_form";
     public static final byte FORM_SWORD = 0;
@@ -71,7 +73,7 @@ public class TidebreakerItem extends Item {
     private static final float SLAM_HYDRO_GAUGE = 2.0F;
 
     public TidebreakerItem(Properties properties) {
-        super(properties
+        super(Tiers.NETHERITE, properties
                 .attributes(createSwordAttributes())
                 .component(DataComponents.TOOL, createSwordTool()));
     }
@@ -272,17 +274,21 @@ public class TidebreakerItem extends Item {
         stack.hurtAndBreak(2, player, slot);
 
         AABB box = new AABB(
-                impact.x - radius, impact.y - 2.0D, impact.z - radius,
-                impact.x + radius, impact.y + 3.0D, impact.z + radius
+                impact.x - radius, impact.y - 2.5D, impact.z - radius,
+                impact.x + radius, impact.y + 3.5D, impact.z + radius
         );
         List<LivingEntity> targets = level.getEntitiesOfClass(LivingEntity.class, box, e -> {
             if (e == player || !e.isAlive() || e.isSpectator()) return false;
             if (e.isAlliedTo(player)) return false;
             if (e instanceof OwnableEntity ownable && player.getUUID().equals(ownable.getOwnerUUID())) return false;
-            return e.position().distanceToSqr(impact) <= radius * radius;
+            double dx = e.getX() - impact.x;
+            double dz = e.getZ() - impact.z;
+            double dy = Math.abs(e.getY() - impact.y);
+            return (dx * dx + dz * dz) <= (radius * radius) && dy <= 3.5D;
         });
 
         for (LivingEntity target : targets) {
+            target.invulnerableTime = 0;
             boolean dealt = StavesElementBridge.dealPlayerElementalDamage(
                     target, player, "HYDRO", slamDamage, SLAM_HYDRO_GAUGE, true
             );
