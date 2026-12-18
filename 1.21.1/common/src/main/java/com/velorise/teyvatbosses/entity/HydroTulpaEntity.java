@@ -929,13 +929,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 48, 2.0D, 0.8D, 2.0D, 0.25D);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.3F, 1.15F);
         }
-        // Periodic hydro raindrop splashes while charging sky lances
-        if (ticks >= 42 && ticks <= 78 && (ticks - 42) % 12 == 0 && target != null) {
-            Vec3 dropPos = target.position().add((random.nextDouble() - 0.5D) * 4.5D, 0.0D, (random.nextDouble() - 0.5D) * 4.5D);
-            dealHydroAoe(sl, dropPos, 2.2D, 7.0F, 0.32D);
-            sl.sendParticles(ParticleTypes.SPLASH, dropPos.x, dropPos.y + 0.5D, dropPos.z, 26, 0.9D, 1.2D, 0.9D, 0.22D);
-            sl.playSound(null, dropPos.x, dropPos.y, dropPos.z, SoundEvents.PLAYER_SPLASH, SoundSource.HOSTILE, 0.9F, 1.3F);
-        }
+        // Genshin parity: no periodic DoT while the 3 sky lances hover — damage only triggers on slam impact (tick 86)
         // Synchronized double-fist slam detonation (24 + HydroSkyLanceEntity.DETONATE_TICK(62) == 86!)
         if (ticks == 86) {
             dealHydroAoe(sl, position(), 5.5D, 20.0F, 0.95D);
