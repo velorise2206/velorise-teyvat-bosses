@@ -465,39 +465,43 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         // PASS 2: Textured 4x2 Alpha-Erosion Hydro Slashes (Pattern A — batched)
         // =====================================================================
         if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
-            boolean sw1 = (t >= 33.0F && t <= 49.0F);
-            boolean sw2 = (t >= 55.0F && t <= 71.0F);
+            boolean sw1 = (t >= 34.0F && t <= 50.0F);
+            boolean sw2 = (t >= 56.0F && t <= 72.0F);
             if (sw1 || sw2) {
                 VertexConsumer slashVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SLASH_EROSION_TEX, false));
                 if (sw1) {
-                    float p = (t - 33.0F) / 16.0F;
+                    float p = (t - 34.0F) / 16.0F;
                     float rad = enh ? 5.8F : 4.8F;
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 35.0F + GenshinVfxHelper.easeOutExpo(p) * 240.0F,
-                            2.35D, rad, 1.85F, 215.0F, 24.0F, 6.0F);
+                    // Exact FK sweep direction: increasing mcYaw (-95 -> +145) matching right-arm clockwise whirl #1
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 95.0F + GenshinVfxHelper.easeOutExpo(p) * 240.0F,
+                            2.45D, rad, 1.95F, 215.0F, 20.0F, 6.0F);
                 }
                 if (sw2) {
-                    float p = (t - 55.0F) / 16.0F;
+                    float p = (t - 56.0F) / 16.0F;
                     float rad = enh ? 6.2F : 5.2F;
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 45.0F + GenshinVfxHelper.easeOutExpo(p) * 260.0F,
-                            2.55D, rad, 2.05F, 225.0F, 30.0F, 8.0F);
+                    // Exact FK sweep direction: increasing mcYaw (-105 -> +155) matching right-arm clockwise whirl #2
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 105.0F + GenshinVfxHelper.easeOutExpo(p) * 260.0F,
+                            2.65D, rad, 2.15F, 225.0F, 24.0F, 8.0F);
                 }
             }
         } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
-            boolean s1 = (t >= 26.0F && t <= 41.0F);
-            boolean s2 = (t >= 54.0F && t <= 72.0F);
+            boolean s1 = (t >= 27.0F && t <= 42.0F);
+            boolean s2 = (t >= 54.0F && t <= 71.0F);
             if (s1 || s2) {
                 VertexConsumer slashVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SLASH_EROSION_TEX, false));
                 if (s1) {
-                    float p = (t - 26.0F) / 15.0F;
+                    float p = (t - 27.0F) / 15.0F;
                     float rad = enh ? 7.6F : 6.4F;
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 55.0F + GenshinVfxHelper.easeOutExpo(p) * 115.0F,
-                            2.85D, rad, 2.15F, 155.0F, -22.0F, 4.0F);
+                    // Exact FK sweep direction: decreasing mcYaw (+75 -> -45) matching left-arm horizontal cleave
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 75.0F - GenshinVfxHelper.easeOutExpo(p) * 120.0F,
+                            3.05D, rad, 2.20F, 155.0F, -16.0F, 4.0F);
                 }
                 if (s2) {
-                    float p = (t - 54.0F) / 18.0F;
+                    float p = (t - 54.0F) / 17.0F;
                     float rad = enh ? 8.8F : 7.4F;
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 68.0F + GenshinVfxHelper.easeOutExpo(p) * 140.0F,
-                            3.35D, rad, 2.55F, 185.0F, 34.0F, -6.0F);
+                    // Exact FK sweep direction: decreasing mcYaw (+68 -> -58) with steeper diagonal tilt for overhead cleave
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 68.0F - GenshinVfxHelper.easeOutExpo(p) * 126.0F,
+                            3.45D, rad, 2.60F, 185.0F, -38.0F, 12.0F);
                 }
             }
         }
