@@ -37,7 +37,7 @@ import java.util.Map;
 public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss_emissive.png");
-    private static final float MECH_SCALE = 1.12F;
+    private static final float MECH_SCALE = 1.68F;
 
     private final RuinGuardModel<RuinMechEntity> model;
     private final Map<Integer, SmoothState> smoothStates = new HashMap<>();
@@ -70,7 +70,7 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
 
     public RuinMechRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.shadowRadius = 1.45F;
+        this.shadowRadius = 2.18F;
         this.model = new RuinGuardModel<>(context.bakeLayer(RuinGuardModel.LAYER_LOCATION));
     }
 
@@ -364,12 +364,12 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
                 // True 3D recessed interior chamber walls + internal power rails + live charge core inside carved torso bay
                 drawRecessedBatteryBay(bufferSource.getBuffer(RenderType.debugQuads()), poseStack.last().pose(), socketGlow, chargeRatio);
                 poseStack.translate(0.0D, 0.0D, -0.28D);
-                drawSocketGlow(bufferSource.getBuffer(RenderType.lightning()), poseStack.last().pose(), 0.24F * socketGlow);
+                drawSocketGlow(bufferSource.getBuffer(RenderType.lightning()), poseStack.last().pose(), 0.24F * socketGlow, entity.isRechargingEternal());
                 poseStack.popPose();
             }
 
             if (beamAlpha > 0.05F) {
-                drawTractorBeam(bufferSource.getBuffer(RenderType.lightning()), poseStack.last().pose(), cellSlideZ / 16.0F, beamAlpha);
+                drawTractorBeam(bufferSource.getBuffer(RenderType.lightning()), poseStack.last().pose(), cellSlideZ / 16.0F, beamAlpha, entity.isRechargingEternal());
             }
 
             if (cellVisible > 0.05F) {
@@ -383,7 +383,7 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
                 poseStack.scale(-uniformScale, -uniformScale, uniformScale);
                 poseStack.translate(-0.5D, -0.5D, -0.5D);
                 mc.getBlockRenderer().renderSingleBlock(
-                        (entity.isRechargingCondensed() && TeyvatBossesBlocks.condensedRedstoneBlock() != null ? TeyvatBossesBlocks.condensedRedstoneBlock().defaultBlockState() : Blocks.REDSTONE_BLOCK.defaultBlockState()),
+                        resolveRechargeBlockState(entity),
                         poseStack,
                         bufferSource,
                         LightTexture.FULL_BRIGHT,
@@ -492,26 +492,41 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
         vc.addVertex(m, x0, y0, z0).setColor(r, g, b, a);
     }
 
-    private static void drawSocketGlow(VertexConsumer vc, Matrix4f m, float s) {
-        vc.addVertex(m, -s, -s, 0.0F).setColor(255, 80, 25, 210);
-        vc.addVertex(m,  s, -s, 0.0F).setColor(255, 80, 25, 210);
-        vc.addVertex(m,  s,  s, 0.0F).setColor(255, 215, 70, 230);
-        vc.addVertex(m, -s,  s, 0.0F).setColor(255, 215, 70, 230);
+    private static net.minecraft.world.level.block.state.BlockState resolveRechargeBlockState(RuinMechEntity entity) {
+        byte kind = entity.getRechargeKind();
+        if (kind == RuinMechEntity.RECHARGE_ETERNAL && TeyvatBossesBlocks.eternalStormBatteryBlock() != null) {
+            return TeyvatBossesBlocks.eternalStormBatteryBlock().defaultBlockState();
+        }
+        if (kind == RuinMechEntity.RECHARGE_CONDENSED && TeyvatBossesBlocks.condensedRedstoneBlock() != null) {
+            return TeyvatBossesBlocks.condensedRedstoneBlock().defaultBlockState();
+        }
+        return Blocks.REDSTONE_BLOCK.defaultBlockState();
     }
 
-    private static void drawTractorBeam(VertexConsumer vc, Matrix4f m, float lenZ, float alpha) {
+    private static void drawSocketGlow(VertexConsumer vc, Matrix4f m, float s, boolean eternal) {
+        int r1 = eternal ? 170 : 255, g1 = eternal ? 70 : 80,  b1 = eternal ? 255 : 25;
+        int r2 = eternal ? 235 : 255, g2 = eternal ? 185 : 215, b2 = eternal ? 255 : 70;
+        vc.addVertex(m, -s, -s, 0.0F).setColor(r1, g1, b1, 210);
+        vc.addVertex(m,  s, -s, 0.0F).setColor(r1, g1, b1, 210);
+        vc.addVertex(m,  s,  s, 0.0F).setColor(r2, g2, b2, 230);
+        vc.addVertex(m, -s,  s, 0.0F).setColor(r2, g2, b2, 230);
+    }
+
+    private static void drawTractorBeam(VertexConsumer vc, Matrix4f m, float lenZ, float alpha, boolean eternal) {
         int a = (int) (135 * alpha);
         float w = 0.09F;
-        // Horizontal & vertical glowing magnetic guide rail pulling the Redstone Block straight into the core
-        vc.addVertex(m, -w, 0.0F, 0.0F).setColor(255, 65, 45, a);
-        vc.addVertex(m,  w, 0.0F, 0.0F).setColor(255, 65, 45, a);
-        vc.addVertex(m,  w, 0.0F, lenZ).setColor(255, 200, 90, a / 2);
-        vc.addVertex(m, -w, 0.0F, lenZ).setColor(255, 200, 90, a / 2);
+        int r1 = eternal ? 175 : 255, g1 = eternal ? 75 : 65,  b1 = eternal ? 255 : 45;
+        int r2 = eternal ? 230 : 255, g2 = eternal ? 175 : 200, b2 = eternal ? 255 : 90;
+        // Horizontal & vertical glowing magnetic guide rail pulling the energy block straight into the core
+        vc.addVertex(m, -w, 0.0F, 0.0F).setColor(r1, g1, b1, a);
+        vc.addVertex(m,  w, 0.0F, 0.0F).setColor(r1, g1, b1, a);
+        vc.addVertex(m,  w, 0.0F, lenZ).setColor(r2, g2, b2, a / 2);
+        vc.addVertex(m, -w, 0.0F, lenZ).setColor(r2, g2, b2, a / 2);
 
-        vc.addVertex(m, 0.0F, -w, 0.0F).setColor(255, 65, 45, a);
-        vc.addVertex(m, 0.0F,  w, 0.0F).setColor(255, 65, 45, a);
-        vc.addVertex(m, 0.0F,  w, lenZ).setColor(255, 200, 90, a / 2);
-        vc.addVertex(m, 0.0F, -w, lenZ).setColor(255, 200, 90, a / 2);
+        vc.addVertex(m, 0.0F, -w, 0.0F).setColor(r1, g1, b1, a);
+        vc.addVertex(m, 0.0F,  w, 0.0F).setColor(r1, g1, b1, a);
+        vc.addVertex(m, 0.0F,  w, lenZ).setColor(r2, g2, b2, a / 2);
+        vc.addVertex(m, 0.0F, -w, lenZ).setColor(r2, g2, b2, a / 2);
     }
 
     @Override

@@ -197,7 +197,7 @@ public class VeloriseTeyvatBossesNeoForge {
                     .sized(0.75F, 0.75F).clientTrackingRange(12).updateInterval(2).build("ruin_missile"));
     public static final DeferredHolder<EntityType<?>, EntityType<RuinMechEntity>> RUIN_MECH =
             ENTITIES.register("ruin_mech", () -> EntityType.Builder.of(RuinMechEntity::new, MobCategory.MISC)
-                    .sized(2.4F, 4.0F).clientTrackingRange(14).build("ruin_mech"));
+                    .sized(3.6F, 6.0F).clientTrackingRange(16).build("ruin_mech"));
     public static final DeferredHolder<EntityType<?>, EntityType<CryoTurretEntity>> CRYO_TURRET =
             ENTITIES.register("cryo_turret", () -> EntityType.Builder.of(CryoTurretEntity::new, MobCategory.MISC)
                     .sized(2.6F, 5.6F).clientTrackingRange(12).build("cryo_turret"));
@@ -684,6 +684,7 @@ public class VeloriseTeyvatBossesNeoForge {
                 RUIN_GUARD_TROPHY, RUIN_NAUTILUS_TROPHY, PRIMO_GEOVISHAP_TROPHY, GOLDFLAME_QUCUSAUR_TROPHY, BOSS_TROPHY_BE
         );
         TeyvatBossesBlocks.bindCondensedRedstone(CONDENSED_REDSTONE_BLOCK);
+        TeyvatBossesBlocks.bindEternalStormBattery(ETERNAL_STORM_BATTERY_BLOCK);
         TeyvatBossesItems.bindCondensedRedstone(CONDENSED_REDSTONE_BLOCK_ITEM);
         TeyvatBossesItems.bindEternalStormBattery(ETERNAL_STORM_BATTERY);
         TeyvatBossesItems.bindGeovishapGear(

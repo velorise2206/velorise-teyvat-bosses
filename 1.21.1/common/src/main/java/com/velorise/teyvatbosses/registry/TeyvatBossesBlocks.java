@@ -24,6 +24,7 @@ public final class TeyvatBossesBlocks {
     private static Supplier<Block> hydroMembrane;
     private static Supplier<BlockEntityType<BossTrophyBlockEntity>> bossTrophyBe;
     private static Supplier<Block> condensedRedstoneBlock;
+    private static Supplier<Block> eternalStormBatteryBlock;
 
     private TeyvatBossesBlocks() {}
 
@@ -64,6 +65,8 @@ public final class TeyvatBossesBlocks {
     public static BlockEntityType<BossTrophyBlockEntity> bossTrophyBe() { return bossTrophyBe.get(); }
     public static void bindCondensedRedstone(Supplier<Block> supplier) { condensedRedstoneBlock = supplier; }
     public static Block condensedRedstoneBlock() { return condensedRedstoneBlock != null ? condensedRedstoneBlock.get() : null; }
+    public static void bindEternalStormBattery(Supplier<Block> supplier) { eternalStormBatteryBlock = supplier; }
+    public static Block eternalStormBatteryBlock() { return eternalStormBatteryBlock != null ? eternalStormBatteryBlock.get() : null; }
 
     public static BossTrophyBlock trophyForBossKind(int bossKind) {
         return switch (bossKind) {

@@ -146,8 +146,12 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_ETERNAL_BATTERY =
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Boolean> DATA_RECHARGE_CONDENSED =
-            SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
+    public static final byte RECHARGE_REDSTONE  = 0;
+    public static final byte RECHARGE_CONDENSED = 1;
+    public static final byte RECHARGE_ETERNAL   = 2;
+
+    private static final EntityDataAccessor<Byte> DATA_RECHARGE_KIND =
+            SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> DATA_DISABLED =
             SynchedEntityData.defineId(RuinMechEntity.class, EntityDataSerializers.BOOLEAN);
     private float pendingRechargeAmount = ENERGY_PER_BLOCK;
@@ -210,7 +214,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         builder.define(DATA_CAPACITY_LEVEL, 0);
         builder.define(DATA_CONSERVATION_LEVEL, 0);
         builder.define(DATA_ETERNAL_BATTERY, false);
-        builder.define(DATA_RECHARGE_CONDENSED, false);
+        builder.define(DATA_RECHARGE_KIND, RECHARGE_REDSTONE);
         builder.define(DATA_DISABLED, false);
     }
 
@@ -267,7 +271,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
     public int getCapacityLevel() { return entityData.get(DATA_CAPACITY_LEVEL); }
     public int getConservationLevel() { return entityData.get(DATA_CONSERVATION_LEVEL); }
     public boolean hasEternalBattery() { return entityData.get(DATA_ETERNAL_BATTERY); }
-    public boolean isRechargingCondensed() { return entityData.get(DATA_RECHARGE_CONDENSED); }
+    public byte getRechargeKind() { return entityData.get(DATA_RECHARGE_KIND); }
+    public boolean isRechargingCondensed() { return entityData.get(DATA_RECHARGE_KIND) == RECHARGE_CONDENSED; }
+    public boolean isRechargingEternal() { return entityData.get(DATA_RECHARGE_KIND) == RECHARGE_ETERNAL; }
     public float getMaxEnergy() { return DeviceEnergyHelper.maxEnergyForLevel(getCapacityLevel()); }
     public int getMaxRedstoneCells() { return Math.max(9, Math.round(getMaxEnergy() / ENERGY_PER_BLOCK)); }
 
@@ -406,21 +412,21 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             float[] core = new float[6];
             com.velorise.teyvatbosses.client.model.RuinGuardAnimations.sampleCoreMotion(
                     getBaseClipName(), getAnimTick() / 20.0F, core);
-            double pxToBlock = 1.12D / 16.0D;
-            targetSide = Mth.clamp(core[0] * pxToBlock, -0.35D, 0.35D);
-            targetY    = Mth.clamp(core[1] * pxToBlock, -1.05D, 0.55D);
+            double pxToBlock = 1.68D / 16.0D;
+            targetSide = Mth.clamp(core[0] * pxToBlock, -0.52D, 0.52D);
+            targetY    = Mth.clamp(core[1] * pxToBlock, -1.58D, 0.82D);
             double pitchRad = Mth.clamp((core[3] - 7.0F) * Mth.DEG_TO_RAD, -0.55F, 0.85F);
-            targetFwd  = Mth.clamp((-core[2] * pxToBlock) + Math.sin(pitchRad) * 0.52D, -0.45D, 0.68D);
+            targetFwd  = Mth.clamp((-core[2] * pxToBlock) + Math.sin(pitchRad) * 0.78D, -0.68D, 1.02D);
         }
         double blend = (anim == ANIM_IDLE || anim == ANIM_DORMANT) ? 0.22D : 0.42D;
         smoothCoreSide = Mth.lerp(blend, smoothCoreSide, targetSide);
         smoothCoreY    = Mth.lerp(blend, smoothCoreY, targetY);
         smoothCoreFwd  = Mth.lerp(blend, smoothCoreFwd, targetFwd);
-        // Place pilot so 1st-person eye height (+1.62b) lands dead-center inside the mech's eye lens (Y ~3.30b, fwd ~0.86b at MECH_SCALE=1.12)
-        double fwdDist = 0.86D + smoothCoreFwd;
+        // Place pilot so 1st-person eye height (+1.62b) lands dead-center inside the mech's eye lens (Y ~4.95b, fwd ~1.29b at MECH_SCALE=1.68)
+        double fwdDist = 1.29D + smoothCoreFwd;
         double fwdX = -Math.sin(rad) * fwdDist + Math.cos(rad) * smoothCoreSide;
         double fwdZ =  Math.cos(rad) * fwdDist + Math.sin(rad) * smoothCoreSide;
-        callback.accept(passenger, getX() + fwdX, getY() + 1.68D + smoothCoreY, getZ() + fwdZ);
+        callback.accept(passenger, getX() + fwdX, getY() + 3.33D + smoothCoreY, getZ() + fwdZ);
     }
 
     @Nullable
@@ -666,7 +672,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             if (!player.getAbilities().instabuild) stack.shrink(1);
             entityData.set(DATA_ETERNAL_BATTERY, true);
             entityData.set(DATA_ENERGY, getMaxEnergy());
-            entityData.set(DATA_RECHARGE_CONDENSED, true);
+            entityData.set(DATA_RECHARGE_KIND, RECHARGE_ETERNAL);
             if (getAnimId() != ANIM_RECHARGE_BACK) {
                 pendingRechargeAmount = 0.0F;
                 playAnim(ANIM_RECHARGE_BACK);
@@ -683,7 +689,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             if (getEnergy() < maxE - 0.5F && getAnimId() != ANIM_RECHARGE_BACK) {
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 pendingRechargeAmount = fuelVal;
-                entityData.set(DATA_RECHARGE_CONDENSED, DeviceEnergyHelper.isCondensedRedstone(stack));
+                entityData.set(DATA_RECHARGE_KIND, DeviceEnergyHelper.isCondensedRedstone(stack) ? RECHARGE_CONDENSED : RECHARGE_REDSTONE);
                 playAnim(ANIM_RECHARGE_BACK);
                 sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.3F, 0.70F);
                 return InteractionResult.CONSUME;
@@ -1124,15 +1130,15 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 Entity lockedEnt = getLockedTargetId() != -1 ? sl.getEntity(getLockedTargetId()) : null;
                 LivingEntity lock = (lockedEnt instanceof LivingEntity le && le.isAlive()) ? le : null;
                 double[][] tubeOffsets = {
-                    {-0.90D, 3.58D, -0.28D}, { 0.90D, 3.58D, -0.28D},
-                    {-0.64D, 3.58D, -0.28D}, { 0.64D, 3.58D, -0.28D},
-                    {-0.77D, 3.52D, -0.52D}, { 0.77D, 3.52D, -0.52D}
+                    {-1.35D, 5.37D, -0.42D}, { 1.35D, 5.37D, -0.42D},
+                    {-0.96D, 5.37D, -0.42D}, { 0.96D, 5.37D, -0.42D},
+                    {-1.155D, 5.28D, -0.78D}, { 1.155D, 5.28D, -0.78D}
                 };
                 float rad = getYRot() * Mth.DEG_TO_RAD;
                 Vec3 right = new Vec3(Math.cos(rad), 0.0D, Math.sin(rad));
                 Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot());
                 Vec3 aimDir = (getControllingPassenger() instanceof Player p) ? p.getLookAngle().normalize() : fwd;
-                Vec3 eyeStart = (getControllingPassenger() instanceof Player p) ? p.getEyePosition() : position().add(0.0D, 3.5D, 0.0D);
+                Vec3 eyeStart = (getControllingPassenger() instanceof Player p) ? p.getEyePosition() : position().add(0.0D, 5.25D, 0.0D);
                 Vec3 aimPoint = eyeStart.add(aimDir.scale(42.0D));
 
                 int count = Math.min(salvoShotsRemaining, 6);

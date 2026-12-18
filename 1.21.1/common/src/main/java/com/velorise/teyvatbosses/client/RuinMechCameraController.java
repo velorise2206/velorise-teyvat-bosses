@@ -17,7 +17,7 @@ import net.minecraft.util.Mth;
  * </ul>
  */
 public final class RuinMechCameraController {
-    public static final float THIRD_PERSON_ZOOM = 7.2F;
+    public static final float THIRD_PERSON_ZOOM = 10.0F;
 
     private static float shakeTrauma = 0.0F;
     private static int lastTriggeredEpoch = -1;
