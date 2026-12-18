@@ -24,19 +24,22 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.SwordItem;
-import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -46,21 +49,23 @@ import java.util.List;
  * <ul>
  *   <li><b>Shift + Right-Click</b>: Switch instantaneously between Sword Form and Hammer Form while
  *       preserving durability and all weapon/pickaxe enchantments.</li>
- *   <li><b>Sword Form — Right-Click underwater / swimming</b>: Perform a rapid Hydro Dash forward
+ *   <li><b>Sword Form — Right-Click while wet or Hydro-afflicted</b>: Perform a rapid Hydro Dash forward
  *       along the look vector with bubble/splash wake (1.5s cooldown).</li>
  *   <li><b>Hammer Form — Right-Click</b>: Perform a heavy Hydro Ground Slam AoE that deals heavy
  *       impact damage, launches nearby enemies, and applies a strong Hydro aura (3.5s cooldown).</li>
  *   <li><b>Hammer Form Mining</b>: Functions as a Netherite-tier pickaxe (Efficiency, Fortune, Silk Touch
  *       supported) with heavy knockback melee strikes and boosted mining speed.</li>
- *   <li><b>Velorise's Staves Integration</b>: Every Sword strike (1.0U), Hammer strike (1.5U), and
- *       Hammer Ground Slam (2.0U) deals Hydro-infused attacks that apply Hydro aura via
- *       {@link StavesElementBridge} and respect Hydro immunity (0 damage + IMMUNE feedback against
- *       Hydro-innate / Hydro-shield / Omni-innate mobs).</li>
+ *   <li><b>Velorise's Staves Integration</b>: Innately carries {@code VeloriseImbued = "HYDRO"} so
+ *       Velorise's Staves handles full-charge Hydro infusion, elemental reaction damage multipliers,
+ *       and blocks conflicting Fire Aspect / non-Hydro elemental imbuing.</li>
  * </ul>
  */
 public class TidebreakerItem extends SwordItem {
 
     public static final String TAG_FORM = "tidebreaker_form";
+    public static final String TAG_VELORISE_IMBUED = "VeloriseImbued";
+    public static final String INNATE_ELEMENT = "HYDRO";
+    private static final String STAVES_ELEMENT_ITEM_CLASS = "com.velorise.staves.item.ElementItem";
     public static final byte FORM_SWORD = 0;
     public static final byte FORM_HAMMER = 1;
 
@@ -72,10 +77,72 @@ public class TidebreakerItem extends SwordItem {
     private static final float HAMMER_HYDRO_GAUGE = 1.5F;
     private static final float SLAM_HYDRO_GAUGE = 2.0F;
 
+    private static CustomData createDefaultCustomData() {
+        CompoundTag tag = new CompoundTag();
+        tag.putString(TAG_VELORISE_IMBUED, INNATE_ELEMENT);
+        return CustomData.of(tag);
+    }
+
     public TidebreakerItem(Properties properties) {
         super(Tiers.NETHERITE, properties
                 .attributes(createSwordAttributes())
-                .component(DataComponents.TOOL, createSwordTool()));
+                .component(DataComponents.TOOL, createSwordTool())
+                .component(DataComponents.CUSTOM_DATA, createDefaultCustomData()));
+    }
+
+    public static void ensureInnateHydro(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null && INNATE_ELEMENT.equals(data.copyTag().getString(TAG_VELORISE_IMBUED))) {
+            return;
+        }
+        CompoundTag tag = data != null ? data.copyTag() : new CompoundTag();
+        tag.putString(TAG_VELORISE_IMBUED, INNATE_ELEMENT);
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+    }
+
+    public static boolean hasFireAspect(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        return containsFireAspect(stack.getEnchantments())
+                || containsFireAspect(stack.get(DataComponents.STORED_ENCHANTMENTS));
+    }
+
+    private static boolean containsFireAspect(@Nullable ItemEnchantments enchantments) {
+        if (enchantments == null || enchantments.isEmpty()) return false;
+        for (var entry : enchantments.entrySet()) {
+            if (entry.getIntValue() > 0 && (entry.getKey().is(Enchantments.FIRE_ASPECT)
+                    || entry.getKey().unwrapKey().map(k -> k.location().getPath().equals("fire_aspect")).orElse(false))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static boolean isStavesElementItem(@Nullable ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        Class<?> cls = stack.getItem().getClass();
+        while (cls != null) {
+            if (STAVES_ELEMENT_ITEM_CLASS.equals(cls.getName())) {
+                return true;
+            }
+            cls = cls.getSuperclass();
+        }
+        return false;
+    }
+
+    public static boolean isForbiddenAnvilCombination(@Nullable ItemStack left, @Nullable ItemStack right) {
+        if (left == null || left.isEmpty() || right == null || right.isEmpty()) return false;
+        if (left.getItem() instanceof TidebreakerItem) {
+            if (hasFireAspect(right) || isStavesElementItem(right)) {
+                return true;
+            }
+        }
+        if (right.getItem() instanceof TidebreakerItem) {
+            if (hasFireAspect(left)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static ItemAttributeModifiers createSwordAttributes() {
@@ -139,9 +206,24 @@ public class TidebreakerItem extends SwordItem {
     public static void setHammerForm(ItemStack stack, boolean hammer) {
         CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
         tag.putByte(TAG_FORM, hammer ? FORM_HAMMER : FORM_SWORD);
+        tag.putString(TAG_VELORISE_IMBUED, INNATE_ELEMENT);
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
         stack.set(DataComponents.ATTRIBUTE_MODIFIERS, hammer ? createHammerAttributes() : createSwordAttributes());
         stack.set(DataComponents.TOOL, hammer ? createHammerTool() : createSwordTool());
+    }
+
+    @Override
+    public void inventoryTick(ItemStack stack, Level level, Entity entity, int slotId, boolean isSelected) {
+        if (!level.isClientSide()) {
+            ensureInnateHydro(stack);
+        }
+        super.inventoryTick(stack, level, entity, slotId, isSelected);
+    }
+
+    @Override
+    public void onCraftedBy(ItemStack stack, Level level, Player player) {
+        ensureInnateHydro(stack);
+        super.onCraftedBy(stack, level, player);
     }
 
     @Override
@@ -371,10 +453,13 @@ public class TidebreakerItem extends SwordItem {
         stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
         if (attacker.level() instanceof ServerLevel sl) {
             boolean hammer = isHammerForm(stack);
-            // Apply Hydro aura via Velorise's Staves (triggers Vaporize, Freeze, Electro-Charged, Bloom, shield shred)
-            StavesElementBridge.applyElementalAura(
-                    target, attacker, "HYDRO", hammer ? HAMMER_HYDRO_GAUGE : SWORD_HYDRO_GAUGE, false
-            );
+            // When Velorise's Staves is loaded, its imbued-sword hook already applies Hydro aura and
+            // elemental reaction multipliers during player melee hurt(), so skip redundant re-application.
+            if (!(StavesElementBridge.isAvailable() && attacker instanceof Player)) {
+                StavesElementBridge.applyElementalAura(
+                        target, attacker, INNATE_ELEMENT, hammer ? HAMMER_HYDRO_GAUGE : SWORD_HYDRO_GAUGE, false
+                );
+            }
 
             if (hammer) {
                 // Heavy Hammer knockback & splash shockwave
