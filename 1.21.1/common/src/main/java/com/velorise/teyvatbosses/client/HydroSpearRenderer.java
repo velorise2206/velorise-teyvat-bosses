@@ -37,7 +37,7 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         boolean enh = entity.isEnhanced();
-        float s = enh ? 1.35F : 1.0F;
+        float s = (enh ? 1.35F : 1.0F) * 1.65F;
         int stuckTicks = entity.getStuckTicks();
 
         // Textured Genshin-style conical water burst + impact star flare upon ground impact (1:1 hitbox radius)

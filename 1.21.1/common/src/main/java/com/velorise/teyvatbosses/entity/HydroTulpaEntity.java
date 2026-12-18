@@ -768,22 +768,29 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
     }
 
-    // Animation #5: spear_toss (3.3s = 66 ticks; release at t=38 matching exact weapon_spear vanish!)
+    // Animation #5: spear_toss (3.3s = 66 ticks; release at t=37 matching exact weapon_spear handoff!)
     private void tickSpearToss(ServerLevel sl, @Nullable Player target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
-        if (ticks < 34 && target != null) {
+        if (ticks < 35 && target != null) {
             facePos(target.position(), 18.0F);
             lockTelegraph(target.position());
         }
         if (ticks == 12) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.1F, 1.25F);
         }
-        if (ticks == 38) {
+        if (ticks == 37) {
             boolean enh = isEnhanced();
-            Vec3 origin = position().add(0.0D, 5.6D, 0.0D).add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.2D));
-            Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.7D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.7D, 0.0D);
+            double enhScale = enh ? 1.35D : 1.0D;
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
+            Vec3 side = new Vec3(fwd.z, 0.0D, -fwd.x);
+            // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) for seamless bone-to-projectile handoff
+            Vec3 origin = position()
+                    .add(0.0D, 3.55D * enhScale, 0.0D)
+                    .add(fwd.scale(3.91D * enhScale))
+                    .add(side.scale(2.32D * enhScale));
+            Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.9D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.9D, 0.0D);
             Vec3 dir = aimPos.subtract(origin);
-            if (dir.lengthSqr() < 1.0E-4D) dir = Vec3.directionFromRotation(0.0F, yBodyRot);
+            if (dir.lengthSqr() < 1.0E-4D) dir = fwd;
             dir = dir.normalize();
 
             HydroSpearProjectileEntity spear = new HydroSpearProjectileEntity(TeyvatBossesEntities.hydroSpear(), sl, this, enh);

@@ -15667,113 +15667,113 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "a066d414-8dfc-4a88-a3b4-a814e835403b",
+              "uuid": "hand_grip_rotation_0_0",
               "time": 0.0,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 6,
-                  "y": -22,
-                  "z": 4
+                  "x": "4",
+                  "y": "-18",
+                  "z": "3"
                 }
               ],
-              "uuid": "522dd83b-bd1e-493a-806a-a7952ad21fde",
+              "uuid": "hand_grip_rotation_1_55",
               "time": 0.55,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 12,
-                  "y": -38,
-                  "z": 8
+                  "x": "8",
+                  "y": "-32",
+                  "z": "6"
                 }
               ],
-              "uuid": "71b59e0e-f30b-4a6b-be6e-47df5884a4a3",
-              "time": 1.35,
+              "uuid": "hand_grip_rotation_2_130",
+              "time": 1.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 15,
-                  "y": -44,
-                  "z": 10
+                  "x": "10",
+                  "y": "-38",
+                  "z": "7"
                 }
               ],
-              "uuid": "ef563eca-56db-4bbb-8d14-15ec5e52e2c0",
-              "time": 1.62,
+              "uuid": "hand_grip_rotation_3_160",
+              "time": 1.6,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": -14,
-                  "y": 30,
-                  "z": -8
+                  "x": "-10",
+                  "y": "18",
+                  "z": "-5"
                 }
               ],
-              "uuid": "0e2e40c3-0c0c-4455-b0f3-bf55db6b69cf",
+              "uuid": "hand_grip_rotation_4_185",
               "time": 1.85,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": -16,
-                  "y": 36,
-                  "z": -10
+                  "x": "-14",
+                  "y": "26",
+                  "z": "-7"
                 }
               ],
-              "uuid": "e7843b39-9272-4ed9-9535-1645982a64c1",
+              "uuid": "hand_grip_rotation_5_215",
               "time": 2.15,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": -4,
-                  "y": 10,
-                  "z": -3
+                  "x": "-4",
+                  "y": "8",
+                  "z": "-2"
                 }
               ],
-              "uuid": "2c6bc03a-bb7c-4d55-b1bd-cba0fb88388b",
+              "uuid": "hand_grip_rotation_6_265",
               "time": 2.65,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "ff248016-dbe5-4d47-8c69-71f3396d0e59",
+              "uuid": "hand_grip_rotation_7_330",
               "time": 3.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             }
           ]
         },
@@ -16457,113 +16457,113 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 8,
-                  "y": 0,
-                  "z": 12
+                  "x": "8",
+                  "y": "0",
+                  "z": "12"
                 }
               ],
-              "uuid": "1befe87c-6617-4504-894d-eb42c25954da",
+              "uuid": "hand_grip_rotation_0_0",
               "time": 0.0,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 54,
-                  "y": -20,
-                  "z": 34
+                  "x": "86",
+                  "y": "-18",
+                  "z": "22"
                 }
               ],
-              "uuid": "5119dd58-c96a-453c-93f0-84c33f5dd7ed",
+              "uuid": "hand_grip_rotation_1_55",
               "time": 0.55,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 96,
-                  "y": -24,
-                  "z": 34
+                  "x": "112",
+                  "y": "-24",
+                  "z": "18"
                 }
               ],
-              "uuid": "875674ed-f92c-469c-b276-a9415b7574cf",
-              "time": 1.35,
+              "uuid": "hand_grip_rotation_2_130",
+              "time": 1.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 108,
-                  "y": -28,
-                  "z": 38
+                  "x": "122",
+                  "y": "-26",
+                  "z": "16"
                 }
               ],
-              "uuid": "5706e4f3-e8a5-42bd-a582-44fe30e19583",
-              "time": 1.62,
+              "uuid": "hand_grip_rotation_3_160",
+              "time": 1.6,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 68,
-                  "y": 22,
-                  "z": -10
+                  "x": "88",
+                  "y": "12",
+                  "z": "6"
                 }
               ],
-              "uuid": "8c8109af-31f3-4a71-842b-efd558f94e6a",
+              "uuid": "hand_grip_rotation_4_185",
               "time": 1.85,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 28,
-                  "y": 34,
-                  "z": -26
+                  "x": "42",
+                  "y": "24",
+                  "z": "-12"
                 }
               ],
-              "uuid": "69cdb0e4-0289-4fac-9164-74d81b041f8e",
+              "uuid": "hand_grip_rotation_5_215",
               "time": 2.15,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 14,
-                  "y": 10,
-                  "z": 4
+                  "x": "16",
+                  "y": "8",
+                  "z": "6"
                 }
               ],
-              "uuid": "bc60922c-a423-4d33-90e3-bbf1cbdb2a96",
+              "uuid": "hand_grip_rotation_6_265",
               "time": 2.65,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 8,
-                  "y": 0,
-                  "z": 12
+                  "x": "8",
+                  "y": "0",
+                  "z": "12"
                 }
               ],
-              "uuid": "d5827e42-36b7-4d78-8eb4-c47bdbc28720",
+              "uuid": "hand_grip_rotation_7_330",
               "time": 3.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             }
           ]
         },
@@ -16575,113 +16575,113 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 14,
-                  "y": 0,
-                  "z": 4
+                  "x": "14",
+                  "y": "0",
+                  "z": "4"
                 }
               ],
-              "uuid": "10ca7f79-d821-49a6-8100-10443721383f",
+              "uuid": "hand_grip_rotation_0_0",
               "time": 0.0,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 42,
-                  "y": 0,
-                  "z": 8
+                  "x": "36",
+                  "y": "0",
+                  "z": "4"
                 }
               ],
-              "uuid": "68298fb2-2c4c-4a45-83c2-91ca23274a67",
+              "uuid": "hand_grip_rotation_1_55",
               "time": 0.55,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 54,
-                  "y": -6,
-                  "z": 8
+                  "x": "52",
+                  "y": "-4",
+                  "z": "4"
                 }
               ],
-              "uuid": "8bead37e-5ce8-4ecc-8977-b5a3c8693c7d",
-              "time": 1.35,
+              "uuid": "hand_grip_rotation_2_130",
+              "time": 1.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 60,
-                  "y": -8,
-                  "z": 10
+                  "x": "58",
+                  "y": "-4",
+                  "z": "4"
                 }
               ],
-              "uuid": "14aaead8-ffa4-4758-9271-11fedd6e9864",
-              "time": 1.62,
+              "uuid": "hand_grip_rotation_3_160",
+              "time": 1.6,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 10,
-                  "y": 6,
-                  "z": -4
+                  "x": "12",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "cbbbe0da-bef5-4a1c-8293-dbadbfecda39",
+              "uuid": "hand_grip_rotation_4_185",
               "time": 1.85,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 18,
-                  "y": 10,
-                  "z": -8
+                  "x": "18",
+                  "y": "4",
+                  "z": "-4"
                 }
               ],
-              "uuid": "8a6c3f0b-366e-4be8-aa61-58c1bbe16bbf",
+              "uuid": "hand_grip_rotation_5_215",
               "time": 2.15,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 20,
-                  "y": 4,
-                  "z": -2
+                  "x": "18",
+                  "y": "2",
+                  "z": "0"
                 }
               ],
-              "uuid": "aa721894-4de4-4f36-bd4e-a4acd73b10c5",
+              "uuid": "hand_grip_rotation_6_265",
               "time": 2.65,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 14,
-                  "y": 0,
-                  "z": 4
+                  "x": "14",
+                  "y": "0",
+                  "z": "4"
                 }
               ],
-              "uuid": "51536dd1-9ae2-435d-887d-15b0b076cc8b",
+              "uuid": "hand_grip_rotation_7_330",
               "time": 3.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             }
           ]
         },
@@ -16693,85 +16693,113 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "0.0",
+                  "y": "0.0",
+                  "z": "0.0"
                 }
               ],
-              "uuid": "a3827cdd-d8a7-4f85-9196-a86843308f63",
+              "uuid": "hand_grip_rotation_0_0",
               "time": 0.0,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": -18,
-                  "y": 0,
-                  "z": -6
+                  "x": "-116.8",
+                  "y": "-42.9",
+                  "z": "-22.8"
                 }
               ],
-              "uuid": "2c19eae2-141a-4e36-82de-c5b0daefa0c6",
-              "time": 1.35,
+              "uuid": "hand_grip_rotation_1_55",
+              "time": 0.55,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": -22,
-                  "y": 0,
-                  "z": -8
+                  "x": "-193.3",
+                  "y": "-59.5",
+                  "z": "17.8"
                 }
               ],
-              "uuid": "8534d6c3-d8ce-4c01-b4a2-4f1dfd2185d6",
-              "time": 1.62,
+              "uuid": "hand_grip_rotation_2_130",
+              "time": 1.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 16,
-                  "y": 0,
-                  "z": 6
+                  "x": "-229.5",
+                  "y": "-56.2",
+                  "z": "45.9"
                 }
               ],
-              "uuid": "f89c9ec4-c7f3-4f1b-84d5-1f5e59f8ac04",
+              "uuid": "hand_grip_rotation_3_160",
+              "time": 1.6,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "-100.1",
+                  "y": "1.3",
+                  "z": "30.8"
+                }
+              ],
+              "uuid": "hand_grip_rotation_4_185",
               "time": 1.85,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 12,
-                  "y": 0,
-                  "z": 4
+                  "x": "-68.0",
+                  "y": "-13.6",
+                  "z": "56.8"
                 }
               ],
-              "uuid": "d784215f-415e-45ff-822f-6323b350dc8b",
+              "uuid": "hand_grip_rotation_5_215",
               "time": 2.15,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "-20.4",
+                  "y": "-4.1",
+                  "z": "17.1"
                 }
               ],
-              "uuid": "46caab23-05d6-4fb7-a426-2cb7fab32c09",
+              "uuid": "hand_grip_rotation_6_265",
+              "time": 2.65,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "rotation",
+              "data_points": [
+                {
+                  "x": "0.0",
+                  "y": "0.0",
+                  "z": "0.0"
+                }
+              ],
+              "uuid": "hand_grip_rotation_7_330",
               "time": 3.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             }
           ]
         },
@@ -16783,110 +16811,68 @@
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": -12,
-                  "y": 0,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "5298f445-364d-49a4-8e5c-f16709e48244",
+              "uuid": "hand_grip_rotation_0_0",
               "time": 0.0,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
             },
             {
               "channel": "rotation",
               "data_points": [
                 {
-                  "x": -88,
-                  "y": 14,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "1e442fcc-d659-424b-8661-aec5f1932035",
-              "time": 0.55,
-              "color": -1,
-              "interpolation": "catmullrom"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": -126,
-                  "y": 26,
-                  "z": -10
-                }
-              ],
-              "uuid": "71414f0c-3d5c-4b2b-97ef-82e4fa106dcd",
-              "time": 1.35,
-              "color": -1,
-              "interpolation": "catmullrom"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": -134,
-                  "y": 30,
-                  "z": -12
-                }
-              ],
-              "uuid": "233648d8-4e4a-41c7-98db-213cf06c7db7",
-              "time": 1.62,
-              "color": -1,
-              "interpolation": "catmullrom"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": -62,
-                  "y": -14,
-                  "z": 6
-                }
-              ],
-              "uuid": "9f0d4acf-bdb6-4d37-994d-bf143ecfbfce",
-              "time": 1.85,
-              "color": -1,
-              "interpolation": "catmullrom"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": -48,
-                  "y": -12,
-                  "z": 4
-                }
-              ],
-              "uuid": "3660b50d-dd9a-495e-b1d4-e0c1fbde6c4e",
-              "time": 2.15,
-              "color": -1,
-              "interpolation": "catmullrom"
-            },
-            {
-              "channel": "rotation",
-              "data_points": [
-                {
-                  "x": -12,
-                  "y": 0,
-                  "z": 0
-                }
-              ],
-              "uuid": "6dcfd3b6-bc39-4b4d-83e0-82c907bea445",
+              "uuid": "hand_grip_rotation_1_330",
               "time": 3.3,
               "color": -1,
-              "interpolation": "catmullrom"
+              "interpolation": "linear"
+            },
+            {
+              "channel": "position",
+              "data_points": [
+                {
+                  "x": "1.8",
+                  "y": "-2.6",
+                  "z": "-1.5"
+                }
+              ],
+              "uuid": "hand_grip_position_0_0",
+              "time": 0.0,
+              "color": -1,
+              "interpolation": "linear"
+            },
+            {
+              "channel": "position",
+              "data_points": [
+                {
+                  "x": "1.8",
+                  "y": "-2.6",
+                  "z": "-1.5"
+                }
+              ],
+              "uuid": "hand_grip_position_1_330",
+              "time": 3.3,
+              "color": -1,
+              "interpolation": "linear"
             },
             {
               "channel": "scale",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "1b1e29d1-de00-4ff0-ad66-78112289ded7",
+              "uuid": "hand_grip_scale_0_0",
               "time": 0.0,
               "color": -1,
               "interpolation": "linear"
@@ -16895,12 +16881,12 @@
               "channel": "scale",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "4a4e6912-cca9-48a4-ba8a-54cabc4758ac",
+              "uuid": "hand_grip_scale_1_30",
               "time": 0.3,
               "color": -1,
               "interpolation": "linear"
@@ -16909,12 +16895,12 @@
               "channel": "scale",
               "data_points": [
                 {
-                  "x": 1.08,
-                  "y": 1.08,
-                  "z": 1.08
+                  "x": "0.84",
+                  "y": "0.84",
+                  "z": "0.84"
                 }
               ],
-              "uuid": "e54f4e4e-0c34-49ab-9e62-07509d06f511",
+              "uuid": "hand_grip_scale_2_65",
               "time": 0.65,
               "color": -1,
               "interpolation": "linear"
@@ -16923,12 +16909,12 @@
               "channel": "scale",
               "data_points": [
                 {
-                  "x": 1,
-                  "y": 1,
-                  "z": 1
+                  "x": "0.78",
+                  "y": "0.78",
+                  "z": "0.78"
                 }
               ],
-              "uuid": "011bb1cc-f19e-4cfb-af07-a0f72f7a59d6",
+              "uuid": "hand_grip_scale_3_80",
               "time": 0.8,
               "color": -1,
               "interpolation": "linear"
@@ -16937,12 +16923,12 @@
               "channel": "scale",
               "data_points": [
                 {
-                  "x": 1,
-                  "y": 1,
-                  "z": 1
+                  "x": "0.78",
+                  "y": "0.78",
+                  "z": "0.78"
                 }
               ],
-              "uuid": "805929e4-45c5-48bb-a15b-76c383f04ec4",
+              "uuid": "hand_grip_scale_4_183",
               "time": 1.83,
               "color": -1,
               "interpolation": "linear"
@@ -16951,13 +16937,13 @@
               "channel": "scale",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "eacb6222-65e8-40d4-87bf-4e3641ed4411",
-              "time": 1.88,
+              "uuid": "hand_grip_scale_5_187",
+              "time": 1.87,
               "color": -1,
               "interpolation": "linear"
             },
@@ -16965,12 +16951,12 @@
               "channel": "scale",
               "data_points": [
                 {
-                  "x": 0,
-                  "y": 0,
-                  "z": 0
+                  "x": "0",
+                  "y": "0",
+                  "z": "0"
                 }
               ],
-              "uuid": "3dfd5637-7cba-4c83-ae6d-45cb1e7fcf5e",
+              "uuid": "hand_grip_scale_6_330",
               "time": 3.3,
               "color": -1,
               "interpolation": "linear"
