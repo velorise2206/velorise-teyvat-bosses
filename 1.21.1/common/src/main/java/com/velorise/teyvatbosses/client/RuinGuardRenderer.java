@@ -38,7 +38,7 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss_emissive.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.ruin_guard_theme");
-    public static final float BOSS_SCALE = 1.35F;
+    public static final float BOSS_SCALE = 2.025F;
 
     private static final class BonePose {
         float x, y, z, xRot, yRot, zRot, xScale, yScale, zScale;

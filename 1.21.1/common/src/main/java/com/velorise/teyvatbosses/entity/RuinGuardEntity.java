@@ -304,8 +304,8 @@ public class RuinGuardEntity extends Monster {
             }
         }
 
-        // Convert Blockbench units (16u = 1 block) scaled by 1.35x (5.4b = 3x player height)
-        double sc = 1.35D;
+        // Convert Blockbench units (16u = 1 block) scaled by 2.025x (8.1b tall)
+        double sc = 2.025D;
         double torsoY = getY() + ((35.0D + pelvisY) / 16.0D) * sc;
         double localDy = ((rearCore ? 12.0D : 14.0D) / 16.0D) * sc;
         double localFwd = ((rearCore ? -11.0D : 12.0D) / 16.0D) * sc;
@@ -537,9 +537,9 @@ public class RuinGuardEntity extends Monster {
                 double frontDistSq = distSqPointToSegment(frontEye, segA, segB);
                 double rearDistSq = distSqPointToSegment(rearCore, segA, segB);
 
-                // Scaled weakpoint sphere radii matching 1.35x boss scale
-                hitFrontEye = frontDistSq <= (0.86D * 0.86D) && frontDistSq <= rearDistSq;
-                hitRearCore = !hitFrontEye && rearDistSq <= (0.81D * 0.81D);
+                // Scaled weakpoint sphere radii matching 2.025x boss scale
+                hitFrontEye = frontDistSq <= (1.29D * 1.29D) && frontDistSq <= rearDistSq;
+                hitRearCore = !hitFrontEye && rearDistSq <= (1.22D * 1.22D);
             } else if (source.getEntity() instanceof LivingEntity shooter && shooter != this
                     && (shooter.distanceToSqr(this) >= 9.0D
                         || source.is(DamageTypeTags.WITCH_RESISTANT_TO)
@@ -551,9 +551,9 @@ public class RuinGuardEntity extends Monster {
                 double frontDistSq = distSqPointToSegment(frontEye, rayStart, rayEnd);
                 double rearDistSq = distSqPointToSegment(rearCore, rayStart, rayEnd);
 
-                // Scaled wider radii for aimed spell orbs & elemental beams at 1.35x boss scale
-                hitFrontEye = frontDistSq <= (0.98D * 0.98D) && frontDistSq <= rearDistSq;
-                hitRearCore = !hitFrontEye && rearDistSq <= (0.92D * 0.92D);
+                // Scaled wider radii for aimed spell orbs & elemental beams at 2.025x boss scale
+                hitFrontEye = frontDistSq <= (1.47D * 1.47D) && frontDistSq <= rearDistSq;
+                hitRearCore = !hitFrontEye && rearDistSq <= (1.38D * 1.38D);
             }
 
             if (hitFrontEye || hitRearCore) {
@@ -1297,7 +1297,7 @@ public class RuinGuardEntity extends Monster {
         float yawRad = getYRot() * Mth.DEG_TO_RAD;
         Vec3 right = new Vec3(Math.cos(yawRad), 0.0D, Math.sin(yawRad));
         Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-        Vec3 origin = position().add(right.scale(side * 1.35D)).add(0.0D, 3.65D * 1.35D, 0.0D);
+        Vec3 origin = position().add(right.scale(side * 2.025D)).add(0.0D, 3.65D * 2.025D, 0.0D);
         Vec3 launchVel = right.scale(side * 0.25D)
                 .add(forward.scale(0.18D))
                 .add(0.0D, 0.52D + (idx % 3) * 0.06D, 0.0D);

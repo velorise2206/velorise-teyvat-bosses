@@ -191,7 +191,7 @@ public class VeloriseTeyvatBossesNeoForge {
 
     public static final DeferredHolder<EntityType<?>, EntityType<RuinGuardEntity>> RUIN_GUARD =
             ENTITIES.register("ruin_guard", () -> EntityType.Builder.of(RuinGuardEntity::new, MobCategory.MONSTER)
-                    .sized(3.25F, 5.4F).clientTrackingRange(14).build("ruin_guard"));
+                    .sized(4.88F, 8.1F).clientTrackingRange(16).build("ruin_guard"));
     public static final DeferredHolder<EntityType<?>, EntityType<RuinMissileProjectile>> RUIN_MISSILE =
             ENTITIES.register("ruin_missile", () -> EntityType.Builder.<RuinMissileProjectile>of(RuinMissileProjectile::new, MobCategory.MISC)
                     .sized(0.75F, 0.75F).clientTrackingRange(12).updateInterval(2).build("ruin_missile"));
