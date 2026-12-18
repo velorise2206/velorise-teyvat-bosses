@@ -92,6 +92,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private boolean inputAimDive = false;
     private int spitCooldown = 0;
     private int diveCooldown = 0;
+    private float flightMomentum = 0.0F;
+    private float groundMomentum = 0.0F;
     private int dashCooldown = 0;
     private int comboStep = 0;
     private int comboWindowTicks = 0;
@@ -571,7 +573,17 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                     setPhlogiston(getPhlogiston() - 1.1F);
                 }
 
-                double speed = boosting ? 1.50D : 0.78D;
+                boolean wantsAirMove = Math.abs(forward) > 0.05F || Math.abs(strafe) > 0.05F || inputAscend || inputDescend;
+                if (wantsAirMove) {
+                    flightMomentum = Math.min(1.0F, flightMomentum + (boosting ? 0.052F : 0.030F));
+                } else {
+                    flightMomentum = Math.max(0.0F, flightMomentum - 0.028F);
+                }
+                groundMomentum = 0.0F;
+                float fmCurve = flightMomentum * flightMomentum * (3.0F - 2.0F * flightMomentum);
+
+                double baseSpeed = boosting ? 1.50D : 0.80D;
+                double speed = baseSpeed * (0.36D + 0.64D * fmCurve);
                 // True 3D look-pitch flight: looking up + W climbs smoothly, looking down + W descends smoothly!
                 Vec3 look3D = player.getLookAngle().normalize();
                 Vec3 flatFwd = Vec3.directionFromRotation(0.0F, getYRot());
@@ -592,7 +604,19 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                     vy = Math.max(vy, 0.55D);
                 }
 
-                Vec3 nextVel = getDeltaMovement().lerp(new Vec3(vx, vy, vz), 0.25D);
+                Vec3 curVel = getDeltaMovement();
+                Vec3 nextVel;
+                if (wantsAirMove) {
+                    double accel = boosting ? (0.09D + 0.11D * fmCurve) : (0.065D + 0.095D * fmCurve);
+                    nextVel = curVel.lerp(new Vec3(vx, vy, vz), accel);
+                } else {
+                    // Heavy winged inertial glide when releasing throttle in mid-air
+                    double glideSink = (act == ACTION_TAKEOFF && getActionTicks() < 12) ? 0.55D : Math.max(curVel.y * 0.90D - 0.012D, -0.14D);
+                    nextVel = new Vec3(curVel.x * 0.955D, glideSink, curVel.z * 0.955D);
+                    if (nextVel.horizontalDistanceSqr() < 1.0e-5D) {
+                        nextVel = new Vec3(0.0D, nextVel.y, 0.0D);
+                    }
+                }
                 setDeltaMovement(nextVel);
                 move(MoverType.SELF, getDeltaMovement());
 
@@ -621,9 +645,27 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                     move(MoverType.SELF, getDeltaMovement());
                     return;
                 }
-                // Grounded heavy dragon stride speed matched 1:1 to walk animation cadence
-                setSpeed(0.155F);
-                super.travel(new Vec3(strafe * 0.50F, travelVector.y, forward));
+                // Grounded heavy dragon stride with smooth slow-to-fast momentum & inertial settle
+                flightMomentum = 0.0F;
+                boolean wantsGroundMove = Math.abs(forward) > 0.05F || Math.abs(strafe) > 0.05F;
+                if (wantsGroundMove) {
+                    groundMomentum = Math.min(1.0F, groundMomentum + 0.038F);
+                } else {
+                    groundMomentum = Math.max(0.0F, groundMomentum - 0.070F);
+                }
+                float gmCurve = groundMomentum * groundMomentum * (3.0F - 2.0F * groundMomentum);
+                setSpeed((float) (0.155D * (0.30D + 0.80D * gmCurve)));
+                if (wantsGroundMove) {
+                    super.travel(new Vec3(strafe * 0.50F, travelVector.y, forward));
+                } else {
+                    Vec3 cur = getDeltaMovement();
+                    double coast = 0.74D - 0.24D * (1.0D - groundMomentum);
+                    double nx = cur.x * coast;
+                    double nz = cur.z * coast;
+                    if (nx * nx + nz * nz < 1.0e-5D) { nx = 0.0D; nz = 0.0D; }
+                    setDeltaMovement(nx, cur.y, nz);
+                    super.travel(Vec3.ZERO);
+                }
                 return;
             }
         }

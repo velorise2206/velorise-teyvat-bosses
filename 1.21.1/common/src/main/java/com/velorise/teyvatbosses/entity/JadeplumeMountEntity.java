@@ -120,6 +120,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
     private int overdriveTicks = 0;
     private int peckCooldown = 0;
     private int chargeCooldown = 0;
+    private float runMomentum = 0.0F;
     private int novaCooldown = 0;
     private int comboToggle = 0;
     private Vec3 chargeDir = Vec3.ZERO;
@@ -747,13 +748,36 @@ public class JadeplumeMountEntity extends PathfinderMob {
             float strafe = player.xxa * 0.55F;
             if (fwd < 0.0F) fwd *= 0.45F;
 
+            int act = getActionState();
+            boolean inHeavySkill = (act == ACTION_SPORE_NOVA);
+            boolean inMeleeSkill = (act == ACTION_PECK || act == ACTION_TAIL_WHIP);
+            boolean inSkillSlow = inHeavySkill || inMeleeSkill;
+            boolean wantsMove = Math.abs(fwd) > 0.05F || Math.abs(strafe) > 0.05F;
+
+            // Momentum ramp-up (slow start -> full stride) and immediate braking when casting skills
+            if (inSkillSlow) {
+                runMomentum = Math.max(0.0F, runMomentum - 0.16F);
+            } else if (wantsMove) {
+                float ramp = (inputSprint && getStamina() > 2.0F) ? 0.052F : 0.038F;
+                runMomentum = Math.min(1.0F, runMomentum + ramp);
+            } else {
+                runMomentum = Math.max(0.0F, runMomentum - 0.075F);
+            }
+            float mCurve = runMomentum * runMomentum * (3.0F - 2.0F * runMomentum);
+
             double baseSpd = isOverdriveActive() ? 0.56D : 0.42D;
-            double speed = (inputSprint && getStamina() > 2.0F) ? baseSpd * 1.42D : baseSpd;
+            double targetSpd = (!inSkillSlow && inputSprint && getStamina() > 2.0F) ? baseSpd * 1.42D : baseSpd;
+            double speed = targetSpd * (0.28D + 0.72D * mCurve);
+            if (inHeavySkill) {
+                speed = baseSpd * 0.10D;
+            } else if (inMeleeSkill) {
+                speed = baseSpd * 0.18D;
+            }
             this.setSpeed((float) speed);
 
             if (jumpCooldown > 0) jumpCooldown--;
             if (jumpBufferTicks > 0) jumpBufferTicks--;
-            if (jumpBufferTicks > 0 && (onGround() || isInWater()) && jumpCooldown <= 0) {
+            if (!inSkillSlow && act != ACTION_CHARGE && jumpBufferTicks > 0 && (onGround() || isInWater()) && jumpCooldown <= 0) {
                 Vec3 dm = getDeltaMovement();
                 setDeltaMovement(dm.x, 0.82D, dm.z);
                 this.hasImpulse = true;
@@ -762,14 +786,18 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 this.jumpBufferTicks = 0;
             }
 
-            if (getActionState() == ACTION_CHARGE) {
+            if (act == ACTION_CHARGE) {
                 int actTicks = getActionTicks();
                 if (actTicks < CHARGE_WINDUP_TICKS) {
+                    runMomentum = 0.0F;
                     float lockedYaw = entityData.get(DATA_CHARGE_YAW);
                     this.setYRot(lockedYaw);
                     this.yBodyRot = Mth.rotLerp(0.45F, this.yBodyRot, lockedYaw);
+                    Vec3 cur = getDeltaMovement();
+                    setDeltaMovement(cur.x * 0.35D, cur.y, cur.z * 0.35D);
                     super.travel(new Vec3(0.0D, travelVector.y, 0.0D));
                 } else {
+                    runMomentum = 1.0F;
                     float steerYaw = Mth.rotLerp(0.10F, this.yBodyRot, player.getYRot());
                     this.setYRot(steerYaw);
                     this.yRotO = steerYaw;
@@ -785,9 +813,31 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 }
                 return;
             }
-            super.travel(new Vec3(strafe, travelVector.y, fwd));
+
+            if (inSkillSlow) {
+                // Strongly damp residual horizontal inertia so the mount plants its feet instead of skating during attacks
+                Vec3 cur = getDeltaMovement();
+                double damp = inHeavySkill ? 0.32D : 0.45D;
+                setDeltaMovement(cur.x * damp, cur.y, cur.z * damp);
+                super.travel(new Vec3(strafe * 0.25F, travelVector.y, fwd * 0.25F));
+                return;
+            }
+
+            if (wantsMove) {
+                super.travel(new Vec3(strafe, travelVector.y, fwd));
+            } else {
+                // Smooth inertial settle after releasing WASD
+                Vec3 cur = getDeltaMovement();
+                double coast = 0.76D - 0.24D * (1.0D - runMomentum);
+                double nx = cur.x * coast;
+                double nz = cur.z * coast;
+                if (nx * nx + nz * nz < 1.0e-5D) { nx = 0.0D; nz = 0.0D; }
+                setDeltaMovement(nx, cur.y, nz);
+                super.travel(Vec3.ZERO);
+            }
             return;
         }
+        runMomentum = Math.max(0.0F, runMomentum - 0.12F);
         super.travel(travelVector);
     }
 
