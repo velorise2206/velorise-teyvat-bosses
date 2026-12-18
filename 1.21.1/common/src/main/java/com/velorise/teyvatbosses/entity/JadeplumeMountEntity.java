@@ -75,11 +75,10 @@ public class JadeplumeMountEntity extends PathfinderMob {
     public static final int   TAIL_WHIP_DURATION_TICKS = 22;  // 1.375s completes the full 360 spin
 
     public static final float BARRAGE_CLIP_START_SEC = 0.75F;
-    public static final int   BARRAGE_CYCLE_TICKS    = 42;
-    public static final float BARRAGE_CLIP_SPEED     = 3.10F / 2.10F;
-    public static final int   BARRAGE_WHIP_1_TICK    = 7;     // 1.27s (L whip at 1.30s)
-    public static final int   BARRAGE_WHIP_2_TICK    = 24;    // 2.52s (R whip at 2.55s)
-    public static final int   BARRAGE_WHIP_3_TICK    = 39;    // 3.63s (sweep at 3.65s)
+    public static final int   BARRAGE_CYCLE_TICKS    = 34;    // 1.70s seamless L-whip -> R-whip loop (0.75s..3.15s)
+    public static final float BARRAGE_CLIP_SPEED     = 2.40F / 1.70F;
+    public static final int   BARRAGE_WHIP_1_TICK    = 8;     // 1.31s (L whip at 1.30s)
+    public static final int   BARRAGE_WHIP_2_TICK    = 25;    // 2.51s (R whip at 2.55s)
 
     public static final int   CHARGE_WINDUP_TICKS    = 4;
     public static final int   CHARGE_DURATION_TICKS  = 22;
@@ -108,6 +107,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
     private static final EntityDataAccessor<Float> DATA_STAMINA =
             SynchedEntityData.defineId(JadeplumeMountEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_BANK_ROLL =
+            SynchedEntityData.defineId(JadeplumeMountEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_CHARGE_YAW =
             SynchedEntityData.defineId(JadeplumeMountEntity.class, EntityDataSerializers.FLOAT);
 
     @Nullable
@@ -155,6 +156,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         builder.define(DATA_ACTION_TICKS, 0);
         builder.define(DATA_STAMINA, MAX_STAMINA);
         builder.define(DATA_BANK_ROLL, 0.0F);
+        builder.define(DATA_CHARGE_YAW, 0.0F);
     }
 
     public boolean isSprintingMount() { return entityData.get(DATA_SPRINTING); }
@@ -484,9 +486,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
         if (chargeCooldown > 0 || getStamina() < 28.0F || getActionState() != ACTION_NONE) return;
         setStamina(getStamina() - 28.0F);
         chargeCooldown = 34;
-        Vec3 look = player.getLookAngle();
-        Vec3 horiz = new Vec3(look.x, 0.0D, look.z);
-        chargeDir = horiz.lengthSqr() > 1.0E-4D ? horiz.normalize() : Vec3.directionFromRotation(0.0F, yBodyRot);
+        float cYaw = player.getYRot();
+        entityData.set(DATA_CHARGE_YAW, cYaw);
+        chargeDir = Vec3.directionFromRotation(0.0F, cYaw);
         setAction(ACTION_CHARGE);
         if (level() instanceof ServerLevel sl) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.NEUTRAL, 1.05F, 1.35F);
@@ -661,9 +663,14 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 // Brief crouch/gather before explosive dash
                 sl.sendParticles(themeDustMed(), getX(), getY() + 0.35D, getZ(), 8, 0.9D, 0.15D, 0.9D, 0.05D);
             } else {
-                double spd = isOverdriveActive() ? 1.48D : 1.24D;
-                setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
-                move(MoverType.SELF, getDeltaMovement());
+                // Controlling client executes the actual forward dash movement in travel();
+                // keep server heading aligned and only move server-side if no player is riding.
+                chargeDir = Vec3.directionFromRotation(0.0F, yBodyRot);
+                if (!(rider instanceof ServerPlayer)) {
+                    double spd = isOverdriveActive() ? 1.45D : 1.18D;
+                    setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
+                    move(MoverType.SELF, getDeltaMovement());
+                }
 
                 // Lush flanking Dendro wind-rush trail every tick
                 Vec3 side = new Vec3(-chargeDir.z, 0.0D, chargeDir.x).scale(1.05D);
@@ -702,7 +709,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 setAction(ACTION_NONE);
             } else {
                 int tMod = (ticks - 1) % BARRAGE_CYCLE_TICKS;
-                if (tMod == BARRAGE_WHIP_1_TICK || tMod == BARRAGE_WHIP_2_TICK || tMod == BARRAGE_WHIP_3_TICK) {
+                if (tMod == BARRAGE_WHIP_1_TICK || tMod == BARRAGE_WHIP_2_TICK) {
                     setStamina(getStamina() - 7.0F);
                     Vec3 look = sp.getLookAngle().normalize();
                     double mx = getX() + look.x * 1.4D;
@@ -755,9 +762,30 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 this.jumpBufferTicks = 0;
             }
 
-            if (getActionState() != ACTION_CHARGE) {
-                super.travel(new Vec3(strafe, travelVector.y, fwd));
+            if (getActionState() == ACTION_CHARGE) {
+                int actTicks = getActionTicks();
+                if (actTicks < CHARGE_WINDUP_TICKS) {
+                    float lockedYaw = entityData.get(DATA_CHARGE_YAW);
+                    this.setYRot(lockedYaw);
+                    this.yBodyRot = Mth.rotLerp(0.45F, this.yBodyRot, lockedYaw);
+                    super.travel(new Vec3(0.0D, travelVector.y, 0.0D));
+                } else {
+                    float steerYaw = Mth.rotLerp(0.10F, this.yBodyRot, player.getYRot());
+                    this.setYRot(steerYaw);
+                    this.yRotO = steerYaw;
+                    this.yBodyRot = steerYaw;
+                    this.yHeadRot = steerYaw;
+                    Vec3 dashDir = Vec3.directionFromRotation(0.0F, steerYaw);
+                    double spd = isOverdriveActive() ? 1.45D : 1.18D;
+                    double curVy = getDeltaMovement().y;
+                    double nextVy = onGround() ? Math.min(curVy, -0.04D) : Math.max(curVy - 0.08D, -1.6D);
+                    setDeltaMovement(dashDir.x * spd, nextVy, dashDir.z * spd);
+                    move(MoverType.SELF, getDeltaMovement());
+                    calculateEntityAnimation(false);
+                }
+                return;
             }
+            super.travel(new Vec3(strafe, travelVector.y, fwd));
             return;
         }
         super.travel(travelVector);

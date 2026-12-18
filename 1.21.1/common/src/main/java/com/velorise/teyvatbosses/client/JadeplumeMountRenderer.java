@@ -47,6 +47,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         float actionTimeSec;
         int lastAction = -1;
         int lastActionTicks = -1;
+        int lastBarrageCycle = 0;
         int lastShakeAction = -1;
         int lastShakeTick = -1;
     }
@@ -93,6 +94,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         if (act != st.lastAction || serverActTicks < st.lastActionTicks) {
             st.lastAction = act;
             st.actionTimeSec = 0.0F;
+            st.lastBarrageCycle = 0;
         } else {
             st.actionTimeSec += dt;
         }
@@ -123,7 +125,17 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
 
         triggerMountCameraShake(entity, st);
 
-        if (!targetClipName.equals(st.curClip)) {
+        boolean barrageWrapped = false;
+        if (act == JadeplumeMountEntity.ACTION_BARRAGE && "barrage".equals(st.curClip)) {
+            float cycleSec = JadeplumeMountEntity.BARRAGE_CYCLE_TICKS / 20.0F;
+            int cycleIdx = (int) (st.actionTimeSec / cycleSec);
+            if (cycleIdx != st.lastBarrageCycle) {
+                st.lastBarrageCycle = cycleIdx;
+                barrageWrapped = true;
+            }
+        }
+
+        if (!targetClipName.equals(st.curClip) || barrageWrapped) {
             st.prevClip = st.curClip;
             st.prevTimeSec = st.lastAnimSec;
             st.curClip = targetClipName;
