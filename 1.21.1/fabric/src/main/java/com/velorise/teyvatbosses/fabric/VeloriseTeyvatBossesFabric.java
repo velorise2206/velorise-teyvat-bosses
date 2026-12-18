@@ -90,6 +90,13 @@ import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.entity.event.v1.EntityElytraEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResultHolder;
 import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -878,5 +885,35 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                         mech.tryTriggerSkill(payload.skillId());
                     }
                 }));
+        UseItemCallback.EVENT.register((player, world, hand) -> {
+            if (player.getVehicle() instanceof RuinMechEntity || player.getVehicle() instanceof RuinSubmersibleEntity) {
+                return InteractionResultHolder.fail(player.getItemInHand(hand));
+            }
+            return InteractionResultHolder.pass(player.getItemInHand(hand));
+        });
+        UseBlockCallback.EVENT.register((player, world, hand, hitResult) -> {
+            if (player.getVehicle() instanceof RuinMechEntity || player.getVehicle() instanceof RuinSubmersibleEntity) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
+        UseEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (player.getVehicle() instanceof RuinMechEntity || player.getVehicle() instanceof RuinSubmersibleEntity) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
+        AttackBlockCallback.EVENT.register((player, world, hand, pos, direction) -> {
+            if (player.getVehicle() instanceof RuinMechEntity || player.getVehicle() instanceof RuinSubmersibleEntity) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
+        AttackEntityCallback.EVENT.register((player, world, hand, entity, hitResult) -> {
+            if (player.getVehicle() instanceof RuinMechEntity || player.getVehicle() instanceof RuinSubmersibleEntity) {
+                return InteractionResult.FAIL;
+            }
+            return InteractionResult.PASS;
+        });
     }
 }

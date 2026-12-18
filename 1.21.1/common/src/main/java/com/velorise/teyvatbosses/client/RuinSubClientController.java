@@ -125,6 +125,13 @@ public final class RuinSubClientController {
             return;
         }
 
+        // Keep pilot locked out of vanilla swimming/sprinting/item-use states while diving with CTRL
+        mc.player.setSwimming(false);
+        mc.player.setSprinting(false);
+        if (mc.player.isUsingItem()) {
+            mc.player.stopUsingItem();
+        }
+
         // Enforce 180-deg cockpit look clamp (±90 deg yaw, ±52 deg pitch) & weighty camera inertia in 1st-person
         boolean firstPerson = mc.options.getCameraType() == CameraType.FIRST_PERSON;
         sub.setFirstPersonClampActive(firstPerson);

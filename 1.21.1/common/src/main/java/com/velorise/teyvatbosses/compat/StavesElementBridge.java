@@ -56,6 +56,9 @@ public final class StavesElementBridge {
     private static Method mGetShieldElement;
     private static Method mGetShieldProgress;
     private static Method mClearAuras;
+    private static Method mHasAura;
+    private static Method mGetAuraUnits;
+    private static Method mGetAuraElement;
     private static Method mRegisterShieldBreak;
     private static Method mRegisterPreAura;
 
@@ -111,6 +114,21 @@ public final class StavesElementBridge {
                     mClearAuras = clsApi.getMethod("clearAuras", LivingEntity.class);
                 } catch (NoSuchMethodException ignored) {
                     mClearAuras = null;
+                }
+                try {
+                    mHasAura = clsApi.getMethod("hasAura", LivingEntity.class, clsElement);
+                } catch (NoSuchMethodException ignored) {
+                    mHasAura = null;
+                }
+                try {
+                    mGetAuraUnits = clsApi.getMethod("getAuraUnits", LivingEntity.class, clsElement);
+                } catch (NoSuchMethodException ignored) {
+                    mGetAuraUnits = null;
+                }
+                try {
+                    mGetAuraElement = clsApi.getMethod("getAuraElement", LivingEntity.class);
+                } catch (NoSuchMethodException ignored) {
+                    mGetAuraElement = null;
                 }
 
                 Class<?> clsShieldListener = Class.forName("com.velorise.staves.api.VeloriseElementEvents$ShieldBreakListener");
@@ -211,6 +229,40 @@ public final class StavesElementBridge {
             mClearAuras.invoke(null, target);
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * Checks whether {@code target} currently has an active {@code element} aura (or matching
+     * innate element / elemental shield) via {@code VeloriseElementAPI} when Velorise's Staves is loaded.
+     */
+    public static boolean hasElementalAura(@Nullable LivingEntity target, @Nullable String element) {
+        if (!isAvailable() || target == null || element == null || element.isBlank()) return false;
+        Object elem = toElement(element);
+        if (elem == null) return false;
+        try {
+            if (mHasAura != null && Boolean.TRUE.equals(mHasAura.invoke(null, target, elem))) {
+                return true;
+            }
+            if (mGetAuraUnits != null) {
+                Object units = mGetAuraUnits.invoke(null, target, elem);
+                if (units instanceof Number n && n.floatValue() > 0.0F) {
+                    return true;
+                }
+            }
+            if (mGetAuraElement != null && elem.equals(mGetAuraElement.invoke(null, target))) {
+                return true;
+            }
+            if (mGetInnateElement != null && elem.equals(mGetInnateElement.invoke(null, target))) {
+                return true;
+            }
+            if (mHasShield != null && mGetShieldElement != null
+                    && Boolean.TRUE.equals(mHasShield.invoke(null, target))
+                    && elem.equals(mGetShieldElement.invoke(null, target))) {
+                return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     /**

@@ -7,7 +7,9 @@ import com.velorise.teyvatbosses.client.GeoDrillerClientController;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurClientController;
 import com.velorise.teyvatbosses.client.JadeplumeMountClientController;
 import com.velorise.teyvatbosses.client.RuinSubClientController;
+import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.GameRenderer;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -35,6 +37,13 @@ public abstract class GameRendererMixin {
         }
         if (Math.abs(roll) > 0.001F) {
             poseStack.mulPose(Axis.ZP.rotationDegrees(roll));
+        }
+    }
+
+    @Inject(require = 0, method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
+    private void velorise$hideEnclosedCockpitHand(Camera camera, float partialTick, Matrix4f projectionMatrix, CallbackInfo ci) {
+        if (RuinMechCameraController.getPilotedMech() != null || RuinSubClientController.isPilotingSubmersible()) {
+            ci.cancel();
         }
     }
 }

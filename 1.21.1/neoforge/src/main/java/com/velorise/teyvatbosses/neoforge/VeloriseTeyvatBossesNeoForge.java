@@ -118,6 +118,8 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
 import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
@@ -709,6 +711,31 @@ public class VeloriseTeyvatBossesNeoForge {
                 VerdantSporeHelper.tickServerPlayer(sp);
                 ThunderElytraHelper.tickServerPlayer(sp);
                 ThunderLeggingsHelper.tickServerPlayer(sp);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        NeoForge.EVENT_BUS.addListener((AttackEntityEvent event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
             }
         });
         TeyvatBossesItems.bind(

@@ -19,6 +19,7 @@ import net.neoforged.neoforge.client.event.CalculateDetachedCameraDistanceEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
@@ -46,9 +47,18 @@ public final class VeloriseTeyvatBossesNeoForgeClientEvents {
 
     @SubscribeEvent
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
-        // Prevent vanilla block placement / punching / hand swing while firing submarine torpedoes (LMB) or Sonar (RMB)
-        if ((RuinSubClientController.isPilotingSubmersible() || GeoDrillerClientController.isPilotingDriller()) && (event.isAttack() || event.isUseItem())) {
+        // Lock all vanilla attack / item-use / pick-block / hand-swing inputs while piloting Mech, Submarine, or Geo Driller
+        boolean mechOrSub = RuinMechCameraController.getPilotedMech() != null || RuinSubClientController.isPilotingSubmersible();
+        if (mechOrSub || (GeoDrillerClientController.isPilotingDriller() && (event.isAttack() || event.isUseItem()))) {
             event.setSwingHand(false);
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderHand(RenderHandEvent event) {
+        // Hide 1st-person hands and held items while sealed inside the Ruin Mech or Ruin Submersible cockpit
+        if (RuinMechCameraController.getPilotedMech() != null || RuinSubClientController.isPilotingSubmersible()) {
             event.setCanceled(true);
         }
     }

@@ -426,6 +426,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         double fwdDist = 1.58D + smoothCoreFwd;
         double fwdX = -Math.sin(rad) * fwdDist + Math.cos(rad) * smoothCoreSide;
         double fwdZ =  Math.cos(rad) * fwdDist + Math.sin(rad) * smoothCoreSide;
+        if (passenger instanceof Player pilot && pilot.isUsingItem()) {
+            pilot.stopUsingItem();
+        }
         callback.accept(passenger, getX() + fwdX, getY() + 3.25D + smoothCoreY, getZ() + fwdZ);
     }
 

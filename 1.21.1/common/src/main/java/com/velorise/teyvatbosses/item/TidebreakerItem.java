@@ -195,8 +195,14 @@ public class TidebreakerItem extends SwordItem {
             return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
 
-        // Sword Form + Right-Click while swimming / underwater: Hydro Dash
-        if (player.isInWater() || player.isSwimming()) {
+        // Sword Form + Right-Click while wet (water/rain/bubble) or afflicted with Hydro aura: Hydro Dash
+        boolean canDash = player.isInWaterRainOrBubble()
+                || player.isSwimming()
+                || StavesElementBridge.hasElementalAura(player, "HYDRO");
+        if (canDash) {
+            if (player.getCooldowns().isOnCooldown(this)) {
+                return InteractionResultHolder.fail(stack);
+            }
             Vec3 look = player.getLookAngle().normalize();
             Vec3 dashVel = look.scale(1.65D);
             player.setDeltaMovement(dashVel.x, Math.max(dashVel.y, -0.35D), dashVel.z);

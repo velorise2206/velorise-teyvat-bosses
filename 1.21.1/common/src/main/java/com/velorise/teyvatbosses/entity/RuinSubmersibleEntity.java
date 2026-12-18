@@ -928,6 +928,9 @@ public class RuinSubmersibleEntity extends Mob {
         if (getFirstPassenger() instanceof Player rider) {
             rider.setSwimming(false);
             rider.setSprinting(false);
+            if (rider.isUsingItem()) {
+                rider.stopUsingItem();
+            }
             if (rider.getPose() == net.minecraft.world.entity.Pose.SWIMMING) {
                 rider.setPose(net.minecraft.world.entity.Pose.STANDING);
             }
