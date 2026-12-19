@@ -213,7 +213,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.<PrimoInfusedStoneEntity>of(PrimoInfusedStoneEntity::new, MobCategory.MISC).sized(1.3F, 2.2F).clientTrackingRange(14).updateInterval(2).build("primo_infused_stone"));
     public static final EntityType<GoldflameQucusaurEntity> GOLDFLAME_QUCUSAUR = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("goldflame_qucusaur"),
-            EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(6.4F, 7.6F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
+            EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(5.76F, 6.84F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
     public static final EntityType<GoldflameQucusaurMountEntity> GOLDFLAME_QUCUSAUR_MOUNT = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("goldflame_qucusaur_mount"),
             EntityType.Builder.of(GoldflameQucusaurMountEntity::new, MobCategory.CREATURE).sized(2.0F, 2.3F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur_mount"));

@@ -37,6 +37,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -104,6 +105,8 @@ public class GoldflameQucusaurEntity extends Monster {
             SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Float> DATA_BREATH_PITCH =
             SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_SMOOTH_YAW =
+            SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.FLOAT);
 
     private static final float MAX_PYRO_SHIELD = 240.0F; // Represents 24 GU Golden Flame Ward
     private static final float STAVES_PYRO_SHIELD_UNITS = 12.0F;
@@ -143,6 +146,7 @@ public class GoldflameQucusaurEntity extends Monster {
     private int destroyBlocksTick = 0;
     private Vec3 lastTrackPos = Vec3.ZERO;
     private int stuckTicks = 0;
+    private float yawAngularVel = 0.0F;
 
     public GoldflameQucusaurEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
@@ -151,6 +155,18 @@ public class GoldflameQucusaurEntity extends Monster {
         TeyvatBossesConfig.applyBossScaling(this, BOSS_ID);
         this.bossEvent.setVisible(false);
         ensureShieldBreakListener();
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        // Custom heavy body rotation control: prevents vanilla Mob from snapping yBodyRot
+        // to horizontal orbit/movement velocity while turning toward the player.
+        return new BodyRotationControl(this) {
+            @Override
+            public void clientTick() {
+                // Intentionally handled by smooth inertia yaw sync in tick()
+            }
+        };
     }
 
     private static void ensureShieldBreakListener() {
@@ -203,6 +219,7 @@ public class GoldflameQucusaurEntity extends Monster {
         builder.define(DATA_TELE_YAW, 0.0F);
         builder.define(DATA_HAS_TARGET, false);
         builder.define(DATA_BREATH_PITCH, 8.0F);
+        builder.define(DATA_SMOOTH_YAW, 0.0F);
     }
 
     public int getAnimState() { return entityData.get(DATA_STATE); }
@@ -468,11 +485,22 @@ public class GoldflameQucusaurEntity extends Monster {
             homePos = position();
         }
         if (level().isClientSide()) {
+            // Heavy, jitter-free client body yaw tracking from synced server yaw
+            float targetBodyYaw = entityData.get(DATA_SMOOTH_YAW);
+            if (tickCount <= 2) {
+                yBodyRot = targetBodyYaw;
+                yBodyRotO = targetBodyYaw;
+            } else {
+                yBodyRot = Mth.rotLerp(0.32F, yBodyRot, targetBodyYaw);
+            }
+            yHeadRot = yBodyRot;
+            setYRot(yBodyRot);
+
             if (isGoldenFlameActive() && tickCount % 2 == 0) {
                 level().addParticle(ParticleTypes.FLAME,
-                        getX() + (random.nextDouble() - 0.5D) * 3.0D,
-                        getY() + 1.0D + random.nextDouble() * 2.6D,
-                        getZ() + (random.nextDouble() - 0.5D) * 3.0D,
+                        getX() + (random.nextDouble() - 0.5D) * 2.7D,
+                        getY() + 1.0D + random.nextDouble() * 2.4D,
+                        getZ() + (random.nextDouble() - 0.5D) * 2.7D,
                         0.0D, 0.06D, 0.0D);
             }
             int clState = getAnimState();
@@ -482,7 +510,7 @@ public class GoldflameQucusaurEntity extends Monster {
                     Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
                     Vec3 mouth = (clientMouthOffset != null)
                             ? position().add(clientMouthOffset)
-                            : position().add(fwd.x * 3.4D, 4.55D, fwd.z * 3.4D);
+                            : position().add(fwd.x * 5.45D, 5.75D, fwd.z * 5.45D);
                     level().addParticle(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z,
                             (random.nextDouble() - 0.5D) * 0.14D, 0.06D + random.nextDouble() * 0.08D, (random.nextDouble() - 0.5D) * 0.14D);
                     level().addParticle(ParticleTypes.LAVA, mouth.x, mouth.y, mouth.z, 0.0D, 0.05D, 0.0D);
@@ -493,7 +521,7 @@ public class GoldflameQucusaurEntity extends Monster {
                     Vec3 fallbackDir = Vec3.directionFromRotation(pitch, sweepYaw).normalize();
                     Vec3 mouth = (clientMouthOffset != null)
                             ? position().add(clientMouthOffset)
-                            : position().add(0.0D, 4.55D, 0.0D).add(fallbackDir.scale(3.40D));
+                            : position().add(0.0D, 5.65D, 0.0D).add(fallbackDir.scale(5.75D));
                     Vec3 dir = fallbackDir;
                     if (clientMouthDir != null) {
                         double horizLen = Math.sqrt(clientMouthDir.x * clientMouthDir.x + clientMouthDir.z * clientMouthDir.z);
@@ -510,13 +538,14 @@ public class GoldflameQucusaurEntity extends Monster {
                 Vec3 dir = Vec3.directionFromRotation(pitch, yBodyRot).normalize();
                 Vec3 mouth = (clientMouthOffset != null)
                         ? position().add(clientMouthOffset)
-                        : position().add(dir.x * 3.3D, 3.6D, dir.z * 3.3D);
+                        : position().add(dir.x * 5.05D, 6.40D, dir.z * 5.05D);
                 spawnIceAndFireBreathParticles(this, mouth, dir, 18.0D, 1.25F, 0.45F + progress * 0.55F);
             }
             return;
         }
 
         ServerLevel sl = (ServerLevel) level();
+        entityData.set(DATA_SMOOTH_YAW, yBodyRot);
         int st = getAnimState();
         int ticks = getStateTicks() + 1;
         entityData.set(DATA_STATE_TICKS, ticks);
@@ -792,8 +821,8 @@ public class GoldflameQucusaurEntity extends Monster {
             if (dyAbove >= 3.5D) {
                 // Anti-pillar-cheese: spawn fireballs from the dragon's raised beak
                 if (random.nextFloat() < 0.50F) {
-                    faceTarget(target.position(), 180.0F);
-                    Vec3 mouth = getMouthSpawnPos(3.5D, 4.9D);
+                    faceTarget(target.position(), 5.0F);
+                    Vec3 mouth = getMouthSpawnPos(5.35D, 5.75D);
                     Vec3 aim = target.position().add(0.0D, 0.8D, 0.0D).subtract(mouth).normalize();
                     float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
                     for (int i = -1; i <= 1; i++) {
@@ -832,8 +861,8 @@ public class GoldflameQucusaurEntity extends Monster {
             }
             lastGroundAttack = chosen;
             if (chosen == ATTACK_FIREBALL_BURST) {
-                faceTarget(target.position(), 180.0F);
-                Vec3 mouth = getMouthSpawnPos(3.6D, 4.6D);
+                faceTarget(target.position(), 5.0F);
+                Vec3 mouth = getMouthSpawnPos(5.40D, 5.70D);
                 Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
                 float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 11.0F);
                 for (int i = -1; i <= 1; i++) {
@@ -1128,7 +1157,7 @@ public class GoldflameQucusaurEntity extends Monster {
                     : (homePos != null ? homePos : position());
             FlamewindFeatherEntity.spawn(sl, this, dropPos);
             if (target != null) {
-                Vec3 mouth = getMouthSpawnPos(3.4D, 3.6D);
+                Vec3 mouth = getMouthSpawnPos(4.55D, 8.20D);
                 Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
                 float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
                 for (int i = -1; i <= 1; i++) {
@@ -1156,7 +1185,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
         if (ticks >= 25 && ticks <= 61 && (ticks - 25) % 9 == 0 && target != null) {
             int shotIdx = (ticks - 25) / 9;
-            Vec3 mouth = getMouthSpawnPos(3.4D, 3.8D);
+            Vec3 mouth = getMouthSpawnPos(4.25D, 7.60D);
             Vec3 lead = target.getDeltaMovement().scale(shotIdx % 2 == 1 ? 9.0D : 2.5D);
             Vec3 aimPoint = target.position().add(lead.x + (random.nextDouble() - 0.5D) * 2.2D, 0.6D, lead.z + (random.nextDouble() - 0.5D) * 2.2D);
             Vec3 dir = aimPoint.subtract(mouth).normalize();
@@ -1342,11 +1371,27 @@ public class GoldflameQucusaurEntity extends Monster {
     private void faceTarget(Vec3 pos, float maxTurnDeg) {
         double dx = pos.x - getX();
         double dz = pos.z - getZ();
+        if (dx * dx + dz * dz < 0.04D) {
+            yawAngularVel *= 0.65F;
+            entityData.set(DATA_SMOOTH_YAW, yBodyRot);
+            return;
+        }
         float desired = (float) (Mth.atan2(dz, dx) * (180.0D / Math.PI)) - 90.0F;
-        float next = Mth.approachDegrees(getYRot(), desired, maxTurnDeg);
+        float diff = Mth.wrapDegrees(desired - yBodyRot);
+        if (Math.abs(diff) < 1.8F) {
+            // Deadzone prevents micro-oscillation / twitching when facing the player
+            yawAngularVel *= 0.55F;
+        } else {
+            // Heavy boss rotational inertia: accelerate smoothly and brake before overshooting
+            float cap = Math.min(maxTurnDeg, isAirborneState() ? 5.5F : 4.2F);
+            float desiredVel = Mth.clamp(diff * 0.18F, -cap, cap);
+            yawAngularVel = Mth.clamp(yawAngularVel + Mth.clamp(desiredVel - yawAngularVel, -0.85F, 0.85F), -cap, cap);
+        }
+        float next = Mth.wrapDegrees(yBodyRot + yawAngularVel);
         setYRot(next);
         yBodyRot = next;
         yHeadRot = next;
+        entityData.set(DATA_SMOOTH_YAW, next);
     }
 
     private void dealRadialPyroDamage(ServerLevel sl, Vec3 center, double radius, float baseDmg, double kb) {

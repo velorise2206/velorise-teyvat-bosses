@@ -162,26 +162,32 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         }
         emissiveModel.copyPoseFrom(bodyModel);
 
-        poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.scale(-2.0F, -2.0F, 2.0F);
-        poseStack.translate(0.0D, -1.501D, 0.0D);
+        final float modelScale = 1.8F; // 0.9x of original 2.0F boss scale
 
-        if (animState == GoldflameQucusaurEntity.STATE_BREATH_SWEEP || animState == GoldflameQucusaurEntity.STATE_AERIAL_SWOOP_BREATH) {
-            poseStack.pushPose();
+        // Compute pure entity-local -> world mouth offset using a fresh identity PoseStack
+        // (avoids camera-relative translation contamination from the render PoseStack)
+        if (entity.isAlive() && animState != GoldflameQucusaurEntity.STATE_DORMANT) {
+            PoseStack mouthStack = new PoseStack();
+            mouthStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+            mouthStack.scale(-modelScale, -modelScale, modelScale);
+            mouthStack.translate(0.0D, -1.501D, 0.0D);
             for (String bName : new String[]{"root", "pelvis", "torso", "chest", "neck_1", "neck_2", "neck_3", "neck_4", "head"}) {
                 ModelPart bp = bodyModel.getBone(bName);
-                if (bp != null) bp.translateAndRotate(poseStack);
+                if (bp != null) bp.translateAndRotate(mouthStack);
             }
-            Matrix4f headMat = poseStack.last().pose();
-            Vector4f mPos = new Vector4f(0.0F, 0.19F, -0.72F, 1.0F).mul(headMat);
-            Vector4f mTip = new Vector4f(0.0F, 0.19F, -1.72F, 1.0F).mul(headMat);
-            poseStack.popPose();
+            Matrix4f headMat = mouthStack.last().pose();
+            Vector4f mPos = new Vector4f(0.0F, 0.16F, -0.78F, 1.0F).mul(headMat);
+            Vector4f mTip = new Vector4f(0.0F, 0.16F, -1.78F, 1.0F).mul(headMat);
             entity.updateClientMouthTransform(
                     new Vec3(mPos.x, mPos.y, mPos.z),
                     new Vec3(mTip.x - mPos.x, mTip.y - mPos.y, mTip.z - mPos.z)
             );
         }
+
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        poseStack.scale(-modelScale, -modelScale, modelScale);
+        poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
         VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
