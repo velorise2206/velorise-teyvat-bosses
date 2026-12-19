@@ -331,5 +331,9 @@
   "config.velorise_teyvat_bosses.device_keep_one_hp.tooltip": "When ON, mechanical vehicles (Ruin Mech, Submersible, Geo Driller) disable at 1 HP instead of exploding. When OFF, reaching 0 HP triggers an explosion and drops 1 to (max - 1) random parts.",
   "config.velorise_teyvat_bosses.toml_hint": "Per-boss stats & cap ratios: config/velorise_teyvat_bosses.toml",
   "config.velorise_teyvat_bosses.reset": "Reset Defaults",
-  "config.velorise_teyvat_bosses.save": "Save & Done"
+  "config.velorise_teyvat_bosses.save": "Save & Done",
+  "entity.velorise_teyvat_bosses.boss_trophy": "Boss Trophy",
+  "entity.velorise_teyvat_bosses.hydro_bubble": "Hydro Bubble",
+  "entity.velorise_teyvat_bosses.hydro_sky_lance": "Hydro Sky Lance",
+  "entity.velorise_teyvat_bosses.hydro_spear": "Hydro Spear"
 }
