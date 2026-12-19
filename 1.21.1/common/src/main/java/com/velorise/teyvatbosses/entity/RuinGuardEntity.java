@@ -150,6 +150,7 @@ public class RuinGuardEntity extends Monster {
 
     public RuinGuardEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         TeyvatBossesConfig.applyBossScaling(this, "ruin_guard");
         this.xpReward = 700;
     }

@@ -104,6 +104,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
 
     public ThunderManifestationEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.xpReward = 280;
         this.setNoGravity(true);
         this.bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);

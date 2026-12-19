@@ -120,6 +120,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     public JadeplumeTerrorshroomEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.xpReward = 240;
         this.bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
         this.bossEvent.setDarkenScreen(false);

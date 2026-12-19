@@ -148,6 +148,7 @@ public class RuinSubmersibleEntity extends Mob {
 
     public RuinSubmersibleEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.setPersistenceRequired();
         this.setNoGravity(true);
     }

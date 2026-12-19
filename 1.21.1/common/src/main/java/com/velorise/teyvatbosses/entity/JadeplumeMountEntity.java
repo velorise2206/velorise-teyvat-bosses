@@ -141,6 +141,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
     public JadeplumeMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.setPersistenceRequired();
     }
 

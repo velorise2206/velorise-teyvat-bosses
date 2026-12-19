@@ -67,6 +67,7 @@ public class HalfTulpaEntity extends PathfinderMob {
 
     public HalfTulpaEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.xpReward = 20;
         if (!level.isClientSide()) {
             ensureElementalListeners();

@@ -79,6 +79,7 @@ public class CryoTurretEntity extends Mob {
 
     public CryoTurretEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.setPersistenceRequired();
     }
 

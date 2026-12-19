@@ -155,6 +155,7 @@ public class GoldflameQucusaurEntity extends Monster {
 
     public GoldflameQucusaurEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.xpReward = 220;
         this.setPersistenceRequired();
         TeyvatBossesConfig.applyBossScaling(this, BOSS_ID);

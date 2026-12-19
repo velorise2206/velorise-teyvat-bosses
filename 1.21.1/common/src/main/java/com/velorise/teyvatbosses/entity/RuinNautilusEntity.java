@@ -138,6 +138,7 @@ public class RuinNautilusEntity extends Mob {
 
     public RuinNautilusEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         TeyvatBossesConfig.applyBossScaling(this, "ruin_nautilus");
         this.xpReward = 90;
         this.setNoGravity(true);

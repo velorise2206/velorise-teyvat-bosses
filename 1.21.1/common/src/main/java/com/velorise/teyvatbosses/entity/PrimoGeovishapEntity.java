@@ -192,6 +192,7 @@ public class PrimoGeovishapEntity extends Monster {
 
     public PrimoGeovishapEntity(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         TeyvatBossesConfig.applyBossScaling(this, "primo_geovishap");
         this.xpReward = 240;
         this.setPersistenceRequired();

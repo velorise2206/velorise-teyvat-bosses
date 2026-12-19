@@ -125,6 +125,7 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     public HydroTulpaEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.xpReward = 300;
         this.bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.BLUE, BossEvent.BossBarOverlay.PROGRESS);
         this.bossEvent.setDarkenScreen(false);

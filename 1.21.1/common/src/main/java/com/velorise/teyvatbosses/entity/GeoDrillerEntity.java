@@ -145,6 +145,7 @@ public class GeoDrillerEntity extends Mob {
 
     public GeoDrillerEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.setPersistenceRequired();
     }
 

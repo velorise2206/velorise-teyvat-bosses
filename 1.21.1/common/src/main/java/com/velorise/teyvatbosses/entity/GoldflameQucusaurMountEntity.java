@@ -105,6 +105,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
 
     public GoldflameQucusaurMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.setPersistenceRequired();
     }
 

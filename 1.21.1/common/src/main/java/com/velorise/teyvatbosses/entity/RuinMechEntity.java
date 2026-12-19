@@ -183,6 +183,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
 
     public RuinMechEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.setPersistenceRequired();
     }
 

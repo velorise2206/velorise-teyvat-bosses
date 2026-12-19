@@ -95,6 +95,7 @@ public class AnemoCompanionEntity extends Mob {
 
     public AnemoCompanionEntity(EntityType<? extends Mob> type, Level level) {
         super(type, level);
+        this.addTag("VeloriseInnateChecked");
         this.setPersistenceRequired();
         this.setNoGravity(true);
     }
