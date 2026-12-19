@@ -888,6 +888,6 @@ public class AnemoHypostasisEntity extends Monster {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return super.getBoundingBoxForCulling().inflate(5.5D);
+        return super.getBoundingBoxForCulling().inflate(8.5D);
     }
 }

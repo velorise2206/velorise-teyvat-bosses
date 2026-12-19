@@ -46,7 +46,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     private static final ResourceLocation BEAM_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_frost_beam.png");
     private static final ResourceLocation FLARE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_beam_flare.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.cryo_regisvine_theme");
-    private static final float BOSS_RENDER_SCALE = 1.6F;
+    private static final float BOSS_RENDER_SCALE = 2.4F;
     private static final float BLEND_DURATION_TICKS = 10.0F;
 
     private static final String[] ALL_BONES = {
@@ -110,7 +110,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
 
     public CryoRegisvineRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.shadowRadius = 2.6F;
+        this.shadowRadius = 3.9F;
         this.model = new CryoRegisvineModel<>(context.bakeLayer(CryoRegisvineModel.LAYER_LOCATION));
         this.emissiveModel = new CryoRegisvineModel<>(context.bakeLayer(CryoRegisvineModel.LAYER_LOCATION_EMISSIVE));
         this.coreModel = new CryoWeakpointCoreModel<>(context.bakeLayer(CryoWeakpointCoreModel.LAYER_LOCATION));

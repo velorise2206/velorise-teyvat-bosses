@@ -13,6 +13,8 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -64,8 +66,13 @@ public class FlamewindFeatherEntity extends Entity {
     public boolean hurt(DamageSource source, float amount) {
         if (level().isClientSide() || !isAlive()) return false;
         if (source.is(DamageTypeTags.IS_FIRE)) return false;
-        float mult = source.is(DamageTypeTags.IS_FREEZING) || source.is(DamageTypeTags.IS_DROWNING) ? 2.5F : 1.0F;
-        float next = entityData.get(DATA_SHIELD) - Math.max(6.0F, amount * mult);
+        boolean coldOrWet = source.is(DamageTypeTags.IS_FREEZING)
+                || source.is(DamageTypeTags.IS_DROWNING)
+                || source.getDirectEntity() instanceof Snowball
+                || source.getDirectEntity() instanceof ThrownTrident;
+        float mult = coldOrWet ? 2.5F : 1.0F;
+        float minHit = coldOrWet ? 18.0F : 6.0F;
+        float next = entityData.get(DATA_SHIELD) - Math.max(minHit, amount * mult);
         entityData.set(DATA_SHIELD, Math.max(0.0F, next));
         ServerLevel sl = (ServerLevel) level();
         sl.playSound(null, getX(), getY() + 0.8D, getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.9F, 1.35F);

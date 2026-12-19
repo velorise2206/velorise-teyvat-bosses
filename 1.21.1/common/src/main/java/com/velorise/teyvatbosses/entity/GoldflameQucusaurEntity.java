@@ -40,6 +40,8 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.entity.projectile.ThrownTrident;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -386,14 +388,28 @@ public class GoldflameQucusaurEntity extends Monster {
             amount *= 0.30F; // 70% Pyro RES
         }
         if (isGoldenFlameActive() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+            boolean isSnowball = source.getDirectEntity() instanceof Snowball;
+            boolean isTrident = source.getDirectEntity() instanceof ThrownTrident;
+            boolean isColdOrWet = source.is(DamageTypeTags.IS_DROWNING)
+                    || source.is(DamageTypeTags.IS_FREEZING)
+                    || isSnowball
+                    || isTrident;
+            if (isColdOrWet && level() instanceof ServerLevel sl) {
+                sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.9F, 1.25F);
+                sl.sendParticles(isSnowball ? ParticleTypes.SNOWFLAKE : ParticleTypes.SPLASH,
+                        getX(), getY() + 2.5D, getZ(), 14, 1.4D, 1.2D, 1.4D, 0.08D);
+                sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 2.6D, getZ(), 8, 1.1D, 0.9D, 1.1D, 0.04D);
+            }
             if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)) {
                 String imbuedSwordElem = StavesElementBridge.resolveImbuedSwordElement(this, source);
-                if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FREEZING)) {
+                if (isColdOrWet) {
                     LivingEntity atk = source.getEntity() instanceof LivingEntity le ? le : null;
-                    StavesElementBridge.applyElementalAura(
-                            this, atk, source.is(DamageTypeTags.IS_FREEZING) ? "CRYO" : "HYDRO", 1.5F, true);
+                    String elem = (source.is(DamageTypeTags.IS_FREEZING) || isSnowball) ? "CRYO" : "HYDRO";
+                    float gu = isSnowball ? 2.0F : (isTrident ? 2.5F : 1.5F);
+                    StavesElementBridge.applyElementalAura(this, atk, elem, gu, true);
                 }
-                boolean hurt = super.hurt(source, Math.min(amount * 0.15F, Math.max(0.0F, getHealth() - 2.0F)));
+                float chipDmg = isSnowball ? 0.0F : Math.min(amount * 0.15F, Math.max(0.0F, getHealth() - 2.0F));
+                boolean hurt = isSnowball || super.hurt(source, chipDmg);
                 if (hurt && imbuedSwordElem != null && !level().isClientSide() && isAlive()
                         && isGoldenFlameActive() && StavesElementBridge.hasElementalShield(this)) {
                     StavesElementBridge.applyImbuedSwordShieldDrain(this, source, imbuedSwordElem, 1.0F);
@@ -407,7 +423,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 }
                 return hurt;
             }
-            float shieldHit = source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FREEZING)
+            float shieldHit = isColdOrWet
                     ? Math.max(18.0F, amount * 2.2F)
                     : Math.max(8.0F, amount * 0.85F);
             float rem = Math.max(0.0F, getPyroShield() - shieldHit);

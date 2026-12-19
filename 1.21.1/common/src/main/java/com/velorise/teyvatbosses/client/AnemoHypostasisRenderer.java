@@ -37,7 +37,7 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/anemo_hypostasis_emissive.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.anemo_hypostasis_theme");
 
-    private static final float RENDER_SCALE = 1.25F;
+    private static final float RENDER_SCALE = 1.875F;
     private static final float BLEND_TICKS = 7.0F;
 
     private static final String[] ALL_BONES = {
@@ -77,7 +77,7 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
 
     public AnemoHypostasisRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.shadowRadius = 1.35F;
+        this.shadowRadius = 2.025F;
         this.model = new AnemoHypostasisModel<>(context.bakeLayer(AnemoHypostasisModel.LAYER_LOCATION));
     }
 

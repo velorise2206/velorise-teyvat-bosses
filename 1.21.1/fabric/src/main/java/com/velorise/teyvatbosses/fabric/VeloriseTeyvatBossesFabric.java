@@ -148,7 +148,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
 
     public static final EntityType<CryoRegisvineEntity> CRYO_REGISVINE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("cryo_regisvine"),
-            EntityType.Builder.of(CryoRegisvineEntity::new, MobCategory.MONSTER).sized(3.4F, 6.2F).clientTrackingRange(12).build("cryo_regisvine"));
+            EntityType.Builder.of(CryoRegisvineEntity::new, MobCategory.MONSTER).sized(5.1F, 9.3F).clientTrackingRange(12).build("cryo_regisvine"));
     public static final EntityType<CryoIcicleProjectile> CRYO_ICICLE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("cryo_icicle"),
             EntityType.Builder.<CryoIcicleProjectile>of(CryoIcicleProjectile::new, MobCategory.MISC).sized(0.55F, 0.55F).clientTrackingRange(10).updateInterval(2).build("cryo_icicle"));
@@ -161,7 +161,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
 
     public static final EntityType<AnemoHypostasisEntity> ANEMO_HYPOSTASIS = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("anemo_hypostasis"),
-            EntityType.Builder.of(AnemoHypostasisEntity::new, MobCategory.MONSTER).sized(2.6F, 3.2F).clientTrackingRange(14).build("anemo_hypostasis"));
+            EntityType.Builder.of(AnemoHypostasisEntity::new, MobCategory.MONSTER).sized(3.9F, 4.8F).clientTrackingRange(14).build("anemo_hypostasis"));
     public static final EntityType<AnemoWindOrbEntity> ANEMO_WIND_ORB = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("anemo_wind_orb"),
             EntityType.Builder.<AnemoWindOrbEntity>of(AnemoWindOrbEntity::new, MobCategory.MISC).sized(1.2F, 1.2F).clientTrackingRange(12).updateInterval(2).build("anemo_wind_orb"));
