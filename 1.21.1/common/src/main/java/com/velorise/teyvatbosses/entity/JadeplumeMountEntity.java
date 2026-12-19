@@ -874,9 +874,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 // Cresting top ledge: only lower wall block remains -> boost up & forward onto the ledge
                 if (!tallWallAhead) {
                     setDeltaMovement(
-                            forwardDir.x * 0.44D + rightDir.x * strafe * 0.25D,
-                            0.32D,
-                            forwardDir.z * 0.44D + rightDir.z * strafe * 0.25D
+                            forwardDir.x * 0.48D + rightDir.x * strafe * 0.25D,
+                            0.36D,
+                            forwardDir.z * 0.48D + rightDir.z * strafe * 0.25D
                     );
                 } else {
                     setDeltaMovement(
@@ -885,6 +885,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                             forwardDir.z * 0.22D + rightDir.z * strafe * 0.32D
                     );
                 }
+                this.setOnGround(false);
                 this.fallDistance = 0.0F;
                 this.move(MoverType.SELF, getDeltaMovement());
                 this.calculateEntityAnimation(false);
@@ -912,30 +913,32 @@ public class JadeplumeMountEntity extends PathfinderMob {
         super.travel(travelVector);
     }
 
+    @Override
+    public boolean onClimbable() {
+        return isWallClimbing() || super.onClimbable();
+    }
+
     /**
-     * Probes directly ahead of the mount's front collision edge across 3 lateral columns.
-     * When {@code requireTwoBlocksTall} is true, returns true only if at least one column has
-     * solid blocks at BOTH y+0.35 and y+1.35 (a vertical wall of >= 2 blocks, ignoring 1-block steps).
+     * Probes solid block collision shapes directly ahead of the mount's full AABB face (at any approach angle).
+     * When {@code requireTwoBlocksTall} is true, requires solid blocks in BOTH the lower band (y+0.02..0.95)
+     * and upper band (y+1.05..1.95) so 1-block steps still use normal step-height while >= 2-block walls trigger climbing
+     * and stay latched until the mount's feet clear the top ledge.
      */
     private boolean hasWallBlockAhead(boolean requireTwoBlocksTall) {
         Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
-        Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
-        double probeDist = this.getBbWidth() * 0.5D + 0.45D;
-        double[] lateralOffsets = {-0.85D, 0.0D, 0.85D};
-        for (double lat : lateralOffsets) {
-            double px = getX() + fwd.x * probeDist + right.x * lat;
-            double pz = getZ() + fwd.z * probeDist + right.z * lat;
-            BlockPos low = BlockPos.containing(px, getY() + 0.35D, pz);
-            BlockPos high = low.above();
-            boolean lowSolid = !level().getBlockState(low).getCollisionShape(level(), low).isEmpty();
-            boolean highSolid = !level().getBlockState(high).getCollisionShape(level(), high).isEmpty();
-            if (requireTwoBlocksTall) {
-                if (lowSolid && highSolid) return true;
-            } else {
-                if (lowSolid || highSolid) return true;
-            }
+        AABB bb = this.getBoundingBox().inflate(-0.08D, 0.0D, -0.08D);
+        double dx = fwd.x * 0.45D;
+        double dz = fwd.z * 0.45D;
+        AABB lowSlice = new AABB(bb.minX, bb.minY + 0.02D, bb.minZ, bb.maxX, bb.minY + 0.95D, bb.maxZ).move(dx, 0.0D, dz);
+        boolean lowSolid = level().getBlockCollisions(this, lowSlice).iterator().hasNext();
+        if (!requireTwoBlocksTall) {
+            if (lowSolid) return true;
+            AABB highSlice = new AABB(bb.minX, bb.minY + 1.05D, bb.minZ, bb.maxX, bb.minY + 1.95D, bb.maxZ).move(dx, 0.0D, dz);
+            return level().getBlockCollisions(this, highSlice).iterator().hasNext();
         }
-        return false;
+        if (!lowSolid) return false;
+        AABB highSlice = new AABB(bb.minX, bb.minY + 1.05D, bb.minZ, bb.maxX, bb.minY + 1.95D, bb.maxZ).move(dx, 0.0D, dz);
+        return level().getBlockCollisions(this, highSlice).iterator().hasNext();
     }
 
     @Override

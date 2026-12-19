@@ -83,10 +83,7 @@ public class BossRespawnAnchorEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (!level().isClientSide() && player.isCreative() && level() instanceof ServerLevel sl) {
-            respawnBossNow(sl);
-            return InteractionResult.SUCCESS;
-        }
+        // Respawn star only auto-respawns the boss when its countdown reaches 0 (flower -> star -> boss).
         return InteractionResult.PASS;
     }
 
