@@ -400,11 +400,13 @@ public class CryoRegisvineEntity extends Monster {
             awaken((ServerLevel) level());
             return false;
         }
+        String imbuedSwordElem = null;
         if (st == STATE_STUNNED) {
             amount *= 1.55F;
         } else if (StavesElementBridge.isAvailable()) {
             if (StavesElementBridge.hasElementalShield(this)) {
-                if (!level().isClientSide() && !forwardingVanillaPyro && isVanillaFireHit(source)) {
+                imbuedSwordElem = StavesElementBridge.resolveImbuedSwordElement(this, source);
+                if (imbuedSwordElem == null && !level().isClientSide() && !forwardingVanillaPyro && isVanillaFireHit(source)) {
                     clearFire();
                     if ((tickCount - lastVanillaPyroTick) >= 20) {
                         lastVanillaPyroTick = tickCount;
@@ -453,7 +455,15 @@ public class CryoRegisvineEntity extends Monster {
         }
         amount = damageCap.apply(this, source, amount, st == STATE_STUNNED);
         if (amount <= 0.0F) return false;
-        return super.hurt(source, amount);
+        boolean hurt = super.hurt(source, amount);
+        if (hurt && imbuedSwordElem != null && !level().isClientSide() && isAlive()
+                && getBossState() != STATE_STUNNED && StavesElementBridge.hasElementalShield(this)) {
+            float gauge = isCorollaVulnerableWindow() ? 1.35F : 1.0F;
+            if (StavesElementBridge.applyImbuedSwordShieldDrain(this, source, imbuedSwordElem, gauge)) {
+                entityData.set(DATA_SHIELD_PROGRESS, StavesElementBridge.getShieldProgress(this));
+            }
+        }
+        return hurt;
     }
 
     @Override

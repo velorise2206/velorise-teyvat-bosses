@@ -330,10 +330,16 @@ public class GoldflameQucusaurEntity extends Monster {
         }
         if (isGoldenFlameActive() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)) {
+                String imbuedSwordElem = StavesElementBridge.resolveImbuedSwordElement(this, source);
                 if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FREEZING)) {
                     LivingEntity atk = source.getEntity() instanceof LivingEntity le ? le : null;
                     StavesElementBridge.applyElementalAura(
                             this, atk, source.is(DamageTypeTags.IS_FREEZING) ? "CRYO" : "HYDRO", 1.5F, true);
+                }
+                boolean hurt = super.hurt(source, Math.min(amount * 0.15F, Math.max(0.0F, getHealth() - 2.0F)));
+                if (hurt && imbuedSwordElem != null && !level().isClientSide() && isAlive()
+                        && isGoldenFlameActive() && StavesElementBridge.hasElementalShield(this)) {
+                    StavesElementBridge.applyImbuedSwordShieldDrain(this, source, imbuedSwordElem, 1.0F);
                 }
                 if (isGoldenFlameActive()) {
                     float synced = StavesElementBridge.getShieldProgress(this) * MAX_PYRO_SHIELD;
@@ -342,7 +348,7 @@ public class GoldflameQucusaurEntity extends Monster {
                         triggerCrashStun();
                     }
                 }
-                return super.hurt(source, Math.min(amount * 0.15F, Math.max(0.0F, getHealth() - 2.0F)));
+                return hurt;
             }
             float shieldHit = source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FREEZING)
                     ? Math.max(18.0F, amount * 2.2F)

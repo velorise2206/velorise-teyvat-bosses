@@ -7,9 +7,12 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -61,6 +64,12 @@ public final class StavesElementBridge {
     private static Method mGetAuraElement;
     private static Method mRegisterShieldBreak;
     private static Method mRegisterPreAura;
+    private static Method mProcessIncomingShield;
+    private static Method mSwordGetImbuedKey;
+    private static Method mSwordHasFireAspect;
+    private static Method mSwordIsNonPyroImbued;
+    private static Method mGetEffectiveAttackStrengthScale;
+    private static Method mChooseBestElementForTarget;
 
     private StavesElementBridge() {}
 
@@ -135,6 +144,38 @@ public final class StavesElementBridge {
                 Class<?> clsPreAuraListener = Class.forName("com.velorise.staves.api.VeloriseElementEvents$PreAuraListener");
                 mRegisterShieldBreak = clsEvents.getMethod("registerShieldBreakListener", clsShieldListener);
                 mRegisterPreAura = clsEvents.getMethod("registerPreAuraListener", clsPreAuraListener);
+
+                try {
+                    Class<?> clsShieldMgr = Class.forName("com.velorise.staves.element.ElementalShieldManager");
+                    mProcessIncomingShield = clsShieldMgr.getMethod(
+                            "processIncomingElement",
+                            ServerLevel.class, LivingEntity.class, LivingEntity.class, clsElement, float.class
+                    );
+                } catch (Throwable ignored) {
+                    mProcessIncomingShield = null;
+                }
+                try {
+                    Class<?> clsSwordImbue = Class.forName("com.velorise.staves.item.SwordImbueHelper");
+                    mSwordGetImbuedKey = clsSwordImbue.getMethod("getImbuedKey", ItemStack.class);
+                    mSwordHasFireAspect = clsSwordImbue.getMethod("hasFireAspect", ItemStack.class);
+                    mSwordIsNonPyroImbued = clsSwordImbue.getMethod("isNonPyroImbued", ItemStack.class);
+                } catch (Throwable ignored) {
+                    mSwordGetImbuedKey = null;
+                    mSwordHasFireAspect = null;
+                    mSwordIsNonPyroImbued = null;
+                }
+                try {
+                    Class<?> clsPotionMgr = Class.forName("com.velorise.staves.element.PotionAndEnchantmentManager");
+                    mGetEffectiveAttackStrengthScale = clsPotionMgr.getMethod("getEffectiveAttackStrengthScale", Player.class);
+                } catch (Throwable ignored) {
+                    mGetEffectiveAttackStrengthScale = null;
+                }
+                try {
+                    Class<?> clsOmniOrb = Class.forName("com.velorise.staves.entity.OmniOrbEntity");
+                    mChooseBestElementForTarget = clsOmniOrb.getMethod("chooseBestElementForTarget", LivingEntity.class, ServerPlayer.class);
+                } catch (Throwable ignored) {
+                    mChooseBestElementForTarget = null;
+                }
 
                 available = true;
                 TeyvatBossesConstants.LOGGER.info("Connected to VeloriseElementAPI (full EGT boss mechanics enabled).");
@@ -458,6 +499,105 @@ public final class StavesElementBridge {
             return res instanceof Float f ? f : 0.0F;
         } catch (Throwable ignored) {
             return 0.0F;
+        }
+    }
+
+    public static @Nullable String getShieldElement(@Nullable LivingEntity entity) {
+        if (!isAvailable() || entity == null || mGetShieldElement == null) return null;
+        try {
+            Object res = mGetShieldElement.invoke(null, entity);
+            return res != null ? res.toString() : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String bestCounterForShield(@Nullable String shieldElement) {
+        if (shieldElement == null) return "PYRO";
+        return switch (shieldElement.trim().toUpperCase(Locale.ROOT)) {
+            case "CRYO", "DENDRO", "ANEMO" -> "PYRO";
+            case "PYRO" -> "HYDRO";
+            case "HYDRO" -> "DENDRO";
+            case "ELECTRO" -> "CRYO";
+            case "GEO" -> "GEO";
+            default -> "PYRO";
+        };
+    }
+
+    /**
+     * Resolves the elemental type of a full-charge imbued sword (or Fire Aspect sword) melee attack
+     * against a shielded boss. Velorise's Staves intentionally passes a meleeOut buffer for imbued
+     * sword hits, which bypasses ElementalShieldManager.processIncomingElement inside applyElementGuarded;
+     * bosses call this before super.hurt and pair it with applyImbuedSwordShieldDrain after super.hurt.
+     */
+    public static @Nullable String resolveImbuedSwordElement(@Nullable LivingEntity target, @Nullable DamageSource source) {
+        if (!isAvailable() || target == null || source == null || target.level().isClientSide()) return null;
+        if (mProcessIncomingShield == null || mSwordGetImbuedKey == null) return null;
+        if (!source.is(DamageTypes.PLAYER_ATTACK)) return null;
+        if (!(source.getDirectEntity() instanceof ServerPlayer attacker) || attacker == target) return null;
+        ItemStack weapon = attacker.getMainHandItem();
+        if (weapon == null || weapon.isEmpty()) return null;
+        try {
+            String imbueKey = (String) mSwordGetImbuedKey.invoke(null, weapon);
+            boolean hasFireAspect = mSwordHasFireAspect != null
+                    && Boolean.TRUE.equals(mSwordHasFireAspect.invoke(null, weapon));
+            if (imbueKey == null && !hasFireAspect) return null;
+            if (mSwordIsNonPyroImbued != null
+                    && Boolean.TRUE.equals(mSwordIsNonPyroImbued.invoke(null, weapon))
+                    && hasFireAspect) {
+                return null;
+            }
+            float scale = (mGetEffectiveAttackStrengthScale != null)
+                    ? ((Number) mGetEffectiveAttackStrengthScale.invoke(null, attacker)).floatValue()
+                    : attacker.getAttackStrengthScale(0.5F);
+            if (scale < 0.9F) return null;
+
+            if (imbueKey == null) {
+                return "PYRO";
+            }
+            if ("OMNI".equalsIgnoreCase(imbueKey)) {
+                String shieldElem = getShieldElement(target);
+                if (mChooseBestElementForTarget != null) {
+                    Object best = mChooseBestElementForTarget.invoke(null, target, attacker);
+                    if (best != null) {
+                        String chosen = best.toString().trim().toUpperCase(Locale.ROOT);
+                        if (shieldElem == null || !chosen.equals(shieldElem) || "GEO".equals(shieldElem)) {
+                            return chosen;
+                        }
+                    }
+                }
+                return bestCounterForShield(shieldElem);
+            }
+            return imbueKey.trim().toUpperCase(Locale.ROOT);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    /**
+     * Applies elemental shield consumption directly through Velorise's Staves ElementalShieldManager
+     * without re-applying aura or duplicating melee elemental reactions.
+     */
+    public static boolean applyImbuedSwordShieldDrain(
+            @Nullable LivingEntity target,
+            @Nullable DamageSource source,
+            @Nullable String elementName,
+            float gaugeUnits
+    ) {
+        if (!isAvailable() || target == null || !target.isAlive() || elementName == null || mProcessIncomingShield == null) {
+            return false;
+        }
+        if (!(target.level() instanceof ServerLevel sl) || !hasElementalShield(target)) {
+            return false;
+        }
+        Object elem = toElement(elementName);
+        if (elem == null) return false;
+        LivingEntity attacker = (source != null && source.getEntity() instanceof LivingEntity le) ? le : null;
+        try {
+            mProcessIncomingShield.invoke(null, sl, target, attacker, elem, Math.max(0.25F, gaugeUnits));
+            return true;
+        } catch (Throwable ignored) {
+            return false;
         }
     }
 

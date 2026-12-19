@@ -213,11 +213,21 @@ public class HalfTulpaEntity extends PathfinderMob {
                 shatterFromElementalReaction(sl, attacker, "ELECTRO");
                 return true;
             }
+            String imbuedSwordElem = null;
             if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)
                     && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                imbuedSwordElem = StavesElementBridge.resolveImbuedSwordElement(this, source);
                 // While the Hydro elemental shield is intact, pure physical attacks only chip through
                 amount *= 0.20F;
             }
+            boolean hurt = super.hurt(source, amount);
+            if (hurt && imbuedSwordElem != null && isAlive() && !shatteredByElement
+                    && StavesElementBridge.hasElementalShield(this)) {
+                if (StavesElementBridge.applyImbuedSwordShieldDrain(this, source, imbuedSwordElem, 1.0F)) {
+                    entityData.set(DATA_SHIELD_PROGRESS, StavesElementBridge.getShieldProgress(this));
+                }
+            }
+            return hurt;
         }
         return super.hurt(source, amount);
     }
