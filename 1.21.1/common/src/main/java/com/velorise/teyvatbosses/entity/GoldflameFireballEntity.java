@@ -111,6 +111,7 @@ public class GoldflameFireballEntity extends Projectile {
             StavesElementBridge.dealElementalDamage(t, livingOwner, "PYRO", damage, 1.0F, false, 0.25F);
             t.igniteForSeconds(4.0F);
         }
+        StavesElementBridge.applyPyroEnvironment(sl, pos, Math.max(2.0D, aoeRadius));
 
         if (fromMount && TeyvatBossesConfig.get().enableMountFireBlockIgnition) {
             BlockPos bp = BlockPos.containing(pos);

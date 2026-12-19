@@ -13,6 +13,7 @@ import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 import java.lang.reflect.Method;
@@ -70,6 +71,7 @@ public final class StavesElementBridge {
     private static Method mSwordIsNonPyroImbued;
     private static Method mGetEffectiveAttackStrengthScale;
     private static Method mChooseBestElementForTarget;
+    private static Method mApplyPyroEnvironment;
 
     private StavesElementBridge() {}
 
@@ -176,6 +178,15 @@ public final class StavesElementBridge {
                 } catch (Throwable ignored) {
                     mChooseBestElementForTarget = null;
                 }
+                try {
+                    Class<?> clsEnvBlock = Class.forName("com.velorise.staves.element.EnvironmentalBlockManager");
+                    mApplyPyroEnvironment = clsEnvBlock.getMethod(
+                            "applyPyroEnvironmentEffects",
+                            ServerLevel.class, Vec3.class, double.class
+                    );
+                } catch (Throwable ignored) {
+                    mApplyPyroEnvironment = null;
+                }
 
                 available = true;
                 TeyvatBossesConstants.LOGGER.info("Connected to VeloriseElementAPI (full EGT boss mechanics enabled).");
@@ -264,6 +275,18 @@ public final class StavesElementBridge {
     /**
      * Clears all active elemental auras and reaction states (including Burning) on {@code target}.
      */
+    /**
+     * Applies Velorise's Staves Pyro environmental block interactions (lighting campfires/candles,
+     * melting ice/snow, evaporating water, igniting flammable foliage/TNT) around {@code hitPos}.
+     */
+    public static void applyPyroEnvironment(@Nullable ServerLevel level, @Nullable Vec3 hitPos, double radius) {
+        if (!isAvailable() || level == null || hitPos == null || mApplyPyroEnvironment == null) return;
+        try {
+            mApplyPyroEnvironment.invoke(null, level, hitPos, radius);
+        } catch (Throwable ignored) {
+        }
+    }
+
     public static void clearAuras(@Nullable LivingEntity target) {
         if (!isAvailable() || target == null || mClearAuras == null) return;
         try {

@@ -727,11 +727,11 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             }
         }
 
-        // 2b. Breath Sweep volumetric Goldflame torrent synced to widened +-44 deg neck sweep (ticks 32..59)
+        // 2b. Breath Sweep volumetric Goldflame torrent aimed toward target with focused +-16 deg sweep (ticks 32..59)
         if (st == GoldflameQucusaurEntity.STATE_BREATH_SWEEP && t >= 32.0F && t <= 59.0F) {
             float prog = Mth.clamp((t - 32.0F) / 27.0F, 0.0F, 1.0F);
             float fade = prog < 0.12F ? prog / 0.12F : (prog > 0.82F ? (1.0F - prog) / 0.18F : 1.0F);
-            float sweepYaw = bodyYaw + Mth.lerp(prog, -44.0F, 44.0F);
+            float sweepYaw = bodyYaw + Mth.lerp(prog, -16.0F, 16.0F);
             float pitch = entity.getSyncedBreathPitch();
             Vec3 mouthOff = entity.getClientMouthOffset();
             if (mouthOff != null) {

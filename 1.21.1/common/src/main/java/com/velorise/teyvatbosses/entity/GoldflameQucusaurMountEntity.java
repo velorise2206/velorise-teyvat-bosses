@@ -100,7 +100,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private Vec3 dashDir = Vec3.ZERO;
     private float prevBankRoll = 0.0F;
     private float prevFlightPitch = 0.0F;
-    private double smoothSeatH = 3.855D;
+    private double smoothSeatH = 4.00D;
     private double smoothSeatFwd = 0.308D;
 
     public GoldflameQucusaurMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -250,7 +250,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, net.minecraft.world.entity.EntityDimensions dims, float scale) {
-        return new Vec3(0.0D, 3.855D, -0.306D);
+        return new Vec3(0.0D, 4.00D, -0.306D);
     }
 
     @Override
@@ -260,29 +260,44 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         // Seat 0 (Owner driver) sits on the main saddle; Seat 1 (Co-passenger) sits neatly behind on the spine.
         int seatIdx = getPassengers().indexOf(passenger);
         boolean isCoPassenger = seatIdx > 0;
-        double targetH = isCoPassenger ? 3.70D : 3.855D;
+        double targetH = isCoPassenger ? 3.82D : 4.00D;
         double targetFwd = isCoPassenger ? -1.92D : 0.308D;
         if (!isCoPassenger) {
-            smoothSeatH = Mth.lerp(0.25D, smoothSeatH, targetH);
-            smoothSeatFwd = Mth.lerp(0.25D, smoothSeatFwd, targetFwd);
+            smoothSeatH = Mth.lerp(0.35D, smoothSeatH, targetH);
+            smoothSeatFwd = Mth.lerp(0.35D, smoothSeatFwd, targetFwd);
         }
         double seatH = isCoPassenger ? targetH : smoothSeatH;
         double seatFwd = isCoPassenger ? targetFwd : smoothSeatFwd;
 
-        // Exact world transform matching GoldflameQucusaurMountRenderer: R_y(180 - yBodyRot) * R_z(bankRoll)
+        // Local saddle point in renderer space (-Z is forward, +Y is up) including live FK wingbeat/body bob on client
+        double localX = level().isClientSide() ? clientSaddleDx : 0.0D;
+        double localY = seatH + (level().isClientSide() ? clientSaddleDy : 0.0D);
+        double localZ = -seatFwd + (level().isClientSide() ? clientSaddleDz : 0.0D);
+
+        // Exact 3D transform matching GoldflameQucusaurMountRenderer: R_y(180 - yBodyRot) * R_z(bank) * R_x(-flightPitch)
+        double pitchRad = isFlying() ? (-getFlightPitch() * Mth.DEG_TO_RAD) : 0.0D;
+        double cosP = Math.cos(pitchRad);
+        double sinP = Math.sin(pitchRad);
+        double x1 = localX;
+        double y1 = localY * cosP - localZ * sinP;
+        double z1 = localY * sinP + localZ * cosP;
+
+        double bankRad = isFlying() ? (getBankRoll() * Mth.DEG_TO_RAD) : 0.0D;
+        double cosB = Math.cos(bankRad);
+        double sinB = Math.sin(bankRad);
+        double x2 = x1 * cosB - y1 * sinB;
+        double y2 = x1 * sinB + y1 * cosB;
+        double z2 = z1;
+
         float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
         double cosY = Mth.cos(yawRad);
         double sinY = Mth.sin(yawRad);
-        double bankRad = isFlying() ? getBankRoll() * Mth.DEG_TO_RAD : 0.0D;
-        double bankSide = seatH * Math.sin(bankRad);
-        double bankY = seatH * Math.cos(bankRad);
+        double wx = -x2 * cosY + z2 * sinY;
+        double wz = -x2 * sinY - z2 * cosY;
 
-        // Player sitting hips sit ~0.56 blocks above passenger entity feet, placing rider flush on saddle_cushion
-        double riderSitOffset = 0.56D;
-        double px = getX() - sinY * seatFwd + cosY * bankSide;
-        double py = getY() + bankY - riderSitOffset;
-        double pz = getZ() + cosY * seatFwd + sinY * bankSide;
-        callback.accept(passenger, px, py, pz);
+        // Keep rider hips flush on top of the 1.53F saddle cushion across all climb/dive pitches
+        double riderSitOffset = 0.44D;
+        callback.accept(passenger, getX() + wx, getY() + y2 - riderSitOffset, getZ() + wz);
         clampPassengerBody(passenger);
     }
 
@@ -728,16 +743,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
-            if (isBreathing()) {
-                LivingEntity rider = getControllingPassenger();
-                Vec3 dir = (rider != null)
-                        ? rider.getLookAngle().normalize()
-                        : Vec3.directionFromRotation(0.0F, yBodyRot).normalize();
-                Vec3 mouth = position().add(0.0D, 3.90D, 0.0D).add(dir.scale(4.07D));
-                float heatFactor = Mth.clamp(getActionTicks() / 80.0F, 0.0F, 1.0F);
-                double range = 17.0D + heatFactor * 4.0D;
-                GoldflameQucusaurEntity.spawnIceAndFireBreathParticles(this, mouth, dir, range, 1.25F, heatFactor);
-            }
+            // Breath VFX is rendered as a volumetric Goldflame beam in GoldflameQucusaurMountRenderer (no orange particle spray)
             return;
         }
         ServerLevel sl = (ServerLevel) level();
@@ -867,6 +873,16 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                                 e.igniteForSeconds(burnSec);
                             }
                         }
+                        if (d == 5.5D || d == 11.5D) {
+                            StavesElementBridge.applyPyroEnvironment(sl, pt, 2.0D);
+                        }
+                    }
+                    net.minecraft.world.phys.BlockHitResult bHit = sl.clip(new net.minecraft.world.level.ClipContext(
+                            mouth, mouth.add(look.scale(maxReach)),
+                            net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                            net.minecraft.world.level.ClipContext.Fluid.ANY, this));
+                    if (bHit.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK) {
+                        StavesElementBridge.applyPyroEnvironment(sl, bHit.getLocation(), 2.4D);
                     }
                 }
             }

@@ -230,8 +230,61 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
 
         VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GoldflameQucusaurRenderer.EMISSIVE_TEXTURE, false));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xD8FFFFFF);
+
         poseStack.popPose();
 
+        // Compute exact entity-local mouth offset (identity PoseStack -> avoids double camera translation)
+        Vector3f liveMouth = null;
+        if (entity.isBreathing()) {
+            var root = bodyModel.getBone("root");
+            var pelvis = bodyModel.getBone("pelvis");
+            var torso = bodyModel.getBone("torso");
+            var chest = bodyModel.getBone("chest");
+            var n1 = bodyModel.getBone("neck_1");
+            var n2 = bodyModel.getBone("neck_2");
+            var n3 = bodyModel.getBone("neck_3");
+            var n4 = bodyModel.getBone("neck_4");
+            var head = bodyModel.getBone("head");
+            if (root != null && pelvis != null && torso != null && chest != null && n1 != null && n2 != null && n3 != null && n4 != null && head != null) {
+                PoseStack mouthStack = new PoseStack();
+                mouthStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+                if (entity.isFlying()) {
+                    mouthStack.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+                    mouthStack.mulPose(Axis.XP.rotationDegrees(-smoothPitch));
+                }
+                mouthStack.scale(-MOUNT_SCALE, -MOUNT_SCALE, MOUNT_SCALE);
+                mouthStack.translate(0.0D, -1.501D, 0.0D);
+                root.translateAndRotate(mouthStack);
+                pelvis.translateAndRotate(mouthStack);
+                torso.translateAndRotate(mouthStack);
+                chest.translateAndRotate(mouthStack);
+                n1.translateAndRotate(mouthStack);
+                n2.translateAndRotate(mouthStack);
+                n3.translateAndRotate(mouthStack);
+                n4.translateAndRotate(mouthStack);
+                head.translateAndRotate(mouthStack);
+                liveMouth = mouthStack.last().pose().transformPosition(new Vector3f(0.0F, 2.0F / 16.0F, -10.5F / 16.0F));
+            }
+        }
+
+        // Volumetric Goldflame breath torrent matching GoldflameQucusaurRenderer (aimed along rider crosshair)
+        if (entity.isBreathing()) {
+            float heatFactor = Mth.clamp((entity.getActionTicks() + partialTicks) / 80.0F, 0.0F, 1.0F);
+            float fade = Mth.clamp((entity.getActionTicks() + partialTicks) / 4.0F, 0.0F, 1.0F);
+            float length = 17.0F + heatFactor * 4.0F;
+            LivingEntity rider = entity.getControllingPassenger();
+            float beamYaw = (rider != null) ? Mth.lerp(partialTicks, rider.yRotO, rider.getYRot()) : bodyYaw;
+            float beamPitch = (rider != null) ? Mth.lerp(partialTicks, rider.xRotO, rider.getXRot()) : smoothPitch;
+            VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
+            if (liveMouth != null) {
+                poseStack.pushPose();
+                poseStack.translate(liveMouth.x, liveMouth.y, liveMouth.z);
+                GoldflameQucusaurRenderer.renderGoldflameBreathVfx(poseStack, lvc, beamYaw, beamPitch, 0.0D, 0.0D, length, clientSec, fade * 0.92F);
+                poseStack.popPose();
+            } else {
+                GoldflameQucusaurRenderer.renderGoldflameBreathVfx(poseStack, lvc, beamYaw, beamPitch, 4.1D, 3.9D, length, clientSec, fade * 0.92F);
+            }
+        }
 
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
