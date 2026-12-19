@@ -3,6 +3,7 @@ package com.velorise.teyvatbosses.worldgen;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesStructures;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
@@ -192,6 +193,10 @@ public class FlatArenaStructure extends Structure {
         }
 
         // 2. Fast 25-point 2D heightmap check (center + 8 mid + 8 perimeter + 8 outer skirt) — ZERO getBaseColumn here!
+        TeyvatBossesConfig cfg = TeyvatBossesConfig.get();
+        int effectiveVariance = this.maxHeightVariance + cfg.arenaHeightVarianceBonus;
+        int maxSkirtWater = cfg.arenaMaxSkirtWaterPoints;
+
         int[] innerSamples = new int[17];
         innerSamples[0] = centerSurfaceY;
         int innerIdx = 1;
@@ -199,6 +204,7 @@ public class FlatArenaStructure extends Structure {
         int innerMaxY = centerSurfaceY;
         int outerMinY = Integer.MAX_VALUE;
         int outerMaxY = Integer.MIN_VALUE;
+        int skirtInvalidCount = 0;
 
         int midR = Math.max(4, (int) Math.round(this.sampleRadius * 0.50D));
         int perimR = this.sampleRadius + 1;
@@ -219,11 +225,13 @@ public class FlatArenaStructure extends Structure {
                         ? floorY
                         : gen.getFirstOccupiedHeight(sx, sz, Heightmap.Types.WORLD_SURFACE_WG, heightAccessor, randomState);
 
-                if (underwaterArena) {
-                    if (floorY < this.minSurfaceY || floorY > gen.getSeaLevel() - 4) {
-                        return Optional.empty();
+                boolean pointInvalid = underwaterArena
+                        ? (floorY < this.minSurfaceY || floorY > gen.getSeaLevel() - 4)
+                        : (surfaceY > floorY || surfaceY < seaFloorLimit);
+                if (pointInvalid) {
+                    if (isOuterSkirt && ++skirtInvalidCount <= maxSkirtWater) {
+                        continue;
                     }
-                } else if (surfaceY > floorY || surfaceY < seaFloorLimit) {
                     return Optional.empty();
                 }
 
@@ -231,7 +239,7 @@ public class FlatArenaStructure extends Structure {
                     innerSamples[innerIdx++] = surfaceY;
                     if (surfaceY < innerMinY) innerMinY = surfaceY;
                     if (surfaceY > innerMaxY) innerMaxY = surfaceY;
-                    if (innerMaxY - innerMinY > this.maxHeightVariance) {
+                    if (innerMaxY - innerMinY > effectiveVariance) {
                         return Optional.empty();
                     }
                 } else {
@@ -246,13 +254,15 @@ public class FlatArenaStructure extends Structure {
                 ? innerMinY
                 : innerSamples[(int) (innerIdx * 0.40D)];
 
-        int maxSkirtDrop = this.undergroundCave ? (this.maxHeightVariance + 4) : (this.maxHeightVariance + 6);
-        int maxSkirtRise = this.undergroundCave ? (this.maxHeightVariance + 7) : (this.maxHeightVariance + 8);
-        if (anchorSurfaceY - outerMinY > maxSkirtDrop || outerMaxY - anchorSurfaceY > maxSkirtRise) {
-            return Optional.empty();
-        }
-        if (outerMaxY - outerMinY > this.maxHeightVariance + 12) {
-            return Optional.empty();
+        if (outerMinY <= outerMaxY) {
+            int maxSkirtDrop = this.undergroundCave ? (effectiveVariance + 5) : (effectiveVariance + 7);
+            int maxSkirtRise = this.undergroundCave ? (effectiveVariance + 8) : (effectiveVariance + 9);
+            if (anchorSurfaceY - outerMinY > maxSkirtDrop || outerMaxY - anchorSurfaceY > maxSkirtRise) {
+                return Optional.empty();
+            }
+            if (outerMaxY - outerMinY > effectiveVariance + 14) {
+                return Optional.empty();
+            }
         }
 
         int placeY = anchorSurfaceY + this.yOffset;

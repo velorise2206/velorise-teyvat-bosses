@@ -45,6 +45,8 @@ public final class TeyvatBossesConfig {
     public boolean enableCameraShake = true;
     public boolean enableHitstop = true;
     public int locatorSearchRadiusChunks = 96;
+    public int arenaHeightVarianceBonus = 3;
+    public int arenaMaxSkirtWaterPoints = 2;
 
     // [global_scaling] — Global boss stat multipliers for modpacks (Apotheosis / Iron's Spells / etc.)
     public double globalHealthMultiplier = 1.0D;
@@ -194,6 +196,8 @@ public final class TeyvatBossesConfig {
                         case "enableMountFireBlockIgnition" -> cfg.enableMountFireBlockIgnition = Boolean.parseBoolean(val);
                         case "enableHitstop" -> cfg.enableHitstop = Boolean.parseBoolean(val);
                         case "locatorSearchRadiusChunks" -> cfg.locatorSearchRadiusChunks = Integer.parseInt(val);
+                        case "arenaHeightVarianceBonus" -> cfg.arenaHeightVarianceBonus = Integer.parseInt(val);
+                        case "arenaMaxSkirtWaterPoints" -> cfg.arenaMaxSkirtWaterPoints = Integer.parseInt(val);
                         case "globalHealthMultiplier" -> cfg.globalHealthMultiplier = Double.parseDouble(val);
                         case "globalDamageMultiplier" -> cfg.globalDamageMultiplier = Double.parseDouble(val);
                         case "cryoRegisvineHealthMultiplier" -> cfg.cryoRegisvineHealthMultiplier = Double.parseDouble(val);
@@ -260,7 +264,11 @@ public final class TeyvatBossesConfig {
                     + "# Allow Qucusaur Mount fireballs to ignite blocks%n"
                     + "enableMountFireBlockIgnition = %s%n"
                     + "# Boss Compass structure search radius in chunks (16 - 256)%n"
-                    + "locatorSearchRadiusChunks = %d%n%n"
+                    + "locatorSearchRadiusChunks = %d%n"
+                    + "# Extra terrain height tolerance (blocks, 0 - 16) added to boss arena flatness checks (raise for rough terrain mods)%n"
+                    + "arenaHeightVarianceBonus = %d%n"
+                    + "# Max outer-skirt sample points (0 - 8) allowed to touch rivers/ponds outside the arena rim%n"
+                    + "arenaMaxSkirtWaterPoints = %d%n%n"
                     + "[global_scaling]%n"
                     + "# Global multipliers applied on top of per-boss multipliers (0.1 - 20.0)%n"
                     + "globalHealthMultiplier = %.2f%n"
@@ -287,7 +295,7 @@ public final class TeyvatBossesConfig {
                     + "hydroTulpaDamageMultiplier = %.2f%n",
                     c.enableDamageCap, c.enableRangeCap, c.rangeCapFalloffStart, c.rangeCapImmuneDistance,
                     c.enableAntiMobArmyCap, c.softPerHitCapRatio, c.hardPerHitCapRatio, c.dpsCapPerSecondRatio,
-                    c.enableBossBlockBreaking, c.enableBossMusic, c.enableCameraShake, c.enableHitstop, c.enableMountFireBlockIgnition, c.locatorSearchRadiusChunks,
+                    c.enableBossBlockBreaking, c.enableBossMusic, c.enableCameraShake, c.enableHitstop, c.enableMountFireBlockIgnition, c.locatorSearchRadiusChunks, c.arenaHeightVarianceBonus, c.arenaMaxSkirtWaterPoints,
                     c.globalHealthMultiplier, c.globalDamageMultiplier,
                     c.cryoRegisvineHealthMultiplier, c.cryoRegisvineDamageMultiplier,
                     c.anemoHypostasisHealthMultiplier, c.anemoHypostasisDamageMultiplier,
@@ -314,6 +322,8 @@ public final class TeyvatBossesConfig {
         hardPerHitCapRatio = (float) clampDouble(hardPerHitCapRatio, softPerHitCapRatio, 1.0D);
         dpsCapPerSecondRatio = (float) clampDouble(dpsCapPerSecondRatio, 0.03D, 2.0D);
         locatorSearchRadiusChunks = Math.max(16, Math.min(256, locatorSearchRadiusChunks));
+        arenaHeightVarianceBonus = Math.max(0, Math.min(16, arenaHeightVarianceBonus));
+        arenaMaxSkirtWaterPoints = Math.max(0, Math.min(8, arenaMaxSkirtWaterPoints));
 
         globalHealthMultiplier = clampDouble(globalHealthMultiplier, 0.1D, 20.0D);
         globalDamageMultiplier = clampDouble(globalDamageMultiplier, 0.1D, 20.0D);
