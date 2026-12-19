@@ -1,0 +1,53 @@
+# Changelog
+
+All notable changes to **Velorise: Teyvat Bosses** will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [1.0.0-beta] - 2026-12-19
+
+Initial public beta release for **Minecraft 1.21.1** (**Fabric** & **NeoForge**).
+
+### Added
+
+#### Bosses & Custom Arenas
+- **Cryo Regisvine** (`cryo_regisvine_arena`): Multi-phase ice boss housed in a generated underground ice cavern with a surface entrance tunnel. Features root and corolla weakpoints, frost darts, ice pillars, and sweeping beams; drops **Cryo Turret** parts (Root, Stem, Corolla), Trophy, and the *Frostbound Bloom* Music Disc.
+- **Anemo Hypostasis** (`anemo_hypostasis_arena`): Floating wind boss with an innate Anemo aura, tornadoes, updraft wind currents, and a Wind Crystal revival phase; drops **Anemo Prism Cubes** (for the **Anemo Cube Companion** and **Anemo Boots**), Trophy, and the *Gale of Beth* Music Disc.
+- **Ruin Guard** (`thousand_winds_temple_arena`): Heavy physical boss with an eye-core stun mechanic, 6-missile homing barrage, 3-hit melee combo, cyclone spin, and Phase 2 Overdrive; drops 5 **Ruin Mech** salvage parts, Trophy, and the *Iron Sentinel* Music Disc.
+- **Primo Geovishap** (`primo_geovishap_arena`): Multi-part Geo colossus with elemental infusion (Pyro, Hydro, Cryo, or Electro), Primordial Shower, and shield counter-reflect; drops **Primordial Jade** (for **Geovishap Armor** and **Geo Tunnel Driller** parts), Trophy, and the *Sovereign of the Ancient Veins* Music Disc.
+- **Goldflame Qucusaur Tyrant** (`goldflame_qucusaur_arena`): Aerial Pyro dragon with a `24 U` Golden Flame Ward (chippable with Snowballs, Tridents, or Hydro), sweeping flame breath, and subdue-to-tame at `1 HP` into a rideable **Goldflame Qucusaur Mount**; drops Trophy and the *Goldflame Tyrant* Music Disc.
+- **Jadeplume Terrorshroom** (`jadeplume_terrorshroom_arena`): Dendro boss cycling between Normal, Activated Fury (leading to Exhausted Stun), and Scorched states, with Majestic Dance, Furious Charge, spore volleys, and subdue-to-tame into a rideable **Jadeplume Mount**; drops **Majestic Hooked Beaks** (for the **Verdant Spore Chestplate**), Trophy, and the *Sumeru Fungal Sanctuary* Music Disc.
+- **Thunder Manifestation** (`thunder_manifestation_arena`): Floating End-dimension Electro boss with Lightning Strike Probes, Lock-On Enrage, Sundering Plumes, Walls of Lightning, Homing Thunder Cage, and Dive Bomb; drops **Storm Beads** (for **Thunder Surge Elytra**, **Thunder Dash Leggings**, and the **Eternal Storm Battery**), Trophy, and the *Tempest of Amakumo Peak* Music Disc.
+- **Hydro Tulpa** (`hydro_tulpa_arena`): Flooded-cavern Hydro colossus featuring 9 combat moves, Half-Tulpa summons, and `1.35×` Enhanced absorption; drops **Water That Failed To Transcend** (for the **Tidebreaker** trident and **Abyssal Diving Helmet**), Trophy, and the *Lament of the Sunken Cavern* Music Disc.
+- **Ruin Nautilus *(Ocean Mini-Boss)***: `200 HP` mechanical sentinel patrolling Deep Ocean biomes with torpedo salvos, hydro-jet rams, sonar shockwaves, and a Dorsal Railgun; drops **Abyssal Clockwork Gears** (for **Ruin Submersible** parts) and Trophy.
+
+#### Pilotable Vehicles, Turrets & Tameable Mounts
+- **Ruin Mech**: 5-part outdoor-assembled pilotable mech with a 1st-person Khaenri'ah visor HUD, 6-missile magazine, `LMB`/`RMB`/`Space` combat moves, and `MMB` Lock-On targeting.
+- **Ruin Submersible**: 3-part underwater vehicle equipped with Hydro Torpedoes and dynamic underwater lighting.
+- **Geo Tunnel Driller**: 3-part subterranean boring machine supporting `3×3` to `5×4` digging profiles, Sweeping Edge / Efficiency / Fortune / Silk Touch enchantments, `27`/`54`-slot chest cargo, toggleable auto-paver (`B`), and turbo surge mode.
+- **Cryo Turret**: Craftable defensive turret assembled from Cryo Regisvine parts (Root, Stem, Corolla), scaled to `3/4` (`0.75×`, `1.80F` scale / `3.83×6.98` hitbox) of the Cryo Regisvine boss.
+- **Goldflame Qucusaur Mount**: Flying Pyro mount with a Phlogiston HUD, heat-scaling flame breath, Flame / Aerial Drill Dash, and Flute & Crest summoning/control items.
+- **Jadeplume Mount**: Agile Dendro mount with vertical wall climbing, Spore Nova, Peck, Tail Whip, and Charge attacks.
+
+#### Unified Redstone Energy System & Device Mechanics
+- **Power Sources**: Unified Redstone Energy system for mechanical vehicles and devices—**Redstone Block** (`100 Energy`), **Condensed Redstone Block** (`900 Energy`), and **Eternal Storm Battery** (`Infinite Energy`, crafted from `4` Storm Beads + `1` Condensed Redstone Block).
+- **Energy Enchantments**: Added **Core Capacity** (`I–III`) and **Energy Conservation** (`I–III`) enchantments for mechanical devices.
+- **Machine Destruction & Protection Config**: Added `enableDeviceKeepOneHp` (default `true`) so disabled machines stop at `1 HP` for repair; when set to `false`, hitting `0 HP` triggers an explosion and scatters `1` to `max(1, parts - 1)` random welded parts while preserving chest cargo and any installed **Eternal Storm Battery**.
+- **Driller Auto-Pave Inventory Toggle**: Added `enableDrillerPaveFromInventory` (default `false`) so Geo Tunnel Driller auto-paving pulls blocks strictly from its onboard chest by default, with an option to allow pulling from the pilot's inventory.
+
+#### Boss Gear, Progression & Audio
+- **Weapons, Armor & Accessories**: Added **Tidebreaker** trident, **Geovishap Armor**, **Verdant Spore Chestplate**, **Thunder Surge Elytra**, **Thunder Dash Leggings**, **Anemo Boots** (double-jump), **Anemo Cube Companion**, and **Abyssal Diving Helmet**.
+- **Boss Compasses & Arena Respawn Loop**: Added **Boss Compasses** with a live 360° directional needle, **Trounce Blossoms** for post-kill reward claiming, and **Ley Line Respawn Anchors** enforcing a clean `flower → star → boss` respawn cycle.
+- **3D Boss Trophies**: Placeable 3D trophy blocks for all bosses—right-click to toggle between static statue and animated hologram modes.
+- **Original Boss Music & Jukebox Discs**: Custom combat themes for each world boss with collectible jukebox music discs.
+
+#### Integrations & Configuration
+- **Velorise's Staves Soft Compatibility**: Automatically integrates with [Velorise's Staves](https://github.com/velorise2206/velorise-staves) via `StavesElementBridge` when both mods are installed—enabling elemental reactions, innate boss auras, elemental shields, ambient Pyro/Electro environment effects, and Redstone-style electric arc discharge + contact Electro aura on placed **Condensed Redstone Blocks** and **Eternal Storm Batteries**.
+- **Optional Mod Support**: Built-in support for **JEI** (recipes and info pages), **Jade** (boss, turret, and vehicle HUD tooltips), **Mod Menu** (Fabric config screen) / native NeoForge Config screen, and **Curios / Trinkets** tags.
+- **In-Game Config & TOML (`config/velorise_teyvat_bosses.toml`)**: Includes Cataclysm-style damage, range, and anti-mob-army caps, global and per-boss HP / damage / drop / XP multipliers, boss block-breaking toggle, music / camera shake / hitstop toggles, `enableMountFireBlockIgnition` (default `false`), `enableDrillerPaveFromInventory` (default `false`), and `enableDeviceKeepOneHp` (default `true`).
+
+### Notes
+- **Supported Platforms**: Minecraft `1.21.1` on **Fabric** and **NeoForge**. A `1.20.1` Forge port is planned once the `1.21.1` beta stabilizes.
