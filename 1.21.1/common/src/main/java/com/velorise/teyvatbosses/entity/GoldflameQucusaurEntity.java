@@ -72,8 +72,11 @@ public class GoldflameQucusaurEntity extends Monster {
     public static final int STATE_DEATH_COLLAPSE    = 11;
     public static final int STATE_DORMANT           = 12;
     public static final int STATE_WAKE_UP           = 13;
-    public static final int STATE_RETURN_FLIGHT     = 14;
-    public static final int STATE_SUBDUED           = 15;
+    public static final int STATE_RETURN_FLIGHT        = 14;
+    public static final int STATE_SUBDUED              = 15;
+    public static final int STATE_PYRO_RING_NOVA       = 16;
+    public static final int STATE_AERIAL_METEOR_BARRAGE = 17;
+    public static final int STATE_AERIAL_SWOOP_BREATH  = 18;
 
     private static final EntityDataAccessor<Integer> DATA_STATE =
             SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.INT);
@@ -117,9 +120,13 @@ public class GoldflameQucusaurEntity extends Monster {
     private Vec3 attackDir = new Vec3(0.0D, 0.0D, 1.0D);
     private Vec3 diveTarget;
     private static final int ATTACK_FIREBALL_BURST = -2;
-    private int attackCooldown = 36;
+    private int attackCooldown = 40;
     private int lastGroundAttack = -1;
+    private int lastAerialAttack = -1;
+    private int aerialCycleStep = 0;
     private int breathCooldown = 0;
+    private int novaCooldown = 0;
+    private Vec3 swoopDir = new Vec3(0.0D, 0.0D, 1.0D);
     private @Nullable Vec3 clientMouthOffset;
     private @Nullable Vec3 clientMouthDir;
 
@@ -225,14 +232,21 @@ public class GoldflameQucusaurEntity extends Monster {
 
     public boolean isAirborneState() {
         int st = getAnimState();
-        return st == STATE_TAKEOFF_ROAR || st == STATE_GOLDEN_FLAME_HOVER || st == STATE_FEATHER_BARRAGE || st == STATE_DIVE_BOMB || st == STATE_RETURN_FLIGHT;
+        return st == STATE_TAKEOFF_ROAR
+                || st == STATE_GOLDEN_FLAME_HOVER
+                || st == STATE_FEATHER_BARRAGE
+                || st == STATE_DIVE_BOMB
+                || st == STATE_RETURN_FLIGHT
+                || st == STATE_AERIAL_METEOR_BARRAGE
+                || st == STATE_AERIAL_SWOOP_BREATH;
     }
 
     private void setState(int next) {
         entityData.set(DATA_STATE, next);
         entityData.set(DATA_STATE_TICKS, 0);
         setNoGravity(isAirborneState());
-        if (next == STATE_SHOCKWAVE_SLAM || next == STATE_CHARGE_DRILL || next == STATE_WING_SWIPE) {
+        if (next == STATE_SHOCKWAVE_SLAM || next == STATE_CHARGE_DRILL
+                || next == STATE_WING_SWIPE || next == STATE_BREATH_SWEEP || next == STATE_PYRO_RING_NOVA) {
             float yaw = (next == STATE_CHARGE_DRILL && attackDir.lengthSqr() > 1e-4D)
                     ? (float) (Mth.atan2(attackDir.z, attackDir.x) * (180.0D / Math.PI)) - 90.0F
                     : getYRot();
@@ -240,16 +254,22 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
+    private Vec3 getMouthSpawnPos(double forwardDist, double yOffset) {
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot());
+        return position().add(fwd.x * forwardDist, yOffset, fwd.z * forwardDist);
+    }
+
     public String getActiveAnimationClip() {
         return switch (getAnimState()) {
             case STATE_WALK -> "walk";
             case STATE_WING_SWIPE -> "wing_swipe";
-            case STATE_SHOCKWAVE_SLAM -> "shockwave_slam";
+            case STATE_SHOCKWAVE_SLAM, STATE_PYRO_RING_NOVA -> "shockwave_slam";
             case STATE_CHARGE_DRILL -> "charge_drill";
             case STATE_BREATH_SWEEP -> "breath_sweep";
             case STATE_TAKEOFF_ROAR -> "takeoff_roar";
-            case STATE_GOLDEN_FLAME_HOVER -> isGoldenFlameActive() ? "golden_flame_idle" : "fly_hover";
+            case STATE_GOLDEN_FLAME_HOVER, STATE_AERIAL_METEOR_BARRAGE -> isGoldenFlameActive() ? "golden_flame_idle" : "fly_hover";
             case STATE_FEATHER_BARRAGE -> "feather_barrage";
+            case STATE_AERIAL_SWOOP_BREATH -> "mount_breath_air";
             case STATE_DIVE_BOMB -> "dive_bomb";
             case STATE_CRASH_STUN -> "crash_stun";
             case STATE_DEATH_COLLAPSE -> "death_collapse";
@@ -455,10 +475,19 @@ public class GoldflameQucusaurEntity extends Monster {
                         getZ() + (random.nextDouble() - 0.5D) * 3.0D,
                         0.0D, 0.06D, 0.0D);
             }
-            if (getAnimState() == STATE_BREATH_SWEEP) {
-                int stTicks = getStateTicks();
-                if (stTicks >= 16 && stTicks <= 48) {
-                    float progress = Mth.clamp((stTicks - 16) / 32.0F, 0.0F, 1.0F);
+            int clState = getAnimState();
+            int stTicks = getStateTicks();
+            if (clState == STATE_BREATH_SWEEP) {
+                if (stTicks >= 6 && stTicks < 31 && stTicks % 2 == 0) {
+                    Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
+                    Vec3 mouth = (clientMouthOffset != null)
+                            ? position().add(clientMouthOffset)
+                            : position().add(fwd.x * 3.4D, 4.55D, fwd.z * 3.4D);
+                    level().addParticle(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z,
+                            (random.nextDouble() - 0.5D) * 0.14D, 0.06D + random.nextDouble() * 0.08D, (random.nextDouble() - 0.5D) * 0.14D);
+                    level().addParticle(ParticleTypes.LAVA, mouth.x, mouth.y, mouth.z, 0.0D, 0.05D, 0.0D);
+                } else if (stTicks >= 31 && stTicks <= 63) {
+                    float progress = Mth.clamp((stTicks - 31) / 32.0F, 0.0F, 1.0F);
                     float sweepYaw = yBodyRot + Mth.lerp(progress, -36.0F, 36.0F);
                     float pitch = getSyncedBreathPitch();
                     Vec3 fallbackDir = Vec3.directionFromRotation(pitch, sweepYaw).normalize();
@@ -475,6 +504,14 @@ public class GoldflameQucusaurEntity extends Monster {
                     }
                     spawnIceAndFireBreathParticles(this, mouth, dir, 16.5D, 1.15F, progress * 0.75F);
                 }
+            } else if (clState == STATE_AERIAL_SWOOP_BREATH && stTicks >= 25 && stTicks <= 62) {
+                float progress = Mth.clamp((stTicks - 25) / 37.0F, 0.0F, 1.0F);
+                float pitch = getSyncedBreathPitch();
+                Vec3 dir = Vec3.directionFromRotation(pitch, yBodyRot).normalize();
+                Vec3 mouth = (clientMouthOffset != null)
+                        ? position().add(clientMouthOffset)
+                        : position().add(dir.x * 3.3D, 3.6D, dir.z * 3.3D);
+                spawnIceAndFireBreathParticles(this, mouth, dir, 18.0D, 1.25F, 0.45F + progress * 0.55F);
             }
             return;
         }
@@ -538,6 +575,7 @@ public class GoldflameQucusaurEntity extends Monster {
 
         if (attackCooldown > 0) attackCooldown--;
         if (breathCooldown > 0) breathCooldown--;
+        if (novaCooldown > 0) novaCooldown--;
 
         // Trigger Golden Flame Aerial Phase at 75% and 35% HP
         float hpPct = getHealth() / getMaxHealth();
@@ -545,6 +583,8 @@ public class GoldflameQucusaurEntity extends Monster {
             if ((aerialPhaseCount == 0 && hpPct <= 0.75F) || (aerialPhaseCount == 1 && hpPct <= 0.35F)) {
                 aerialPhaseCount++;
                 aerialTimer = 0;
+                aerialCycleStep = 0;
+                lastAerialAttack = -1;
                 featherDestroyedThisCycle = false;
                 entityData.set(DATA_FEATHER_BROKEN, false);
                 activateGoldenFlameShield();
@@ -558,11 +598,14 @@ public class GoldflameQucusaurEntity extends Monster {
             case STATE_IDLE_GROUND, STATE_WALK -> tickGroundLocomotion(sl, target);
             case STATE_WING_SWIPE -> tickWingSwipe(sl, target, ticks);
             case STATE_SHOCKWAVE_SLAM -> tickShockwaveSlam(sl, ticks);
+            case STATE_PYRO_RING_NOVA -> tickPyroRingNova(sl, ticks);
             case STATE_CHARGE_DRILL -> tickChargeDrill(sl, target, ticks);
             case STATE_BREATH_SWEEP -> tickBreathSweep(sl, target, ticks);
             case STATE_TAKEOFF_ROAR -> tickTakeoffRoar(sl, ticks);
             case STATE_GOLDEN_FLAME_HOVER -> tickGoldenFlameHover(sl, target, ticks);
             case STATE_FEATHER_BARRAGE -> tickFeatherBarrage(sl, target, ticks);
+            case STATE_AERIAL_METEOR_BARRAGE -> tickAerialMeteorBarrage(sl, target, ticks);
+            case STATE_AERIAL_SWOOP_BREATH -> tickAerialSwoopBreath(sl, target, ticks);
             case STATE_DIVE_BOMB -> tickDiveBomb(sl, ticks);
             case STATE_RETURN_FLIGHT -> tickReturnFlight(sl, target, ticks);
             case STATE_CRASH_STUN -> {
@@ -747,19 +790,20 @@ public class GoldflameQucusaurEntity extends Monster {
         if (attackCooldown <= 0) {
             double dyAbove = target.getY() - getY();
             if (dyAbove >= 3.5D) {
-                // Anti-pillar-cheese: never stare helplessly when player towers up on blocks!
+                // Anti-pillar-cheese: spawn fireballs from the dragon's raised beak
                 if (random.nextFloat() < 0.50F) {
-                    Vec3 mouth = position().add(0.0D, 5.6D, 0.0D);
+                    faceTarget(target.position(), 180.0F);
+                    Vec3 mouth = getMouthSpawnPos(3.5D, 4.9D);
                     Vec3 aim = target.position().add(0.0D, 0.8D, 0.0D).subtract(mouth).normalize();
                     float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
                     for (int i = -1; i <= 1; i++) {
                         Vec3 spreadDir = aim.yRot((float) Math.toRadians(i * 9.0D));
                         GoldflameFireballEntity.spawn(sl, this, mouth, spreadDir, 1.65F, fbDmg, 2.6F, false);
                     }
-                    sl.playSound(null, getX(), getY() + 2.4D, getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.55F, 0.78F);
-                    attackCooldown = 28;
+                    sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 18, 0.35D, 0.35D, 0.35D, 0.08D);
+                    sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.55F, 0.78F);
+                    attackCooldown = 42;
                 } else {
-                    // Launch an immediate aerial dive-slam directly onto the player's pillar!
                     setSyncedDiveTarget(target.position());
                     setState(STATE_DIVE_BOMB);
                     sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.4F, 0.95F);
@@ -769,33 +813,41 @@ public class GoldflameQucusaurEntity extends Monster {
             attackDir = target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize();
             int chosen;
             if (dist < 7.5D) {
-                int[] pool = (breathCooldown <= 0)
-                        ? new int[]{STATE_WING_SWIPE, STATE_SHOCKWAVE_SLAM, STATE_BREATH_SWEEP}
+                int[] pool = (novaCooldown <= 0)
+                        ? new int[]{STATE_WING_SWIPE, STATE_SHOCKWAVE_SLAM, STATE_PYRO_RING_NOVA}
                         : new int[]{STATE_WING_SWIPE, STATE_SHOCKWAVE_SLAM};
                 chosen = pickNonRepeatGroundAttack(pool);
             } else if (dist < 16.0D) {
-                int[] pool = (breathCooldown <= 0)
-                        ? new int[]{STATE_BREATH_SWEEP, STATE_CHARGE_DRILL, ATTACK_FIREBALL_BURST}
-                        : new int[]{STATE_CHARGE_DRILL, ATTACK_FIREBALL_BURST, STATE_WING_SWIPE};
-                chosen = pickNonRepeatGroundAttack(pool);
+                if (breathCooldown <= 0 && novaCooldown <= 0) {
+                    chosen = pickNonRepeatGroundAttack(new int[]{STATE_BREATH_SWEEP, STATE_CHARGE_DRILL, STATE_PYRO_RING_NOVA, ATTACK_FIREBALL_BURST});
+                } else if (breathCooldown <= 0) {
+                    chosen = pickNonRepeatGroundAttack(new int[]{STATE_BREATH_SWEEP, STATE_CHARGE_DRILL, ATTACK_FIREBALL_BURST});
+                } else if (novaCooldown <= 0) {
+                    chosen = pickNonRepeatGroundAttack(new int[]{STATE_CHARGE_DRILL, STATE_PYRO_RING_NOVA, ATTACK_FIREBALL_BURST});
+                } else {
+                    chosen = pickNonRepeatGroundAttack(new int[]{STATE_CHARGE_DRILL, ATTACK_FIREBALL_BURST, STATE_WING_SWIPE});
+                }
             } else {
-                int[] pool = new int[]{ATTACK_FIREBALL_BURST, STATE_CHARGE_DRILL};
-                chosen = pickNonRepeatGroundAttack(pool);
+                chosen = pickNonRepeatGroundAttack(new int[]{ATTACK_FIREBALL_BURST, STATE_CHARGE_DRILL});
             }
             lastGroundAttack = chosen;
             if (chosen == ATTACK_FIREBALL_BURST) {
-                Vec3 mouth = position().add(0.0D, 4.8D, 0.0D);
+                faceTarget(target.position(), 180.0F);
+                Vec3 mouth = getMouthSpawnPos(3.6D, 4.6D);
                 Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
                 float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 11.0F);
                 for (int i = -1; i <= 1; i++) {
                     Vec3 spreadDir = aim.yRot((float) Math.toRadians(i * 10.0D));
                     GoldflameFireballEntity.spawn(sl, this, mouth, spreadDir, 1.55F, fbDmg, 2.2F, false);
                 }
-                sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.5F, 0.80F);
-                attackCooldown = 44;
+                sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 20, 0.35D, 0.35D, 0.35D, 0.08D);
+                sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.5F, 0.80F);
+                attackCooldown = 48;
             } else {
                 if (chosen == STATE_BREATH_SWEEP) {
-                    breathCooldown = 180; // 9s dedicated cooldown so flame breath can never be spammed
+                    breathCooldown = 180; // 9s dedicated cooldown
+                } else if (chosen == STATE_PYRO_RING_NOVA) {
+                    novaCooldown = 180;   // 9s dedicated cooldown
                 }
                 setState(chosen);
             }
@@ -823,59 +875,115 @@ public class GoldflameQucusaurEntity extends Monster {
     }
 
     private void tickWingSwipe(ServerLevel sl, LivingEntity target, int ticks) {
-        // Synced 1:1 with 3.80s (76 ticks) wing_swipe 3-hit combo:
-        // Hit 1: tick 15 (0.75s), Hit 2: tick 38 (1.90s), Hit 3 Cyclone Dash: ticks 58..69 (2.90..3.45s)
-        if (target != null && ((ticks >= 16 && ticks <= 21) || (ticks >= 39 && ticks <= 45))) {
-            faceTarget(target.position(), 18.0F);
+        // Extended +0.75s (+15 tick) anticipation windup for deliberate, readable 3-hit combo:
+        // Hit 1: tick 30 (1.50s), Hit 2: tick 53 (2.65s), Hit 3 Cyclone Dash: ticks 73..84 (3.65..4.20s)
+        if (target != null && (ticks <= 16 || (ticks >= 31 && ticks <= 36) || (ticks >= 54 && ticks <= 60))) {
+            faceTarget(target.position(), 14.0F);
             attackDir = target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize();
         }
-        if (ticks == 22 || ticks == 46) {
+        if (ticks == 17 || ticks == 37 || ticks == 61) {
             lockTelegraphHere(getYRot());
         }
-        if (ticks == 15 || ticks == 38) {
-            dealConePyroDamage(sl, 7.5D, 110.0F, 11.0F);
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.25F, 1.15F);
-        } else if (ticks >= 58 && ticks <= 69) {
-            setDeltaMovement(attackDir.x * 0.85D, ticks < 64 ? 0.12D : -0.15D, attackDir.z * 0.85D);
-            if (ticks == 62 || ticks == 68) {
+        if (ticks == 22 || ticks == 45) {
+            sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 0.9F, 1.15F);
+        }
+        if (ticks == 30 || ticks == 53) {
+            dealConePyroDamage(sl, 7.6D, 110.0F, 11.5F);
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.35F, 1.12F);
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.3F, 0.72F);
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, getSyncedTelegraphYaw());
+            sl.sendParticles(ParticleTypes.FLAME, getX() + fwd.x * 4.2D, getY() + 1.6D, getZ() + fwd.z * 4.2D, 26, 2.4D, 0.7D, 2.4D, 0.14D);
+        } else if (ticks >= 73 && ticks <= 84) {
+            setDeltaMovement(attackDir.x * 0.85D, ticks < 79 ? 0.12D : -0.15D, attackDir.z * 0.85D);
+            if (ticks == 77 || ticks == 83) {
                 dealRadialPyroDamage(sl, position(), 6.8D, 14.0F, 1.1D);
-                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.2D, getZ(), 24, 2.2D, 0.6D, 2.2D, 0.14D);
+                sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.2F, 0.85F);
+                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.2D, getZ(), 32, 2.4D, 0.6D, 2.4D, 0.15D);
             }
         } else {
             setDeltaMovement(getDeltaMovement().scale(0.75D));
         }
-        if (ticks >= 76) {
-            setState(STATE_IDLE_GROUND);
-            attackCooldown = 44;
-        }
-    }
-
-    private void tickShockwaveSlam(ServerLevel sl, int ticks) {
-        setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
-        if (ticks == 16) { // 0.80s impact
-            dealRadialPyroDamage(sl, position(), 9.0D, 15.0F, 1.35D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.4F, 0.85F);
-            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 48, 3.8D, 0.4D, 3.8D, 0.18D);
-            BossClientBridge.triggerCameraShake(position(), 0.70F, 26.0D);
-        }
-        if (ticks >= 31) {
+        if (ticks >= 91) {
             setState(STATE_IDLE_GROUND);
             attackCooldown = 48;
         }
     }
 
+    private void tickShockwaveSlam(ServerLevel sl, int ticks) {
+        setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+        if (ticks == 18) {
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.15F, 0.85F);
+        }
+        if (ticks == 31) { // 1.55s impact (+0.75s windup)
+            dealRadialPyroDamage(sl, position(), 9.0D, 15.0F, 1.35D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.45F, 0.82F);
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 64, 4.2D, 0.5D, 4.2D, 0.20D);
+            sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.8D, getZ(), 24, 3.6D, 0.6D, 3.6D, 0.12D);
+            BossClientBridge.triggerCameraShake(position(), 0.75F, 28.0D);
+        }
+        if (ticks >= 46) {
+            setState(STATE_IDLE_GROUND);
+            attackCooldown = 50;
+        }
+    }
+
+    private void tickPyroRingNova(ServerLevel sl, int ticks) {
+        setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+        if (ticks == 16) {
+            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.25F, 1.18F);
+        }
+        if (ticks == 31 || ticks == 41 || ticks == 51) {
+            int wave = (ticks - 31) / 10;
+            double rMin = wave == 0 ? 0.0D : (wave == 1 ? 4.2D : 8.4D);
+            double rMax = wave == 0 ? 4.8D : (wave == 1 ? 9.0D : 13.2D);
+            float waveDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F + wave * 1.5F);
+            AABB box = new AABB(getX() - rMax, getY() - 2.0D, getZ() - rMax, getX() + rMax, getY() + 4.0D, getZ() + rMax);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, le -> le != this && le.isAlive())) {
+                double dx = e.getX() - getX();
+                double dz = e.getZ() - getZ();
+                double dSq = dx * dx + dz * dz;
+                if (dSq >= rMin * rMin && dSq <= rMax * rMax && Math.abs(e.getY() - getY()) <= 3.0D) {
+                    StavesElementBridge.dealElementalDamage(e, this, "PYRO", waveDmg, 1.0F, false, 0.25F);
+                    e.igniteForSeconds(4.0F);
+                    double len = Math.max(0.1D, Math.sqrt(dSq));
+                    e.push((dx / len) * 1.1D, 0.45D, (dz / len) * 1.1D);
+                }
+            }
+            int ringPts = 28 + wave * 12;
+            double midR = (rMin + rMax) * 0.5D;
+            for (int i = 0; i < ringPts; i++) {
+                double a = (Math.PI * 2.0D * i) / ringPts;
+                double px = getX() + Math.cos(a) * midR;
+                double pz = getZ() + Math.sin(a) * midR;
+                sl.sendParticles(ParticleTypes.FLAME, px, getY() + 0.35D, pz, 3, 0.3D, 0.8D, 0.3D, 0.08D);
+                if (i % 3 == 0) {
+                    sl.sendParticles(ParticleTypes.LAVA, px, getY() + 0.45D, pz, 1, 0.2D, 0.4D, 0.2D, 0.05D);
+                }
+            }
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.25F, 0.95F - wave * 0.12F);
+            BossClientBridge.triggerCameraShake(position(), 0.55F + wave * 0.12F, 26.0D);
+        }
+        if (ticks >= 62) {
+            setState(STATE_IDLE_GROUND);
+            attackCooldown = 54;
+        }
+    }
+
     private void tickChargeDrill(ServerLevel sl, LivingEntity target, int ticks) {
-        if (ticks <= 6 && target != null) {
-            // Aim at the player's current position during initial windup before locking the lane
+        if (ticks <= 18 && target != null) {
+            // Aim at the player during extended windup, then lock the lane 0.45s before launching
             Vec3 to = target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
             if (to.lengthSqr() > 1e-4D) {
                 attackDir = to.normalize();
                 float yaw = (float) (Mth.atan2(attackDir.z, attackDir.x) * (180.0D / Math.PI)) - 90.0F;
-                faceTarget(target.position(), 22.0F);
+                faceTarget(target.position(), 18.0F);
                 lockTelegraphHere(yaw);
             }
         }
-        if (ticks >= 12 && ticks <= 28) {
+        if (ticks == 24) {
+            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.4F, 0.78F);
+        }
+        if (ticks >= 27 && ticks <= 43) {
             double vy = getDeltaMovement().y;
             if (target != null) {
                 double dy = target.getY() - getY();
@@ -885,17 +993,17 @@ public class GoldflameQucusaurEntity extends Monster {
                     vy = Math.max(-0.25D, vy - 0.04D);
                 }
             }
-            setDeltaMovement(attackDir.x * 1.20D, vy, attackDir.z * 1.20D);
+            setDeltaMovement(attackDir.x * 1.18D, vy, attackDir.z * 1.18D);
             if (ticks % 4 == 0) {
                 dealRadialPyroDamage(sl, position(), 4.2D, 12.0F, 0.9D);
-                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.4D, getZ(), 16, 1.2D, 0.8D, 1.2D, 0.10D);
+                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.4D, getZ(), 22, 1.4D, 0.9D, 1.4D, 0.12D);
             }
         } else {
             setDeltaMovement(getDeltaMovement().scale(0.7D));
         }
-        if (ticks >= 34) {
+        if (ticks >= 49) {
             setState(STATE_IDLE_GROUND);
-            attackCooldown = 50;
+            attackCooldown = 52;
         }
     }
 
@@ -903,16 +1011,25 @@ public class GoldflameQucusaurEntity extends Monster {
         setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
         Vec3 origin = position().add(0.0D, 4.5D, 0.0D);
         if (target != null) {
-            // Track target yaw briskly during windup (0..15) and gently during the breath torrent (16..48)
-            faceTarget(target.position(), ticks < 16 ? 14.0F : 3.2F);
+            // Track target yaw during extended windup (0..30) and gently during the breath torrent (31..63)
+            faceTarget(target.position(), ticks < 24 ? 12.0F : 3.0F);
+            if (ticks <= 22) {
+                lockTelegraphHere(getYRot());
+            }
             Vec3 toTarget = target.position().add(0.0D, 1.0D, 0.0D).subtract(origin);
             double horiz = Math.max(0.5D, Math.sqrt(toTarget.x * toTarget.x + toTarget.z * toTarget.z));
             float desiredPitch = Mth.clamp((float) (-Math.toDegrees(Math.atan2(toTarget.y, horiz))), -42.0F, 48.0F);
-            float nextPitch = Mth.lerp(ticks < 16 ? 0.35F : 0.18F, getSyncedBreathPitch(), desiredPitch);
+            float nextPitch = Mth.lerp(ticks < 31 ? 0.30F : 0.18F, getSyncedBreathPitch(), desiredPitch);
             entityData.set(DATA_BREATH_PITCH, nextPitch);
         }
-        if (ticks >= 16 && ticks <= 48 && ticks % 4 == 0) {
-            float progress = Mth.clamp((ticks - 16) / 32.0F, 0.0F, 1.0F);
+        if (ticks == 22) {
+            sl.playSound(null, getX(), getY() + 4.0D, getZ(), SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.35F, 0.72F);
+        }
+        if (ticks == 31) {
+            sl.playSound(null, getX(), getY() + 4.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.35F, 1.15F);
+        }
+        if (ticks >= 31 && ticks <= 63 && ticks % 4 == 0) {
+            float progress = Mth.clamp((ticks - 31) / 32.0F, 0.0F, 1.0F);
             float sweepYaw = getYRot() + Mth.lerp(progress, -36.0F, 36.0F);
             float pitch = getSyncedBreathPitch();
             Vec3 dir = Vec3.directionFromRotation(pitch, sweepYaw);
@@ -922,9 +1039,9 @@ public class GoldflameQucusaurEntity extends Monster {
                 dealRadialPyroDamage(sl, pt, 2.3D, 7.0F + progress * 4.5F, 0.35D);
             }
         }
-        if (ticks >= 60) {
+        if (ticks >= 75) {
             setState(STATE_IDLE_GROUND);
-            attackCooldown = 54;
+            attackCooldown = 56;
         }
     }
 
@@ -947,8 +1064,8 @@ public class GoldflameQucusaurEntity extends Monster {
         aerialTimer++;
         Vec3 center = homePos != null ? homePos : position();
         double desiredY = center.y + 10.0D;
-        double angle = aerialTimer * 0.045D;
-        Vec3 orbitPos = new Vec3(center.x + Math.cos(angle) * 9.0D, desiredY, center.z + Math.sin(angle) * 9.0D);
+        double angle = aerialTimer * 0.042D;
+        Vec3 orbitPos = new Vec3(center.x + Math.cos(angle) * 9.5D, desiredY, center.z + Math.sin(angle) * 9.5D);
         Vec3 delta = orbitPos.subtract(position());
         setDeltaMovement(delta.scale(0.10D));
         if (target != null) {
@@ -959,42 +1076,154 @@ public class GoldflameQucusaurEntity extends Monster {
             setState(STATE_RETURN_FLIGHT);
             return;
         }
-        if (ticks == 40) {
-            setState(STATE_FEATHER_BARRAGE);
-        } else if (aerialTimer >= 900 || !isGoldenFlameActive()) {
-            // End Golden Flame phase cleanly
+        if (aerialTimer >= 960 || !isGoldenFlameActive()) {
+            // End Golden Flame phase cleanly with a final dive
             clearGoldenFlameShield();
             setSyncedDiveTarget(target != null ? target.position() : center);
             setState(STATE_DIVE_BOMB);
+            return;
+        }
+        if (ticks >= 46) {
+            int nextAerial;
+            if (aerialCycleStep == 0) {
+                // Always open aerial phase with Feather Barrage so players can break the Flamewind Feather
+                nextAerial = STATE_FEATHER_BARRAGE;
+            } else {
+                int[] aerialPool = new int[]{
+                        STATE_AERIAL_METEOR_BARRAGE,
+                        STATE_AERIAL_SWOOP_BREATH,
+                        STATE_DIVE_BOMB,
+                        STATE_FEATHER_BARRAGE
+                };
+                int[] alt = new int[aerialPool.length];
+                int count = 0;
+                for (int cand : aerialPool) {
+                    if (cand != lastAerialAttack) {
+                        alt[count++] = cand;
+                    }
+                }
+                nextAerial = count > 0 ? alt[random.nextInt(count)] : STATE_AERIAL_METEOR_BARRAGE;
+            }
+            aerialCycleStep++;
+            lastAerialAttack = nextAerial;
+            if (nextAerial == STATE_DIVE_BOMB) {
+                setSyncedDiveTarget(target != null ? target.position() : center);
+            } else if (nextAerial == STATE_AERIAL_SWOOP_BREATH && target != null) {
+                Vec3 horiz = target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+                swoopDir = horiz.lengthSqr() > 1e-4D ? horiz.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
+            }
+            setState(nextAerial);
         }
     }
 
     private void tickFeatherBarrage(ServerLevel sl, LivingEntity target, int ticks) {
         setDeltaMovement(0.0D, 0.02D, 0.0D);
         if (target != null) faceTarget(target.position(), 10.0F);
-        if (ticks == 14) {
+        if (ticks == 16) {
+            sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.25F, 1.15F);
+        }
+        if (ticks == 29) { // +0.75s windup (1.45s)
             Vec3 dropPos = target != null
                     ? target.position().add((random.nextDouble() - 0.5D) * 6.0D, 0.0D, (random.nextDouble() - 0.5D) * 6.0D)
                     : (homePos != null ? homePos : position());
             FlamewindFeatherEntity.spawn(sl, this, dropPos);
             if (target != null) {
-                GoldflameFireballEntity.spawn(sl, this, position().add(0.0D, 1.8D, 0.0D),
-                        target.position().add(0.0D, 1.0D, 0.0D).subtract(position().add(0.0D, 1.8D, 0.0D)),
-                        1.45F, TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F), 2.5F, false);
+                Vec3 mouth = getMouthSpawnPos(3.4D, 3.6D);
+                Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
+                float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
+                for (int i = -1; i <= 1; i++) {
+                    Vec3 spread = aim.yRot((float) Math.toRadians(i * 11.0D));
+                    GoldflameFireballEntity.spawn(sl, this, mouth, spread, 1.48F, fbDmg, 2.5F, false);
+                }
+                sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 22, 0.4D, 0.4D, 0.4D, 0.09D);
+                sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.55F, 0.85F);
             }
         }
-        if (ticks >= 31) {
-            setSyncedDiveTarget(target != null ? target.position() : (homePos != null ? homePos : position()));
-            setState(STATE_DIVE_BOMB);
+        if (ticks >= 46) {
+            setState(isGoldenFlameActive() ? STATE_GOLDEN_FLAME_HOVER : STATE_IDLE_GROUND);
+        }
+    }
+
+    private void tickAerialMeteorBarrage(ServerLevel sl, LivingEntity target, int ticks) {
+        aerialTimer++;
+        Vec3 center = homePos != null ? homePos : position();
+        double angle = aerialTimer * 0.065D;
+        Vec3 orbitPos = new Vec3(center.x + Math.cos(angle) * 10.0D, center.y + 10.8D, center.z + Math.sin(angle) * 10.0D);
+        setDeltaMovement(orbitPos.subtract(position()).scale(0.09D));
+        if (target != null) faceTarget(target.position(), 12.0F);
+        if (ticks == 12) {
+            sl.playSound(null, getX(), getY() + 3.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.45F, 1.25F);
+        }
+        if (ticks >= 25 && ticks <= 61 && (ticks - 25) % 9 == 0 && target != null) {
+            int shotIdx = (ticks - 25) / 9;
+            Vec3 mouth = getMouthSpawnPos(3.4D, 3.8D);
+            Vec3 lead = target.getDeltaMovement().scale(shotIdx % 2 == 1 ? 9.0D : 2.5D);
+            Vec3 aimPoint = target.position().add(lead.x + (random.nextDouble() - 0.5D) * 2.2D, 0.6D, lead.z + (random.nextDouble() - 0.5D) * 2.2D);
+            Vec3 dir = aimPoint.subtract(mouth).normalize();
+            float meteorDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 13.5F);
+            GoldflameFireballEntity.spawn(sl, this, mouth, dir, 1.38F, meteorDmg, 3.2F, true);
+            sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 20, 0.45D, 0.45D, 0.45D, 0.10D);
+            sl.sendParticles(ParticleTypes.LAVA, mouth.x, mouth.y, mouth.z, 6, 0.3D, 0.3D, 0.3D, 0.06D);
+            sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.5F, 0.72F + shotIdx * 0.05F);
+        }
+        if (ticks >= 72) {
+            setState(isGoldenFlameActive() ? STATE_GOLDEN_FLAME_HOVER : STATE_IDLE_GROUND);
+        }
+    }
+
+    private void tickAerialSwoopBreath(ServerLevel sl, LivingEntity target, int ticks) {
+        aerialTimer++;
+        Vec3 center = homePos != null ? homePos : position();
+        if (ticks < 25) {
+            // Swoop down to low altitude while aiming across the arena
+            double desiredY = center.y + 5.2D;
+            if (target != null && ticks < 20) {
+                faceTarget(target.position(), 12.0F);
+                Vec3 horiz = target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+                if (horiz.lengthSqr() > 1e-4D) swoopDir = horiz.normalize();
+            }
+            setDeltaMovement(swoopDir.x * 0.25D, Mth.clamp((desiredY - getY()) * 0.16D, -0.45D, 0.35D), swoopDir.z * 0.25D);
+            entityData.set(DATA_BREATH_PITCH, 32.0F);
+            if (ticks == 16) {
+                sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.4F, 1.08F);
+            }
+        } else if (ticks <= 62) {
+            // Strafe smoothly across the arena breathing scorching golden fire downward
+            double desiredY = center.y + 5.4D;
+            setDeltaMovement(swoopDir.x * 0.56D, Mth.clamp((desiredY - getY()) * 0.14D, -0.25D, 0.25D), swoopDir.z * 0.56D);
+            if (target != null) {
+                faceTarget(target.position(), 3.0F);
+            }
+            entityData.set(DATA_BREATH_PITCH, 34.0F);
+            if (ticks % 4 == 0) {
+                Vec3 mouth = getMouthSpawnPos(3.3D, 3.6D);
+                Vec3 dir = Vec3.directionFromRotation(34.0F, getYRot()).normalize();
+                for (double d = 2.0D; d <= 16.0D; d += 2.5D) {
+                    Vec3 pt = mouth.add(dir.scale(d));
+                    if (pt.y < center.y - 0.5D) break;
+                    dealRadialPyroDamage(sl, pt, 2.6D, 8.5F, 0.45D);
+                }
+            }
+            if (ticks % 12 == 0) {
+                sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.15F, 1.05F);
+            }
+        } else {
+            setDeltaMovement(0.0D, 0.28D, 0.0D);
+        }
+        if (ticks >= 70) {
+            setState(isGoldenFlameActive() ? STATE_GOLDEN_FLAME_HOVER : STATE_IDLE_GROUND);
         }
     }
 
     private void tickDiveBomb(ServerLevel sl, int ticks) {
         Vec3 tgt = diveTarget != null ? diveTarget : (homePos != null ? homePos : position());
-        if (ticks < 11) {
-            setDeltaMovement(0.0D, 0.25D, 0.0D);
+        if (ticks < 26) { // +0.75s (+15 tick) clear dive-target warning on ground
+            setDeltaMovement(0.0D, ticks < 14 ? 0.22D : 0.04D, 0.0D);
             faceTarget(tgt, 12.0F);
-        } else if (ticks <= 24) {
+            if (ticks == 18) {
+                sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.85F);
+            }
+        } else if (ticks <= 44) {
             Vec3 dir = tgt.subtract(position());
             if (dir.lengthSqr() > 1.5D && !onGround()) {
                 setDeltaMovement(dir.normalize().scale(1.65D));

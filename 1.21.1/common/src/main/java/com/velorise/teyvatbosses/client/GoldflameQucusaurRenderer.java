@@ -110,10 +110,12 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         boolean isLoop = (animState == GoldflameQucusaurEntity.STATE_IDLE_GROUND
                 || animState == GoldflameQucusaurEntity.STATE_WALK
                 || animState == GoldflameQucusaurEntity.STATE_GOLDEN_FLAME_HOVER
+                || animState == GoldflameQucusaurEntity.STATE_AERIAL_METEOR_BARRAGE
+                || animState == GoldflameQucusaurEntity.STATE_AERIAL_SWOOP_BREATH
                 || animState == GoldflameQucusaurEntity.STATE_RETURN_FLIGHT
                 || animState == GoldflameQucusaurEntity.STATE_DORMANT
                 || animState == GoldflameQucusaurEntity.STATE_SUBDUED);
-        float stateSec = isLoop ? clientSec : bst.clipTimeSec;
+        float stateSec = isLoop ? clientSec : mapExtendedWindupTime(animState, bst.clipTimeSec);
         if (!targetClipName.equals(bst.curClip)) {
             bst.prevClip = bst.curClip;
             bst.prevTimeSec = bst.lastStateSec;
@@ -165,7 +167,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.scale(-2.0F, -2.0F, 2.0F);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
-        if (animState == GoldflameQucusaurEntity.STATE_BREATH_SWEEP) {
+        if (animState == GoldflameQucusaurEntity.STATE_BREATH_SWEEP || animState == GoldflameQucusaurEntity.STATE_AERIAL_SWOOP_BREATH) {
             poseStack.pushPose();
             for (String bName : new String[]{"root", "pelvis", "torso", "chest", "neck_1", "neck_2", "neck_3", "neck_4", "head"}) {
                 ModelPart bp = bodyModel.getBone(bName);
@@ -198,9 +200,34 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.popPose();
 
 
+        // Rich 3D Combat VFX (Wing Slash Crescents, Molten Drill Vortex, Shockwave Rings, Blazing Dive Cone, Golden Halo)
+        renderCombatVfx(entity, bodyYaw, partialTicks, clientSec, poseStack, buffer);
+
         // Genshin-style Ground Danger Telegraphs (circle / cone / charge lane / dive target)
         renderTelegraphZones(entity, bodyYaw, partialTicks, clientSec, poseStack, buffer);
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+    }
+
+    /**
+     * Smoothly stretches the anticipation windup of melee/breath/dive clips by +0.75s so the
+     * visual strike frame lands 1:1 on the extended server impact tick.
+     */
+    private static float mapExtendedWindupTime(int animState, float t) {
+        return switch (animState) {
+            case GoldflameQucusaurEntity.STATE_WING_SWIPE ->
+                    t < 1.50F ? (t / 1.50F) * 0.75F : 0.75F + (t - 1.50F);
+            case GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM, GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA ->
+                    t < 1.55F ? (t / 1.55F) * 0.80F : 0.80F + (t - 1.55F);
+            case GoldflameQucusaurEntity.STATE_CHARGE_DRILL ->
+                    t < 1.35F ? (t / 1.35F) * 0.60F : 0.60F + (t - 1.35F);
+            case GoldflameQucusaurEntity.STATE_BREATH_SWEEP ->
+                    t < 1.55F ? (t / 1.55F) * 0.80F : 0.80F + (t - 1.55F);
+            case GoldflameQucusaurEntity.STATE_FEATHER_BARRAGE ->
+                    t < 1.45F ? (t / 1.45F) * 0.70F : 0.70F + (t - 1.45F);
+            case GoldflameQucusaurEntity.STATE_DIVE_BOMB ->
+                    t < 1.30F ? (t / 1.30F) * 0.55F : 0.55F + (t - 1.30F);
+            default -> t;
+        };
     }
 
     /**
@@ -366,35 +393,207 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         double oz = tele.z - ez;
         float lockedYaw = entity.getSyncedTelegraphYaw();
 
-        if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && ticks <= 17.0F) {
-            float prog = Mth.clamp(ticks / 16.0F, 0.0F, 1.0F);
+        if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && ticks <= 32.0F) {
+            float prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
             drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 9.0F, prog, 255, 78, 28);
-        } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE) {
-            if (ticks <= 15.0F) {
-                poseStack.pushPose();
-                poseStack.translate(ox, oy, oz);
-                drawTelegraphCone(poseStack, lvc, lockedYaw, 7.5F, 105.0F, Mth.clamp(ticks / 15.0F, 0.0F, 1.0F));
-                poseStack.popPose();
-            } else if (ticks >= 22.0F && ticks <= 38.0F) {
-                poseStack.pushPose();
-                poseStack.translate(ox, oy, oz);
-                drawTelegraphCone(poseStack, lvc, lockedYaw, 7.5F, 105.0F, Mth.clamp((ticks - 22.0F) / 16.0F, 0.0F, 1.0F));
-                poseStack.popPose();
-            } else if (ticks >= 46.0F && ticks <= 60.0F) {
-                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 6.8F, Mth.clamp((ticks - 46.0F) / 14.0F, 0.0F, 1.0F), 255, 130, 24);
-            }
-        } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && ticks <= 13.0F) {
+        } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && ticks <= 32.0F) {
+            float prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
+            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 13.0F, prog, 255, 118, 24);
+            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.08D, oz, 8.8F, prog, 255, 74, 22);
+            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.10D, oz, 4.6F, prog, 255, 210, 82);
+        } else if (st == GoldflameQucusaurEntity.STATE_BREATH_SWEEP && ticks <= 31.0F) {
             poseStack.pushPose();
             poseStack.translate(ox, oy, oz);
-            drawTelegraphLane(poseStack, lvc, lockedYaw, 3.6F, 15.0F, Mth.clamp(ticks / 12.0F, 0.0F, 1.0F));
+            drawTelegraphCone(poseStack, lvc, lockedYaw, 15.5F, 38.0F, Mth.clamp(ticks / 31.0F, 0.0F, 1.0F));
             poseStack.popPose();
-        } else if (st == GoldflameQucusaurEntity.STATE_DIVE_BOMB && ticks <= 24.0F) {
+        } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE) {
+            if (ticks <= 30.0F) {
+                poseStack.pushPose();
+                poseStack.translate(ox, oy, oz);
+                drawTelegraphCone(poseStack, lvc, lockedYaw, 7.6F, 108.0F, Mth.clamp(ticks / 30.0F, 0.0F, 1.0F));
+                poseStack.popPose();
+            } else if (ticks >= 37.0F && ticks <= 53.0F) {
+                poseStack.pushPose();
+                poseStack.translate(ox, oy, oz);
+                drawTelegraphCone(poseStack, lvc, lockedYaw, 7.6F, 108.0F, Mth.clamp((ticks - 37.0F) / 16.0F, 0.0F, 1.0F));
+                poseStack.popPose();
+            } else if (ticks >= 61.0F && ticks <= 75.0F) {
+                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 6.8F, Mth.clamp((ticks - 61.0F) / 14.0F, 0.0F, 1.0F), 255, 130, 24);
+            }
+        } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && ticks <= 27.0F) {
+            poseStack.pushPose();
+            poseStack.translate(ox, oy, oz);
+            drawTelegraphLane(poseStack, lvc, lockedYaw, 3.6F, 16.0F, Mth.clamp(ticks / 27.0F, 0.0F, 1.0F));
+            poseStack.popPose();
+        } else if (st == GoldflameQucusaurEntity.STATE_DIVE_BOMB && ticks <= 40.0F) {
             Vec3 tgt = entity.getSyncedDiveTarget();
             float rad = entity.isFeatherBrokenThisCycle() ? 5.5F : 8.0F;
-            float prog = Mth.clamp(ticks / 20.0F, 0.0F, 1.0F);
+            float prog = Mth.clamp(ticks / 26.0F, 0.0F, 1.0F);
             drawTelegraphCircle(poseStack, lvc, tgt.x - ex, tgt.y - ey + 0.08D, tgt.z - ez,
                     rad, prog, 255, 56, 22);
         }
+    }
+
+    private static void renderCombatVfx(GoldflameQucusaurEntity entity, float bodyYaw, float partialTicks,
+                                        float clientSec, PoseStack poseStack, MultiBufferSource buffer) {
+        int st = entity.getAnimState();
+        float t = entity.getStateTicks() + partialTicks;
+        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+
+        // 1. Golden Flame Form rotating solar aura halo around the boss
+        if (entity.isGoldenFlameActive() && st != GoldflameQucusaurEntity.STATE_DORMANT && st != GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE) {
+            float pulse = 0.78F + 0.22F * Mth.sin(clientSec * 7.5F);
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 2.3D, 0.0D);
+            poseStack.mulPose(Axis.YP.rotationDegrees(clientSec * 85.0F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(18.0F));
+            drawGlowingRing(vc, poseStack.last().pose(), 3.6F, 4.15F, 32, 255, 185, 42, (int) (135 * pulse));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-36.0F));
+            poseStack.mulPose(Axis.YP.rotationDegrees(-clientSec * 140.0F));
+            drawGlowingRing(vc, poseStack.last().pose(), 3.1F, 3.45F, 28, 255, 92, 24, (int) (115 * pulse));
+            poseStack.popPose();
+        }
+
+        // 2. Wing Swipe 3-hit combo: 3D sweeping golden-crimson flame slash crescents + Cyclone Dash ring
+        if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE) {
+            float lockedYaw = entity.getSyncedTelegraphYaw();
+            if (t >= 27.0F && t <= 36.0F) {
+                float p = Mth.clamp((t - 27.0F) / 9.0F, 0.0F, 1.0F);
+                float fade = 1.0F - Math.abs(p - 0.45F) * 1.65F;
+                float leadDeg = lockedYaw + 105.0F - p * 215.0F;
+                drawFlameSlashCrescent(poseStack, vc, leadDeg, 130.0F, 1.0F, 3.0F, 7.9F, 1.75F, Mth.clamp(fade, 0.0F, 1.0F));
+            } else if (t >= 50.0F && t <= 59.0F) {
+                float p = Mth.clamp((t - 50.0F) / 9.0F, 0.0F, 1.0F);
+                float fade = 1.0F - Math.abs(p - 0.45F) * 1.65F;
+                float leadDeg = lockedYaw - 105.0F + p * 215.0F;
+                drawFlameSlashCrescent(poseStack, vc, leadDeg, 130.0F, -1.0F, 3.0F, 7.9F, 1.85F, Mth.clamp(fade, 0.0F, 1.0F));
+            } else if (t >= 73.0F && t <= 86.0F) {
+                float p = Mth.clamp((t - 73.0F) / 13.0F, 0.0F, 1.0F);
+                float fade = p < 0.2F ? p / 0.2F : (p > 0.75F ? (1.0F - p) / 0.25F : 1.0F);
+                float leadDeg = bodyYaw - p * 540.0F;
+                drawFlameSlashCrescent(poseStack, vc, leadDeg, 165.0F, 1.0F, 2.6F, 7.2F, 1.55F, fade);
+                drawFlameSlashCrescent(poseStack, vc, leadDeg + 180.0F, 145.0F, 1.0F, 2.2F, 6.2F, 2.35F, fade * 0.85F);
+            }
+        }
+
+        // 3. Shockwave Slam: expanding molten shockwave ring + upward flame crown on impact
+        if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && t >= 31.0F && t <= 44.0F) {
+            float p = Mth.clamp((t - 31.0F) / 13.0F, 0.0F, 1.0F);
+            float fade = 1.0F - p * p;
+            float rOut = Mth.lerp(p, 2.2F, 9.6F);
+            float rIn = Math.max(0.5F, rOut - 1.65F);
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 0.22D + p * 0.35D, 0.0D);
+            drawGlowingRing(vc, poseStack.last().pose(), rIn, rOut, 40, 255, 135, 28, (int) (215 * fade));
+            drawGlowingRing(vc, poseStack.last().pose(), Math.max(0.4F, rOut - 0.55F), rOut, 40, 255, 240, 155, (int) (240 * fade));
+            poseStack.popPose();
+        }
+
+        // 4. Pyro Ring Nova: 3 expanding concentric golden-crimson eruption rings
+        if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && t >= 31.0F && t <= 62.0F) {
+            for (int wave = 0; wave < 3; wave++) {
+                float wt = t - (31.0F + wave * 10.0F);
+                if (wt >= 0.0F && wt <= 12.0F) {
+                    float p = Mth.clamp(wt / 12.0F, 0.0F, 1.0F);
+                    float fade = 1.0F - p * p;
+                    float baseR = wave == 0 ? 1.8F : (wave == 1 ? 4.4F : 8.4F);
+                    float endR = wave == 0 ? 5.2F : (wave == 1 ? 9.4F : 13.6F);
+                    float rOut = Mth.lerp(p, baseR, endR);
+                    float rIn = Math.max(0.4F, rOut - 1.45F);
+                    poseStack.pushPose();
+                    poseStack.translate(0.0D, 0.24D + p * 0.55D, 0.0D);
+                    drawGlowingRing(vc, poseStack.last().pose(), rIn, rOut, 44, 255, 110 + wave * 25, 24, (int) (220 * fade));
+                    drawGlowingRing(vc, poseStack.last().pose(), Math.max(0.4F, rOut - 0.50F), rOut, 44, 255, 245, 168, (int) (245 * fade));
+                    poseStack.popPose();
+                }
+            }
+        }
+
+        // 5. Charge Drill: 3D conical helical golden-flame drill shroud wrapped around the charging wyvern
+        if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && t >= 26.0F && t <= 44.0F) {
+            float p = Mth.clamp((t - 26.0F) / 18.0F, 0.0F, 1.0F);
+            float fade = p < 0.15F ? p / 0.15F : (p > 0.80F ? (1.0F - p) / 0.20F : 1.0F);
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 2.0D, 0.0D);
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+            Matrix4f mat = poseStack.last().pose();
+            drawTurbulentFlameJet(vc, mat, -3.5F, 5.2F, 2.55F, 0.35F, 10, 10, clientSec * 1.9F, 0.28F, 255, 115, 22, (int) (145 * fade));
+            drawFlameTongues(vc, mat, -3.2F, 5.0F, 2.35F, 0.25F, 12, clientSec * 2.2F, fade);
+            poseStack.popPose();
+        }
+
+        // 6. Dive Bomb: blazing reentry meteor shroud around diving dragon
+        if (st == GoldflameQucusaurEntity.STATE_DIVE_BOMB && t >= 25.0F && t <= 45.0F) {
+            float p = Mth.clamp((t - 25.0F) / 20.0F, 0.0F, 1.0F);
+            float fade = p < 0.15F ? p / 0.15F : (p > 0.85F ? (1.0F - p) / 0.15F : 1.0F);
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 1.8D, 0.0D);
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+            poseStack.mulPose(Axis.XP.rotationDegrees(58.0F));
+            Matrix4f mat = poseStack.last().pose();
+            drawTurbulentFlameJet(vc, mat, -2.5F, 5.5F, 2.8F, 0.45F, 10, 10, clientSec * 2.1F, 0.32F, 255, 92, 18, (int) (165 * fade));
+            drawFlameTongues(vc, mat, -2.2F, 5.2F, 2.6F, 0.30F, 12, clientSec * 2.4F, fade);
+            poseStack.popPose();
+        }
+    }
+
+    private static void drawGlowingRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segs,
+                                        int r, int g, int b, int alpha) {
+        if (alpha <= 4) return;
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (Math.PI * 2.0D * i / segs);
+            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            vc.addVertex(mat, c0 * rIn, 0.0F, s0 * rIn).setColor(r, g, b, alpha / 3);
+            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(r, g, b, alpha);
+            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(r, g, b, alpha);
+            vc.addVertex(mat, c1 * rIn, 0.0F, s1 * rIn).setColor(r, g, b, alpha / 3);
+        }
+    }
+
+    private static void drawFlameSlashCrescent(PoseStack poseStack, VertexConsumer vc,
+                                               float leadDeg, float arcDeg, float trailSign,
+                                               float rIn, float rOut, float yH, float alphaMul) {
+        if (alphaMul <= 0.02F) return;
+        poseStack.pushPose();
+        poseStack.translate(0.0D, yH, 0.0D);
+        Matrix4f m = poseStack.last().pose();
+        int segs = 22;
+        float rMid = rIn + (rOut - rIn) * 0.62F;
+        for (int i = 0; i < segs; i++) {
+            float u0 = i / (float) segs;
+            float u1 = (i + 1) / (float) segs;
+            float d0 = (leadDeg + trailSign * u0 * arcDeg) * Mth.DEG_TO_RAD;
+            float d1 = (leadDeg + trailSign * u1 * arcDeg) * Mth.DEG_TO_RAD;
+            float dx0 = -Mth.sin(d0), dz0 = Mth.cos(d0);
+            float dx1 = -Mth.sin(d1), dz1 = Mth.cos(d1);
+
+            float taper0 = (u0 < 0.08F ? u0 / 0.08F : 1.0F) * (1.0F - u0 * 0.85F);
+            float taper1 = (u1 < 0.08F ? u1 / 0.08F : 1.0F) * (1.0F - u1 * 0.85F);
+            float ro0 = Mth.lerp(taper0, rIn + 0.35F, rOut);
+            float ro1 = Mth.lerp(taper1, rIn + 0.35F, rOut);
+            float rm0 = Mth.lerp(taper0, rIn + 0.25F, rMid);
+            float rm1 = Mth.lerp(taper1, rIn + 0.25F, rMid);
+
+            int aCore0 = Mth.clamp((int) (245 * alphaMul * taper0), 0, 255);
+            int aCore1 = Mth.clamp((int) (245 * alphaMul * taper1), 0, 255);
+            int aGlow0 = Mth.clamp((int) (185 * alphaMul * taper0), 0, 255);
+            int aGlow1 = Mth.clamp((int) (185 * alphaMul * taper1), 0, 255);
+
+            // Inner crimson-orange flame body
+            vc.addVertex(m, dx0 * rIn, -0.18F, dz0 * rIn).setColor(235, 58, 18, 0);
+            vc.addVertex(m, dx0 * rm0,  0.00F, dz0 * rm0).setColor(255, 138, 24, aGlow0);
+            vc.addVertex(m, dx1 * rm1,  0.00F, dz1 * rm1).setColor(255, 138, 24, aGlow1);
+            vc.addVertex(m, dx1 * rIn, -0.18F, dz1 * rIn).setColor(235, 58, 18, 0);
+
+            // Outer blazing white-gold razor edge
+            vc.addVertex(m, dx0 * rm0,  0.00F, dz0 * rm0).setColor(255, 170, 32, aGlow0);
+            vc.addVertex(m, dx0 * ro0,  0.14F, dz0 * ro0).setColor(255, 248, 178, aCore0);
+            vc.addVertex(m, dx1 * ro1,  0.14F, dz1 * ro1).setColor(255, 248, 178, aCore1);
+            vc.addVertex(m, dx1 * rm1,  0.00F, dz1 * rm1).setColor(255, 170, 32, aGlow1);
+        }
+        poseStack.popPose();
     }
 
     private static void drawTelegraphCircle(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
