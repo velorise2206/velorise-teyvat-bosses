@@ -16,6 +16,9 @@
     "client": [
       "com.velorise.teyvatbosses.fabric.VeloriseTeyvatBossesFabricClient"
     ],
+    "modmenu": [
+      "com.velorise.teyvatbosses.fabric.compat.TeyvatBossesModMenuIntegration"
+    ],
     "jade": [
       "com.velorise.teyvatbosses.compat.TeyvatBossesJadePlugin"
     ],

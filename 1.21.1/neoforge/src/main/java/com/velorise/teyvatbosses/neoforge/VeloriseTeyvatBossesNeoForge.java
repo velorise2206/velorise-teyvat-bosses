@@ -112,6 +112,7 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.StructureType;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
 import net.neoforged.neoforge.common.NeoForge;
@@ -635,9 +636,15 @@ public class VeloriseTeyvatBossesNeoForge {
                     })
                     .build());
 
-    public VeloriseTeyvatBossesNeoForge(IEventBus modEventBus) {
+    public VeloriseTeyvatBossesNeoForge(IEventBus modEventBus, ModContainer modContainer) {
         TeyvatBossesConstants.LOGGER.info("Initializing {} (NeoForge 1.21.1)", TeyvatBossesConstants.MOD_NAME);
         TeyvatBossesConfig.load();
+        if (net.neoforged.fml.loading.FMLEnvironment.dist.isClient()) {
+            modContainer.registerExtensionPoint(
+                    net.neoforged.neoforge.client.gui.IConfigScreenFactory.class,
+                    (container, parent) -> new com.velorise.teyvatbosses.client.TeyvatBossesConfigScreen(parent)
+            );
+        }
         ENTITIES.register(modEventBus);
         BLOCKS.register(modEventBus);
         BLOCK_ENTITIES.register(modEventBus);

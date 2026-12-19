@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.client;
 
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
@@ -51,6 +52,10 @@ public final class BossMusicManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null) {
             stopAll(mc);
+            return;
+        }
+        if (!TeyvatBossesConfig.get().enableBossMusic) {
+            fadeOutCurrent();
             return;
         }
         // Ignore dummy/preview entities rendered inside GUIs (JEI, Better Stats, JER)
@@ -127,6 +132,7 @@ public final class BossMusicManager {
 
     private static BooleanSupplier makeKeepAlive(Minecraft mc, LivingEntity boss, BooleanSupplier liveActiveCheck) {
         return () -> {
+            if (!TeyvatBossesConfig.get().enableBossMusic) return false;
             if (mc.player == null || mc.level == null) return false;
             if (boss.level() != mc.level) return false;
             if (!boss.isAlive() || boss.isRemoved()) return false;

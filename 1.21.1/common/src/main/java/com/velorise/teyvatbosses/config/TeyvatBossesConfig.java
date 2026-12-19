@@ -41,6 +41,7 @@ public final class TeyvatBossesConfig {
 
     // [world_and_visuals]
     public boolean enableBossBlockBreaking = true;
+    public boolean enableBossMusic = true;
     public boolean enableCameraShake = true;
     public boolean enableHitstop = true;
     public int locatorSearchRadiusChunks = 96;
@@ -188,7 +189,9 @@ public final class TeyvatBossesConfig {
                         case "hardPerHitCapRatio" -> cfg.hardPerHitCapRatio = Float.parseFloat(val);
                         case "dpsCapPerSecondRatio" -> cfg.dpsCapPerSecondRatio = Float.parseFloat(val);
                         case "enableBossBlockBreaking" -> cfg.enableBossBlockBreaking = Boolean.parseBoolean(val);
+                        case "enableBossMusic" -> cfg.enableBossMusic = Boolean.parseBoolean(val);
                         case "enableCameraShake" -> cfg.enableCameraShake = Boolean.parseBoolean(val);
+                        case "enableMountFireBlockIgnition" -> cfg.enableMountFireBlockIgnition = Boolean.parseBoolean(val);
                         case "enableHitstop" -> cfg.enableHitstop = Boolean.parseBoolean(val);
                         case "locatorSearchRadiusChunks" -> cfg.locatorSearchRadiusChunks = Integer.parseInt(val);
                         case "globalHealthMultiplier" -> cfg.globalHealthMultiplier = Double.parseDouble(val);
@@ -248,10 +251,14 @@ public final class TeyvatBossesConfig {
                     + "[world_and_visuals]%n"
                     + "# Allow Ruin Guard & Primo Geovishap to break obstructing blocks during combat%n"
                     + "enableBossBlockBreaking = %s%n"
+                    + "# Enable client-side boss combat music%n"
+                    + "enableBossMusic = %s%n"
                     + "# Enable client-side camera shake on heavy slams and footsteps%n"
                     + "enableCameraShake = %s%n"
                     + "# Enable client-side impact hitstop and boss pose freeze%n"
                     + "enableHitstop = %s%n"
+                    + "# Allow Qucusaur Mount fireballs to ignite blocks%n"
+                    + "enableMountFireBlockIgnition = %s%n"
                     + "# Boss Compass structure search radius in chunks (16 - 256)%n"
                     + "locatorSearchRadiusChunks = %d%n%n"
                     + "[global_scaling]%n"
@@ -280,7 +287,7 @@ public final class TeyvatBossesConfig {
                     + "hydroTulpaDamageMultiplier = %.2f%n",
                     c.enableDamageCap, c.enableRangeCap, c.rangeCapFalloffStart, c.rangeCapImmuneDistance,
                     c.enableAntiMobArmyCap, c.softPerHitCapRatio, c.hardPerHitCapRatio, c.dpsCapPerSecondRatio,
-                    c.enableBossBlockBreaking, c.enableCameraShake, c.enableHitstop, c.locatorSearchRadiusChunks,
+                    c.enableBossBlockBreaking, c.enableBossMusic, c.enableCameraShake, c.enableHitstop, c.enableMountFireBlockIgnition, c.locatorSearchRadiusChunks,
                     c.globalHealthMultiplier, c.globalDamageMultiplier,
                     c.cryoRegisvineHealthMultiplier, c.cryoRegisvineDamageMultiplier,
                     c.anemoHypostasisHealthMultiplier, c.anemoHypostasisDamageMultiplier,
@@ -326,6 +333,8 @@ public final class TeyvatBossesConfig {
         jadeplumeTerrorshroomDamageMultiplier = clampDouble(jadeplumeTerrorshroomDamageMultiplier, 0.1D, 20.0D);
         thunderManifestationHealthMultiplier = clampDouble(thunderManifestationHealthMultiplier, 0.1D, 20.0D);
         thunderManifestationDamageMultiplier = clampDouble(thunderManifestationDamageMultiplier, 0.1D, 20.0D);
+        hydroTulpaHealthMultiplier = clampDouble(hydroTulpaHealthMultiplier, 0.1D, 20.0D);
+        hydroTulpaDamageMultiplier = clampDouble(hydroTulpaDamageMultiplier, 0.1D, 20.0D);
     }
 
     private static double clampDouble(double v, double lo, double hi) {
