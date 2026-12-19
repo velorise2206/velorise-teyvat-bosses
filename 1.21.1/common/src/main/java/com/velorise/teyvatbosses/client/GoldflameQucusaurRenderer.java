@@ -16,7 +16,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -162,6 +164,22 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.scale(-2.0F, -2.0F, 2.0F);
         poseStack.translate(0.0D, -1.501D, 0.0D);
+
+        if (animState == GoldflameQucusaurEntity.STATE_BREATH_SWEEP) {
+            poseStack.pushPose();
+            for (String bName : new String[]{"root", "pelvis", "torso", "chest", "neck_1", "neck_2", "neck_3", "neck_4", "head"}) {
+                ModelPart bp = bodyModel.getBone(bName);
+                if (bp != null) bp.translateAndRotate(poseStack);
+            }
+            Matrix4f headMat = poseStack.last().pose();
+            Vector4f mPos = new Vector4f(0.0F, 0.19F, -0.72F, 1.0F).mul(headMat);
+            Vector4f mTip = new Vector4f(0.0F, 0.19F, -1.72F, 1.0F).mul(headMat);
+            poseStack.popPose();
+            entity.updateClientMouthTransform(
+                    new Vec3(mPos.x, mPos.y, mPos.z),
+                    new Vec3(mTip.x - mPos.x, mTip.y - mPos.y, mTip.z - mPos.z)
+            );
+        }
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
         VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));

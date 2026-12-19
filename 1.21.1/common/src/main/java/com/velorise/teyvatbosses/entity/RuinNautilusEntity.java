@@ -939,9 +939,14 @@ public class RuinNautilusEntity extends Mob {
     }
 
     private int pickNonRepeat(int[] pool) {
-        int pick = pool[random.nextInt(pool.length)];
-        if (pick == lastAttackId) pick = pool[(random.nextInt(pool.length - 1) + 1) % pool.length];
-        return pick;
+        int[] alt = new int[pool.length];
+        int altCount = 0;
+        for (int cand : pool) {
+            if (cand != lastAttackId) {
+                alt[altCount++] = cand;
+            }
+        }
+        return altCount > 0 ? alt[random.nextInt(altCount)] : pool[random.nextInt(pool.length)];
     }
 
     private boolean isValidCombatTarget(@Nullable LivingEntity le, double range) {

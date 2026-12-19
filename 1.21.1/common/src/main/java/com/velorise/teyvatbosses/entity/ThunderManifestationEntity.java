@@ -400,7 +400,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             // Phase 1 (Normal): Probe deployment -> close Slicing Storm or ranged Sundering Plumes -> repeat until Lock-On!
             if (phase1Step == 0) {
                 chosen = STATE_LIGHTNING_PROBES;
-            } else if (dist < 8.5D) {
+            } else if (dist < 8.5D && lastAttackState != STATE_SLICING_STORM) {
                 chosen = STATE_SLICING_STORM;
             } else if (phase1Step % 3 == 2) {
                 prepareBlinkAtCenter();

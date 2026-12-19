@@ -605,10 +605,14 @@ public class AnemoHypostasisEntity extends Monster {
             attacksSinceTornado = 0;
         } else {
             int[] pool = {ANIM_BUTTERFLY_SWEEP, ANIM_MISSILE_CIRCLE, ANIM_PILLAR_ERUPTION, ANIM_CLAP_SLAM, ANIM_VACUUM_IMPLOSION};
-            chosen = pool[random.nextInt(pool.length)];
-            if (chosen == lastAttackAnim) {
-                chosen = pool[(random.nextInt(pool.length - 1) + 1) % pool.length];
+            int[] alt = new int[pool.length];
+            int altCount = 0;
+            for (int cand : pool) {
+                if (cand != lastAttackAnim) {
+                    alt[altCount++] = cand;
+                }
             }
+            chosen = altCount > 0 ? alt[random.nextInt(altCount)] : pool[random.nextInt(pool.length)];
         }
         lastAttackAnim = chosen;
 
