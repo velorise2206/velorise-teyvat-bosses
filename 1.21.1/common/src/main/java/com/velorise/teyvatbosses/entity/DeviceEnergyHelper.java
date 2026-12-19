@@ -147,6 +147,21 @@ public final class DeviceEnergyHelper {
         return Mth.clamp(data.copyTag().getFloat(TAG_HULL_HP), 1.0F, defaultMaxHp);
     }
 
+    /** Appends concise energy capacity tooltip onto Redstone Block (100), Condensed Redstone (900), and Eternal Storm Battery (Infinite). */
+    public static void appendFuelTooltip(ItemStack stack, List<Component> tooltip) {
+        if (stack.isEmpty()) return;
+        if (isEternalBattery(stack)) {
+            tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.fuel_energy_infinite")
+                    .withStyle(ChatFormatting.LIGHT_PURPLE));
+        } else if (isCondensedRedstone(stack)) {
+            tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.fuel_energy", 900)
+                    .withStyle(ChatFormatting.RED));
+        } else if (stack.is(Items.REDSTONE_BLOCK)) {
+            tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.fuel_energy", 100)
+                    .withStyle(ChatFormatting.RED));
+        }
+    }
+
     /** Appends color-coded hull integrity tooltip lines onto a damaged core/hull/chassis ItemStack. */
     public static void appendHullTooltip(ItemStack stack, List<Component> tooltip) {
         if (stack.isEmpty()) return;

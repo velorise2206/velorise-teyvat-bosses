@@ -21,6 +21,8 @@ import net.neoforged.neoforge.client.event.CustomizeGuiOverlayEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
+import com.velorise.teyvatbosses.entity.DeviceEnergyHelper;
+import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 @EventBusSubscriber(modid = TeyvatBossesConstants.MOD_ID, bus = EventBusSubscriber.Bus.GAME, value = Dist.CLIENT)
@@ -128,5 +130,10 @@ public final class VeloriseTeyvatBossesNeoForgeClientEvents {
             event.setCanceled(true);
             event.setIncrement(customInc);
         }
+    }
+
+    @SubscribeEvent
+    public static void onItemTooltip(ItemTooltipEvent event) {
+        DeviceEnergyHelper.appendFuelTooltip(event.getItemStack(), event.getToolTip());
     }
 }

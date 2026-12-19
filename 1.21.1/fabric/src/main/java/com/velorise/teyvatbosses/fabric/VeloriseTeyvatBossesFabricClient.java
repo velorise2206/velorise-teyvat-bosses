@@ -89,6 +89,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import com.velorise.teyvatbosses.entity.DeviceEnergyHelper;
+import net.fabricmc.fabric.api.client.item.v1.ItemTooltipCallback;
 import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.resource.ResourceManagerHelper;
 import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
@@ -244,5 +246,7 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
             GoldflameQucusaurClientController.renderHud(gui);
             JadeplumeMountClientController.renderHud(gui);
         });
+        ItemTooltipCallback.EVENT.register((stack, tooltipContext, tooltipType, lines) ->
+                DeviceEnergyHelper.appendFuelTooltip(stack, lines));
     }
 }
