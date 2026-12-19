@@ -19,9 +19,9 @@ import java.util.function.Consumer;
  * </ul>
  */
 public final class GoldflameQucusaurClientController {
-    public static final float THIRD_PERSON_ZOOM_GROUND = 6.8F;
-    public static final float THIRD_PERSON_ZOOM_FLY = 7.8F;
-    public static final float THIRD_PERSON_ZOOM_BOOST = 8.6F;
+    public static final float THIRD_PERSON_ZOOM_GROUND = 10.5F;
+    public static final float THIRD_PERSON_ZOOM_FLY = 12.0F;
+    public static final float THIRD_PERSON_ZOOM_BOOST = 13.5F;
     private static float smoothZoom = THIRD_PERSON_ZOOM_GROUND;
     private static float prevCamRoll = 0.0F;
     private static float curCamRoll = 0.0F;

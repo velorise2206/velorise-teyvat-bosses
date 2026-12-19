@@ -226,9 +226,9 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("primo_infused_stone", () -> EntityType.Builder.<PrimoInfusedStoneEntity>of(PrimoInfusedStoneEntity::new, MobCategory.MISC)
                     .sized(1.3F, 2.2F).clientTrackingRange(14).updateInterval(2).build("primo_infused_stone"));
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameQucusaurEntity>> GOLDFLAME_QUCUSAUR =
-            ENTITIES.register("goldflame_qucusaur", () -> EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(5.76F, 6.84F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
+            ENTITIES.register("goldflame_qucusaur", () -> EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER).sized(4.90F, 5.82F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameQucusaurMountEntity>> GOLDFLAME_QUCUSAUR_MOUNT =
-            ENTITIES.register("goldflame_qucusaur_mount", () -> EntityType.Builder.of(GoldflameQucusaurMountEntity::new, MobCategory.CREATURE).sized(2.0F, 2.3F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur_mount"));
+            ENTITIES.register("goldflame_qucusaur_mount", () -> EntityType.Builder.of(GoldflameQucusaurMountEntity::new, MobCategory.CREATURE).sized(4.90F, 5.82F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur_mount"));
     public static final DeferredHolder<EntityType<?>, EntityType<FlamewindFeatherEntity>> FLAMEWIND_FEATHER =
             ENTITIES.register("flamewind_feather", () -> EntityType.Builder.<FlamewindFeatherEntity>of(FlamewindFeatherEntity::new, MobCategory.MISC).sized(1.0F, 2.2F).fireImmune().clientTrackingRange(12).build("flamewind_feather"));
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameFireballEntity>> GOLDFLAME_FIREBALL =

@@ -100,8 +100,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private Vec3 dashDir = Vec3.ZERO;
     private float prevBankRoll = 0.0F;
     private float prevFlightPitch = 0.0F;
-    private double smoothSeatH = 1.53D;
-    private double smoothSeatFwd = 0.14D;
+    private double smoothSeatH = 3.855D;
+    private double smoothSeatFwd = 0.308D;
 
     public GoldflameQucusaurMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -250,7 +250,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, net.minecraft.world.entity.EntityDimensions dims, float scale) {
-        return new Vec3(0.0D, 1.53D, -0.14D);
+        return new Vec3(0.0D, 3.855D, -0.306D);
     }
 
     @Override
@@ -260,8 +260,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         // Seat 0 (Owner driver) sits on the main saddle; Seat 1 (Co-passenger) sits neatly behind on the spine.
         int seatIdx = getPassengers().indexOf(passenger);
         boolean isCoPassenger = seatIdx > 0;
-        double targetH = isCoPassenger ? 1.50D : 1.56D;
-        double targetFwd = isCoPassenger ? -0.78D : 0.125D;
+        double targetH = isCoPassenger ? 3.70D : 3.855D;
+        double targetFwd = isCoPassenger ? -1.92D : 0.308D;
         if (!isCoPassenger) {
             smoothSeatH = Mth.lerp(0.25D, smoothSeatH, targetH);
             smoothSeatFwd = Mth.lerp(0.25D, smoothSeatFwd, targetFwd);
@@ -461,7 +461,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
             if (getPhlogiston() >= 15.0F) {
                 setPhlogiston(getPhlogiston() - 15.0F);
             }
-            Vec3 mouth = position().add(look.scale(1.9D)).add(0.0D, 1.75D, 0.0D);
+            Vec3 mouth = position().add(look.scale(4.65D)).add(0.0D, 4.32D, 0.0D);
             GoldflameFireballEntity.spawn(level(), player, mouth, look, 2.05F, 15.0F, 2.8F, true);
             level().playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.NEUTRAL, 1.15F, 0.92F);
         } else {
@@ -733,10 +733,10 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 Vec3 dir = (rider != null)
                         ? rider.getLookAngle().normalize()
                         : Vec3.directionFromRotation(0.0F, yBodyRot).normalize();
-                Vec3 mouth = position().add(0.0D, 1.58D, 0.0D).add(dir.scale(1.65D));
+                Vec3 mouth = position().add(0.0D, 3.90D, 0.0D).add(dir.scale(4.07D));
                 float heatFactor = Mth.clamp(getActionTicks() / 80.0F, 0.0F, 1.0F);
                 double range = 17.0D + heatFactor * 4.0D;
-                GoldflameQucusaurEntity.spawnIceAndFireBreathParticles(this, mouth, dir, range, 0.95F, heatFactor);
+                GoldflameQucusaurEntity.spawnIceAndFireBreathParticles(this, mouth, dir, range, 1.25F, heatFactor);
             }
             return;
         }
@@ -856,7 +856,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                     double maxReach = 17.0D + heatFactor * 4.0D;
                     double hitR = 1.6D + heatFactor * 0.5D;
                     Vec3 look = player.getLookAngle().normalize();
-                    Vec3 mouth = position().add(0.0D, 1.75D, 0.0D).add(look.scale(1.6D));
+                    Vec3 mouth = position().add(0.0D, 4.32D, 0.0D).add(look.scale(3.95D));
                     for (double d = 1.5D; d <= maxReach; d += 2.0D) {
                         Vec3 pt = mouth.add(look.scale(d));
                         AABB box = new AABB(pt.x - hitR, pt.y - hitR, pt.z - hitR, pt.x + hitR, pt.y + hitR, pt.z + hitR);
@@ -907,7 +907,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     }
 
     public void commandFireballAt(ServerLevel sl, LivingEntity target) {
-        Vec3 mouth = position().add(0.0D, 1.75D, 0.0D);
+        Vec3 mouth = position().add(0.0D, 4.32D, 0.0D);
         Vec3 dir = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(mouth).normalize();
         float yaw = (float) (Mth.atan2(dir.z, dir.x) * (180.0D / Math.PI)) - 90.0F;
         setYRot(yaw);
@@ -915,6 +915,11 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         yHeadRot = yaw;
         GoldflameFireballEntity.spawn(sl, this, mouth, dir, 1.60F, 14.0F, 2.5F, true);
         sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.PLAYERS, 1.3F, 0.95F);
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(7.0D);
     }
 
     @Override

@@ -7,6 +7,7 @@ import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -15,11 +16,13 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.model.geom.ModelPart;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -40,20 +43,53 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
     private static final ResourceLocation BOSS_MUSIC_ID =
             TeyvatBossesConstants.id("music.goldflame_qucusaur_theme");
 
-    private static final float BOSS_BLEND_DURATION_SEC = 0.35F;
+    private static final class BonePose {
+        float x, y, z;
+        float xRot, yRot, zRot;
+        float xScale = 1.0F, yScale = 1.0F, zScale = 1.0F;
 
-    private static final class BossBlendState {
-        String prevClip;
-        float prevTimeSec;
-        String curClip;
-        float blendStartSec;
-        float lastClientSec;
-        float lastStateSec;
-        float clipTimeSec;
-        int lastAnimState = -1;
+        void capture(ModelPart p) {
+            this.x = p.x;
+            this.y = p.y;
+            this.z = p.z;
+            this.xRot = p.xRot;
+            this.yRot = p.yRot;
+            this.zRot = p.zRot;
+            this.xScale = p.xScale;
+            this.yScale = p.yScale;
+            this.zScale = p.zScale;
+        }
+
+        void copyFrom(BonePose o) {
+            this.x = o.x;
+            this.y = o.y;
+            this.z = o.z;
+            this.xRot = o.xRot;
+            this.yRot = o.yRot;
+            this.zRot = o.zRot;
+            this.xScale = o.xScale;
+            this.yScale = o.yScale;
+            this.zScale = o.zScale;
+        }
     }
 
-    private final Map<GoldflameQucusaurEntity, BossBlendState> bossBlendStates = new WeakHashMap<>();
+    private static final class AnimSM {
+        String lastClip = null;
+        int lastEpoch = -1;
+        int lastAnimState = -1;
+        float clipStartTick = 0.0F;
+        float blendStartTick = -100.0F;
+        float blendDurTicks = 5.0F;
+        boolean hasLastPose = false;
+        boolean wasHitstop = false;
+        float frozenEvalSec = 0.0F;
+        int lastShakeState = -1;
+        int lastShakeTick = -1;
+        final Map<String, BonePose> fromPose = new HashMap<>(40);
+        final Map<String, BonePose> lastPose = new HashMap<>(40);
+    }
+
+    private final Map<GoldflameQucusaurEntity, AnimSM> animStates = new WeakHashMap<>();
     private final GoldflameQucusaurModel<GoldflameQucusaurEntity> bodyModel;
     private final GoldflameQucusaurModel<GoldflameQucusaurEntity> emissiveModel;
 
@@ -61,12 +97,37 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         super(ctx);
         this.bodyModel = new GoldflameQucusaurModel<>(ctx.bakeLayer(GoldflameQucusaurModel.LAYER_LOCATION));
         this.emissiveModel = new GoldflameQucusaurModel<>(ctx.bakeLayer(GoldflameQucusaurModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 4.8F;
+        this.shadowRadius = 4.08F;
     }
 
     @Override
     public ResourceLocation getTextureLocation(GoldflameQucusaurEntity entity) {
         return TEXTURE;
+    }
+
+    private static float blendDurationFor(int animState) {
+        return switch (animState) {
+            case GoldflameQucusaurEntity.STATE_FIREBALL_BURST -> 2.5F;
+            case GoldflameQucusaurEntity.STATE_WING_SWIPE,
+                 GoldflameQucusaurEntity.STATE_CHARGE_DRILL,
+                 GoldflameQucusaurEntity.STATE_DIVE_BOMB -> 3.0F;
+            case GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM,
+                 GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA,
+                 GoldflameQucusaurEntity.STATE_BREATH_SWEEP,
+                 GoldflameQucusaurEntity.STATE_CRASH_STUN -> 4.0F;
+            default -> 6.0F;
+        };
+    }
+
+    private static float wrapRad(float rad) {
+        float twoPi = (float) (Math.PI * 2.0D);
+        float r = (rad + (float) Math.PI) % twoPi;
+        if (r < 0.0F) r += twoPi;
+        return r - (float) Math.PI;
+    }
+
+    private static float lerpAngleRad(float from, float to, float alpha) {
+        return from + wrapRad(to - from) * alpha;
     }
 
     @Override
@@ -84,29 +145,41 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                         && entity.getAnimState() != GoldflameQucusaurEntity.STATE_DORMANT
                         && entity.getAnimState() != GoldflameQucusaurEntity.STATE_RETURN_FLIGHT
                         && entity.getAnimState() != GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE
-                && entity.getAnimState() != GoldflameQucusaurEntity.STATE_SUBDUED);
-        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
-        float clientSec = (entity.tickCount + partialTicks) / 20.0F;
-        int animState = entity.getAnimState();
+                        && entity.getAnimState() != GoldflameQucusaurEntity.STATE_SUBDUED);
 
+        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+        float liveTick = entity.tickCount + partialTicks;
+        float clientSec = liveTick / 20.0F;
+        int animState = entity.getAnimState();
+        int animEpoch = entity.getAnimEpoch();
         String targetClipName = entity.getActiveAnimationClip();
-        BossBlendState bst = bossBlendStates.computeIfAbsent(entity, e -> {
-            BossBlendState b = new BossBlendState();
-            b.curClip = targetClipName;
-            b.blendStartSec = clientSec - BOSS_BLEND_DURATION_SEC;
-            b.lastClientSec = clientSec;
-            b.lastStateSec = clientSec;
-            b.lastAnimState = animState;
-            return b;
+
+        AnimSM sm = animStates.computeIfAbsent(entity, e -> {
+            AnimSM s = new AnimSM();
+            s.lastClip = targetClipName;
+            s.lastEpoch = animEpoch;
+            s.lastAnimState = animState;
+            s.clipStartTick = liveTick;
+            s.blendStartTick = liveTick - 20.0F;
+            return s;
         });
-        float bdt = Math.max(0.0F, Math.min(0.10F, clientSec - bst.lastClientSec));
-        bst.lastClientSec = clientSec;
-        if (animState != bst.lastAnimState) {
-            bst.lastAnimState = animState;
-            bst.clipTimeSec = 0.0F;
-        } else {
-            bst.clipTimeSec += bdt;
+
+        // Detect clip or animEpoch transition -> snapshot all 33 bones for shortest-arc crossfade
+        if (sm.lastClip != null && (!sm.lastClip.equals(targetClipName) || sm.lastEpoch != animEpoch || sm.lastAnimState != animState)) {
+            if (sm.hasLastPose) {
+                for (Map.Entry<String, BonePose> e : sm.lastPose.entrySet()) {
+                    sm.fromPose.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
+                }
+            }
+            sm.blendStartTick = liveTick;
+            sm.blendDurTicks = blendDurationFor(animState);
+            sm.clipStartTick = liveTick;
+            sm.lastClip = targetClipName;
+            sm.lastEpoch = animEpoch;
+            sm.lastAnimState = animState;
+            sm.wasHitstop = false;
         }
+
         boolean isLoop = (animState == GoldflameQucusaurEntity.STATE_IDLE_GROUND
                 || animState == GoldflameQucusaurEntity.STATE_WALK
                 || animState == GoldflameQucusaurEntity.STATE_GOLDEN_FLAME_HOVER
@@ -115,54 +188,69 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 || animState == GoldflameQucusaurEntity.STATE_RETURN_FLIGHT
                 || animState == GoldflameQucusaurEntity.STATE_DORMANT
                 || animState == GoldflameQucusaurEntity.STATE_SUBDUED);
-        float stateSec = isLoop ? clientSec : mapExtendedWindupTime(animState, bst.clipTimeSec);
-        if (!targetClipName.equals(bst.curClip)) {
-            bst.prevClip = bst.curClip;
-            bst.prevTimeSec = bst.lastStateSec;
-            bst.curClip = targetClipName;
-            bst.blendStartSec = clientSec;
-        } else if (bst.prevClip != null) {
-            bst.prevTimeSec += bdt;
-        }
-        bst.lastStateSec = stateSec;
 
-        float rawBlend = Mth.clamp((clientSec - bst.blendStartSec) / BOSS_BLEND_DURATION_SEC, 0.0F, 1.0F);
-        float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
+        float rawClipSec = Math.max(0.0F, (liveTick - sm.clipStartTick) / 20.0F);
+        float liveEvalSec = isLoop ? clientSec : mapExtendedWindupTime(animState, rawClipSec);
+
+        // Distance-attenuated cinematic hitstop triggers on heavy impacts
+        triggerCombatCameraShake(entity, sm);
+
+        // True Ruin-Guard-style Hitstop pose freeze
+        float evalSec;
+        if (BossCameraShake.isHitstopActive()) {
+            if (!sm.wasHitstop) {
+                sm.wasHitstop = true;
+                sm.frozenEvalSec = liveEvalSec;
+            }
+            evalSec = sm.frozenEvalSec;
+        } else {
+            sm.wasHitstop = false;
+            evalSec = liveEvalSec;
+        }
 
         bodyModel.resetPose(false);
-        BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("goldflame_qucusaur", bst.curClip);
-        if (bst.prevClip != null && blend < 0.999F) {
-            BedrockAnimationLoader.Clip prevClip = BedrockAnimationLoader.getClip("goldflame_qucusaur", bst.prevClip);
-            if (prevClip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, prevClip, bst.prevTimeSec, 1.0F - blend, false);
-            }
-            if (clip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, stateSec, blend, false);
-            }
-        } else {
-            bst.prevClip = null;
-            if (clip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
+        BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("goldflame_qucusaur", targetClipName);
+        if (clip != null) {
+            BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, evalSec, 1.0F, false);
+        }
+
+        // Shortest-arc 3-axis Pose-Snapshot crossfade (eliminates 720->0 spin-back and wing twisting)
+        float rawAlpha = (sm.blendDurTicks > 0.01F)
+                ? Mth.clamp((liveTick - sm.blendStartTick) / sm.blendDurTicks, 0.0F, 1.0F)
+                : 1.0F;
+        if (rawAlpha < 0.999F && !sm.fromPose.isEmpty()) {
+            float alpha = rawAlpha * rawAlpha * (3.0F - 2.0F * rawAlpha);
+            for (String bname : GoldflameQucusaurModel.ALL_BONES) {
+                ModelPart part = bodyModel.getBone(bname);
+                BonePose from = sm.fromPose.get(bname);
+                if (part == null || from == null) continue;
+                part.x = Mth.lerp(alpha, from.x, part.x);
+                part.y = Mth.lerp(alpha, from.y, part.y);
+                part.z = Mth.lerp(alpha, from.z, part.z);
+                part.xRot = lerpAngleRad(from.xRot, part.xRot, alpha);
+                part.yRot = lerpAngleRad(from.yRot, part.yRot, alpha);
+                part.zRot = lerpAngleRad(from.zRot, part.zRot, alpha);
+                part.xScale = Mth.lerp(alpha, from.xScale, part.xScale);
+                part.yScale = Mth.lerp(alpha, from.yScale, part.yScale);
+                part.zScale = Mth.lerp(alpha, from.zScale, part.zScale);
             }
         }
-        // Organic aerodynamic wind-flutter ripple when gliding
-        if ("fly_glide".equals(bst.curClip)) {
-            var wlf = bodyModel.getBone("wing_l_forearm");
-            var wln = bodyModel.getBone("wing_l_fan");
-            var wrf = bodyModel.getBone("wing_r_forearm");
-            var wrn = bodyModel.getBone("wing_r_fan");
-            {
-                float flL = (Mth.sin(clientSec * 10.5F) * 3.6F + Mth.sin(clientSec * 17.3F + 0.6F) * 1.5F) * Mth.DEG_TO_RAD;
-                float flR = (Mth.sin(clientSec * 10.5F + 0.45F) * 3.6F + Mth.sin(clientSec * 17.3F + 1.4F) * 1.5F) * Mth.DEG_TO_RAD;
-                if (wlf != null) wlf.zRot += Mth.sin(clientSec * 10.5F - 0.55F) * 1.5F * Mth.DEG_TO_RAD;
-                if (wrf != null) wrf.zRot -= Mth.sin(clientSec * 10.5F - 0.10F) * 1.5F * Mth.DEG_TO_RAD;
-                if (wln != null) { wln.zRot += flL; wln.xRot += Mth.cos(clientSec * 13.0F) * 2.0F * Mth.DEG_TO_RAD; }
-                if (wrn != null) { wrn.zRot -= flR; wrn.xRot += Mth.cos(clientSec * 13.0F + 0.7F) * 2.0F * Mth.DEG_TO_RAD; }
+
+        // Snapshot pure clip-blended pose into lastPose BEFORE procedural overlays so transitions stay drift-free
+        for (String bname : GoldflameQucusaurModel.ALL_BONES) {
+            ModelPart part = bodyModel.getBone(bname);
+            if (part != null) {
+                sm.lastPose.computeIfAbsent(bname, k -> new BonePose()).capture(part);
             }
         }
+        sm.hasLastPose = true;
+
+        // Procedural secondary motion (head/neck player tracking, hurt flinch, glide wing flutter)
+        applyProceduralSecondaryMotion(entity, animState, targetClipName, bodyYaw, clientSec);
+
         emissiveModel.copyPoseFrom(bodyModel);
 
-        final float modelScale = 1.8F; // 0.9x of original 2.0F boss scale
+        final float modelScale = 1.53F; // 0.85x of previous 1.8F boss scale
 
         // Compute pure entity-local -> world mouth offset using a fresh identity PoseStack
         // (avoids camera-relative translation contamination from the render PoseStack)
@@ -184,29 +272,35 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             );
         }
 
+        // High-frequency model-space impact shudder on slams and hitstop frames
+        float shudder = computeImpactShudder(animState, entity.getStateTicks() + partialTicks, sm.wasHitstop);
+        double shudderX = shudder > 0.0F ? Mth.sin(liveTick * 31.0F) * shudder : 0.0D;
+        double shudderZ = shudder > 0.0F ? Mth.cos(liveTick * 27.0F) * shudder : 0.0D;
+
         poseStack.pushPose();
+        poseStack.translate(shudderX, 0.0D, shudderZ);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.scale(-modelScale, -modelScale, modelScale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
-        // Pulsing molten-gold emissive layer (brightens during Golden Flame form)
+        // Pulsing molten-gold emissive layer (brightens during Golden Flame airborne form)
+        boolean airborneGolden = entity.isGoldenFlameActive() && entity.isAirborneState();
         float pulse = entity.isDormant()
                 ? 0.28F + 0.10F * Mth.sin(clientSec * 1.6F)
-                : (entity.isGoldenFlameActive()
+                : (airborneGolden
                     ? 0.85F + 0.15F * Mth.sin(clientSec * 8.0F)
                     : 0.65F + 0.20F * Mth.sin(clientSec * 3.5F));
         int alpha = Mth.clamp((int) (pulse * 255.0F), 90, 255);
         int emissiveColor = (alpha << 24) | 0x00FFFFFF;
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE));
+        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
         poseStack.popPose();
 
-
-        // Rich 3D Combat VFX (Wing Slash Crescents, Molten Drill Vortex, Shockwave Rings, Blazing Dive Cone, Golden Halo)
+        // Rich 3D Combat VFX (Wing Slash Crescents, Breath Torrent, Molten Drill Vortex, Shockwave Rings, Blazing Dive Cone, Golden Halo)
         renderCombatVfx(entity, bodyYaw, partialTicks, clientSec, poseStack, buffer);
 
         // Genshin-style Ground Danger Telegraphs (circle / cone / charge lane / dive target)
@@ -214,26 +308,161 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
+    private void applyProceduralSecondaryMotion(GoldflameQucusaurEntity entity, int animState,
+                                                String targetClip, float bodyYaw, float clientSec) {
+        ModelPart torso = bodyModel.getBone("torso");
+        ModelPart neck2 = bodyModel.getBone("neck_2");
+        ModelPart neck4 = bodyModel.getBone("neck_4");
+        ModelPart head = bodyModel.getBone("head");
+
+        // 1. Live neck + head look-at tracking toward the player during idle, walk, and fireball windup
+        if (head != null && (animState == GoldflameQucusaurEntity.STATE_IDLE_GROUND
+                || animState == GoldflameQucusaurEntity.STATE_WALK
+                || animState == GoldflameQucusaurEntity.STATE_FIREBALL_BURST)) {
+            Player localPlayer = Minecraft.getInstance().player;
+            if (localPlayer != null && localPlayer.distanceToSqr(entity) < 36.0D * 36.0D) {
+                double dx = localPlayer.getX() - entity.getX();
+                double dy = localPlayer.getEyeY() - (entity.getY() + 4.4D);
+                double dz = localPlayer.getZ() - entity.getZ();
+                double horiz = Math.max(0.5D, Math.hypot(dx, dz));
+                float desiredYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+                float relYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - bodyYaw), -36.0F, 36.0F);
+                float relPitch = Mth.clamp((float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG), -26.0F, 26.0F);
+                float w = (animState == GoldflameQucusaurEntity.STATE_FIREBALL_BURST) ? 0.85F : 0.65F;
+                if (neck2 != null) {
+                    neck2.yRot += relYaw * Mth.DEG_TO_RAD * w * 0.25F;
+                    neck2.xRot += relPitch * Mth.DEG_TO_RAD * w * 0.20F;
+                }
+                if (neck4 != null) {
+                    neck4.yRot += relYaw * Mth.DEG_TO_RAD * w * 0.30F;
+                    neck4.xRot += relPitch * Mth.DEG_TO_RAD * w * 0.25F;
+                }
+                head.yRot += relYaw * Mth.DEG_TO_RAD * w * 0.45F;
+                head.xRot += relPitch * Mth.DEG_TO_RAD * w * 0.55F;
+            }
+        }
+
+        // 2. Hurt flinch micro-recoil when struck
+        if (entity.hurtTime > 0 && torso != null && animState != GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE) {
+            float hurtFrac = (float) entity.hurtTime / (float) Math.max(1, entity.hurtDuration);
+            float kick = Mth.sin(hurtFrac * (float) Math.PI) * 0.085F;
+            torso.xRot -= kick;
+            if (head != null) head.xRot -= kick * 0.8F;
+        }
+
+        // 3. Organic aerodynamic wind-flutter ripple when gliding
+        if ("fly_glide".equals(targetClip)) {
+            ModelPart wlf = bodyModel.getBone("wing_l_forearm");
+            ModelPart wln = bodyModel.getBone("wing_l_fan");
+            ModelPart wrf = bodyModel.getBone("wing_r_forearm");
+            ModelPart wrn = bodyModel.getBone("wing_r_fan");
+            float flL = (Mth.sin(clientSec * 10.5F) * 3.6F + Mth.sin(clientSec * 17.3F + 0.6F) * 1.5F) * Mth.DEG_TO_RAD;
+            float flR = (Mth.sin(clientSec * 10.5F + 0.45F) * 3.6F + Mth.sin(clientSec * 17.3F + 1.4F) * 1.5F) * Mth.DEG_TO_RAD;
+            if (wlf != null) wlf.zRot += Mth.sin(clientSec * 10.5F - 0.55F) * 1.5F * Mth.DEG_TO_RAD;
+            if (wrf != null) wrf.zRot -= Mth.sin(clientSec * 10.5F - 0.10F) * 1.5F * Mth.DEG_TO_RAD;
+            if (wln != null) { wln.zRot += flL; wln.xRot += Mth.cos(clientSec * 13.0F) * 2.0F * Mth.DEG_TO_RAD; }
+            if (wrn != null) { wrn.zRot -= flR; wrn.xRot += Mth.cos(clientSec * 13.0F + 0.7F) * 2.0F * Mth.DEG_TO_RAD; }
+        }
+    }
+
+    private static float computeImpactShudder(int animState, float stateTicks, boolean inHitstop) {
+        if (inHitstop) return 0.075F;
+        if (animState == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && stateTicks >= 31.0F && stateTicks <= 36.0F) {
+            return 0.085F * (1.0F - (stateTicks - 31.0F) / 5.0F);
+        }
+        if (animState == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA) {
+            for (float peak : new float[]{31.0F, 41.0F, 51.0F}) {
+                if (stateTicks >= peak && stateTicks <= peak + 4.5F) {
+                    return 0.075F * (1.0F - (stateTicks - peak) / 4.5F);
+                }
+            }
+        }
+        if (animState == GoldflameQucusaurEntity.STATE_WING_SWIPE && stateTicks >= 77.0F && stateTicks <= 85.0F) {
+            return 0.045F;
+        }
+        return 0.0F;
+    }
+
+    private static void triggerCombatCameraShake(GoldflameQucusaurEntity entity, AnimSM sm) {
+        int st = entity.getAnimState();
+        int t = entity.getStateTicks();
+        if (st == sm.lastShakeState && t == sm.lastShakeTick) return;
+
+        Vec3 pos = entity.position();
+        if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && t == 31) {
+            BossCameraShake.triggerHitstop(pos, 3, 0.70F, 28.0D);
+        } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && (t == 31 || t == 41 || t == 51)) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.58F + ((t - 31) / 10) * 0.08F, 28.0D);
+        } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 78) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.62F, 24.0D);
+        } else if (st == GoldflameQucusaurEntity.STATE_DIVE_BOMB && t == 36) {
+            BossCameraShake.triggerHitstop(pos, 3, 0.75F, 30.0D);
+        } else {
+            return;
+        }
+        sm.lastShakeState = st;
+        sm.lastShakeTick = t;
+    }
+
     /**
-     * Smoothly stretches the anticipation windup of melee/breath/dive clips by +0.75s so the
-     * visual strike frame lands 1:1 on the extended server impact tick.
+     * C1-continuous ease-in windup curve: compresses slowly at the start of anticipation,
+     * then accelerates smoothly to 1.0x speed right at the impact splice (no speed-jump kink).
+     */
+    private static float smoothWindup(float t, float origImpact, float extImpact) {
+        if (t >= extImpact) return origImpact + (t - extImpact);
+        float u = Mth.clamp(t / extImpact, 0.0F, 1.0F);
+        float k = extImpact / origImpact;
+        float a = 0.22F;
+        float p = (k - a) / (1.0F - a);
+        return origImpact * (a * u + (1.0F - a) * (float) Math.pow(u, p));
+    }
+
+    /**
+     * Smoothly stretches anticipation windups using C1 ease-in curves and drives a 3-pulse
+     * wing-slam cadence for STATE_PYRO_RING_NOVA so the boss never freezes between waves.
      */
     private static float mapExtendedWindupTime(int animState, float t) {
         return switch (animState) {
-            case GoldflameQucusaurEntity.STATE_WING_SWIPE ->
-                    t < 1.50F ? (t / 1.50F) * 0.75F : 0.75F + (t - 1.50F);
-            case GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM, GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA ->
-                    t < 1.55F ? (t / 1.55F) * 0.80F : 0.80F + (t - 1.55F);
-            case GoldflameQucusaurEntity.STATE_CHARGE_DRILL ->
-                    t < 1.35F ? (t / 1.35F) * 0.60F : 0.60F + (t - 1.35F);
-            case GoldflameQucusaurEntity.STATE_BREATH_SWEEP ->
-                    t < 1.55F ? (t / 1.55F) * 0.80F : 0.80F + (t - 1.55F);
-            case GoldflameQucusaurEntity.STATE_FEATHER_BARRAGE ->
-                    t < 1.45F ? (t / 1.45F) * 0.70F : 0.70F + (t - 1.45F);
-            case GoldflameQucusaurEntity.STATE_DIVE_BOMB ->
-                    t < 1.30F ? (t / 1.30F) * 0.55F : 0.55F + (t - 1.30F);
+            case GoldflameQucusaurEntity.STATE_WING_SWIPE -> smoothWindup(t, 0.75F, 1.50F);
+            case GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM -> smoothWindup(t, 0.80F, 1.55F);
+            case GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA -> mapPyroRingNovaTime(t);
+            case GoldflameQucusaurEntity.STATE_CHARGE_DRILL -> smoothWindup(t, 0.60F, 1.35F);
+            case GoldflameQucusaurEntity.STATE_BREATH_SWEEP -> smoothWindup(t, 0.80F, 1.55F);
+            case GoldflameQucusaurEntity.STATE_FEATHER_BARRAGE -> smoothWindup(t, 0.70F, 1.45F);
+            case GoldflameQucusaurEntity.STATE_DIVE_BOMB -> smoothWindup(t, 0.55F, 1.30F);
+            case GoldflameQucusaurEntity.STATE_FIREBALL_BURST -> {
+                // Stretch 0.60s mount_fireball_spit over 1.10s (windup 0..0.55s -> spit at 0.55s)
+                yield t < 0.55F ? smoothWindup(t, 0.28F, 0.55F) : 0.28F + (t - 0.55F) * 0.58F;
+            }
             default -> t;
         };
+    }
+
+    /**
+     * Maps 3.10s (62 ticks) of STATE_PYRO_RING_NOVA onto shockwave_slam (1.55s) with 3 rhythmic
+     * wing-slam pulses aligned to Wave 1 (1.55s), Wave 2 (2.05s), and Wave 3 (2.55s), then recovery.
+     */
+    private static float mapPyroRingNovaTime(float t) {
+        if (t < 1.85F) {
+            // Wave 1 full windup + slam impact at 1.55s -> settles at 1.10s
+            return smoothWindup(t, 0.80F, 1.55F);
+        } else if (t < 2.35F) {
+            // Wave 2 pulse (1.85..2.35s): quick wing lift (0.50s) -> slam peak at 2.05s (0.80s) -> settle (0.98s)
+            float u = (t - 1.85F) / 0.50F;
+            return u < 0.40F
+                    ? Mth.lerp(u / 0.40F, 0.54F, 0.80F)
+                    : Mth.lerp((u - 0.40F) / 0.60F, 0.80F, 0.98F);
+        } else if (t < 2.80F) {
+            // Wave 3 pulse (2.35..2.80s): quick wing lift (0.52s) -> slam peak at 2.55s (0.80s) -> follow-through (1.08s)
+            float u = (t - 2.35F) / 0.45F;
+            return u < 0.44F
+                    ? Mth.lerp(u / 0.44F, 0.52F, 0.80F)
+                    : Mth.lerp((u - 0.44F) / 0.56F, 0.80F, 1.08F);
+        } else {
+            // Final smooth recovery (2.80..3.10s -> clip 1.08..1.55s)
+            float u = Mth.clamp((t - 2.80F) / 0.30F, 0.0F, 1.0F);
+            return Mth.lerp(u, 1.08F, 1.55F);
+        }
     }
 
     /**
@@ -402,11 +631,17 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && ticks <= 32.0F) {
             float prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
             drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 9.0F, prog, 255, 78, 28);
-        } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && ticks <= 32.0F) {
-            float prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
-            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 13.0F, prog, 255, 118, 24);
-            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.08D, oz, 8.8F, prog, 255, 74, 22);
-            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.10D, oz, 4.6F, prog, 255, 210, 82);
+        } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && ticks <= 52.0F) {
+            if (ticks <= 32.0F) {
+                float p1 = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
+                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.10D, oz, 4.8F, p1, 255, 210, 82);
+            }
+            if (ticks <= 42.0F) {
+                float p2 = Mth.clamp(ticks / 41.0F, 0.0F, 1.0F);
+                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.08D, oz, 9.0F, p2, 255, 92, 24);
+            }
+            float p3 = Mth.clamp(ticks / 51.0F, 0.0F, 1.0F);
+            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 13.2F, p3, 255, 64, 20);
         } else if (st == GoldflameQucusaurEntity.STATE_BREATH_SWEEP && ticks <= 31.0F) {
             poseStack.pushPose();
             poseStack.translate(ox, oy, oz);
@@ -423,8 +658,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 poseStack.translate(ox, oy, oz);
                 drawTelegraphCone(poseStack, lvc, lockedYaw, 7.6F, 108.0F, Mth.clamp((ticks - 37.0F) / 16.0F, 0.0F, 1.0F));
                 poseStack.popPose();
-            } else if (ticks >= 61.0F && ticks <= 75.0F) {
-                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 6.8F, Mth.clamp((ticks - 61.0F) / 14.0F, 0.0F, 1.0F), 255, 130, 24);
+            } else if (ticks >= 61.0F && ticks <= 76.0F) {
+                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 6.8F, Mth.clamp((ticks - 61.0F) / 15.0F, 0.0F, 1.0F), 255, 130, 24);
             }
         } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && ticks <= 27.0F) {
             poseStack.pushPose();
@@ -446,8 +681,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         float t = entity.getStateTicks() + partialTicks;
         VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
 
-        // 1. Golden Flame Form rotating solar aura halo around the boss
-        if (entity.isGoldenFlameActive() && st != GoldflameQucusaurEntity.STATE_DORMANT && st != GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE) {
+        // 1. Golden Flame Form rotating solar aura halo (strictly during airborne Golden Flame states)
+        if (entity.isGoldenFlameActive() && entity.isAirborneState()) {
             float pulse = 0.78F + 0.22F * Mth.sin(clientSec * 7.5F);
             poseStack.pushPose();
             poseStack.translate(0.0D, 2.3D, 0.0D);
@@ -473,12 +708,29 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 float fade = 1.0F - Math.abs(p - 0.45F) * 1.65F;
                 float leadDeg = lockedYaw - 105.0F + p * 215.0F;
                 drawFlameSlashCrescent(poseStack, vc, leadDeg, 130.0F, -1.0F, 3.0F, 7.9F, 1.85F, Mth.clamp(fade, 0.0F, 1.0F));
-            } else if (t >= 73.0F && t <= 86.0F) {
-                float p = Mth.clamp((t - 73.0F) / 13.0F, 0.0F, 1.0F);
+            } else if (t >= 75.0F && t <= 87.0F) {
+                float p = Mth.clamp((t - 75.0F) / 12.0F, 0.0F, 1.0F);
                 float fade = p < 0.2F ? p / 0.2F : (p > 0.75F ? (1.0F - p) / 0.25F : 1.0F);
                 float leadDeg = bodyYaw - p * 540.0F;
-                drawFlameSlashCrescent(poseStack, vc, leadDeg, 165.0F, 1.0F, 2.6F, 7.2F, 1.55F, fade);
-                drawFlameSlashCrescent(poseStack, vc, leadDeg + 180.0F, 145.0F, 1.0F, 2.2F, 6.2F, 2.35F, fade * 0.85F);
+                drawFlameSlashCrescent(poseStack, vc, leadDeg, 165.0F, 1.0F, 2.6F, 7.2F, 1.45F, fade);
+                drawFlameSlashCrescent(poseStack, vc, leadDeg + 180.0F, 145.0F, 1.0F, 2.2F, 6.2F, 2.25F, fade * 0.85F);
+            }
+        }
+
+        // 2b. Breath Sweep volumetric Goldflame torrent synced tightly to ticks 32..59 (stops before head lifts)
+        if (st == GoldflameQucusaurEntity.STATE_BREATH_SWEEP && t >= 32.0F && t <= 59.0F) {
+            float prog = Mth.clamp((t - 32.0F) / 27.0F, 0.0F, 1.0F);
+            float fade = prog < 0.12F ? prog / 0.12F : (prog > 0.82F ? (1.0F - prog) / 0.18F : 1.0F);
+            float sweepYaw = bodyYaw + Mth.lerp(prog, -36.0F, 36.0F);
+            float pitch = entity.getSyncedBreathPitch();
+            Vec3 mouthOff = entity.getClientMouthOffset();
+            if (mouthOff != null) {
+                poseStack.pushPose();
+                poseStack.translate(mouthOff.x, mouthOff.y, mouthOff.z);
+                renderGoldflameBreathVfx(poseStack, vc, sweepYaw, pitch, 0.0D, 0.0D, 14.5F, clientSec, fade * 0.88F);
+                poseStack.popPose();
+            } else {
+                renderGoldflameBreathVfx(poseStack, vc, sweepYaw, pitch, 4.6D, 4.2D, 14.5F, clientSec, fade * 0.88F);
             }
         }
 

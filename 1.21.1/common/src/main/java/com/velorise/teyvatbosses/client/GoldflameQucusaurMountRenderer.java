@@ -31,7 +31,7 @@ import java.util.WeakHashMap;
  * </ul>
  */
 public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucusaurMountEntity> {
-    private static final float MOUNT_SCALE = 0.62F;
+    private static final float MOUNT_SCALE = 1.53F; // Matches GoldflameQucusaurRenderer boss scale (1.53F)
     private static final float BLEND_DURATION_SEC = 0.26F;
     private static final float BREATH_BLEND_DURATION_SEC = 0.45F;
 
@@ -55,7 +55,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         super(ctx);
         this.bodyModel = new GoldflameQucusaurModel<>(ctx.bakeLayer(GoldflameQucusaurModel.LAYER_LOCATION));
         this.emissiveModel = new GoldflameQucusaurModel<>(ctx.bakeLayer(GoldflameQucusaurModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 1.45F;
+        this.shadowRadius = 4.08F;
     }
 
     @Override
@@ -225,10 +225,10 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(GoldflameQucusaurRenderer.TEXTURE));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(GoldflameQucusaurRenderer.TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GoldflameQucusaurRenderer.EMISSIVE_TEXTURE));
+        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GoldflameQucusaurRenderer.EMISSIVE_TEXTURE, false));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xD8FFFFFF);
         poseStack.popPose();
 
@@ -262,17 +262,17 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         Vector3f seatUp  = mat.transformPosition(new Vector3f(0.0F, -19.8F / 16.0F, 0.3F / 16.0F));
         Vector3f upDir = seatUp.sub(seatPos).normalize();
 
-        // Bind-pose cushion reference: (0.0, 1.562, -0.124) in dragon-local (180 - yBodyRot) space
+        // Bind-pose cushion reference at MOUNT_SCALE=1.53F: (0.0, 3.855, -0.306) in dragon-local space
         float dx = seatPos.x;
-        float dy = seatPos.y - 1.562F;
-        float dz = seatPos.z - (-0.124F);
+        float dy = seatPos.y - 3.855F;
+        float dz = seatPos.z - (-0.306F);
         float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.05F, upDir.y)));
         float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.05F, upDir.y)));
 
         entity.setClientSaddleSync(
-                Mth.clamp(dx, -0.8F, 0.8F),
-                Mth.clamp(dy, -0.9F, 0.9F),
-                Mth.clamp(dz, -0.9F, 0.9F),
+                Mth.clamp(dx, -2.0F, 2.0F),
+                Mth.clamp(dy, -2.2F, 2.2F),
+                Mth.clamp(dz, -2.2F, 2.2F),
                 Mth.clamp(pitchDeg, -38.0F, 38.0F),
                 Mth.clamp(rollDeg, -30.0F, 30.0F)
         );
