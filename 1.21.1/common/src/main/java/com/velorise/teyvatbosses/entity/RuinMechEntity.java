@@ -168,6 +168,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
     private double prevServerZ = 0.0D;
     private float prevServerYaw = 0.0F;
     private int walkGraceTicks = 0;
+    private float serverWalkAnimSec = 0.0F;
+    private int lastServerLiftHalf = -1;
+    private int lastServerStepHalf = -1;
     private int salvoShotsRemaining = 0;
     private int missileRegenTimer = 0;
     private int pendingPartClankTicks = 0;
@@ -922,16 +925,35 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                     if (anim != ANIM_WALK) {
                         playAnim(ANIM_WALK);
                         anim = ANIM_WALK;
+                        lastServerLiftHalf = (int) Math.floor(serverWalkAnimSec / 1.20F);
+                        lastServerStepHalf = (int) Math.floor((serverWalkAnimSec + 0.60F) / 1.20F);
                     }
-                    if (serverAnimTick % 24 == 1) {
-                        playMechSfx(sl, TeyvatBossesSounds.mechServoWhir(), getY() + 1.7D, 0.62F, 0.92F);
-                        playMechSfx(sl, TeyvatBossesSounds.mechJointCreak(), getY() + 1.4D, 0.55F, 0.86F);
-                    } else if (serverAnimTick % 24 == 12) {
+                    double distMoved = Math.sqrt(movedSq);
+                    if (distMoved > 2.0D) distMoved = 0.0D;
+                    float distAdvance = (float) (distMoved / 2.42D);
+                    if (!onGround()) {
+                        distAdvance *= 0.30F;
+                    }
+                    float pivotFloor = (movedSq > 0.00018D || yawMoved > 0.85F) ? (0.85F / 20.0F) : 0.0F;
+                    float stepAdvance = Math.min(3.25F / 20.0F, Math.max(distAdvance, pivotFloor));
+                    serverWalkAnimSec += stepAdvance;
+
+                    int liftHalf = (int) Math.floor(serverWalkAnimSec / 1.20F);
+                    int stepHalf = (int) Math.floor((serverWalkAnimSec + 0.60F) / 1.20F);
+                    if (liftHalf != lastServerLiftHalf) {
+                        lastServerLiftHalf = liftHalf;
+                        playMechSfx(sl, TeyvatBossesSounds.mechServoWhir(), getY() + 1.7D, 0.58F, 0.94F);
+                        playMechSfx(sl, TeyvatBossesSounds.mechJointCreak(), getY() + 1.4D, 0.50F, 0.88F);
+                    }
+                    if (stepHalf != lastServerStepHalf) {
+                        lastServerStepHalf = stepHalf;
                         boolean stepping = movedSq > 0.00018D;
-                        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, stepping ? 1.45F : 0.95F, 0.44F);
-                        playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 0.3D, stepping ? 0.85F : 0.52F, 0.85F);
+                        float speedRatio = Mth.clamp((float) (distMoved / 0.36D), 0.0F, 1.0F);
+                        float stepPitch = 0.44F + speedRatio * 0.10F;
+                        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, stepping ? 1.45F : 0.95F, stepPitch);
+                        playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 0.3D, stepping ? 0.85F : 0.52F, 0.85F + speedRatio * 0.08F);
                         if (stepping) {
-                            playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.6D, 0.48F, 0.95F);
+                            playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.6D, 0.48F, 0.95F + speedRatio * 0.08F);
                         }
                         sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.12D, getZ(), stepping ? 10 : 4, 0.75D, 0.06D, 0.75D, 0.025D);
                         if (stepping) {
@@ -941,9 +963,13 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 } else if (anim == ANIM_WALK) {
                     playAnim(ANIM_IDLE);
                     anim = ANIM_IDLE;
+                    lastServerLiftHalf = -1;
+                    lastServerStepHalf = -1;
                 }
             } else {
                 walkGraceTicks = 0;
+                lastServerLiftHalf = -1;
+                lastServerStepHalf = -1;
             }
             prevServerX = getX();
             prevServerZ = getZ();

@@ -59,7 +59,9 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
         boolean hasLastPose = false;
         float walkAnimSec = 0.0F;
         float lastWalkLiveTick = -1.0F;
-        float smoothWalkPace = 1.0F;
+        double lastWalkX = 0.0D;
+        double lastWalkZ = 0.0D;
+        boolean hasWalkPos = false;
         final Map<String, BonePose> fromPose = new HashMap<>();
         final Map<String, BonePose> lastPose = new HashMap<>();
     }
@@ -128,19 +130,34 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             clipName = "walk_combat";
         }
         if ("walk_combat".equals(clipName)) {
-            double hSpeed = Math.sqrt(entity.getDeltaMovement().horizontalDistanceSqr());
-            float targetPace = Mth.clamp(0.90F + (float) (hSpeed * 3.4D), 0.90F, 1.80F);
-            sm.smoothWalkPace = Mth.lerp(0.14F, sm.smoothWalkPace, targetPace);
-            if (sm.lastWalkLiveTick < 0.0F || liveTick < sm.lastWalkLiveTick || (liveTick - sm.lastWalkLiveTick) > 6.0F) {
+            double ex = Mth.lerp(partialTicks, entity.xo, entity.getX());
+            double ez = Mth.lerp(partialTicks, entity.zo, entity.getZ());
+            if (!sm.hasWalkPos || sm.lastWalkLiveTick < 0.0F || liveTick < sm.lastWalkLiveTick || (liveTick - sm.lastWalkLiveTick) > 6.0F) {
+                sm.lastWalkX = ex;
+                sm.lastWalkZ = ez;
                 sm.lastWalkLiveTick = liveTick;
+                sm.hasWalkPos = true;
             } else {
                 float dtSec = (liveTick - sm.lastWalkLiveTick) / 20.0F;
-                sm.walkAnimSec += dtSec * sm.smoothWalkPace;
+                double distMoved = Math.hypot(ex - sm.lastWalkX, ez - sm.lastWalkZ);
+                if (distMoved > 2.0D) distMoved = 0.0D;
+                // Geometric stance stride at MECH_SCALE 1.68 = 3.06 blk/step (2.55 blk/clip-sec);
+                // 2.42D divisor gives ~5% grip margin so planted feet never slide even at 7.19 blk/s cruise.
+                float distAdvance = (float) (distMoved / 2.42D);
+                if (!entity.onGround()) {
+                    distAdvance *= 0.30F;
+                }
+                float pivotFloor = dtSec * 0.85F;
+                float maxAdvance = dtSec * 3.25F;
+                sm.walkAnimSec += Math.min(maxAdvance, Math.max(distAdvance, pivotFloor));
+                sm.lastWalkX = ex;
+                sm.lastWalkZ = ez;
                 sm.lastWalkLiveTick = liveTick;
             }
             clipSec = sm.walkAnimSec;
         } else {
             sm.lastWalkLiveTick = -1.0F;
+            sm.hasWalkPos = false;
         }
         RuinGuardAnimations.apply(model, clipName, clipSec);
 
