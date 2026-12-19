@@ -321,6 +321,8 @@
   "config.velorise_teyvat_bosses.mount_fire_ignition.tooltip": "Cho phép cầu lửa của thú cưỡi Qucusaur đốt cháy block.",
   "config.velorise_teyvat_bosses.driller_pave_inventory": "Xe khoan lấy block từ Túi",
   "config.velorise_teyvat_bosses.driller_pave_inventory.tooltip": "Cho phép Xe khoan lấy block lát đường từ túi đồ người chơi khi rương xe trống (mặc định chỉ lấy trong rương xe).",
+  "config.velorise_teyvat_bosses.device_keep_one_hp": "Thiết bị giữ 1 HP",
+  "config.velorise_teyvat_bosses.device_keep_one_hp.tooltip": "Bật: thiết bị máy móc (Ruin Mech, Tàu ngầm, Xe khoan) dừng ở 1 HP khi cạn máu để sửa lại. Tắt: cạn máu sẽ phát nổ và rơi ngẫu nhiên từ 1 đến (tối đa - 1) mảnh.",
   "config.velorise_teyvat_bosses.toml_hint": "Chỉnh chi tiết từng boss & tỉ lệ cap: config/velorise_teyvat_bosses.toml",
   "config.velorise_teyvat_bosses.reset": "Đặt lại mặc định",
   "config.velorise_teyvat_bosses.save": "Lưu & Xong"

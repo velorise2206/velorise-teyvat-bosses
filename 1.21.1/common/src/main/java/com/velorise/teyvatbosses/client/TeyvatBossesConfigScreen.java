@@ -50,6 +50,7 @@ public class TeyvatBossesConfigScreen extends Screen {
     private boolean enableHitstop;
     private boolean enableMountFireBlockIgnition;
     private boolean enableDrillerPaveFromInventory;
+    private boolean enableDeviceKeepOneHp;
 
     private int listTop;
     private int listBottom;
@@ -80,6 +81,7 @@ public class TeyvatBossesConfigScreen extends Screen {
         this.enableHitstop = cfg.enableHitstop;
         this.enableMountFireBlockIgnition = cfg.enableMountFireBlockIgnition;
         this.enableDrillerPaveFromInventory = cfg.enableDrillerPaveFromInventory;
+        this.enableDeviceKeepOneHp = cfg.enableDeviceKeepOneHp;
     }
 
     private void resetWorkingCopyToDefaults() {
@@ -96,6 +98,7 @@ public class TeyvatBossesConfigScreen extends Screen {
         this.enableHitstop = true;
         this.enableMountFireBlockIgnition = false;
         this.enableDrillerPaveFromInventory = false;
+        this.enableDeviceKeepOneHp = true;
     }
 
     private void applyAndSave() {
@@ -115,6 +118,7 @@ public class TeyvatBossesConfigScreen extends Screen {
         cfg.enableHitstop = this.enableHitstop;
         cfg.enableMountFireBlockIgnition = this.enableMountFireBlockIgnition;
         cfg.enableDrillerPaveFromInventory = this.enableDrillerPaveFromInventory;
+        cfg.enableDeviceKeepOneHp = this.enableDeviceKeepOneHp;
 
         TeyvatBossesConfig.save();
         if (!cfg.enableBossMusic) {
@@ -250,9 +254,15 @@ public class TeyvatBossesConfigScreen extends Screen {
 
         addScrollWidget(CycleButton.onOffBuilder(this.enableDrillerPaveFromInventory)
                 .withTooltip(v -> Tooltip.create(Component.translatable("config.velorise_teyvat_bosses.driller_pave_inventory.tooltip")))
-                .create(leftX, 0, colW * 2 + gap, 20,
+                .create(leftX, 0, colW, 20,
                         Component.translatable("config.velorise_teyvat_bosses.driller_pave_inventory"),
                         (btn, val) -> this.enableDrillerPaveFromInventory = val), y);
+
+        addScrollWidget(CycleButton.onOffBuilder(this.enableDeviceKeepOneHp)
+                .withTooltip(v -> Tooltip.create(Component.translatable("config.velorise_teyvat_bosses.device_keep_one_hp.tooltip")))
+                .create(rightX, 0, colW, 20,
+                        Component.translatable("config.velorise_teyvat_bosses.device_keep_one_hp"),
+                        (btn, val) -> this.enableDeviceKeepOneHp = val), y);
         y += rowStep + 6;
 
         this.sectionLabels.add(new SectionLabel(

@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.item.RuinMechPartItem;
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
 import net.minecraft.sounds.SoundEvent;
@@ -43,6 +44,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -344,7 +346,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         if (source.getEntity() != null && this.hasPassenger(source.getEntity())) {
             return false;
         }
-        if (isDisabled() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (isDisabled() && TeyvatBossesConfig.get().enableDeviceKeepOneHp && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
         float armor = getArmorIntegrity();
@@ -368,7 +370,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
 
     @Override
     public void die(DamageSource cause) {
-        if (!cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        boolean bypass = cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (!bypass && TeyvatBossesConfig.get().enableDeviceKeepOneHp) {
             if (!level().isClientSide() && level() instanceof ServerLevel sl) {
                 enterDisabledState(sl);
             } else {
@@ -381,16 +384,24 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             p.stopRiding();
         }
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
+            List<ItemStack> welded = new ArrayList<>(5);
             if (hasPart(PART_CORE) && TeyvatBossesItems.mechCore() != null) {
                 ItemStack coreStack = new ItemStack(TeyvatBossesItems.mechCore());
                 DeviceEnergyHelper.applyCoreEnchants(sl, coreStack, getCapacityLevel(), getConservationLevel());
-                DeviceEnergyHelper.saveHullHealth(coreStack, Math.max(1.0F, getHealth()), getMaxHealth());
-                spawnAtLocation(coreStack);
+                if (bypass) {
+                    DeviceEnergyHelper.saveHullHealth(coreStack, Math.max(1.0F, getHealth()), getMaxHealth());
+                }
+                welded.add(coreStack);
             }
-            if (hasPart(PART_LEFT_ARM) && TeyvatBossesItems.mechLeftArm() != null) spawnAtLocation(TeyvatBossesItems.mechLeftArm());
-            if (hasPart(PART_RIGHT_ARM) && TeyvatBossesItems.mechRightArm() != null) spawnAtLocation(TeyvatBossesItems.mechRightArm());
-            if (hasPart(PART_LEFT_LEG) && TeyvatBossesItems.mechLeftLeg() != null) spawnAtLocation(TeyvatBossesItems.mechLeftLeg());
-            if (hasPart(PART_RIGHT_LEG) && TeyvatBossesItems.mechRightLeg() != null) spawnAtLocation(TeyvatBossesItems.mechRightLeg());
+            if (hasPart(PART_LEFT_ARM) && TeyvatBossesItems.mechLeftArm() != null) welded.add(new ItemStack(TeyvatBossesItems.mechLeftArm()));
+            if (hasPart(PART_RIGHT_ARM) && TeyvatBossesItems.mechRightArm() != null) welded.add(new ItemStack(TeyvatBossesItems.mechRightArm()));
+            if (hasPart(PART_LEFT_LEG) && TeyvatBossesItems.mechLeftLeg() != null) welded.add(new ItemStack(TeyvatBossesItems.mechLeftLeg()));
+            if (hasPart(PART_RIGHT_LEG) && TeyvatBossesItems.mechRightLeg() != null) welded.add(new ItemStack(TeyvatBossesItems.mechRightLeg()));
+            if (!bypass) {
+                DeviceEnergyHelper.explodeAndDropRandomParts(sl, this, welded, 3.5F);
+            } else {
+                for (ItemStack part : welded) spawnAtLocation(part);
+            }
             if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) spawnAtLocation(TeyvatBossesItems.eternalStormBattery());
         }
         super.die(cause);

@@ -59,6 +59,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -547,7 +548,7 @@ public class GeoDrillerEntity extends Mob {
         if (source.getEntity() != null && this.hasPassenger(source.getEntity())) {
             return false;
         }
-        if (isDisabled() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (isDisabled() && TeyvatBossesConfig.get().enableDeviceKeepOneHp && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
         // Heavy armored chassis deflects bare-hand / weak spam hits (< 4.0 raw damage)
@@ -563,7 +564,8 @@ public class GeoDrillerEntity extends Mob {
 
     @Override
     public void die(DamageSource source) {
-        if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        boolean bypass = source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (!bypass && TeyvatBossesConfig.get().enableDeviceKeepOneHp) {
             if (!level().isClientSide() && level() instanceof ServerLevel sl) {
                 enterDisabledState(sl);
             } else {
@@ -571,9 +573,16 @@ public class GeoDrillerEntity extends Mob {
             }
             return;
         }
+        ejectPassengers();
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
             clearHeadlight(sl);
-            dropPartsAndCargo(sl);
+            if (!bypass) {
+                List<ItemStack> welded = collectWeldedPartStacks(sl, false);
+                DeviceEnergyHelper.explodeAndDropRandomParts(sl, this, welded, 3.0F);
+                dropCargoAndBattery(sl);
+            } else {
+                dropPartsAndCargo(sl);
+            }
         }
         super.die(source);
     }
@@ -624,21 +633,29 @@ public class GeoDrillerEntity extends Mob {
         }
     }
 
-    private void dropPartsAndCargo(ServerLevel sl) {
+    private List<ItemStack> collectWeldedPartStacks(ServerLevel sl, boolean saveHullHp) {
+        List<ItemStack> parts = new ArrayList<>(3);
         int mask = getPartMask();
         if ((mask & PART_CHASSIS) != 0 && TeyvatBossesItems.geoDrillerChassis() != null) {
             ItemStack chassisStack = new ItemStack(TeyvatBossesItems.geoDrillerChassis());
             DeviceEnergyHelper.applyCoreEnchants(sl, chassisStack, getCapacityLevel(), getConservationLevel());
-            DeviceEnergyHelper.saveHullHealth(chassisStack, Math.max(1.0F, getHealth()), getMaxHealth());
-            spawnAtLocation(chassisStack);
+            if (saveHullHp) {
+                DeviceEnergyHelper.saveHullHealth(chassisStack, Math.max(1.0F, getHealth()), getMaxHealth());
+            }
+            parts.add(chassisStack);
         }
         if ((mask & PART_DRILL) != 0 && TeyvatBossesItems.geoDrillerDrill() != null) {
             ItemStack drillStack = new ItemStack(TeyvatBossesItems.geoDrillerDrill());
             writeDrillEnchantsToStack(sl, drillStack);
-            spawnAtLocation(drillStack);
+            parts.add(drillStack);
         }
-        if ((mask & PART_ENGINE) != 0 && TeyvatBossesItems.geoDrillerEngine() != null)
-            spawnAtLocation(new ItemStack(TeyvatBossesItems.geoDrillerEngine()));
+        if ((mask & PART_ENGINE) != 0 && TeyvatBossesItems.geoDrillerEngine() != null) {
+            parts.add(new ItemStack(TeyvatBossesItems.geoDrillerEngine()));
+        }
+        return parts;
+    }
+
+    private void dropCargoAndBattery(ServerLevel sl) {
         if (getChestCount() > 0) {
             spawnAtLocation(new ItemStack(Items.CHEST, getChestCount()));
             Containers.dropContents(sl, blockPosition(), cargo);
@@ -646,6 +663,13 @@ public class GeoDrillerEntity extends Mob {
         if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) {
             spawnAtLocation(new ItemStack(TeyvatBossesItems.eternalStormBattery()));
         }
+    }
+
+    private void dropPartsAndCargo(ServerLevel sl) {
+        for (ItemStack part : collectWeldedPartStacks(sl, true)) {
+            spawnAtLocation(part);
+        }
+        dropCargoAndBattery(sl);
     }
 
     @Override

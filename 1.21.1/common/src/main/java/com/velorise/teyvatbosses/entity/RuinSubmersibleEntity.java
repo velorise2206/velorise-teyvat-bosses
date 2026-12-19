@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.item.RuinSubPartItem;
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
 import net.minecraft.core.BlockPos;
@@ -18,6 +19,7 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.tags.FluidTags;
+import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -622,7 +624,7 @@ public class RuinSubmersibleEntity extends Mob {
                 || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.FALL)) {
             return false;
         }
-        if (isDisabled() && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        if (isDisabled() && TeyvatBossesConfig.get().enableDeviceKeepOneHp && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;
         }
         return super.hurt(source, amount);
@@ -630,7 +632,8 @@ public class RuinSubmersibleEntity extends Mob {
 
     @Override
     public void die(DamageSource cause) {
-        if (!cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+        boolean bypass = cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+        if (!bypass && TeyvatBossesConfig.get().enableDeviceKeepOneHp) {
             if (!level().isClientSide() && level() instanceof ServerLevel sl) {
                 enterDisabledState(sl);
             } else {
@@ -638,22 +641,41 @@ public class RuinSubmersibleEntity extends Mob {
             }
             return;
         }
+        ejectPassengers();
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
             clearDynamicLight(sl);
-            dropWeldedParts(sl);
+            if (!bypass) {
+                List<ItemStack> welded = collectWeldedPartStacks(sl, false);
+                DeviceEnergyHelper.explodeAndDropRandomParts(sl, this, welded, 3.0F);
+                if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) {
+                    spawnAtLocation(TeyvatBossesItems.eternalStormBattery());
+                }
+            } else {
+                dropWeldedParts(sl);
+            }
         }
         super.die(cause);
     }
 
-    private void dropWeldedParts(ServerLevel sl) {
+    private List<ItemStack> collectWeldedPartStacks(ServerLevel sl, boolean saveHullHp) {
+        List<ItemStack> parts = new ArrayList<>(3);
         if (hasPart(PART_HULL) && TeyvatBossesItems.ruinSubHull() != null) {
             ItemStack hullStack = new ItemStack(TeyvatBossesItems.ruinSubHull());
             DeviceEnergyHelper.applyCoreEnchants(sl, hullStack, getCapacityLevel(), getConservationLevel());
-            DeviceEnergyHelper.saveHullHealth(hullStack, Math.max(1.0F, getHealth()), getMaxHealth());
-            spawnAtLocation(hullStack);
+            if (saveHullHp) {
+                DeviceEnergyHelper.saveHullHealth(hullStack, Math.max(1.0F, getHealth()), getMaxHealth());
+            }
+            parts.add(hullStack);
         }
-        if (hasPart(PART_PROPELLER) && TeyvatBossesItems.ruinSubPropeller() != null) spawnAtLocation(TeyvatBossesItems.ruinSubPropeller());
-        if (hasPart(PART_TORPEDO_POD) && TeyvatBossesItems.ruinSubTorpedoPod() != null) spawnAtLocation(TeyvatBossesItems.ruinSubTorpedoPod());
+        if (hasPart(PART_PROPELLER) && TeyvatBossesItems.ruinSubPropeller() != null) parts.add(new ItemStack(TeyvatBossesItems.ruinSubPropeller()));
+        if (hasPart(PART_TORPEDO_POD) && TeyvatBossesItems.ruinSubTorpedoPod() != null) parts.add(new ItemStack(TeyvatBossesItems.ruinSubTorpedoPod()));
+        return parts;
+    }
+
+    private void dropWeldedParts(ServerLevel sl) {
+        for (ItemStack part : collectWeldedPartStacks(sl, true)) {
+            spawnAtLocation(part);
+        }
         if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null) spawnAtLocation(TeyvatBossesItems.eternalStormBattery());
     }
 

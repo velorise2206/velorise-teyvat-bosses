@@ -73,6 +73,7 @@ public final class TeyvatBossesConfig {
     public double hydroTulpaDamageMultiplier = 1.0D;
     public boolean enableMountFireBlockIgnition = false;
     public boolean enableDrillerPaveFromInventory = false;
+    public boolean enableDeviceKeepOneHp = true;
 
     // [drops] — Boss loot & XP drop quantity controls
     public double globalDropMultiplier = 1.0D;
@@ -229,6 +230,7 @@ public final class TeyvatBossesConfig {
                         case "enableCameraShake" -> cfg.enableCameraShake = Boolean.parseBoolean(val);
                         case "enableMountFireBlockIgnition" -> cfg.enableMountFireBlockIgnition = Boolean.parseBoolean(val);
                         case "enableDrillerPaveFromInventory" -> cfg.enableDrillerPaveFromInventory = Boolean.parseBoolean(val);
+                        case "enableDeviceKeepOneHp" -> cfg.enableDeviceKeepOneHp = Boolean.parseBoolean(val);
                         case "enableHitstop" -> cfg.enableHitstop = Boolean.parseBoolean(val);
                         case "locatorSearchRadiusChunks" -> cfg.locatorSearchRadiusChunks = Integer.parseInt(val);
                         case "arenaHeightVarianceBonus" -> cfg.arenaHeightVarianceBonus = Integer.parseInt(val);
@@ -306,6 +308,8 @@ public final class TeyvatBossesConfig {
                     + "enableMountFireBlockIgnition = %s%n"
                     + "# Allow Geo Driller auto-paver to pull bridge blocks from the pilot's inventory when cargo is empty (default false: cargo chest only)%n"
                     + "enableDrillerPaveFromInventory = %s%n"
+                    + "# Keep mechanical devices (Ruin Mech, Submersible, Geo Driller) disabled at 1 HP instead of exploding on death (false = explode & drop 1..(max-1) random parts)%n"
+                    + "enableDeviceKeepOneHp = %s%n"
                     + "# Boss Compass structure search radius in chunks (16 - 256)%n"
                     + "locatorSearchRadiusChunks = %d%n"
                     + "# Extra terrain height tolerance (blocks, 0 - 16) added to boss arena flatness checks (raise for rough terrain mods)%n"
@@ -351,7 +355,7 @@ public final class TeyvatBossesConfig {
                     + "enableTrophyDrops = %s%n",
                     c.enableDamageCap, c.enableRangeCap, c.rangeCapFalloffStart, c.rangeCapImmuneDistance,
                     c.enableAntiMobArmyCap, c.softPerHitCapRatio, c.hardPerHitCapRatio, c.dpsCapPerSecondRatio,
-                    c.enableBossBlockBreaking, c.enableBossMusic, c.enableCameraShake, c.enableHitstop, c.enableMountFireBlockIgnition, c.enableDrillerPaveFromInventory, c.locatorSearchRadiusChunks, c.arenaHeightVarianceBonus, c.arenaMaxSkirtWaterPoints,
+                    c.enableBossBlockBreaking, c.enableBossMusic, c.enableCameraShake, c.enableHitstop, c.enableMountFireBlockIgnition, c.enableDrillerPaveFromInventory, c.enableDeviceKeepOneHp, c.locatorSearchRadiusChunks, c.arenaHeightVarianceBonus, c.arenaMaxSkirtWaterPoints,
                     c.globalHealthMultiplier, c.globalDamageMultiplier,
                     c.cryoRegisvineHealthMultiplier, c.cryoRegisvineDamageMultiplier,
                     c.anemoHypostasisHealthMultiplier, c.anemoHypostasisDamageMultiplier,

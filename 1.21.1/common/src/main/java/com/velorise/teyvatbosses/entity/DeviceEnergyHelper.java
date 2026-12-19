@@ -5,19 +5,24 @@ import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -179,6 +184,49 @@ public final class DeviceEnergyHelper {
         tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.hull_integrity", hpInt, maxInt).withStyle(col));
         if (ratio < DISABLED_RECOVERY_RATIO) {
             tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.hull_disabled_hint").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    /**
+     * Triggers a catastrophic explosion when a mechanical device reaches 0 HP with
+     * {@code enableDeviceKeepOneHp == false}, scattering a random subset of
+     * {@code 1 .. max(1, parts.size() - 1)} welded parts.
+     */
+    public static void explodeAndDropRandomParts(ServerLevel sl, Entity device, List<ItemStack> weldedParts, float blastRadius) {
+        if (sl == null || device == null) return;
+        double cx = device.getX();
+        double cy = device.getY() + device.getBbHeight() * 0.5D;
+        double cz = device.getZ();
+
+        Level.ExplosionInteraction interaction = sl.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)
+                ? Level.ExplosionInteraction.MOB
+                : Level.ExplosionInteraction.NONE;
+        sl.explode(device, cx, cy, cz, blastRadius, false, interaction);
+        sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, cx, cy, cz, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        sl.sendParticles(ParticleTypes.FLAME, cx, cy, cz, 28, 0.9D, 0.7D, 0.9D, 0.14D);
+        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, cx, cy, cz, 20, 0.9D, 0.7D, 0.9D, 0.06D);
+
+        if (weldedParts == null || weldedParts.isEmpty()) return;
+        List<ItemStack> pool = new ArrayList<>(weldedParts);
+        int maxDrop = Math.max(1, pool.size() - 1);
+        int dropCount = 1 + sl.getRandom().nextInt(maxDrop);
+
+        for (int i = pool.size() - 1; i > 0; i--) {
+            int j = sl.getRandom().nextInt(i + 1);
+            ItemStack tmp = pool.get(i);
+            pool.set(i, pool.get(j));
+            pool.set(j, tmp);
+        }
+        for (int i = 0; i < dropCount; i++) {
+            ItemStack stack = pool.get(i);
+            if (!stack.isEmpty()) {
+                var itemEnt = device.spawnAtLocation(stack);
+                if (itemEnt != null) {
+                    double ang = sl.getRandom().nextDouble() * Math.PI * 2.0D;
+                    double spd = 0.16D + sl.getRandom().nextDouble() * 0.14D;
+                    itemEnt.setDeltaMovement(Math.cos(ang) * spd, 0.28D + sl.getRandom().nextDouble() * 0.14D, Math.sin(ang) * spd);
+                }
+            }
         }
     }
 }
