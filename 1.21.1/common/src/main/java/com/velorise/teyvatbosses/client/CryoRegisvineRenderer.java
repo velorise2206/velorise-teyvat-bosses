@@ -313,7 +313,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         int anim = entity.getAnimId();
         if (entity.getBossState() != CryoRegisvineEntity.STATE_COMBAT) return;
 
-        // 0a. Cryo-Infused Inner Arena Circle from Spin (r = 0 .. 9.6 blocks, persists 8s!)
+        // 0a. Cryo-Infused Hollow Arena Ring from Spin (inner safe zone r < 4.8, active ring r = 4.8 .. 9.6 blocks, persists 8s!)
         int inTicks = entity.getInnerRingTicks();
         if (inTicks > 0) {
             float fade = inTicks < 25 ? (inTicks / 25.0F) : 1.0F;
@@ -322,7 +322,8 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.085D, 0.0D);
             Matrix4f im = poseStack.last().pose();
-            drawHorizontalRing(ivc, im, 1.2F, 9.6F, 40, 80, 205, 255, (int) (74 * fade * pulse));
+            drawHorizontalRing(ivc, im, 4.8F, 9.6F, 40, 80, 205, 255, (int) (74 * fade * pulse));
+            drawHorizontalRing(ivc, im, 4.8F, 5.18F, 40, 220, 250, 255, (int) (195 * fade * pulse));
             drawHorizontalRing(ivc, im, 9.15F, 9.6F, 40, 220, 250, 255, (int) (195 * fade * pulse));
             poseStack.popPose();
         }

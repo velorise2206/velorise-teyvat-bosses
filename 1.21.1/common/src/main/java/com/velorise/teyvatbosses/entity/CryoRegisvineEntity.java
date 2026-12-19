@@ -693,45 +693,73 @@ public class CryoRegisvineEntity extends Monster {
         float yawDiff = Math.abs(Mth.wrapDegrees((float) targetYaw - getYRot()));
         int chosen;
 
-        // 1. Genshin Half Flail punish if player circles behind the Regisvine
-        if (yawDiff > 115.0F && dist < 9.5D && lastAttackAnim != ANIM_HALF_FLAIL_COMBO) {
+        // 1. Genshin Half Flail punish if player circles behind the Regisvine at melee range
+        if (yawDiff > 115.0F && dist < 8.8D && lastAttackAnim != ANIM_HALF_FLAIL_COMBO) {
             chosen = ANIM_HALF_FLAIL_COMBO;
         }
-        // 2. Long unbroken core (> 21s) -> mandatory Spin -> Blizzard combo
+        // 2. Long unbroken core (> 21s) -> mandatory Spin -> Blizzard combo (or direct Blizzard if far outside spin reach)
         else if (unbrokenCoreTicks >= 420 && lastAttackAnim != ANIM_BLIZZARD_CHANNEL) {
             unbrokenCoreTicks = 0;
-            queuedNextAnim = ANIM_BLIZZARD_CHANNEL;
-            chosen = ANIM_SPIN_FROST_RING;
+            if (dist <= 11.0D) {
+                queuedNextAnim = ANIM_BLIZZARD_CHANNEL;
+                chosen = ANIM_SPIN_FROST_RING;
+            } else {
+                chosen = ANIM_BLIZZARD_CHANNEL;
+            }
         }
-        // 3. Reactive anti-camp punish if player hugs roots for > 3.5 seconds
-        else if (closeCampTicks >= 70 && lastAttackAnim != ANIM_FLAIL_360) {
+        // 3. Reactive anti-camp punish only while player is actually hugging the roots
+        else if (closeCampTicks >= 70 && dist < 8.5D && lastAttackAnim != ANIM_FLAIL_360) {
             closeCampTicks = 0;
             chosen = random.nextBoolean() ? ANIM_FLAIL_360 : ANIM_SPIN_FROST_RING;
         } else {
             int[] pool;
             if (getCorollaPhase() == 1) {
-                boolean inFrozenOuterRing = outerRingTicks > 0 && dist >= 7.5D && dist <= 17.5D;
-                if (inFrozenOuterRing) {
-                    // Corolla Phase: Ice Beams & Homing Icicles unlocked when target is inside Rotary Spray's frozen outer ring
-                    pool = new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_FACEPLANT_TRIPLE, ANIM_ROTARY_SPRAY};
+                if (dist < 8.5D) {
+                    // Close melee band (< 8.5 blocks): slams, flails, spin
+                    pool = new int[]{ANIM_FACEPLANT_TRIPLE, ANIM_FLAIL_360, ANIM_HALF_FLAIL_COMBO, ANIM_SPIN_FROST_RING};
+                } else if (dist < 14.5D) {
+                    // Mid range (8.5 - 14.5 blocks): rotary spray, beams, icicles, triple slam spike trails
+                    boolean inFrozenOuterRing = outerRingTicks > 0 && dist <= 17.5D;
+                    pool = inFrozenOuterRing
+                            ? new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_ROTARY_SPRAY}
+                            : new int[]{ANIM_ROTARY_SPRAY, ANIM_ICE_BEAMS_CROSS, ANIM_FACEPLANT_TRIPLE, ANIM_HOMING_ICICLES};
+                } else if (dist <= 18.5D) {
+                    // Far range (14.5 - 18.5 blocks): strictly ranged attacks within beam/homing reach
+                    pool = new int[]{ANIM_ROTARY_SPRAY, ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES};
                 } else {
-                    // Corolla Phase default: strongly favors Triple Faceplant, Flail, Half Flail Combo, Rotary Spray
-                    pool = dist < 8.5D
-                            ? new int[]{ANIM_FACEPLANT_TRIPLE, ANIM_FLAIL_360, ANIM_HALF_FLAIL_COMBO, ANIM_FACEPLANT_TRIPLE, ANIM_SPIN_FROST_RING}
-                            : new int[]{ANIM_FACEPLANT_TRIPLE, ANIM_ROTARY_SPRAY, ANIM_HALF_FLAIL_COMBO, ANIM_SPIN_FROST_RING};
+                    // Ultra-far (> 18.5 blocks): homing icicles & arena-wide chasing blizzard pillars
+                    pool = new int[]{ANIM_HOMING_ICICLES, ANIM_BLIZZARD_CHANNEL};
                 }
             } else {
-                // Roots Phase: Ice Beams, Homing Icicles, Single/Triple Faceplant, Spin -> Blizzard
-                pool = dist < 8.0D
-                        ? new int[]{ANIM_FACEPLANT_SINGLE, ANIM_SPIN_FROST_RING, ANIM_HALF_FLAIL_COMBO, ANIM_FACEPLANT_TRIPLE, ANIM_FLAIL_360}
-                        : new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_FACEPLANT_SINGLE, ANIM_SPIN_FROST_RING};
+                if (dist < 8.5D) {
+                    // Roots Phase close melee band (< 8.5 blocks): slams, flails, spin
+                    pool = new int[]{ANIM_FACEPLANT_SINGLE, ANIM_SPIN_FROST_RING, ANIM_HALF_FLAIL_COMBO, ANIM_FACEPLANT_TRIPLE, ANIM_FLAIL_360};
+                } else if (dist < 14.5D) {
+                    // Roots Phase mid range (8.5 - 14.5 blocks): beams, icicles, slam spike trails
+                    pool = new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_FACEPLANT_SINGLE, ANIM_FACEPLANT_TRIPLE};
+                } else if (dist <= 18.5D) {
+                    // Roots Phase far range (14.5 - 18.5 blocks): strictly ranged attacks
+                    pool = new int[]{ANIM_ICE_BEAMS_CROSS, ANIM_HOMING_ICICLES, ANIM_BLIZZARD_CHANNEL};
+                } else {
+                    // Ultra-far (> 18.5 blocks): homing icicles & arena-wide chasing blizzard pillars
+                    pool = new int[]{ANIM_HOMING_ICICLES, ANIM_BLIZZARD_CHANNEL};
+                }
             }
             chosen = pool[random.nextInt(pool.length)];
             if (chosen == lastAttackAnim && pool.length > 1) {
-                chosen = pool[(random.nextInt(pool.length - 1) + 1) % pool.length];
+                int[] alt = new int[pool.length];
+                int altCount = 0;
+                for (int cand : pool) {
+                    if (cand != lastAttackAnim) {
+                        alt[altCount++] = cand;
+                    }
+                }
+                if (altCount > 0) {
+                    chosen = alt[random.nextInt(altCount)];
+                }
             }
-            // Genshin parity: Blizzard is ALWAYS preceded by Spin
-            if (chosen == ANIM_BLIZZARD_CHANNEL) {
+            // Genshin parity: precede Blizzard with Spin only when player is near spin reach
+            if (chosen == ANIM_BLIZZARD_CHANNEL && dist <= 11.0D) {
                 queuedNextAnim = ANIM_BLIZZARD_CHANNEL;
                 chosen = ANIM_SPIN_FROST_RING;
             }
@@ -1225,21 +1253,23 @@ public class CryoRegisvineEntity extends Monster {
         if (innerRingTicks > 0) {
             innerRingTicks--;
             entityData.set(DATA_INNER_RING_TICKS, innerRingTicks);
+            // Hollow frost ring: inner half (r < 4.8 blocks near boss) is a safe zone; Cryo ground covers r = 4.8 .. 9.6 blocks
             if (innerRingTicks % 4 == 0) {
                 for (int i = 0; i < 5; i++) {
                     double ang = random.nextDouble() * Math.PI * 2.0D;
-                    double rad = 2.0D + random.nextDouble() * 7.6D;
+                    double rad = 4.8D + random.nextDouble() * 4.8D;
                     sl.sendParticles(ParticleTypes.SNOWFLAKE,
                             getX() + Math.cos(ang) * rad, getY() + 0.20D, getZ() + Math.sin(ang) * rad,
                             1, 0.2D, 0.08D, 0.2D, 0.015D);
                 }
             }
-            // Spin Cryo-infused inner ground: 30% ATK (9.6F) every 1.0s (20 ticks)
+            // Spin Cryo-infused hollow ring (r = 4.8 .. 9.6): 30% ATK (9.6F) every 1.0s (20 ticks)
             if (innerRingTicks % 20 == 0) {
                 AABB innerBox = new AABB(getX() - 9.8D, getY() - 2.0D, getZ() - 9.8D, getX() + 9.8D, getY() + 3.0D, getZ() + 9.8D);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, innerBox, le -> le.isAlive() && le != this && !(le instanceof CryoRegisvineEntity))) {
                     double dx = e.getX() - getX(), dz = e.getZ() - getZ();
-                    if (dx * dx + dz * dz <= 9.6D * 9.6D && Math.abs(e.getY() - getY()) <= 2.2D) {
+                    double distSq = dx * dx + dz * dz;
+                    if (distSq >= 4.8D * 4.8D && distSq <= 9.6D * 9.6D && Math.abs(e.getY() - getY()) <= 2.2D) {
                         StavesElementBridge.dealElementalDamage(e, this, "CRYO", 9.6F, 1.0F, false, 0.0F);
                     }
                 }
