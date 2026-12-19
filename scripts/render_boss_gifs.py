@@ -98,6 +98,7 @@ BOSS_CONFIGS = [
         "texture": "hydro_tulpa.png",
         "emissive": "hydro_tulpa_emissive.png",
         "bg": (14, 24, 38),
+        "hide_bones": ["weapon_sword", "weapon_hammer", "weapon_spear"],
     },
 ]
 
