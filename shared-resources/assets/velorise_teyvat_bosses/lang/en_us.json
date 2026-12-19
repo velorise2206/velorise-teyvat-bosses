@@ -325,6 +325,8 @@
   "config.velorise_teyvat_bosses.hitstop.tooltip": "Enable brief impact hitstop frames on heavy attacks.",
   "config.velorise_teyvat_bosses.mount_fire_ignition": "Mount Fire Ignition",
   "config.velorise_teyvat_bosses.mount_fire_ignition.tooltip": "Allow Qucusaur Mount fireballs to set blocks on fire.",
+  "config.velorise_teyvat_bosses.driller_pave_inventory": "Driller Pave From Inventory",
+  "config.velorise_teyvat_bosses.driller_pave_inventory.tooltip": "Allow the Geo Driller to pull paving blocks from the pilot's inventory when its cargo chest is empty (default: cargo chest only).",
   "config.velorise_teyvat_bosses.toml_hint": "Per-boss stats & cap ratios: config/velorise_teyvat_bosses.toml",
   "config.velorise_teyvat_bosses.reset": "Reset Defaults",
   "config.velorise_teyvat_bosses.save": "Save & Done"

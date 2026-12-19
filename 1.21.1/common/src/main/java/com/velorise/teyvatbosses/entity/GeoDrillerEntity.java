@@ -1,6 +1,7 @@
 package com.velorise.teyvatbosses.entity;
 
 import net.minecraft.world.level.GameRules;
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.item.GeoDrillerPartItem;
 import com.velorise.teyvatbosses.network.GeoDrillerControlPayload;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
@@ -1072,6 +1073,17 @@ public class GeoDrillerEntity extends Mob {
                 sl.setBlock(pos, bi.getBlock().defaultBlockState(), 3);
                 s.shrink(1);
                 return;
+            }
+        }
+        // Optional (off by default): pull bridge blocks from pilot's inventory if cargo chest has none
+        if (TeyvatBossesConfig.get().enableDrillerPaveFromInventory) {
+            for (ItemStack s : pilot.getInventory().items) {
+                if (!s.isEmpty() && s.getItem() instanceof BlockItem bi && isBridgeMaterial(bi.getBlock())) {
+                    sl.setBlock(pos, bi.getBlock().defaultBlockState(), 3);
+                    s.shrink(1);
+                    pilot.getInventory().setChanged();
+                    return;
+                }
             }
         }
         // Only synthesize fallback Cobblestone in Creative mode to prevent infinite cobblestone duplication in Survival

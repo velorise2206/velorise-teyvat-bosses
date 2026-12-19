@@ -319,6 +319,8 @@
   "config.velorise_teyvat_bosses.hitstop.tooltip": "Bật hiệu ứng khựng nhẹ khi trúng đòn đánh mạnh.",
   "config.velorise_teyvat_bosses.mount_fire_ignition": "Thú cưỡi Đốt Block",
   "config.velorise_teyvat_bosses.mount_fire_ignition.tooltip": "Cho phép cầu lửa của thú cưỡi Qucusaur đốt cháy block.",
+  "config.velorise_teyvat_bosses.driller_pave_inventory": "Xe khoan lấy block từ Túi",
+  "config.velorise_teyvat_bosses.driller_pave_inventory.tooltip": "Cho phép Xe khoan lấy block lát đường từ túi đồ người chơi khi rương xe trống (mặc định chỉ lấy trong rương xe).",
   "config.velorise_teyvat_bosses.toml_hint": "Chỉnh chi tiết từng boss & tỉ lệ cap: config/velorise_teyvat_bosses.toml",
   "config.velorise_teyvat_bosses.reset": "Đặt lại mặc định",
   "config.velorise_teyvat_bosses.save": "Lưu & Xong"

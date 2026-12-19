@@ -49,6 +49,7 @@ public class TeyvatBossesConfigScreen extends Screen {
     private boolean enableCameraShake;
     private boolean enableHitstop;
     private boolean enableMountFireBlockIgnition;
+    private boolean enableDrillerPaveFromInventory;
 
     private int listTop;
     private int listBottom;
@@ -78,6 +79,7 @@ public class TeyvatBossesConfigScreen extends Screen {
         this.enableCameraShake = cfg.enableCameraShake;
         this.enableHitstop = cfg.enableHitstop;
         this.enableMountFireBlockIgnition = cfg.enableMountFireBlockIgnition;
+        this.enableDrillerPaveFromInventory = cfg.enableDrillerPaveFromInventory;
     }
 
     private void resetWorkingCopyToDefaults() {
@@ -93,6 +95,7 @@ public class TeyvatBossesConfigScreen extends Screen {
         this.enableCameraShake = true;
         this.enableHitstop = true;
         this.enableMountFireBlockIgnition = false;
+        this.enableDrillerPaveFromInventory = false;
     }
 
     private void applyAndSave() {
@@ -111,6 +114,7 @@ public class TeyvatBossesConfigScreen extends Screen {
         cfg.enableCameraShake = this.enableCameraShake;
         cfg.enableHitstop = this.enableHitstop;
         cfg.enableMountFireBlockIgnition = this.enableMountFireBlockIgnition;
+        cfg.enableDrillerPaveFromInventory = this.enableDrillerPaveFromInventory;
 
         TeyvatBossesConfig.save();
         if (!cfg.enableBossMusic) {
@@ -242,6 +246,13 @@ public class TeyvatBossesConfigScreen extends Screen {
                 .create(rightX, 0, colW, 20,
                         Component.translatable("config.velorise_teyvat_bosses.mount_fire_ignition"),
                         (btn, val) -> this.enableMountFireBlockIgnition = val), y);
+        y += rowStep;
+
+        addScrollWidget(CycleButton.onOffBuilder(this.enableDrillerPaveFromInventory)
+                .withTooltip(v -> Tooltip.create(Component.translatable("config.velorise_teyvat_bosses.driller_pave_inventory.tooltip")))
+                .create(leftX, 0, colW * 2 + gap, 20,
+                        Component.translatable("config.velorise_teyvat_bosses.driller_pave_inventory"),
+                        (btn, val) -> this.enableDrillerPaveFromInventory = val), y);
         y += rowStep + 6;
 
         this.sectionLabels.add(new SectionLabel(
