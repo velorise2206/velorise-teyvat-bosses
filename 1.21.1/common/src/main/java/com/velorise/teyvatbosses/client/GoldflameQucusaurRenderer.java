@@ -393,8 +393,16 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             BossCameraShake.triggerHitstop(pos, 3, 0.70F, 28.0D);
         } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && (t == 31 || t == 41 || t == 51)) {
             BossCameraShake.triggerHitstop(pos, 2, 0.58F + ((t - 31) / 10) * 0.08F, 28.0D);
+        } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 28) {
+            BossCameraShake.triggerHitstop(pos, 1, 0.34F, 22.0D);
+        } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 51) {
+            BossCameraShake.triggerHitstop(pos, 1, 0.38F, 22.0D);
         } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 78) {
             BossCameraShake.triggerHitstop(pos, 2, 0.62F, 24.0D);
+        } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && t == 27) {
+            BossCameraShake.triggerHitstop(pos, 1, 0.42F, 24.0D);
+        } else if (st == GoldflameQucusaurEntity.STATE_TAKEOFF_ROAR && t == 16) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.52F, 26.0D);
         } else if (st == GoldflameQucusaurEntity.STATE_DIVE_BOMB && t == 36) {
             BossCameraShake.triggerHitstop(pos, 3, 0.75F, 30.0D);
         } else {
@@ -685,43 +693,45 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         if (entity.isGoldenFlameActive() && entity.isAirborneState()) {
             float pulse = 0.78F + 0.22F * Mth.sin(clientSec * 7.5F);
             poseStack.pushPose();
-            poseStack.translate(0.0D, 2.3D, 0.0D);
+            poseStack.translate(0.0D, 2.0D, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(clientSec * 85.0F));
             poseStack.mulPose(Axis.XP.rotationDegrees(18.0F));
-            drawGlowingRing(vc, poseStack.last().pose(), 3.6F, 4.15F, 32, 255, 185, 42, (int) (135 * pulse));
+            drawGlowingRing(vc, poseStack.last().pose(), 3.1F, 3.6F, 32, 255, 185, 42, (int) (140 * pulse));
             poseStack.mulPose(Axis.XP.rotationDegrees(-36.0F));
             poseStack.mulPose(Axis.YP.rotationDegrees(-clientSec * 140.0F));
-            drawGlowingRing(vc, poseStack.last().pose(), 3.1F, 3.45F, 28, 255, 92, 24, (int) (115 * pulse));
+            drawGlowingRing(vc, poseStack.last().pose(), 2.65F, 2.98F, 28, 255, 92, 24, (int) (120 * pulse));
             poseStack.popPose();
         }
 
-        // 2. Wing Swipe 3-hit combo: 3D sweeping golden-crimson flame slash crescents + Cyclone Dash ring
+        // 2. Wing Swipe 3-hit combo: lowered dual-ribbon golden-crimson slash crescents + Cyclone Dash ring
         if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE) {
             float lockedYaw = entity.getSyncedTelegraphYaw();
             if (t >= 27.0F && t <= 36.0F) {
                 float p = Mth.clamp((t - 27.0F) / 9.0F, 0.0F, 1.0F);
-                float fade = 1.0F - Math.abs(p - 0.45F) * 1.65F;
+                float fade = Mth.clamp(1.0F - Math.abs(p - 0.45F) * 1.65F, 0.0F, 1.0F);
                 float leadDeg = lockedYaw + 105.0F - p * 215.0F;
-                drawFlameSlashCrescent(poseStack, vc, leadDeg, 130.0F, 1.0F, 3.0F, 7.9F, 1.75F, Mth.clamp(fade, 0.0F, 1.0F));
+                drawFlameSlashCrescent(poseStack, vc, leadDeg, 132.0F, 1.0F, 2.4F, 6.8F, 1.35F, fade);
+                drawFlameSlashCrescent(poseStack, vc, leadDeg + 6.0F, 95.0F, 1.0F, 3.6F, 6.5F, 1.28F, fade * 0.72F);
             } else if (t >= 50.0F && t <= 59.0F) {
                 float p = Mth.clamp((t - 50.0F) / 9.0F, 0.0F, 1.0F);
-                float fade = 1.0F - Math.abs(p - 0.45F) * 1.65F;
+                float fade = Mth.clamp(1.0F - Math.abs(p - 0.45F) * 1.65F, 0.0F, 1.0F);
                 float leadDeg = lockedYaw - 105.0F + p * 215.0F;
-                drawFlameSlashCrescent(poseStack, vc, leadDeg, 130.0F, -1.0F, 3.0F, 7.9F, 1.85F, Mth.clamp(fade, 0.0F, 1.0F));
+                drawFlameSlashCrescent(poseStack, vc, leadDeg, 132.0F, -1.0F, 2.4F, 6.8F, 1.45F, fade);
+                drawFlameSlashCrescent(poseStack, vc, leadDeg - 6.0F, 95.0F, -1.0F, 3.6F, 6.5F, 1.38F, fade * 0.72F);
             } else if (t >= 75.0F && t <= 87.0F) {
                 float p = Mth.clamp((t - 75.0F) / 12.0F, 0.0F, 1.0F);
                 float fade = p < 0.2F ? p / 0.2F : (p > 0.75F ? (1.0F - p) / 0.25F : 1.0F);
                 float leadDeg = bodyYaw - p * 540.0F;
-                drawFlameSlashCrescent(poseStack, vc, leadDeg, 165.0F, 1.0F, 2.6F, 7.2F, 1.45F, fade);
-                drawFlameSlashCrescent(poseStack, vc, leadDeg + 180.0F, 145.0F, 1.0F, 2.2F, 6.2F, 2.25F, fade * 0.85F);
+                drawFlameSlashCrescent(poseStack, vc, leadDeg, 168.0F, 1.0F, 2.0F, 6.3F, 1.20F, fade);
+                drawFlameSlashCrescent(poseStack, vc, leadDeg + 180.0F, 150.0F, 1.0F, 1.8F, 5.5F, 1.75F, fade * 0.85F);
             }
         }
 
-        // 2b. Breath Sweep volumetric Goldflame torrent synced tightly to ticks 32..59 (stops before head lifts)
+        // 2b. Breath Sweep volumetric Goldflame torrent synced to widened +-44 deg neck sweep (ticks 32..59)
         if (st == GoldflameQucusaurEntity.STATE_BREATH_SWEEP && t >= 32.0F && t <= 59.0F) {
             float prog = Mth.clamp((t - 32.0F) / 27.0F, 0.0F, 1.0F);
             float fade = prog < 0.12F ? prog / 0.12F : (prog > 0.82F ? (1.0F - prog) / 0.18F : 1.0F);
-            float sweepYaw = bodyYaw + Mth.lerp(prog, -36.0F, 36.0F);
+            float sweepYaw = bodyYaw + Mth.lerp(prog, -44.0F, 44.0F);
             float pitch = entity.getSyncedBreathPitch();
             Vec3 mouthOff = entity.getClientMouthOffset();
             if (mouthOff != null) {
@@ -730,7 +740,23 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 renderGoldflameBreathVfx(poseStack, vc, sweepYaw, pitch, 0.0D, 0.0D, 14.5F, clientSec, fade * 0.88F);
                 poseStack.popPose();
             } else {
-                renderGoldflameBreathVfx(poseStack, vc, sweepYaw, pitch, 4.6D, 4.2D, 14.5F, clientSec, fade * 0.88F);
+                renderGoldflameBreathVfx(poseStack, vc, sweepYaw, pitch, 3.9D, 3.6D, 14.5F, clientSec, fade * 0.88F);
+            }
+        }
+
+        // 2c. Aerial Swoop Breath volumetric downward Goldflame stream (ticks 25..62)
+        if (st == GoldflameQucusaurEntity.STATE_AERIAL_SWOOP_BREATH && t >= 25.0F && t <= 62.0F) {
+            float prog = Mth.clamp((t - 25.0F) / 37.0F, 0.0F, 1.0F);
+            float fade = prog < 0.10F ? prog / 0.10F : (prog > 0.85F ? (1.0F - prog) / 0.15F : 1.0F);
+            float pitch = entity.getSyncedBreathPitch();
+            Vec3 mouthOff = entity.getClientMouthOffset();
+            if (mouthOff != null) {
+                poseStack.pushPose();
+                poseStack.translate(mouthOff.x, mouthOff.y, mouthOff.z);
+                renderGoldflameBreathVfx(poseStack, vc, bodyYaw, pitch, 0.0D, 0.0D, 16.0F, clientSec, fade * 0.90F);
+                poseStack.popPose();
+            } else {
+                renderGoldflameBreathVfx(poseStack, vc, bodyYaw, pitch, 2.8D, 3.1D, 16.0F, clientSec, fade * 0.90F);
             }
         }
 

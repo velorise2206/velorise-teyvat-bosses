@@ -1116,14 +1116,21 @@ public class GoldflameQucusaurEntity extends Monster {
     }
 
     private void tickTakeoffRoar(ServerLevel sl, int ticks) {
+        if (ticks == 10) {
+            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.55F, 0.82F);
+            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.45F, 0.78F);
+        }
         if (ticks >= 10 && ticks <= 28) {
-            setDeltaMovement(0.0D, 0.55D, 0.0D);
+            setDeltaMovement(0.0D, 0.48D, 0.0D);
         } else {
             setDeltaMovement(0.0D, 0.05D, 0.0D);
         }
         if (ticks == 16) {
             dealRadialPyroDamage(sl, position(), 6.5D, 10.0F, 1.2D);
-            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 32, 2.5D, 0.6D, 2.5D, 0.14D);
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 44, 2.8D, 0.7D, 2.8D, 0.16D);
+            sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.8D, getZ(), 12, 2.0D, 0.5D, 2.0D, 0.10D);
+            sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.6F, 1.05F);
+            BossClientBridge.triggerCameraShake(position(), 0.55F, 28.0D);
         }
         if (ticks >= 33) {
             setState(STATE_GOLDEN_FLAME_HOVER);
@@ -1133,9 +1140,9 @@ public class GoldflameQucusaurEntity extends Monster {
     private void tickGoldenFlameHover(ServerLevel sl, LivingEntity target, int ticks) {
         aerialTimer++;
         Vec3 center = homePos != null ? homePos : position();
-        double desiredY = center.y + 10.0D;
-        double angle = aerialTimer * 0.042D;
-        Vec3 orbitPos = new Vec3(center.x + Math.cos(angle) * 9.5D, desiredY, center.z + Math.sin(angle) * 9.5D);
+        double desiredY = center.y + 8.4D;
+        double angle = aerialTimer * 0.048D;
+        Vec3 orbitPos = new Vec3(center.x + Math.cos(angle) * 8.5D, desiredY, center.z + Math.sin(angle) * 8.5D);
         Vec3 delta = orbitPos.subtract(position());
         setDeltaMovement(delta.scale(0.10D));
         if (target != null) {
@@ -1153,7 +1160,7 @@ public class GoldflameQucusaurEntity extends Monster {
             setState(STATE_DIVE_BOMB);
             return;
         }
-        if (ticks >= 46) {
+        if (ticks >= 32) {
             int nextAerial;
             if (aerialCycleStep == 0) {
                 // Always open aerial phase with Feather Barrage so players can break the Flamewind Feather
@@ -1189,6 +1196,9 @@ public class GoldflameQucusaurEntity extends Monster {
     private void tickFeatherBarrage(ServerLevel sl, LivingEntity target, int ticks) {
         setDeltaMovement(0.0D, 0.02D, 0.0D);
         if (target != null) faceTarget(target.position(), 10.0F);
+        if (ticks == 8) {
+            sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.35F, 0.85F);
+        }
         if (ticks == 16) {
             sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.25F, 1.15F);
         }
@@ -1207,6 +1217,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 }
                 sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 22, 0.4D, 0.4D, 0.4D, 0.09D);
                 sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.55F, 0.85F);
+                BossClientBridge.triggerCameraShake(position(), 0.35F, 26.0D);
             }
         }
         if (ticks >= 46) {
@@ -1294,9 +1305,14 @@ public class GoldflameQucusaurEntity extends Monster {
                 sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.85F);
             }
         } else if (ticks <= 44) {
+            if (ticks == 26) {
+                sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.65F, 0.62F);
+            }
             Vec3 dir = tgt.subtract(position());
             if (dir.lengthSqr() > 1.5D && !onGround()) {
                 setDeltaMovement(dir.normalize().scale(1.65D));
+                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.8D, getZ(), 10, 0.9D, 0.9D, 0.9D, 0.08D);
+                sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 1.5D, getZ(), 3, 0.5D, 0.5D, 0.5D, 0.04D);
             } else {
                 float dmg = featherDestroyedThisCycle ? 15.0F : 24.0F;
                 float rad = featherDestroyedThisCycle ? 5.5F : 8.0F;
