@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesBlocks;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
@@ -160,76 +161,73 @@ public class TrounceBlossomEntity extends Entity {
         sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.25F, 1.35F);
         sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.2D, getZ(), 32, 0.9D, 0.9D, 0.9D, 0.10D);
 
+        TeyvatBossesConfig cfg = TeyvatBossesConfig.get();
+        float discChance = cfg.musicDiscDropChance;
         int kind = getBossKind();
-        if (TeyvatBossesBlocks.trophyForBossKind(kind) != null) {
+        if (cfg.enableTrophyDrops && TeyvatBossesBlocks.trophyForBossKind(kind) != null) {
             giveToPlayer(sl, player, new ItemStack(TeyvatBossesBlocks.trophyForBossKind(kind)));
         }
 
         if (kind == BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS) {
-            if (TeyvatBossesItems.anemoDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.anemoDisc()));
-            if (TeyvatBossesItems.anemoPrismCube() != null) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.anemoPrismCube(), 2 + random.nextInt(5)));
-            giveToPlayer(sl, player, new ItemStack(Items.WIND_CHARGE, 12 + random.nextInt(9)));
-            giveToPlayer(sl, player, new ItemStack(Items.EMERALD, 6 + random.nextInt(5)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 2 + random.nextInt(3)));
-            giveToPlayer(sl, player, new ItemStack(Items.BREEZE_ROD, 3 + random.nextInt(3)));
+            if (TeyvatBossesItems.anemoDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.anemoDisc()));
+            giveScaled(sl, player, TeyvatBossesItems.anemoPrismCube(), TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(5)));
+            giveScaled(sl, player, Items.WIND_CHARGE, TeyvatBossesConfig.scaleResourceDrop(12 + random.nextInt(9)));
+            giveScaled(sl, player, Items.EMERALD, TeyvatBossesConfig.scaleResourceDrop(6 + random.nextInt(5)));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(2 + random.nextInt(3)));
+            giveScaled(sl, player, Items.BREEZE_ROD, TeyvatBossesConfig.scaleResourceDrop(3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_RUIN_GUARD) {
-            if (TeyvatBossesItems.ruinGuardDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.ruinGuardDisc()));
-            int partDrops = 2 + random.nextInt(2); // 2-3 smart anti-duplicate Mech salvage parts
+            if (TeyvatBossesItems.ruinGuardDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.ruinGuardDisc()));
+            int partDrops = TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(2));
             for (int i = 0; i < partDrops; i++) {
                 Item mechPart = pickSmartPart(player, TeyvatBossesItems.mechPartPool());
                 if (mechPart != null) giveToPlayer(sl, player, new ItemStack(mechPart));
             }
-            giveToPlayer(sl, player, new ItemStack(Items.IRON_BLOCK, 2 + random.nextInt(3)));
-            giveToPlayer(sl, player, new ItemStack(Items.REDSTONE_BLOCK, 2 + random.nextInt(2)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
+            giveScaled(sl, player, Items.IRON_BLOCK, TeyvatBossesConfig.scaleResourceDrop(2 + random.nextInt(3)));
+            giveScaled(sl, player, Items.REDSTONE_BLOCK, TeyvatBossesConfig.scaleResourceDrop(2 + random.nextInt(2)));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM) {
-            if (TeyvatBossesItems.jadeplumeDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.jadeplumeDisc()));
-            if (TeyvatBossesItems.majesticHookedBeak() != null) {
-                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.majesticHookedBeak(), 3 + random.nextInt(2)));
-            }
-            giveToPlayer(sl, player, new ItemStack(Items.MOSS_BLOCK, 6 + random.nextInt(5)));
-            giveToPlayer(sl, player, new ItemStack(Items.EMERALD, 4 + random.nextInt(4)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
+            if (TeyvatBossesItems.jadeplumeDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.jadeplumeDisc()));
+            giveScaled(sl, player, TeyvatBossesItems.majesticHookedBeak(), TeyvatBossesConfig.scaleMaterialDrop(3 + random.nextInt(2)));
+            giveScaled(sl, player, Items.MOSS_BLOCK, TeyvatBossesConfig.scaleResourceDrop(6 + random.nextInt(5)));
+            giveScaled(sl, player, Items.EMERALD, TeyvatBossesConfig.scaleResourceDrop(4 + random.nextInt(4)));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_HYDRO_TULPA) {
-            if (TeyvatBossesItems.hydroTulpaDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.hydroTulpaDisc()));
-            if (TeyvatBossesItems.waterThatFailedToTranscend() != null) {
-                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.waterThatFailedToTranscend(), 2 + random.nextInt(3)));
-            }
-            giveToPlayer(sl, player, new ItemStack(Items.PRISMARINE_CRYSTALS, 8 + random.nextInt(6)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 4 + random.nextInt(3)));
-            if (random.nextFloat() < 0.35F) giveToPlayer(sl, player, new ItemStack(Items.HEART_OF_THE_SEA, 1));
+            if (TeyvatBossesItems.hydroTulpaDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.hydroTulpaDisc()));
+            giveScaled(sl, player, TeyvatBossesItems.waterThatFailedToTranscend(), TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(3)));
+            giveScaled(sl, player, Items.PRISMARINE_CRYSTALS, TeyvatBossesConfig.scaleResourceDrop(8 + random.nextInt(6)));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(4 + random.nextInt(3)));
+            if (random.nextFloat() < 0.35F) giveScaled(sl, player, Items.HEART_OF_THE_SEA, TeyvatBossesConfig.scaleResourceDrop(1));
         } else if (kind == BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION) {
-            if (TeyvatBossesItems.thunderManifestationDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.thunderManifestationDisc()));
-            if (TeyvatBossesItems.stormBeads() != null) {
-                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.stormBeads(), 2 + random.nextInt(3)));
-            }
-            giveToPlayer(sl, player, new ItemStack(Items.AMETHYST_SHARD, 8 + random.nextInt(6)));
-            giveToPlayer(sl, player, new ItemStack(Items.CHORUS_FRUIT, 6 + random.nextInt(5)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
+            if (TeyvatBossesItems.thunderManifestationDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.thunderManifestationDisc()));
+            giveScaled(sl, player, TeyvatBossesItems.stormBeads(), TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(3)));
+            giveScaled(sl, player, Items.AMETHYST_SHARD, TeyvatBossesConfig.scaleResourceDrop(8 + random.nextInt(6)));
+            giveScaled(sl, player, Items.CHORUS_FRUIT, TeyvatBossesConfig.scaleResourceDrop(6 + random.nextInt(5)));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR) {
-            if (TeyvatBossesItems.goldflameQucusaurDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.goldflameQucusaurDisc()));
-            giveToPlayer(sl, player, new ItemStack(Items.BLAZE_POWDER, 6 + random.nextInt(5)));
-            giveToPlayer(sl, player, new ItemStack(Items.GOLD_INGOT, 8 + random.nextInt(6)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
+            if (TeyvatBossesItems.goldflameQucusaurDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.goldflameQucusaurDisc()));
+            giveScaled(sl, player, Items.BLAZE_POWDER, TeyvatBossesConfig.scaleResourceDrop(6 + random.nextInt(5)));
+            giveScaled(sl, player, Items.GOLD_INGOT, TeyvatBossesConfig.scaleResourceDrop(8 + random.nextInt(6)));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(3 + random.nextInt(3)));
         } else if (kind == BossRespawnAnchorEntity.BOSS_CRYO_REGISVINE) {
-            if (TeyvatBossesItems.cryoDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.cryoDisc()));
-            int partDrops = 2 + random.nextInt(2); // 2-3 smart anti-duplicate Cryo Turret salvage parts
+            if (TeyvatBossesItems.cryoDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.cryoDisc()));
+            int partDrops = TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(2));
             for (int i = 0; i < partDrops; i++) {
                 Item cryoPart = pickSmartPart(player, TeyvatBossesItems.cryoTurretPartPool());
                 if (cryoPart != null) giveToPlayer(sl, player, new ItemStack(cryoPart));
             }
-            giveToPlayer(sl, player, new ItemStack(Items.BLUE_ICE, 16));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 2 + random.nextInt(3)));
+            giveScaled(sl, player, Items.BLUE_ICE, TeyvatBossesConfig.scaleResourceDrop(16));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(2 + random.nextInt(3)));
         } else { // Primo Geovishap: drops 2-3 Primordial Jade (crafts both Dragon-Scale Armor & Geo Driller!)
-            if (TeyvatBossesItems.primoGeovishapDisc() != null && random.nextFloat() < 0.5F) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.primoGeovishapDisc()));
-            if (TeyvatBossesItems.primordialJade() != null) {
-                giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.primordialJade(), 2 + random.nextInt(2)));
-            }
-            giveToPlayer(sl, player, new ItemStack(Items.RAW_GOLD, 8 + random.nextInt(6)));
-            giveToPlayer(sl, player, new ItemStack(Items.DIAMOND, 3 + random.nextInt(3)));
-            giveToPlayer(sl, player, new ItemStack(Items.AMETHYST_SHARD, 8 + random.nextInt(6)));
+            if (TeyvatBossesItems.primoGeovishapDisc() != null && random.nextFloat() < discChance) giveToPlayer(sl, player, new ItemStack(TeyvatBossesItems.primoGeovishapDisc()));
+            giveScaled(sl, player, TeyvatBossesItems.primordialJade(), TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(2)));
+            giveScaled(sl, player, Items.RAW_GOLD, TeyvatBossesConfig.scaleResourceDrop(8 + random.nextInt(6)));
+            giveScaled(sl, player, Items.DIAMOND, TeyvatBossesConfig.scaleResourceDrop(3 + random.nextInt(3)));
+            giveScaled(sl, player, Items.AMETHYST_SHARD, TeyvatBossesConfig.scaleResourceDrop(8 + random.nextInt(6)));
         }
-        ExperienceOrb.award(sl, player.position().add(0.0D, 0.5D, 0.0D), 280);
+        int xpAmount = TeyvatBossesConfig.scaleXpReward(280);
+        if (xpAmount > 0) {
+            ExperienceOrb.award(sl, player.position().add(0.0D, 0.5D, 0.0D), xpAmount);
+        }
         player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.trounce_blossom.claimed")
                 .withStyle(ChatFormatting.GREEN), true);
     }
@@ -252,6 +250,17 @@ public class TrounceBlossomEntity extends Entity {
             return missing.get(random.nextInt(missing.size()));
         }
         return valid.isEmpty() ? null : valid.get(random.nextInt(valid.size()));
+    }
+
+    private void giveScaled(ServerLevel sl, Player player, Item item, int count) {
+        if (item == null || count <= 0) return;
+        int maxStack = Math.max(1, item.getDefaultMaxStackSize());
+        int remaining = count;
+        while (remaining > 0) {
+            int chunk = Math.min(remaining, maxStack);
+            giveToPlayer(sl, player, new ItemStack(item, chunk));
+            remaining -= chunk;
+        }
     }
 
     private void giveToPlayer(ServerLevel sl, Player player, ItemStack stack) {

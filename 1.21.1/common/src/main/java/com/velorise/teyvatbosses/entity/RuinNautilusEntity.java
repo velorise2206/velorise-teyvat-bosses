@@ -478,13 +478,21 @@ public class RuinNautilusEntity extends Mob {
                     dropsSpawned = true;
                     Vec3 dropPos = position().add(0.0D, 1.4D, 0.0D);
                     if (TeyvatBossesItems.nautilusGear() != null) {
-                        int gearCount = 2 + random.nextInt(2); // 2-3 Submarine Gears
-                        spawnAtLocation(new ItemStack(TeyvatBossesItems.nautilusGear(), gearCount), 1.4F);
+                        int gearCount = TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(2));
+                        int maxStack = Math.max(1, TeyvatBossesItems.nautilusGear().getDefaultMaxStackSize());
+                        while (gearCount > 0) {
+                            int chunk = Math.min(gearCount, maxStack);
+                            spawnAtLocation(new ItemStack(TeyvatBossesItems.nautilusGear(), chunk), 1.4F);
+                            gearCount -= chunk;
+                        }
                     }
-                    if (TeyvatBossesBlocks.ruinNautilusTrophy() != null) {
+                    if (TeyvatBossesConfig.get().enableTrophyDrops && TeyvatBossesBlocks.ruinNautilusTrophy() != null) {
                         spawnAtLocation(new ItemStack(TeyvatBossesBlocks.ruinNautilusTrophy()), 1.4F);
                     }
-                    ExperienceOrb.award(sl, dropPos, this.xpReward);
+                    int xpAmount = TeyvatBossesConfig.scaleXpReward(this.xpReward);
+                    if (xpAmount > 0) {
+                        ExperienceOrb.award(sl, dropPos, xpAmount);
+                    }
                     sl.sendParticles(ParticleTypes.GLOW, dropPos.x, dropPos.y, dropPos.z, 24, 1.0D, 0.8D, 1.0D, 0.08D);
                 }
                 discard();

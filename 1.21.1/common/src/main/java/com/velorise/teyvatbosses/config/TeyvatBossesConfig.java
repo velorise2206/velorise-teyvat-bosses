@@ -73,6 +73,14 @@ public final class TeyvatBossesConfig {
     public double hydroTulpaDamageMultiplier = 1.0D;
     public boolean enableMountFireBlockIgnition = false;
 
+    // [drops] — Boss loot & XP drop quantity controls
+    public double globalDropMultiplier = 1.0D;
+    public double bossMaterialDropMultiplier = 1.0D;
+    public double bonusResourceDropMultiplier = 1.0D;
+    public double bossXpMultiplier = 1.0D;
+    public float musicDiscDropChance = 0.50F;
+    public boolean enableTrophyDrops = true;
+
     public static TeyvatBossesConfig get() {
         return instance;
     }
@@ -112,6 +120,31 @@ public final class TeyvatBossesConfig {
     /** Scales custom ability/projectile damage by global * per-boss damage multiplier. */
     public static float scaleDamage(String bossId, float baseDamage) {
         return (float) (baseDamage * get().getDamageMultiplier(bossId));
+    }
+
+    /** Scales signature boss material / salvage part drop counts using globalDropMultiplier * bossMaterialDropMultiplier. */
+    public static int scaleMaterialDrop(int baseCount) {
+        TeyvatBossesConfig c = get();
+        return scaleDropCount(baseCount, c.globalDropMultiplier * c.bossMaterialDropMultiplier);
+    }
+
+    /** Scales bonus vanilla resource drop counts using globalDropMultiplier * bonusResourceDropMultiplier. */
+    public static int scaleResourceDrop(int baseCount) {
+        TeyvatBossesConfig c = get();
+        return scaleDropCount(baseCount, c.globalDropMultiplier * c.bonusResourceDropMultiplier);
+    }
+
+    /** Scales boss XP orb reward using bossXpMultiplier. */
+    public static int scaleXpReward(int baseXp) {
+        if (baseXp <= 0) return 0;
+        double mult = clampDouble(get().bossXpMultiplier, 0.0D, 10.0D);
+        if (mult <= 0.0001D) return 0;
+        return Math.max(1, (int) Math.round(baseXp * mult));
+    }
+
+    private static int scaleDropCount(int baseCount, double mult) {
+        if (baseCount <= 0 || mult <= 0.0001D) return 0;
+        return Math.max(1, Math.min(256, (int) Math.round(baseCount * mult)));
     }
 
     /**
@@ -218,6 +251,12 @@ public final class TeyvatBossesConfig {
                         case "thunderManifestationDamageMultiplier" -> cfg.thunderManifestationDamageMultiplier = Double.parseDouble(val);
                         case "hydroTulpaHealthMultiplier" -> cfg.hydroTulpaHealthMultiplier = Double.parseDouble(val);
                         case "hydroTulpaDamageMultiplier" -> cfg.hydroTulpaDamageMultiplier = Double.parseDouble(val);
+                        case "globalDropMultiplier" -> cfg.globalDropMultiplier = Double.parseDouble(val);
+                        case "bossMaterialDropMultiplier" -> cfg.bossMaterialDropMultiplier = Double.parseDouble(val);
+                        case "bonusResourceDropMultiplier" -> cfg.bonusResourceDropMultiplier = Double.parseDouble(val);
+                        case "bossXpMultiplier" -> cfg.bossXpMultiplier = Double.parseDouble(val);
+                        case "musicDiscDropChance" -> cfg.musicDiscDropChance = Float.parseFloat(val);
+                        case "enableTrophyDrops" -> cfg.enableTrophyDrops = Boolean.parseBoolean(val);
                         default -> {}
                     }
                 } catch (NumberFormatException ignored) {
@@ -292,7 +331,20 @@ public final class TeyvatBossesConfig {
                     + "thunderManifestationHealthMultiplier = %.2f%n"
                     + "thunderManifestationDamageMultiplier = %.2f%n"
                     + "hydroTulpaHealthMultiplier = %.2f%n"
-                    + "hydroTulpaDamageMultiplier = %.2f%n",
+                    + "hydroTulpaDamageMultiplier = %.2f%n%n"
+                    + "[drops]%n"
+                    + "# Global multiplier for all boss drop quantities (0.0 - 10.0; 0.0 disables material & resource drops)%n"
+                    + "globalDropMultiplier = %.2f%n"
+                    + "# Multiplier for signature boss materials & salvage parts (Prism Cubes, Mech/Turret Parts, Storm Beads, Primordial Jade, Nautilus Gears; 0.0 - 10.0)%n"
+                    + "bossMaterialDropMultiplier = %.2f%n"
+                    + "# Multiplier for bonus vanilla resources (Diamonds, Emeralds, Iron/Redstone Blocks, Blue Ice, etc.; 0.0 - 10.0)%n"
+                    + "bonusResourceDropMultiplier = %.2f%n"
+                    + "# Multiplier for boss XP orb rewards (0.0 - 10.0)%n"
+                    + "bossXpMultiplier = %.2f%n"
+                    + "# Drop chance for boss music discs (0.0 - 1.0, default 0.50 = 50%%)%n"
+                    + "musicDiscDropChance = %.2f%n"
+                    + "# Whether defeated bosses drop their decorative Trophy block%n"
+                    + "enableTrophyDrops = %s%n",
                     c.enableDamageCap, c.enableRangeCap, c.rangeCapFalloffStart, c.rangeCapImmuneDistance,
                     c.enableAntiMobArmyCap, c.softPerHitCapRatio, c.hardPerHitCapRatio, c.dpsCapPerSecondRatio,
                     c.enableBossBlockBreaking, c.enableBossMusic, c.enableCameraShake, c.enableHitstop, c.enableMountFireBlockIgnition, c.locatorSearchRadiusChunks, c.arenaHeightVarianceBonus, c.arenaMaxSkirtWaterPoints,
@@ -305,7 +357,9 @@ public final class TeyvatBossesConfig {
                     c.goldflameQucusaurHealthMultiplier, c.goldflameQucusaurDamageMultiplier,
                     c.jadeplumeTerrorshroomHealthMultiplier, c.jadeplumeTerrorshroomDamageMultiplier,
                     c.thunderManifestationHealthMultiplier, c.thunderManifestationDamageMultiplier,
-                    c.hydroTulpaHealthMultiplier, c.hydroTulpaDamageMultiplier
+                    c.hydroTulpaHealthMultiplier, c.hydroTulpaDamageMultiplier,
+                    c.globalDropMultiplier, c.bossMaterialDropMultiplier, c.bonusResourceDropMultiplier,
+                    c.bossXpMultiplier, c.musicDiscDropChance, c.enableTrophyDrops
             );
             try (BufferedWriter bw = Files.newBufferedWriter(CONFIG_PATH, StandardCharsets.UTF_8)) {
                 bw.write(toml);
@@ -345,6 +399,11 @@ public final class TeyvatBossesConfig {
         thunderManifestationDamageMultiplier = clampDouble(thunderManifestationDamageMultiplier, 0.1D, 20.0D);
         hydroTulpaHealthMultiplier = clampDouble(hydroTulpaHealthMultiplier, 0.1D, 20.0D);
         hydroTulpaDamageMultiplier = clampDouble(hydroTulpaDamageMultiplier, 0.1D, 20.0D);
+        globalDropMultiplier = clampDouble(globalDropMultiplier, 0.0D, 10.0D);
+        bossMaterialDropMultiplier = clampDouble(bossMaterialDropMultiplier, 0.0D, 10.0D);
+        bonusResourceDropMultiplier = clampDouble(bonusResourceDropMultiplier, 0.0D, 10.0D);
+        bossXpMultiplier = clampDouble(bossXpMultiplier, 0.0D, 10.0D);
+        musicDiscDropChance = (float) clampDouble(musicDiscDropChance, 0.0D, 1.0D);
     }
 
     private static double clampDouble(double v, double lo, double hi) {
