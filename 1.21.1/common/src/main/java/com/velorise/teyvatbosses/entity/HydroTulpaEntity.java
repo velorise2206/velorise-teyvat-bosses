@@ -1086,7 +1086,6 @@ public class HydroTulpaEntity extends PathfinderMob {
             blossomSpawned = true;
             Vec3 dropPos = (arenaHome != null) ? arenaHome : position();
             TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_HYDRO_TULPA, dropPos.add(0.0D, 0.4D, 0.0D), yBodyRot);
-            BossRespawnAnchorEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_HYDRO_TULPA, dropPos, yBodyRot, BossRespawnAnchorEntity.DEFAULT_RESPAWN_TICKS);
         }
         bossEvent.removeAllPlayers();
         super.die(lastDeathCause != null ? lastDeathCause : damageSources().generic());

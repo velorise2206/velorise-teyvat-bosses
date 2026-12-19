@@ -959,9 +959,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         Vec3 home = (arenaHome != null) ? arenaHome : position();
         int surfY = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, BlockPos.containing(home).getX(), BlockPos.containing(home).getZ());
         Vec3 safePos = new Vec3(home.x, Math.max(home.y, surfY), home.z);
-        TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, position().add(0.0D, 0.2D, 0.0D), getYRot());
-        BossRespawnAnchorEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, safePos, getYRot(),
-                BossRespawnAnchorEntity.DEFAULT_RESPAWN_TICKS);
+        TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, safePos.add(0.0D, 0.2D, 0.0D), getYRot());
     }
 
     private void faceTarget(LivingEntity target, float maxTurn) {

@@ -719,8 +719,6 @@ public class ThunderManifestationEntity extends PathfinderMob {
         blossomSpawned = true;
         Vec3 home = (arenaHome != null) ? arenaHome : position();
         TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, home.add(0.0D, 0.4D, 0.0D), getYRot());
-        BossRespawnAnchorEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, home, getYRot(),
-                BossRespawnAnchorEntity.DEFAULT_RESPAWN_TICKS);
     }
 
     /**

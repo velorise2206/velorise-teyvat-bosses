@@ -48,7 +48,8 @@ import java.util.UUID;
  */
 public class TrounceBlossomEntity extends Entity {
 
-    public static final int LIFETIME_TICKS = 3600; // 180 seconds (3 minutes)
+    public static final int LIFETIME_TICKS = 3600; // 180 seconds (3 minutes) if unclaimed
+    public static final int POST_CLAIM_LIFETIME_TICKS = 200; // 10 seconds after first player claims
 
     private static final EntityDataAccessor<Integer> DATA_BOSS_KIND =
             SynchedEntityData.defineId(TrounceBlossomEntity.class, EntityDataSerializers.INT);
@@ -148,8 +149,12 @@ public class TrounceBlossomEntity extends Entity {
     }
 
     private void claimRewards(ServerLevel sl, Player player) {
+        boolean firstClaim = !isClaimed();
         claimedPlayers.add(player.getUUID());
         entityData.set(DATA_CLAIMED, true);
+        if (firstClaim) {
+            updateLabel(Math.min(LIFETIME_TICKS - ageTicks, POST_CLAIM_LIFETIME_TICKS));
+        }
 
         sl.playSound(null, player.getX(), player.getY() + 1.0D, player.getZ(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.85F, 1.12F);
         sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.25F, 1.35F);
@@ -277,13 +282,18 @@ public class TrounceBlossomEntity extends Entity {
         }
 
         ageTicks++;
-        if (isClaimed()) {
-            entityData.set(DATA_BLOOM_TICKS, getBloomTicks() + 1);
+        int remaining = LIFETIME_TICKS - ageTicks;
+        boolean claimed = isClaimed();
+        int bloomTicks = getBloomTicks();
+        if (claimed) {
+            bloomTicks++;
+            entityData.set(DATA_BLOOM_TICKS, bloomTicks);
+            remaining = Math.min(remaining, POST_CLAIM_LIFETIME_TICKS - bloomTicks);
         }
-        if (ageTicks % 20 == 0) {
-            updateLabel(LIFETIME_TICKS - ageTicks);
+        if (ageTicks % 20 == 0 || (claimed && bloomTicks % 20 == 0)) {
+            updateLabel(remaining);
         }
-        if (ageTicks >= LIFETIME_TICKS && level() instanceof ServerLevel sl) {
+        if (remaining <= 0 && level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.0D, getZ(), 24, 0.6D, 0.8D, 0.6D, 0.08D);
             BossRespawnAnchorEntity.spawn(sl, getBossKind(), position(), savedYaw, BossRespawnAnchorEntity.DEFAULT_RESPAWN_TICKS);
             discard();
