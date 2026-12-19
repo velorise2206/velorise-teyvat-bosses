@@ -123,6 +123,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         this.xpReward = 240;
         this.bossEvent = new ServerBossEvent(this.getDisplayName(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
         this.bossEvent.setDarkenScreen(false);
+        this.bossEvent.setVisible(false);
         this.setPersistenceRequired();
         TeyvatBossesConfig.applyBossScaling(this, BOSS_ID);
         ensureStavesAuraHook();
@@ -459,6 +460,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         LivingEntity target = findCombatTarget(sl);
         setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
+        bossEvent.setVisible(target != null);
 
         if (target == null) {
             double horizDist = Math.hypot(arenaHome.x - getX(), arenaHome.z - getZ());
@@ -900,7 +902,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private void spawnSporeProjectile(ServerLevel sl, LivingEntity target, float yawOffsetDeg, boolean scorched) {
         JadeplumeSporeProjectileEntity proj = new JadeplumeSporeProjectileEntity(
                 TeyvatBossesEntities.jadeplumeSpore(), sl, this, scorched);
-        proj.setPos(getX(), getY() + 2.4D, getZ());
+        proj.setPos(getX(), getY() + 3.6D, getZ());
         Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(proj.position());
         double horiz = Math.max(0.1D, Math.hypot(to.x, to.z));
         float baseYaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)) + yawOffsetDeg;

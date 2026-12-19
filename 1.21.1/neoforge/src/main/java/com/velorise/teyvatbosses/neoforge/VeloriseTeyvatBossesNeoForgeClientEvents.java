@@ -49,7 +49,9 @@ public final class VeloriseTeyvatBossesNeoForgeClientEvents {
     public static void onInteractionKey(InputEvent.InteractionKeyMappingTriggered event) {
         // Lock all vanilla attack / item-use / pick-block / hand-swing inputs while piloting Mech, Submarine, or Geo Driller
         boolean mechOrSub = RuinMechCameraController.getPilotedMech() != null || RuinSubClientController.isPilotingSubmersible();
-        if (mechOrSub || (GeoDrillerClientController.isPilotingDriller() && (event.isAttack() || event.isUseItem()))) {
+        boolean ridingMount = GoldflameQucusaurClientController.getRiddenMount() != null
+                || JadeplumeMountClientController.getRiddenMount() != null;
+        if (mechOrSub || ((GeoDrillerClientController.isPilotingDriller() || ridingMount) && (event.isAttack() || event.isUseItem()))) {
             event.setSwingHand(false);
             event.setCanceled(true);
         }

@@ -253,18 +253,18 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, EntityDimensions dims, float scale) {
-        return new Vec3(0.0D, 1.5895D, 0.0425D);
+        return new Vec3(0.0D, 3.50625D, 0.09375D);
     }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction callback) {
         if (!hasPassenger(passenger)) return;
-        // Keep positionRider strictly in yaw-only base space matching bind-pose reference (0, 1.5895, +0.0425) at 0.68x scale.
+        // Keep positionRider strictly in yaw-only base space matching bind-pose reference (0, 3.50625, +0.09375).
         // Exact per-frame bank roll, wall-climb pitch, and FK torso motion are applied ONCE in LivingEntityRendererMixin.
         int seatIdx = getPassengers().indexOf(passenger);
         boolean isCoPassenger = seatIdx > 0;
-        double seatH = isCoPassenger ? 1.52D : 1.5895D;
-        double baseZ = isCoPassenger ? 0.6625D : 0.0425D;
+        double seatH = isCoPassenger ? 3.36D : 3.50625D;
+        double baseZ = isCoPassenger ? 1.46D : 0.09375D;
 
         float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
         double cosY = Mth.cos(yawRad);
@@ -273,7 +273,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         double wx = baseZ * sinY;
         double wz = -baseZ * cosY;
 
-        double riderSitOffset = 0.56D;
+        double riderSitOffset = 0.50D;
         callback.accept(passenger, getX() + wx, getY() + seatH - riderSitOffset, getZ() + wz);
         clampPassengerBody(passenger);
     }
@@ -446,7 +446,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         float dmg = 12.0F * damageMult();
         double radius = 4.2D;
         Vec3 forward = Vec3.directionFromRotation(0.0F, yBodyRot);
-        Vec3 center = position().add(forward.scale(2.4D));
+        Vec3 center = position().add(forward.scale(3.6D));
         AABB box = new AABB(center.x - radius, center.y - 1.5D, center.z - radius,
                 center.x + radius, center.y + 3.0D, center.z + radius);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
@@ -745,9 +745,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 if (tMod == BARRAGE_WHIP_1_TICK || tMod == BARRAGE_WHIP_2_TICK) {
                     setStamina(getStamina() - 7.0F);
                     Vec3 look = sp.getLookAngle().normalize();
-                    double mx = getX() + look.x * 1.4D;
-                    double my = getY() + 1.85D;
-                    double mz = getZ() + look.z * 1.4D;
+                    double mx = getX() + look.x * 3.1D;
+                    double my = getY() + 4.08D;
+                    double mz = getZ() + look.z * 3.1D;
                     for (int i = -1; i <= 1; i++) {
                         JadeplumeSporeProjectileEntity proj = new JadeplumeSporeProjectileEntity(
                                 TeyvatBossesEntities.jadeplumeSpore(), sl, sp, false);
@@ -936,6 +936,11 @@ public class JadeplumeMountEntity extends PathfinderMob {
             }
         }
         return false;
+    }
+
+    @Override
+    public AABB getBoundingBoxForCulling() {
+        return super.getBoundingBoxForCulling().inflate(5.0D);
     }
 
     @Override

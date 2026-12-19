@@ -20,9 +20,9 @@ import java.util.function.Consumer;
  * </ul>
  */
 public final class JadeplumeMountClientController {
-    public static final float THIRD_PERSON_ZOOM_IDLE = 6.2F;
-    public static final float THIRD_PERSON_ZOOM_RUN = 7.2F;
-    public static final float THIRD_PERSON_ZOOM_CHARGE = 8.4F;
+    public static final float THIRD_PERSON_ZOOM_IDLE = 9.2F;
+    public static final float THIRD_PERSON_ZOOM_RUN = 10.6F;
+    public static final float THIRD_PERSON_ZOOM_CHARGE = 12.2F;
 
     private static float smoothZoom = THIRD_PERSON_ZOOM_IDLE;
     private static float prevCamRoll = 0.0F;

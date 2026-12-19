@@ -1,6 +1,8 @@
 package com.velorise.teyvatbosses.fabric.mixin;
 
 import com.velorise.teyvatbosses.client.GeoDrillerClientController;
+import com.velorise.teyvatbosses.client.GoldflameQucusaurClientController;
+import com.velorise.teyvatbosses.client.JadeplumeMountClientController;
 import com.velorise.teyvatbosses.client.RuinMechCameraController;
 import com.velorise.teyvatbosses.client.RuinSubClientController;
 import net.minecraft.client.Minecraft;
@@ -19,7 +21,9 @@ public abstract class MinecraftMixin {
     private static boolean isPilotingLockedVehicle() {
         return RuinMechCameraController.getPilotedMech() != null
                 || RuinSubClientController.isPilotingSubmersible()
-                || GeoDrillerClientController.isPilotingDriller();
+                || GeoDrillerClientController.isPilotingDriller()
+                || GoldflameQucusaurClientController.getRiddenMount() != null
+                || JadeplumeMountClientController.getRiddenMount() != null;
     }
 
     @Inject(require = 0, method = "startAttack", at = @At("HEAD"), cancellable = true)

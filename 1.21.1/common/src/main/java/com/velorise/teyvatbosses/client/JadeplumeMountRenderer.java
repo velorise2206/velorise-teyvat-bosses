@@ -24,7 +24,7 @@ import java.util.WeakHashMap;
 
 /**
  * Renderer for {@link JadeplumeMountEntity} sharing {@link JadeplumeTerrorshroomModel}
- * at {@code 0.68x} scale with:
+ * synced 1:1 to {@link JadeplumeTerrorshroomRenderer#BOSS_SCALE} with:
  * <ul>
  *   <li>Smooth 0.24s smoothstep crossfade blending via {@code BedrockAnimationLoader.applyBbmodelWeighted}.</li>
  *   <li>Monotonic action-clock playback aligned 1:1 with server skill impact frames.</li>
@@ -33,7 +33,7 @@ import java.util.WeakHashMap;
  * </ul>
  */
 public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity> {
-    public static final float MOUNT_SCALE = 0.68F;
+    public static final float MOUNT_SCALE = JadeplumeTerrorshroomRenderer.BOSS_SCALE;
     private static final float BLEND_DURATION_SEC = 0.20F;
 
     private static final class BlendState {
@@ -60,7 +60,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         super(ctx);
         this.bodyModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION));
         this.emissiveModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 1.35F;
+        this.shadowRadius = 1.9F * MOUNT_SCALE;
     }
 
     @Override
@@ -444,10 +444,10 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         Vector3f seatUp  = mat.transformPosition(new Vector3f(0.0F, -27.4F / 16.0F, -0.5F / 16.0F));
         Vector3f upDir = seatUp.sub(seatPos).normalize();
 
-        // Delta from yaw-only bind-pose reference at 0.68x scale: Y = 37.4/16 * 0.68 = 1.5895, Z = (1.5 - 0.5)/16 * 0.68 = 0.0425
+        // Delta from yaw-only bind-pose reference at 1.5x scale: (0, 3.50625, +0.09375) used by positionRider()
         float dx = seatPos.x;
-        float dy = seatPos.y - 1.5895F;
-        float dz = seatPos.z - 0.0425F;
+        float dy = seatPos.y - 3.50625F;
+        float dz = seatPos.z - 0.09375F;
         float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
         float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
 

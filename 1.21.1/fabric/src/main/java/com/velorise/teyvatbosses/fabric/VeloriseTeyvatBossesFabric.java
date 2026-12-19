@@ -225,13 +225,13 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.<GoldflameFireballEntity>of(GoldflameFireballEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).fireImmune().clientTrackingRange(12).build("goldflame_fireball"));
     public static final EntityType<JadeplumeTerrorshroomEntity> JADEPLUME_TERRORSHROOM = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("jadeplume_terrorshroom"),
-            EntityType.Builder.of(JadeplumeTerrorshroomEntity::new, MobCategory.MONSTER).sized(2.4F, 3.4F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
+            EntityType.Builder.of(JadeplumeTerrorshroomEntity::new, MobCategory.MONSTER).sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
     public static final EntityType<JadeplumeSporeProjectileEntity> JADEPLUME_SPORE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("jadeplume_spore"),
             EntityType.Builder.<JadeplumeSporeProjectileEntity>of(JadeplumeSporeProjectileEntity::new, MobCategory.MISC).sized(0.75F, 0.75F).clientTrackingRange(12).build("jadeplume_spore"));
     public static final EntityType<JadeplumeMountEntity> JADEPLUME_MOUNT = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("jadeplume_mount"),
-            EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE).sized(1.75F, 2.25F).clientTrackingRange(16).build("jadeplume_mount"));
+            EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE).sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_mount"));
     public static final EntityType<ThunderManifestationEntity> THUNDER_MANIFESTATION = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("thunder_manifestation"),
             EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER).sized(5.2F, 8.4F).clientTrackingRange(16).build("thunder_manifestation"));

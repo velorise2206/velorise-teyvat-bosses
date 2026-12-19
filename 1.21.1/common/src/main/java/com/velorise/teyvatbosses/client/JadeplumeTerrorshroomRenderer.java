@@ -38,6 +38,7 @@ import java.util.WeakHashMap;
  * </ul>
  */
 public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerrorshroomEntity> {
+    public static final float BOSS_SCALE = 1.5F;
     public static final ResourceLocation TEXTURE =
             TeyvatBossesConstants.id("textures/entity/jadeplume_terrorshroom.png");
     public static final ResourceLocation EMISSIVE_TEXTURE =
@@ -102,7 +103,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         super(ctx);
         this.bodyModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION));
         this.emissiveModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 1.9F;
+        this.shadowRadius = 1.9F * BOSS_SCALE;
     }
 
     @Override
@@ -274,7 +275,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         poseStack.pushPose();
         poseStack.translate(shudderX, 0.0D, shudderZ);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.scale(-1.0F, -1.0F, 1.0F);
+        poseStack.scale(-BOSS_SCALE, -BOSS_SCALE, BOSS_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));

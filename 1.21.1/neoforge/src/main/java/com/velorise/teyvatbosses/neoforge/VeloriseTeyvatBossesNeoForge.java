@@ -234,11 +234,11 @@ public class VeloriseTeyvatBossesNeoForge {
     public static final DeferredHolder<EntityType<?>, EntityType<GoldflameFireballEntity>> GOLDFLAME_FIREBALL =
             ENTITIES.register("goldflame_fireball", () -> EntityType.Builder.<GoldflameFireballEntity>of(GoldflameFireballEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).fireImmune().clientTrackingRange(12).build("goldflame_fireball"));
     public static final DeferredHolder<EntityType<?>, EntityType<JadeplumeTerrorshroomEntity>> JADEPLUME_TERRORSHROOM =
-            ENTITIES.register("jadeplume_terrorshroom", () -> EntityType.Builder.of(JadeplumeTerrorshroomEntity::new, MobCategory.MONSTER).sized(2.4F, 3.4F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
+            ENTITIES.register("jadeplume_terrorshroom", () -> EntityType.Builder.of(JadeplumeTerrorshroomEntity::new, MobCategory.MONSTER).sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
     public static final DeferredHolder<EntityType<?>, EntityType<JadeplumeSporeProjectileEntity>> JADEPLUME_SPORE =
             ENTITIES.register("jadeplume_spore", () -> EntityType.Builder.<JadeplumeSporeProjectileEntity>of(JadeplumeSporeProjectileEntity::new, MobCategory.MISC).sized(0.75F, 0.75F).clientTrackingRange(12).build("jadeplume_spore"));
     public static final DeferredHolder<EntityType<?>, EntityType<JadeplumeMountEntity>> JADEPLUME_MOUNT =
-            ENTITIES.register("jadeplume_mount", () -> EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE).sized(1.75F, 2.25F).clientTrackingRange(16).build("jadeplume_mount"));
+            ENTITIES.register("jadeplume_mount", () -> EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE).sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_mount"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderManifestationEntity>> THUNDER_MANIFESTATION =
             ENTITIES.register("thunder_manifestation", () -> EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER).sized(5.2F, 8.4F).clientTrackingRange(16).build("thunder_manifestation"));
     public static final DeferredHolder<EntityType<?>, EntityType<ThunderFeatherPlumeEntity>> THUNDER_FEATHER_PLUME =
