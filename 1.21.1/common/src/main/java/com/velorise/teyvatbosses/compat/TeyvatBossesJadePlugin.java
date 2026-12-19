@@ -55,13 +55,18 @@ public class TeyvatBossesJadePlugin implements IWailaPlugin {
                 return;
             }
 
-            int energy = Math.round(mech.getEnergy());
-            int maxEnergy = Math.round(mech.getMaxEnergy());
-            int cells = Mth.clamp((int) Math.ceil(mech.getEnergy() / RuinMechEntity.ENERGY_PER_BLOCK),
-                    0, mech.getMaxRedstoneCells());
-            ChatFormatting energyCol = cells <= 1 ? ChatFormatting.RED : ChatFormatting.GOLD;
-            tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.energy", energy, maxEnergy, cells, mech.getMaxRedstoneCells())
-                    .withStyle(energyCol));
+            if (mech.hasEternalBattery()) {
+                tooltip.add(Component.literal("Energy: \u221E (Eternal Storm Battery)")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            } else {
+                int energy = Math.round(mech.getEnergy());
+                int maxEnergy = Math.round(mech.getMaxEnergy());
+                int cells = Mth.clamp((int) Math.ceil(mech.getEnergy() / RuinMechEntity.ENERGY_PER_BLOCK),
+                        0, mech.getMaxRedstoneCells());
+                ChatFormatting energyCol = cells <= 1 ? ChatFormatting.RED : ChatFormatting.GOLD;
+                tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.energy", energy, maxEnergy, cells, mech.getMaxRedstoneCells())
+                        .withStyle(energyCol));
+            }
 
             int armor = Math.round(mech.getArmorIntegrity());
             ChatFormatting armorCol = armor < 30 ? ChatFormatting.RED : ChatFormatting.AQUA;
@@ -116,10 +121,15 @@ public class TeyvatBossesJadePlugin implements IWailaPlugin {
                 tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.assembly", parts, 3).withStyle(ChatFormatting.AQUA));
                 return;
             }
-            int energy = Math.round(sub.getEnergy());
-            int maxEnergy = Math.round(sub.getMaxEnergy());
-            tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.sub_energy", energy, maxEnergy)
-                    .withStyle(energy < 150 ? ChatFormatting.RED : ChatFormatting.AQUA));
+            if (sub.hasEternalBattery()) {
+                tooltip.add(Component.literal("Energy: \u221E (Eternal Storm Battery)")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE));
+            } else {
+                int energy = Math.round(sub.getEnergy());
+                int maxEnergy = Math.round(sub.getMaxEnergy());
+                tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.sub_energy", energy, maxEnergy)
+                        .withStyle(energy < 150 ? ChatFormatting.RED : ChatFormatting.AQUA));
+            }
             tooltip.add(Component.translatable("jade.velorise_teyvat_bosses.torpedoes", sub.getTorpedoAmmo(), RuinSubmersibleEntity.MAX_TORPEDOES)
                     .withStyle(sub.getTorpedoAmmo() > 0 ? ChatFormatting.GOLD : ChatFormatting.GRAY));
         }
@@ -144,7 +154,11 @@ public class TeyvatBossesJadePlugin implements IWailaPlugin {
                 tooltip.add(Component.literal("Assembly: " + driller.getAssembledCount() + "/3 parts").withStyle(ChatFormatting.YELLOW));
                 return;
             }
-            tooltip.add(Component.literal("Fuel: " + driller.getFuel() + " / " + GeoDrillerEntity.MAX_FUEL).withStyle(ChatFormatting.GOLD));
+            if (driller.hasEternalBattery()) {
+                tooltip.add(Component.literal("Fuel: \u221E (Eternal Storm Battery)").withStyle(ChatFormatting.LIGHT_PURPLE));
+            } else {
+                tooltip.add(Component.literal("Fuel: " + driller.getFuel() + " / " + driller.getMaxFuel()).withStyle(ChatFormatting.GOLD));
+            }
             String cargoStr = driller.getChestCount() == 0 ? "None (RMB w/ Chest)"
                     : (driller.getChestCount() == 1 ? "Single Chest (27 slots)" : "Double Chest (54 slots)");
             tooltip.add(Component.literal("Cargo: " + cargoStr).withStyle(ChatFormatting.GREEN));

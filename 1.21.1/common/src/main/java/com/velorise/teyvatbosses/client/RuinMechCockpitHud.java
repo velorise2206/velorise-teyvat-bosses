@@ -65,20 +65,28 @@ public final class RuinMechCockpitHud {
         drawSpriteGauge(gui, panelX + 18, panelY + 18, 72, fillV, armPct);
         gui.drawString(mc.font, Math.round(mech.getArmorIntegrity()) + "%", panelX + 95, panelY + 20, armPct < 0.30F ? 0xFFFFAB91 : 0xFFD6EEFF, true);
 
-        float energy = mech.getEnergy();
+        boolean eternal = mech.hasEternalBattery();
+        float energy = eternal ? mech.getMaxEnergy() : mech.getEnergy();
         float maxEnergy = Math.max(1.0F, mech.getMaxEnergy());
         int maxCells = mech.getMaxRedstoneCells();
-        int fullCells = Mth.clamp((int) Math.ceil(energy / RuinMechEntity.ENERGY_PER_BLOCK), 0, maxCells);
-        int litBars = Mth.clamp((int) Math.ceil((energy / maxEnergy) * 9.0F), 0, 9);
+        int fullCells = eternal ? maxCells : Mth.clamp((int) Math.ceil(energy / RuinMechEntity.ENERGY_PER_BLOCK), 0, maxCells);
+        int litBars = eternal ? 9 : Mth.clamp((int) Math.ceil((energy / maxEnergy) * 9.0F), 0, 9);
         gui.blit(HUD_TEX, panelX + 4, panelY + 32, 32, 0, 14, 14, 256, 128);
         for (int i = 0; i < 9; i++) {
             int cx = panelX + 20 + i * 7;
             int cy = panelY + 34;
             boolean lit = i < litBars;
             gui.blit(HUD_TEX, cx, cy, lit ? 48 : 56, 2, 6, 10, 256, 128);
+            if (eternal) {
+                gui.fill(cx + 1, cy + 1, cx + 5, cy + 9, 0x55D88CFF);
+            }
         }
-        int cellColor = fullCells <= 1 ? 0xFFFF5555 : (maxCells > 9 ? 0xFFFF8866 : 0xFFFFCC66);
-        gui.drawString(mc.font, fullCells + "/" + maxCells, panelX + 93, panelY + 35, cellColor, true);
+        if (eternal) {
+            gui.drawString(mc.font, "\u221E", panelX + 98, panelY + 35, 0xFFE8B4FF, true);
+        } else {
+            int cellColor = fullCells <= 1 ? 0xFFFF5555 : (maxCells > 9 ? 0xFFFF8866 : 0xFFFFCC66);
+            gui.drawString(mc.font, fullCells + "/" + maxCells, panelX + 93, panelY + 35, cellColor, true);
+        }
 
         // 4. Compact Bottom-Right 2x3 Skill Grid (Top: L1/L2/L+, Bottom: R1/R2/R+)
         //    Only 76px wide at far right edge -> zero overlap with vanilla hotbar or mount hearts!

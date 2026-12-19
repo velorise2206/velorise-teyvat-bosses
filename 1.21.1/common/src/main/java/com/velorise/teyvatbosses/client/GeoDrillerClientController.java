@@ -214,15 +214,24 @@ public final class GeoDrillerClientController {
 
         // Bottom row: Fuel icon + sleek progress bar + compact Bore/Enchant badge
         int botY = y + 25;
-        int fuel = driller.getFuel();
+        boolean eternal = driller.hasEternalBattery();
+        int fuel = eternal ? driller.getMaxFuel() : driller.getFuel();
         int maxFuel = Math.max(1, driller.getMaxFuel());
-        drawFuelIcon(gui, x + 5, botY, fuel > 150 ? 0xFFF5A623 : 0xFFFF4444);
+        drawFuelIcon(gui, x + 5, botY, eternal ? 0xFFE8B4FF : (fuel > 150 ? 0xFFF5A623 : 0xFFFF4444));
 
         int barX = x + 15;
         int barW = 46;
-        int fillW = (int) (barW * Mth.clamp(fuel / (float) maxFuel, 0.0F, 1.0F));
-        gui.fill(barX, botY + 2, barX + barW, botY + 8, 0xFF2B221A);
-        gui.fill(barX, botY + 2, barX + fillW, botY + 8, fuel > 150 ? 0xFFF5A623 : 0xFFFF4444);
+        if (eternal) {
+            int infBarW = 36;
+            gui.fill(barX, botY + 2, barX + infBarW, botY + 8, 0xFF2B1B36);
+            gui.fill(barX, botY + 2, barX + infBarW, botY + 8, 0xFFCC66FF);
+            gui.fill(barX, botY + 2, barX + infBarW, botY + 4, 0xFFE8B4FF);
+            gui.drawString(mc.font, "\u221E", barX + infBarW + 3, botY + 1, 0xFFE8B4FF, true);
+        } else {
+            int fillW = (int) (barW * Mth.clamp(fuel / (float) maxFuel, 0.0F, 1.0F));
+            gui.fill(barX, botY + 2, barX + barW, botY + 8, 0xFF2B221A);
+            gui.fill(barX, botY + 2, barX + fillW, botY + 8, fuel > 150 ? 0xFFF5A623 : 0xFFFF4444);
+        }
 
         StringBuilder badge = new StringBuilder(driller.getBoreLabel());
         if (driller.hasSilkTouch()) badge.append(" S");
