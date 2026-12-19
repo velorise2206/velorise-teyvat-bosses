@@ -832,6 +832,11 @@ public class GeoDrillerEntity extends Mob {
                 }
             }
 
+            // Run auto-paving every tick (uncoupled from mineCooldown) so high-speed straight climbs never outrun the ramp
+            if (isPaveEnabled() && hasFuel && getPitchMode() != PITCH_DOWN && (wantsDrive || surging || isDrillArmed())) {
+                paveFloor(sl, pilot, fwd);
+            }
+
             if (surging && hasFuel) {
                 // Balanced extra fuel burn during continuous RMB turbo boost (~3.3 fuel/s vs 0.5 normal)
                 if (tickCount % 6 == 0) {
@@ -1013,26 +1018,48 @@ public class GeoDrillerEntity extends Mob {
             }
         }
 
-        // 2. Thorough gap-free auto-paving ONLY when toggle [B] is ON and NOT drilling downward (PITCH_DOWN)
-        if (isPaveEnabled() && pitch != PITCH_DOWN) {
-            int floorY = baseY - 1;
-            for (double depth = 0.35D; depth <= 2.65D; depth += 0.45D) {
-                Vec3 slice = position().add(fwd.scale(depth));
-                for (double dx = -1.25D; dx <= 1.25D; dx += 0.5D) {
-                    BlockPos floorPos = BlockPos.containing(slice.x + right.x * dx, floorY + 0.1D, slice.z + right.z * dx);
-                    if (!sl.mayInteract(pilot, floorPos) || !pilot.mayInteract(sl, floorPos)) continue;
-                    BlockState floorState = sl.getBlockState(floorPos);
-                    if (floorState.isAir() || !floorState.getFluidState().isEmpty() || floorState.canBeReplaced()) {
-                        tryPlaceBridgeBlock(sl, pilot, floorPos);
-                    }
-                }
-            }
-        }
-
         if (minedAny) {
             consumeFuel(1);
             Vec3 tip = position().add(fwd.scale(2.2D));
             sl.playSound(null, tip.x, getY() + 1.0D, tip.z, SoundEvents.STONE_BREAK, SoundSource.PLAYERS, 0.9F, 0.72F);
+        }
+    }
+
+    /**
+     * Per-tick gap-free floor &amp; ascending ramp paver. Places support directly under the chassis
+     * and extends lookahead to 4.2 blocks ahead so full-speed straight-line climbs never outrun placed blocks.
+     */
+    private void paveFloor(ServerLevel sl, Player pilot, Vec3 fwd) {
+        if (!sl.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) {
+            return;
+        }
+        int pitch = getPitchMode();
+        if (pitch == PITCH_DOWN) return;
+        Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x).normalize();
+        int feetY = Mth.floor(getY());
+
+        if (pitch == PITCH_UP) {
+            // 1. Safety support directly under the hull so the chassis can never drop through a gap
+            paveStrip(sl, pilot, fwd, right, feetY - 1, -1.20D, 1.60D, 0.45D, 1.35D);
+            // 2. Extended ascending step runway ahead of the front bumper (y = feetY, clear of bore head checks)
+            paveStrip(sl, pilot, fwd, right, feetY, 0.45D, 4.20D, 0.45D, 1.35D);
+        } else {
+            paveStrip(sl, pilot, fwd, right, feetY - 1, -1.20D, 3.80D, 0.45D, 1.35D);
+        }
+    }
+
+    private void paveStrip(ServerLevel sl, Player pilot, Vec3 fwd, Vec3 right,
+                           int targetY, double minDepth, double maxDepth, double depthStep, double halfWidth) {
+        for (double depth = minDepth; depth <= maxDepth; depth += depthStep) {
+            Vec3 slice = position().add(fwd.scale(depth));
+            for (double dx = -halfWidth; dx <= halfWidth; dx += 0.45D) {
+                BlockPos floorPos = BlockPos.containing(slice.x + right.x * dx, targetY + 0.1D, slice.z + right.z * dx);
+                if (!sl.mayInteract(pilot, floorPos) || !pilot.mayInteract(sl, floorPos)) continue;
+                BlockState floorState = sl.getBlockState(floorPos);
+                if (floorState.isAir() || !floorState.getFluidState().isEmpty() || floorState.canBeReplaced()) {
+                    tryPlaceBridgeBlock(sl, pilot, floorPos);
+                }
+            }
         }
     }
 
