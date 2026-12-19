@@ -27,6 +27,7 @@ import com.velorise.teyvatbosses.entity.RuinTorpedoProjectile;
 import com.velorise.teyvatbosses.entity.TrounceBlossomEntity;
 import com.velorise.teyvatbosses.entity.WindCurrentEntity;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.compat.StavesBatteryDischargeHelper;
 import com.velorise.teyvatbosses.item.ThunderLeggingsHelper;
 import com.velorise.teyvatbosses.item.AnemoPrismCubeItem;
 import com.velorise.teyvatbosses.network.AnemoDoubleJumpPayload;
@@ -203,7 +204,7 @@ public class VeloriseTeyvatBossesNeoForge {
                     .sized(3.6F, 6.0F).clientTrackingRange(16).build("ruin_mech"));
     public static final DeferredHolder<EntityType<?>, EntityType<CryoTurretEntity>> CRYO_TURRET =
             ENTITIES.register("cryo_turret", () -> EntityType.Builder.of(CryoTurretEntity::new, MobCategory.MISC)
-                    .sized(2.6F, 5.6F).clientTrackingRange(12).build("cryo_turret"));
+                    .sized(5.2F, 11.2F).clientTrackingRange(12).build("cryo_turret"));
     public static final DeferredHolder<EntityType<?>, EntityType<RuinNautilusEntity>> RUIN_NAUTILUS =
             ENTITIES.register("ruin_nautilus", () -> EntityType.Builder.of(RuinNautilusEntity::new, MobCategory.MONSTER)
                     .sized(4.6F, 3.8F).clientTrackingRange(16).build("ruin_nautilus"));
@@ -718,6 +719,7 @@ public class VeloriseTeyvatBossesNeoForge {
                 VerdantSporeHelper.tickServerPlayer(sp);
                 ThunderElytraHelper.tickServerPlayer(sp);
                 ThunderLeggingsHelper.tickServerPlayer(sp);
+                StavesBatteryDischargeHelper.tickServerPlayer(sp);
             }
         });
         NeoForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem event) -> {

@@ -72,6 +72,7 @@ public final class StavesElementBridge {
     private static Method mGetEffectiveAttackStrengthScale;
     private static Method mChooseBestElementForTarget;
     private static Method mApplyPyroEnvironment;
+    private static Method mDrawElectricArc;
 
     private StavesElementBridge() {}
 
@@ -187,6 +188,15 @@ public final class StavesElementBridge {
                 } catch (Throwable ignored) {
                     mApplyPyroEnvironment = null;
                 }
+                try {
+                    Class<?> clsElecWater = Class.forName("com.velorise.staves.element.ElectrifiedWaterManager");
+                    mDrawElectricArc = clsElecWater.getMethod(
+                            "drawElectricArc",
+                            ServerLevel.class, Vec3.class, Vec3.class, double.class, boolean.class
+                    );
+                } catch (Throwable ignored) {
+                    mDrawElectricArc = null;
+                }
 
                 available = true;
                 TeyvatBossesConstants.LOGGER.info("Connected to VeloriseElementAPI (full EGT boss mechanics enabled).");
@@ -283,6 +293,14 @@ public final class StavesElementBridge {
         if (!isAvailable() || level == null || hitPos == null || mApplyPyroEnvironment == null) return;
         try {
             mApplyPyroEnvironment.invoke(null, level, hitPos, radius);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static void drawElectricArc(@Nullable ServerLevel level, @Nullable Vec3 start, @Nullable Vec3 end, double jitter, boolean branching) {
+        if (!isAvailable() || level == null || start == null || end == null || mDrawElectricArc == null) return;
+        try {
+            mDrawElectricArc.invoke(null, level, start, end, jitter, branching);
         } catch (Throwable ignored) {
         }
     }

@@ -26,7 +26,7 @@ import java.util.Map;
  */
 public class CryoTurretRenderer extends EntityRenderer<CryoTurretEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_regisvine_boss.png");
-    private static final float TURRET_SCALE = 0.86F;
+    private static final float TURRET_SCALE = 1.72F;
     private static final float BLEND_TICKS = 10.0F;
 
     private static final String[] BLEND_BONES = {
@@ -69,7 +69,7 @@ public class CryoTurretRenderer extends EntityRenderer<CryoTurretEntity> {
 
     public CryoTurretRenderer(EntityRendererProvider.Context context) {
         super(context);
-        this.shadowRadius = 1.25F;
+        this.shadowRadius = 2.50F;
         this.model = new CryoRegisvineModel<>(context.bakeLayer(CryoRegisvineModel.LAYER_LOCATION));
     }
 

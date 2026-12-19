@@ -303,7 +303,7 @@ public class CryoTurretEntity extends Mob {
 
         // Ambient frost aura particles
         if (tickCount % 8 == 0) {
-            sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 4.0D, getZ(), 3, 0.8D, 0.6D, 0.8D, 0.02D);
+            sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 8.0D, getZ(), 4, 1.6D, 1.2D, 1.6D, 0.02D);
         }
 
         LivingEntity target = findNearestHostile(sl, 24.0D);
@@ -323,7 +323,7 @@ public class CryoTurretEntity extends Mob {
                 attackCooldown--;
             } else if (target != null) {
                 double distSq = distanceToSqr(target);
-                if (distSq <= 5.5D * 5.5D) {
+                if (distSq <= 7.0D * 7.0D) {
                     playAnim(ANIM_FROST_NOVA);
                 } else {
                     playAnim(ANIM_ICICLE);
@@ -335,10 +335,10 @@ public class CryoTurretEntity extends Mob {
                 LivingEntity aim = target != null ? target : findNearestHostile(sl, 26.0D);
                 if (aim != null) {
                     float rad = getYRot() * Mth.DEG_TO_RAD;
-                    double side = (t == 10) ? -0.75D : (t == 22 ? 0.75D : 0.0D);
+                    double side = (t == 10) ? -1.50D : (t == 22 ? 1.50D : 0.0D);
                     Vec3 right = new Vec3(Math.cos(rad), 0.0D, Math.sin(rad));
                     Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot());
-                    Vec3 origin = position().add(right.scale(side)).add(fwd.scale(0.9D)).add(0.0D, 4.35D, 0.0D);
+                    Vec3 origin = position().add(right.scale(side)).add(fwd.scale(1.8D)).add(0.0D, 8.70D, 0.0D);
                     Vec3 initVel = right.scale(side * 0.25D).add(fwd.scale(0.55D)).add(0.0D, 0.24D, 0.0D);
                     CryoIcicleProjectile.spawn(sl, this, aim, origin, initVel, 11.0F);
                     sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.PLAYER_HURT_FREEZE, SoundSource.NEUTRAL, 0.85F, 1.35F);
@@ -351,10 +351,10 @@ public class CryoTurretEntity extends Mob {
             }
         } else if (anim == ANIM_FROST_NOVA) {
             if (t == 16) {
-                AABB box = getBoundingBox().inflate(6.0D, 2.5D, 6.0D);
+                AABB box = getBoundingBox().inflate(7.5D, 3.5D, 7.5D);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                         le -> le.isAlive() && le instanceof Enemy && le != this)) {
-                    if (e.distanceToSqr(this) <= 6.2D * 6.2D && hasClearSightTo(sl, e)) {
+                    if (e.distanceToSqr(this) <= 8.0D * 8.0D && hasClearSightTo(sl, e)) {
                         StavesElementBridge.dealElementalDamage(e, this, "CRYO", 16.0F, 1.0F, false, 0.20F);
                         e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2));
                         Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
@@ -376,7 +376,7 @@ public class CryoTurretEntity extends Mob {
     }
 
     private boolean hasClearSightTo(ServerLevel sl, LivingEntity target) {
-        Vec3 from = position().add(0.0D, 3.8D, 0.0D);
+        Vec3 from = position().add(0.0D, 7.6D, 0.0D);
         Vec3 toBody = target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D);
         var hit = sl.clip(new net.minecraft.world.level.ClipContext(
                 from, toBody,
