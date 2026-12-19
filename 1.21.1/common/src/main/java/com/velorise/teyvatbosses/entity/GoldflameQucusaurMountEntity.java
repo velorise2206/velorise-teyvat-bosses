@@ -100,8 +100,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private Vec3 dashDir = Vec3.ZERO;
     private float prevBankRoll = 0.0F;
     private float prevFlightPitch = 0.0F;
-    private double smoothSeatH = 4.00D;
-    private double smoothSeatFwd = 0.308D;
+    private double smoothSeatH = 3.855D;
+    private double smoothSeatFwd = 0.306D;
 
     public GoldflameQucusaurMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -250,7 +250,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, net.minecraft.world.entity.EntityDimensions dims, float scale) {
-        return new Vec3(0.0D, 4.00D, -0.306D);
+        return new Vec3(0.0D, 3.855D, -0.306D);
     }
 
     @Override
@@ -258,46 +258,28 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         if (!hasPassenger(passenger)) return;
 
         // Seat 0 (Owner driver) sits on the main saddle; Seat 1 (Co-passenger) sits neatly behind on the spine.
+        // Keep positionRider strictly in yaw-only base space matching bind-pose reference (0, 3.855, -0.306).
+        // Exact per-frame flight pitch, bank roll, and wingbeat FK saddle offset are applied ONCE in LivingEntityRendererMixin.
         int seatIdx = getPassengers().indexOf(passenger);
         boolean isCoPassenger = seatIdx > 0;
-        double targetH = isCoPassenger ? 3.82D : 4.00D;
-        double targetFwd = isCoPassenger ? -1.92D : 0.308D;
+        double targetH = isCoPassenger ? 3.68D : 3.855D;
+        double targetFwd = isCoPassenger ? -1.92D : 0.306D;
         if (!isCoPassenger) {
             smoothSeatH = Mth.lerp(0.35D, smoothSeatH, targetH);
             smoothSeatFwd = Mth.lerp(0.35D, smoothSeatFwd, targetFwd);
         }
         double seatH = isCoPassenger ? targetH : smoothSeatH;
-        double seatFwd = isCoPassenger ? targetFwd : smoothSeatFwd;
-
-        // Local saddle point in renderer space (-Z is forward, +Y is up) including live FK wingbeat/body bob on client
-        double localX = level().isClientSide() ? clientSaddleDx : 0.0D;
-        double localY = seatH + (level().isClientSide() ? clientSaddleDy : 0.0D);
-        double localZ = -seatFwd + (level().isClientSide() ? clientSaddleDz : 0.0D);
-
-        // Exact 3D transform matching GoldflameQucusaurMountRenderer: R_y(180 - yBodyRot) * R_z(bank) * R_x(-flightPitch)
-        double pitchRad = isFlying() ? (-getFlightPitch() * Mth.DEG_TO_RAD) : 0.0D;
-        double cosP = Math.cos(pitchRad);
-        double sinP = Math.sin(pitchRad);
-        double x1 = localX;
-        double y1 = localY * cosP - localZ * sinP;
-        double z1 = localY * sinP + localZ * cosP;
-
-        double bankRad = isFlying() ? (getBankRoll() * Mth.DEG_TO_RAD) : 0.0D;
-        double cosB = Math.cos(bankRad);
-        double sinB = Math.sin(bankRad);
-        double x2 = x1 * cosB - y1 * sinB;
-        double y2 = x1 * sinB + y1 * cosB;
-        double z2 = z1;
+        double baseZ = -(isCoPassenger ? targetFwd : smoothSeatFwd);
 
         float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
         double cosY = Mth.cos(yawRad);
         double sinY = Mth.sin(yawRad);
-        double wx = -x2 * cosY + z2 * sinY;
-        double wz = -x2 * sinY - z2 * cosY;
+        // R_y(180 - yBodyRot) * (0, seatH, baseZ)
+        double wx = baseZ * sinY;
+        double wz = -baseZ * cosY;
 
-        // Keep rider hips flush on top of the 1.53F saddle cushion across all climb/dive pitches
-        double riderSitOffset = 0.44D;
-        callback.accept(passenger, getX() + wx, getY() + y2 - riderSitOffset, getZ() + wz);
+        double riderSitOffset = 0.50D;
+        callback.accept(passenger, getX() + wx, getY() + seatH - riderSitOffset, getZ() + wz);
         clampPassengerBody(passenger);
     }
 

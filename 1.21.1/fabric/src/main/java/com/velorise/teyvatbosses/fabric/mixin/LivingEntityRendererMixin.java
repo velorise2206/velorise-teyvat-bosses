@@ -8,7 +8,6 @@ import com.velorise.teyvatbosses.entity.RuinMechEntity;
 import com.velorise.teyvatbosses.entity.RuinSubmersibleEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -49,35 +48,27 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity> {
             return;
         }
         if (entity.getVehicle() instanceof JadeplumeMountEntity bird) {
-            float smoothBank = Mth.lerp(partialTick, bird.getPrevBankRoll(), bird.getBankRoll());
+            // Exact live FK offset & combined bank/climb/torso orientation computed in JadeplumeMountRenderer
             poseStack.translate(bird.getClientSaddleDx(), bird.getClientSaddleDy(), bird.getClientSaddleDz());
-            float totalRoll = smoothBank * 0.85F + bird.getClientSaddleRollDeg() * 0.65F;
-            float totalPitch = bird.getClientSaddlePitchDeg() * 0.65F;
-            poseStack.translate(0.0D, 0.56D, 0.0D);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(totalRoll));
-            poseStack.mulPose(Axis.XP.rotationDegrees(totalPitch));
-            poseStack.translate(0.0D, -0.56D, 0.0D);
+            poseStack.translate(0.0D, 0.50D, 0.0D);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(bird.getClientSaddleRollDeg() * 0.90F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(bird.getClientSaddlePitchDeg() * 0.90F));
+            poseStack.translate(0.0D, -0.50D, 0.0D);
             return;
         }
         if (!(entity.getVehicle() instanceof GoldflameQucusaurMountEntity dragon)) {
             return;
         }
-        float smoothBank = dragon.isFlying() ? Mth.lerp(partialTick, dragon.getPrevBankRoll(), dragon.getBankRoll()) : 0.0F;
-        float smoothPitch = dragon.isFlying() ? Mth.lerp(partialTick, dragon.getPrevFlightPitch(), dragon.getFlightPitch()) : 0.0F;
 
-        // 1. Apply exact live animated saddle displacement (eliminates floating/clipping on wingbeats & walk strides)
+        // Exact live FK offset & combined flight pitch/bank/wingbeat orientation computed in GoldflameQucusaurMountRenderer
         poseStack.translate(
                 dragon.getClientSaddleDx(),
                 dragon.getClientSaddleDy(),
                 dragon.getClientSaddleDz()
         );
-
-        // 2. Pivot cohesive rider tilt around seated hips on the saddle cushion
-        float totalRoll = smoothBank * 0.85F + dragon.getClientSaddleRollDeg() * 0.65F;
-        float totalPitch = -smoothPitch * 0.55F + dragon.getClientSaddlePitchDeg() * 0.65F;
-        poseStack.translate(0.0D, 0.56D, 0.0D);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(totalRoll));
-        poseStack.mulPose(Axis.XP.rotationDegrees(totalPitch));
-        poseStack.translate(0.0D, -0.56D, 0.0D);
+        poseStack.translate(0.0D, 0.50D, 0.0D);
+        poseStack.mulPose(Axis.ZP.rotationDegrees(dragon.getClientSaddleRollDeg() * 0.90F));
+        poseStack.mulPose(Axis.XP.rotationDegrees(dragon.getClientSaddlePitchDeg() * 0.90F));
+        poseStack.translate(0.0D, -0.50D, 0.0D);
     }
 }

@@ -110,6 +110,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
             SynchedEntityData.defineId(JadeplumeMountEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_CHARGE_YAW =
             SynchedEntityData.defineId(JadeplumeMountEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> DATA_WALL_CLIMBING =
+            SynchedEntityData.defineId(JadeplumeMountEntity.class, EntityDataSerializers.BOOLEAN);
 
     @Nullable
     private UUID ownerUuid;
@@ -126,6 +128,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
     private Vec3 chargeDir = Vec3.ZERO;
     private float prevBankRoll = 0.0F;
     private float lastYawForBank = 0.0F;
+    private float climbPitch = 0.0F;
+    private float prevClimbPitch = 0.0F;
+    private boolean localWallClimbing = false;
 
     // Live client-side FK saddle offset updated every frame by JadeplumeMountRenderer
     private float clientSaddleDx = 0.0F;
@@ -158,6 +163,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         builder.define(DATA_STAMINA, MAX_STAMINA);
         builder.define(DATA_BANK_ROLL, 0.0F);
         builder.define(DATA_CHARGE_YAW, 0.0F);
+        builder.define(DATA_WALL_CLIMBING, false);
     }
 
     public boolean isSprintingMount() { return entityData.get(DATA_SPRINTING); }
@@ -168,6 +174,11 @@ public class JadeplumeMountEntity extends PathfinderMob {
     public void setStamina(float v) { entityData.set(DATA_STAMINA, Mth.clamp(v, 0.0F, MAX_STAMINA)); }
     public float getBankRoll() { return entityData.get(DATA_BANK_ROLL); }
     public float getPrevBankRoll() { return prevBankRoll; }
+    public boolean isWallClimbing() {
+        return level().isClientSide() ? (localWallClimbing || entityData.get(DATA_WALL_CLIMBING)) : entityData.get(DATA_WALL_CLIMBING);
+    }
+    public float getClimbPitch() { return climbPitch; }
+    public float getPrevClimbPitch() { return prevClimbPitch; }
 
     public void setOwnerUuid(@Nullable UUID id) { this.ownerUuid = id; }
     @Nullable public UUID getOwnerUuid() { return ownerUuid; }
@@ -204,6 +215,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
         if (act == ACTION_BARRAGE) return "barrage";
         if (act == ACTION_CHARGE) return "furious_charge";
         if (act == ACTION_SPORE_NOVA) return "volatile_spore_cloud";
+        if (isWallClimbing()) {
+            return (isSprintingMount() || isOverdriveActive()) ? "furious_charge" : "walk";
+        }
         double hSpeed = Math.hypot(getX() - xo, getZ() - zo);
         double motionH = Math.max(hSpeed, getDeltaMovement().horizontalDistance());
         if (motionH > 0.28D || (motionH > 0.14D && (isSprintingMount() || isOverdriveActive()))) {
@@ -239,29 +253,28 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, EntityDimensions dims, float scale) {
-        return new Vec3(0.0D, 1.59D, 0.04D);
+        return new Vec3(0.0D, 1.5895D, 0.0425D);
     }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction callback) {
         if (!hasPassenger(passenger)) return;
+        // Keep positionRider strictly in yaw-only base space matching bind-pose reference (0, 1.5895, +0.0425) at 0.68x scale.
+        // Exact per-frame bank roll, wall-climb pitch, and FK torso motion are applied ONCE in LivingEntityRendererMixin.
         int seatIdx = getPassengers().indexOf(passenger);
         boolean isCoPassenger = seatIdx > 0;
-        double seatH = isCoPassenger ? 1.52D : 1.59D;
-        double seatFwd = isCoPassenger ? -0.62D : 0.05D;
+        double seatH = isCoPassenger ? 1.52D : 1.5895D;
+        double baseZ = isCoPassenger ? 0.6625D : 0.0425D;
 
         float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
         double cosY = Mth.cos(yawRad);
         double sinY = Mth.sin(yawRad);
-        double bankRad = getBankRoll() * Mth.DEG_TO_RAD;
-        double bankSide = seatH * Math.sin(bankRad);
-        double bankY = seatH * Math.cos(bankRad);
+        // R_y(180 - yBodyRot) * (0, seatH, baseZ)
+        double wx = baseZ * sinY;
+        double wz = -baseZ * cosY;
 
         double riderSitOffset = 0.56D;
-        double px = getX() - sinY * seatFwd + cosY * bankSide;
-        double py = getY() + bankY - riderSitOffset;
-        double pz = getZ() + cosY * seatFwd + sinY * bankSide;
-        callback.accept(passenger, px, py, pz);
+        callback.accept(passenger, getX() + wx, getY() + seatH - riderSitOffset, getZ() + wz);
         clampPassengerBody(passenger);
     }
 
@@ -281,7 +294,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         inputSprint = inputBarrage = false;
+        localWallClimbing = false;
         entityData.set(DATA_SPRINTING, false);
+        entityData.set(DATA_WALL_CLIMBING, false);
         if (getActionState() == ACTION_BARRAGE || getActionState() == ACTION_CHARGE) {
             setAction(ACTION_NONE);
         }
@@ -569,6 +584,12 @@ public class JadeplumeMountEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         prevBankRoll = getBankRoll();
+        prevClimbPitch = climbPitch;
+        float targetClimbPitch = isWallClimbing() ? 74.0F : 0.0F;
+        climbPitch = Mth.lerp(0.26F, climbPitch, targetClimbPitch);
+        if (Math.abs(climbPitch) < 0.1F && targetClimbPitch == 0.0F) {
+            climbPitch = 0.0F;
+        }
 
         if (level().isClientSide()) {
             if (isOverdriveActive() && tickCount % 2 == 0) {
@@ -597,11 +618,22 @@ public class JadeplumeMountEntity extends PathfinderMob {
             if (overdriveTicks == 0) entityData.set(DATA_OVERDRIVE, false);
         }
 
-        // Smooth banking roll when turning at speed
+        // Detect vertical wall climbing on server (for multiplayer sync, sounds & stamina)
+        boolean serverClimbing = isVehicle()
+                && getActionState() == ACTION_NONE
+                && !onGround()
+                && (getY() - yo > 0.04D || getDeltaMovement().y > 0.04D)
+                && hasWallBlockAhead(false);
+        entityData.set(DATA_WALL_CLIMBING, serverClimbing);
+        if (serverClimbing && tickCount % 5 == 0) {
+            sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.RAVAGER_STEP, SoundSource.NEUTRAL, 0.55F, 1.35F);
+        }
+
+        // Smooth banking roll when turning at speed (zeroed while climbing vertical walls)
         float yawDelta = Mth.wrapDegrees(yBodyRot - lastYawForBank);
         lastYawForBank = yBodyRot;
         double hSpeed = getDeltaMovement().horizontalDistance();
-        float targetBank = (hSpeed > 0.12D) ? Mth.clamp(-yawDelta * 2.2F, -18.0F, 18.0F) : 0.0F;
+        float targetBank = (!serverClimbing && hSpeed > 0.12D) ? Mth.clamp(-yawDelta * 2.2F, -18.0F, 18.0F) : 0.0F;
         entityData.set(DATA_BANK_ROLL, Mth.lerp(0.22F, getBankRoll(), targetBank));
 
         boolean sprintingNow = inputSprint && hSpeed > 0.08D && getStamina() > 2.0F;
@@ -777,9 +809,15 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
             if (jumpCooldown > 0) jumpCooldown--;
             if (jumpBufferTicks > 0) jumpBufferTicks--;
-            if (!inSkillSlow && act != ACTION_CHARGE && jumpBufferTicks > 0 && (onGround() || isInWater()) && jumpCooldown <= 0) {
+            if (!inSkillSlow && act != ACTION_CHARGE && jumpBufferTicks > 0 && (onGround() || isInWater() || localWallClimbing) && jumpCooldown <= 0) {
                 Vec3 dm = getDeltaMovement();
-                setDeltaMovement(dm.x, 0.82D, dm.z);
+                if (localWallClimbing) {
+                    Vec3 back = Vec3.directionFromRotation(0.0F, this.yBodyRot).scale(-0.35D);
+                    setDeltaMovement(back.x, 0.72D, back.z);
+                    localWallClimbing = false;
+                } else {
+                    setDeltaMovement(dm.x, 0.82D, dm.z);
+                }
                 this.hasImpulse = true;
                 this.setOnGround(false);
                 this.jumpCooldown = 8;
@@ -823,6 +861,38 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 return;
             }
 
+            // Vertical wall climbing on walls >= 2 blocks tall when pushing forward
+            boolean pushingWall = fwd > 0.10F && !inSkillSlow && act != ACTION_CHARGE;
+            boolean tallWallAhead = pushingWall && hasWallBlockAhead(true);
+            boolean anyWallAhead = pushingWall && hasWallBlockAhead(false);
+            if (tallWallAhead || (localWallClimbing && anyWallAhead)) {
+                localWallClimbing = true;
+                Vec3 forwardDir = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+                Vec3 rightDir = new Vec3(-forwardDir.z, 0.0D, forwardDir.x);
+                double climbVy = (inputSprint && getStamina() > 2.0F) ? 0.42D : 0.30D;
+                if (isOverdriveActive()) climbVy *= 1.20D;
+                // Cresting top ledge: only lower wall block remains -> boost up & forward onto the ledge
+                if (!tallWallAhead) {
+                    setDeltaMovement(
+                            forwardDir.x * 0.44D + rightDir.x * strafe * 0.25D,
+                            0.32D,
+                            forwardDir.z * 0.44D + rightDir.z * strafe * 0.25D
+                    );
+                } else {
+                    setDeltaMovement(
+                            forwardDir.x * 0.22D + rightDir.x * strafe * 0.32D,
+                            climbVy,
+                            forwardDir.z * 0.22D + rightDir.z * strafe * 0.32D
+                    );
+                }
+                this.fallDistance = 0.0F;
+                this.move(MoverType.SELF, getDeltaMovement());
+                this.calculateEntityAnimation(false);
+                return;
+            } else {
+                localWallClimbing = false;
+            }
+
             if (wantsMove) {
                 super.travel(new Vec3(strafe, travelVector.y, fwd));
             } else {
@@ -837,8 +907,35 @@ public class JadeplumeMountEntity extends PathfinderMob {
             }
             return;
         }
+        localWallClimbing = false;
         runMomentum = Math.max(0.0F, runMomentum - 0.12F);
         super.travel(travelVector);
+    }
+
+    /**
+     * Probes directly ahead of the mount's front collision edge across 3 lateral columns.
+     * When {@code requireTwoBlocksTall} is true, returns true only if at least one column has
+     * solid blocks at BOTH y+0.35 and y+1.35 (a vertical wall of >= 2 blocks, ignoring 1-block steps).
+     */
+    private boolean hasWallBlockAhead(boolean requireTwoBlocksTall) {
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+        Vec3 right = new Vec3(-fwd.z, 0.0D, fwd.x);
+        double probeDist = this.getBbWidth() * 0.5D + 0.45D;
+        double[] lateralOffsets = {-0.85D, 0.0D, 0.85D};
+        for (double lat : lateralOffsets) {
+            double px = getX() + fwd.x * probeDist + right.x * lat;
+            double pz = getZ() + fwd.z * probeDist + right.z * lat;
+            BlockPos low = BlockPos.containing(px, getY() + 0.35D, pz);
+            BlockPos high = low.above();
+            boolean lowSolid = !level().getBlockState(low).getCollisionShape(level(), low).isEmpty();
+            boolean highSolid = !level().getBlockState(high).getCollisionShape(level(), high).isEmpty();
+            if (requireTwoBlocksTall) {
+                if (lowSolid && highSolid) return true;
+            } else {
+                if (lowSolid || highSolid) return true;
+            }
+        }
+        return false;
     }
 
     @Override

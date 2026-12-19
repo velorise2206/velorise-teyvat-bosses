@@ -117,8 +117,10 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
 
         if ("walk".equals(targetClipName) || "furious_charge".equals(targetClipName)) {
             double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+            double vSpeed = entity.isWallClimbing() ? Math.abs(entity.getY() - entity.yo) : 0.0D;
+            double moveSpeed = Math.max(hSpeed, vSpeed * 1.15D);
             float mult = "walk".equals(targetClipName) ? 4.8F : 4.2F;
-            float pace = Mth.clamp((float) (hSpeed * mult), 0.75F, 2.35F);
+            float pace = Mth.clamp((float) (moveSpeed * mult), 0.75F, 2.35F);
             st.strideAnimSec += dt * pace;
             curAnimSec = st.strideAnimSec;
         }
@@ -185,15 +187,22 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
             }
         }
 
-        emissiveModel.copyPoseFrom(bodyModel);
-        syncRiderToAnimatedSaddle(entity, bodyModel);
-
         float smoothBank = Mth.lerp(partialTicks, entity.getPrevBankRoll(), entity.getBankRoll());
+        float smoothClimbPitch = Mth.lerp(partialTicks, entity.getPrevClimbPitch(), entity.getClimbPitch());
+        float climbFrac = Mth.clamp(smoothClimbPitch / 74.0F, 0.0F, 1.0F);
+
+        emissiveModel.copyPoseFrom(bodyModel);
+        syncRiderToAnimatedSaddle(entity, bodyModel, smoothBank, smoothClimbPitch, climbFrac);
 
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         if (Math.abs(smoothBank) > 0.05F) {
             poseStack.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+        }
+        if (smoothClimbPitch > 0.05F) {
+            // Pull claws flush against the vertical wall and rear body back so legs walk straight up the wall
+            poseStack.translate(0.0D, 0.45D * climbFrac * (MOUNT_SCALE / 1.5F), -0.75D * climbFrac * (MOUNT_SCALE / 1.5F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(smoothClimbPitch));
         }
         poseStack.scale(-MOUNT_SCALE, -MOUNT_SCALE, MOUNT_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
@@ -404,14 +413,25 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
      */
     private static void syncRiderToAnimatedSaddle(
             JadeplumeMountEntity entity,
-            JadeplumeTerrorshroomModel<JadeplumeMountEntity> model
+            JadeplumeTerrorshroomModel<JadeplumeMountEntity> model,
+            float smoothBank,
+            float smoothClimbPitch,
+            float climbFrac
     ) {
         var root = model.getBone("root");
         var pelvis = model.getBone("pelvis");
         var torso = model.getBone("torso");
         if (root == null || pelvis == null || torso == null) return;
 
+        // Exact same transform stack as render() inside R_y(180 - bodyYaw)
         PoseStack fk = new PoseStack();
+        if (Math.abs(smoothBank) > 0.05F) {
+            fk.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+        }
+        if (smoothClimbPitch > 0.05F) {
+            fk.translate(0.0D, 0.45D * climbFrac * (MOUNT_SCALE / 1.5F), -0.75D * climbFrac * (MOUNT_SCALE / 1.5F));
+            fk.mulPose(Axis.XP.rotationDegrees(smoothClimbPitch));
+        }
         fk.scale(-MOUNT_SCALE, -MOUNT_SCALE, MOUNT_SCALE);
         fk.translate(0.0D, -1.501D, 0.0D);
         root.translateAndRotate(fk);
@@ -424,19 +444,19 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         Vector3f seatUp  = mat.transformPosition(new Vector3f(0.0F, -27.4F / 16.0F, -0.5F / 16.0F));
         Vector3f upDir = seatUp.sub(seatPos).normalize();
 
-        // Bind-pose reference at 0.68x scale: Y = 37.4/16 * 0.68 = 1.5895, Z = (1.5 - 0.5)/16 * 0.68 = 0.0425
+        // Delta from yaw-only bind-pose reference at 0.68x scale: Y = 37.4/16 * 0.68 = 1.5895, Z = (1.5 - 0.5)/16 * 0.68 = 0.0425
         float dx = seatPos.x;
         float dy = seatPos.y - 1.5895F;
         float dz = seatPos.z - 0.0425F;
-        float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.05F, upDir.y)));
-        float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.05F, upDir.y)));
+        float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
+        float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
 
         entity.setClientSaddleSync(
-                Mth.clamp(dx, -0.75F, 0.75F),
-                Mth.clamp(dy, -0.85F, 0.85F),
-                Mth.clamp(dz, -0.85F, 0.85F),
-                Mth.clamp(pitchDeg, -34.0F, 34.0F),
-                Mth.clamp(rollDeg, -26.0F, 26.0F)
+                Mth.clamp(dx, -5.5F, 5.5F),
+                Mth.clamp(dy, -5.5F, 5.5F),
+                Mth.clamp(dz, -5.5F, 5.5F),
+                Mth.clamp(pitchDeg, -82.0F, 82.0F),
+                Mth.clamp(rollDeg, -55.0F, 55.0F)
         );
     }
 }

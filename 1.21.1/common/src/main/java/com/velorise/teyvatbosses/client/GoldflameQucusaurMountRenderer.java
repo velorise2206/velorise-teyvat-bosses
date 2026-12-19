@@ -213,7 +213,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             }
         }
         emissiveModel.copyPoseFrom(bodyModel);
-        syncRiderToAnimatedSaddle(entity, bodyModel);
+        syncRiderToAnimatedSaddle(entity, bodyModel, smoothBank, smoothPitch);
 
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
@@ -294,14 +294,24 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
      * bone chain and pushes the animated displacement and tilt to the mount entity so the rider stays
      * locked 1:1 to the saddle cushion on every wingbeat, hover bob, dive, and walk stride.
      */
-    private static void syncRiderToAnimatedSaddle(GoldflameQucusaurMountEntity entity, GoldflameQucusaurModel<GoldflameQucusaurMountEntity> model) {
+    private static void syncRiderToAnimatedSaddle(
+            GoldflameQucusaurMountEntity entity,
+            GoldflameQucusaurModel<GoldflameQucusaurMountEntity> model,
+            float smoothBank,
+            float smoothPitch
+    ) {
         var root = model.getBone("root");
         var pelvis = model.getBone("pelvis");
         var torso = model.getBone("torso");
         var saddle = model.getBone("saddle");
         if (root == null || pelvis == null || torso == null || saddle == null) return;
 
+        // Exact same transform stack as render() inside R_y(180 - bodyYaw)
         PoseStack fk = new PoseStack();
+        if (entity.isFlying()) {
+            fk.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+            fk.mulPose(Axis.XP.rotationDegrees(-smoothPitch));
+        }
         fk.scale(-MOUNT_SCALE, -MOUNT_SCALE, MOUNT_SCALE);
         fk.translate(0.0D, -1.501D, 0.0D);
         root.translateAndRotate(fk);
@@ -315,19 +325,19 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         Vector3f seatUp  = mat.transformPosition(new Vector3f(0.0F, -19.8F / 16.0F, 0.3F / 16.0F));
         Vector3f upDir = seatUp.sub(seatPos).normalize();
 
-        // Bind-pose cushion reference at MOUNT_SCALE=1.53F: (0.0, 3.855, -0.306) in dragon-local space
+        // Delta from yaw-only bind-pose base seat (0.0, 3.855, -0.306) used by positionRider()
         float dx = seatPos.x;
         float dy = seatPos.y - 3.855F;
         float dz = seatPos.z - (-0.306F);
-        float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.05F, upDir.y)));
-        float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.05F, upDir.y)));
+        float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
+        float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
 
         entity.setClientSaddleSync(
-                Mth.clamp(dx, -2.0F, 2.0F),
-                Mth.clamp(dy, -2.2F, 2.2F),
-                Mth.clamp(dz, -2.2F, 2.2F),
-                Mth.clamp(pitchDeg, -38.0F, 38.0F),
-                Mth.clamp(rollDeg, -30.0F, 30.0F)
+                Mth.clamp(dx, -5.5F, 5.5F),
+                Mth.clamp(dy, -5.5F, 5.5F),
+                Mth.clamp(dz, -5.5F, 5.5F),
+                Mth.clamp(pitchDeg, -75.0F, 75.0F),
+                Mth.clamp(rollDeg, -55.0F, 55.0F)
         );
     }
 }
