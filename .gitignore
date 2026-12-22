@@ -44,3 +44,6 @@ mats/
 docs/wiki_git/
 
 
+
+# Local Forge 1.20.1 dev test mod JARs (auto-deobf)
+1.20.1/forge/libs/

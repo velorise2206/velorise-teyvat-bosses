@@ -64,6 +64,9 @@ repositories {
         name = "Modrinth"
         url = "https://api.modrinth.com/maven"
     }
+    flatDir {
+        dirs 'libs'
+    }
 }
 
 dependencies {
@@ -76,6 +79,20 @@ dependencies {
 
     compileOnly fg.deobf("maven.modrinth:jade:11.12.3+forge")
     runtimeOnly fg.deobf("maven.modrinth:jade:11.12.3+forge")
+
+    // Auto-deobf local test mods (e.g. velorise_staves, simplemap) placed in 1.20.1/forge/libs/
+    def localLibsDir = file('libs')
+    if (localLibsDir.exists()) {
+        localLibsDir.listFiles()?.findAll { it.isFile() && it.name.endsWith('.jar') }?.each { jarFile ->
+            def baseName = jarFile.name.substring(0, jarFile.name.length() - 4)
+            def splitIdx = baseName.lastIndexOf('-')
+            if (splitIdx > 0 && splitIdx < baseName.length() - 1) {
+                def artifact = baseName.substring(0, splitIdx)
+                def ver = baseName.substring(splitIdx + 1)
+                runtimeOnly fg.deobf("local:${artifact}:${ver}")
+            }
+        }
+    }
 }
 
 tasks.named('processResources', ProcessResources).configure {
