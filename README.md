@@ -1,13 +1,14 @@
 # Velorise: Teyvat Bosses
 
+[![Modrinth](https://img.shields.io/modrinth/v/velorise-teyvat-bosses?style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00af5c)](https://modrinth.com/mod/velorise-teyvat-bosses) [![CurseForge](https://img.shields.io/curseforge/v/1886338?style=for-the-badge&logo=curseforge&logoColor=white&label=CurseForge&color=f16436)](https://www.curseforge.com/minecraft/mc-mods/velorise-teyvat-bosses) [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/velorise2206/velorise-teyvat-bosses) [![Addon For](https://img.shields.io/badge/Addon_For-Velorise%27s_Staves-8b5cf6?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/velorises-staves-elements) [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/velorise2206)
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](LICENSE)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.20.1-brightgreen.svg)](https://minecraft.net/)
 [![Loaders](https://img.shields.io/badge/Modloader-NeoForge%20%7C%20Fabric%20%7C%20Forge-orange.svg)](https://github.com/velorise2206)
-[![Addon For](https://img.shields.io/badge/Addon%20For-Velorise's%20Staves-8b5cf6.svg)](https://github.com/velorise2206/velorise-staves)
 
-An action-focused boss, vehicle, and mount expansion for **Minecraft 1.21.1** (**NeoForge** & **Fabric**). **Velorise: Teyvat Bosses** plays completely **standalone**, or pairs with **[Velorise's Staves](https://github.com/velorise2206/velorise-staves)** via `StavesElementBridge` for elemental reactions, innate auras, elemental shields, and electric battery discharge.
+An action-focused boss, vehicle, and mount expansion for **Minecraft 1.21.1** (**NeoForge** & **Fabric**) and **1.20.1** (**Forge**). **Velorise: Teyvat Bosses** plays completely **standalone**, or pairs with **[Velorise's Staves](https://www.curseforge.com/minecraft/mc-mods/velorises-staves-elements)** via `StavesElementBridge` for elemental reactions, innate auras, elemental shields, and electric battery discharge.
 
-> **Release Scope (`v1.0.0-beta`):** Targets **Minecraft 1.21.1 (Fabric & NeoForge)** with 8 World Bosses, 1 Ocean Mini-Boss, 8 custom arenas, 3 pilotable vehicles, 1 defensive turret, 2 tameable boss mounts, boss gear, 3D trophies, original boss music, and full in-game configuration. The `1.20.1/forge` module is currently a WIP stub planned after the `1.21.1` beta stabilizes.
+> **Release Scope (`v1.0.0-beta`):** Available on **Minecraft 1.21.1 (Fabric & NeoForge)** and **Minecraft 1.20.1 (Forge 47.3.0)** with 8 World Bosses, 1 Ocean Mini-Boss, 8 custom arenas, 3 pilotable vehicles, 1 defensive turret, 2 tameable boss mounts, boss gear, 3D trophies, original boss music, and full in-game configuration.
 
 ---
 
@@ -20,7 +21,7 @@ An action-focused boss, vehicle, and mount expansion for **Minecraft 1.21.1** (*
 
 ---
 
-## Bosses & Current Stats (`1.21.1`)
+## Bosses & Current Stats (`1.21.1 & 1.20.1`)
 
 ### 3D World Boss Showcase (8 World Bosses)
 
@@ -164,7 +165,7 @@ cmd.exe /c "set NONINTERACTIVE=1 && build-all.bat"
 
 ```text
 velorise_teyvat_bosses/
-├── 1.20.1/            # Forge 1.20.1 module (WIP stub)
+├── 1.20.1/            # Forge 1.20.1 module (47.3.0)
 ├── 1.21.1/            # Common + NeoForge + Fabric 1.21.1 modules
 ├── docs/              # Boss showcase GIFs and documentation assets
 ├── models/            # Blockbench .bbmodel source files
