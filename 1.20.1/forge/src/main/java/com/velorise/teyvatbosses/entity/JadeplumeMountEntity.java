@@ -6,7 +6,6 @@ import com.velorise.teyvatbosses.network.JadeplumeMountControlPayload;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -339,10 +338,10 @@ public class JadeplumeMountEntity extends PathfinderMob {
         }
 
         // Feed food, mushrooms, moss, or bonemeal to heal
-        FoodProperties food = stack.get(DataComponents.FOOD);
+        FoodProperties food = stack.getFoodProperties(this);
         if ((food != null || isDendroHealItem(stack)) && getHealth() < getMaxHealth()) {
             if (level() instanceof ServerLevel sl) {
-                float healAmt = food != null ? Math.max(12.0F, food.nutrition() * 5.0F) : 35.0F;
+                float healAmt = food != null ? Math.max(12.0F, food.getNutrition() * 5.0F) : 35.0F;
                 heal(healAmt);
                 if (!player.isCreative()) stack.shrink(1);
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 1.8D, getZ(), 6, 0.5D, 0.4D, 0.5D, 0.02D);

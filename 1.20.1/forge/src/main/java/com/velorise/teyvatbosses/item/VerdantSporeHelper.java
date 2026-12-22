@@ -1,7 +1,6 @@
 package com.velorise.teyvatbosses.item;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -14,8 +13,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemLore;
 
 /**
  * Shared helper for chestplates infused with two Majestic Hooked Beaks ({@code [Beak][Chestplate][Beak]})
@@ -29,8 +26,7 @@ public final class VerdantSporeHelper {
 
     public static boolean hasVerdantSpore(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        return cd.copyTag().getBoolean(TAG_VERDANT_SPORE);
+        return ItemNbtCompat.getBoolean(stack, TAG_VERDANT_SPORE);
     }
 
     public static boolean isWearingInfusedChestplate(LivingEntity entity) {
@@ -39,11 +35,10 @@ public final class VerdantSporeHelper {
 
     public static ItemStack infuseChestplate(ItemStack chestplate) {
         ItemStack out = chestplate.copyWithCount(1);
-        CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.putBoolean(TAG_VERDANT_SPORE, true));
-        ItemLore currentLore = out.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
+        ItemNbtCompat.putBoolean(out, TAG_VERDANT_SPORE, true);
         Component line = Component.translatable("tooltip.velorise_teyvat_bosses.verdant_spore_chestplate")
                 .withStyle(style -> style.withColor(ChatFormatting.GREEN).withItalic(false));
-        out.set(DataComponents.LORE, currentLore.withLineAdded(line));
+        ItemNbtCompat.appendLoreLine(out, line);
         return out;
     }
 

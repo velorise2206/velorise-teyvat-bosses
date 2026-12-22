@@ -2,7 +2,6 @@ package com.velorise.teyvatbosses.item;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -14,8 +13,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
@@ -79,8 +76,7 @@ public final class ThunderLeggingsHelper {
 
     public static boolean hasThunderDash(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        return cd.copyTag().getBoolean(TAG_THUNDER_DASH);
+        return ItemNbtCompat.getBoolean(stack, TAG_THUNDER_DASH);
     }
 
     public static boolean isWearingInfusedLeggings(LivingEntity entity) {
@@ -89,11 +85,10 @@ public final class ThunderLeggingsHelper {
 
     public static ItemStack infuseLeggings(ItemStack leggings) {
         ItemStack out = leggings.copyWithCount(1);
-        CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.putBoolean(TAG_THUNDER_DASH, true));
-        ItemLore currentLore = out.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
+        ItemNbtCompat.putBoolean(out, TAG_THUNDER_DASH, true);
         Component line = Component.translatable("tooltip.velorise_teyvat_bosses.thunder_leggings_dash")
                 .withStyle(style -> style.withColor(ChatFormatting.LIGHT_PURPLE).withItalic(false));
-        out.set(DataComponents.LORE, currentLore.withLineAdded(line));
+        ItemNbtCompat.appendLoreLine(out, line);
         return out;
     }
 
@@ -137,7 +132,7 @@ public final class ThunderLeggingsHelper {
         sl.sendParticles(ELECTRO_DUST, player.getX(), player.getY() + 0.8D, player.getZ(), 14, 0.40D, 0.45D, 0.40D, 0.02D);
 
         if (player.getRandom().nextFloat() < 0.30F) {
-            player.getItemBySlot(EquipmentSlot.LEGS).hurtAndBreak(1, player, EquipmentSlot.LEGS);
+            player.getItemBySlot(EquipmentSlot.LEGS).hurtAndBreak(1, player, e -> e.broadcastBreakEvent(EquipmentSlot.LEGS));
         }
     }
 

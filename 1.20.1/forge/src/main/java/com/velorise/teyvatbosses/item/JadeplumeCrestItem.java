@@ -5,7 +5,6 @@ import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +14,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 
 import java.util.List;
@@ -37,7 +35,7 @@ public class JadeplumeCrestItem extends Item {
         CompoundTag tag = new CompoundTag();
         tag.putFloat(TAG_HP, mount.getHealth());
         tag.putFloat(TAG_STAMINA, mount.getStamina());
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.setTag(tag);
         return stack;
     }
 
@@ -54,7 +52,7 @@ public class JadeplumeCrestItem extends Item {
                 mount.yBodyRot = ctx.getPlayer().getYRot();
                 mount.yHeadRot = ctx.getPlayer().getYRot();
             }
-            CompoundTag tag = ctx.getItemInHand().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            CompoundTag tag = ctx.getItemInHand().getOrCreateTag();
             if (tag.contains(TAG_HP)) mount.setHealth(Math.max(1.0F, tag.getFloat(TAG_HP)));
             if (tag.contains(TAG_STAMINA)) mount.setStamina(tag.getFloat(TAG_STAMINA));
             sl.addFreshEntity(mount);
@@ -70,7 +68,7 @@ public class JadeplumeCrestItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag tag = stack.hasTag() ? stack.getTag() : new CompoundTag();
         float hp = tag.contains(TAG_HP) ? tag.getFloat(TAG_HP) : 300.0F;
         float stam = tag.contains(TAG_STAMINA) ? tag.getFloat(TAG_STAMINA) : JadeplumeMountEntity.MAX_STAMINA;
         tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.jadeplume_crest",

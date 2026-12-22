@@ -5,7 +5,6 @@ import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -15,7 +14,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.context.UseOnContext;
 
 import java.util.List;
@@ -39,7 +37,7 @@ public class GoldflameQucusaurCrestItem extends Item {
         tag.putFloat(TAG_HP, mount.getHealth());
         tag.putFloat(TAG_PHLOG, mount.getPhlogiston());
         tag.putBoolean(TAG_SADDLED, mount.isSaddled());
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.setTag(tag);
         return stack;
     }
 
@@ -54,7 +52,7 @@ public class GoldflameQucusaurCrestItem extends Item {
                 mount.setOwnerUuid(ctx.getPlayer().getUUID());
                 mount.setYRot(ctx.getPlayer().getYRot());
             }
-            CompoundTag tag = ctx.getItemInHand().getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+            CompoundTag tag = ctx.getItemInHand().getOrCreateTag();
             if (tag.contains(TAG_HP)) mount.setHealth(Math.max(1.0F, tag.getFloat(TAG_HP)));
             if (tag.contains(TAG_PHLOG)) mount.setPhlogiston(tag.getFloat(TAG_PHLOG));
             mount.setSaddled(!tag.contains(TAG_SADDLED) || tag.getBoolean(TAG_SADDLED));
@@ -70,7 +68,7 @@ public class GoldflameQucusaurCrestItem extends Item {
 
     @Override
     public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag tag = stack.hasTag() ? stack.getTag() : new CompoundTag();
         float hp = tag.contains(TAG_HP) ? tag.getFloat(TAG_HP) : 320.0F;
         float phlog = tag.contains(TAG_PHLOG) ? tag.getFloat(TAG_PHLOG) : 200.0F;
         tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.goldflame_qucusaur_crest",

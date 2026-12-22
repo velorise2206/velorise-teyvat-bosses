@@ -3,7 +3,7 @@ package com.velorise.teyvatbosses.recipe;
 import com.velorise.teyvatbosses.item.ThunderElytraHelper;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
@@ -59,11 +59,11 @@ public class ThunderElytraInfusionRecipe extends CustomRecipe {
             ItemStack st = input.getItem(i);
             if (ThunderElytraHelper.isElytraItem(st) && !st.is(thunderElytra)) {
                 ItemStack out = new ItemStack(thunderElytra);
-                if (st.has(DataComponents.ENCHANTMENTS)) {
-                    out.set(DataComponents.ENCHANTMENTS, st.get(DataComponents.ENCHANTMENTS));
+                if (st.isEnchanted()) {
+                    EnchantmentHelper.setEnchantments(EnchantmentHelper.getEnchantments(st), out);
                 }
-                if (st.has(DataComponents.CUSTOM_NAME)) {
-                    out.set(DataComponents.CUSTOM_NAME, st.get(DataComponents.CUSTOM_NAME));
+                if (st.hasCustomHoverName()) {
+                    out.setHoverName(st.getHoverName());
                 }
                 return out;
             }

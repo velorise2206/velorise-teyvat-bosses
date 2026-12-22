@@ -9,7 +9,6 @@ import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -49,7 +48,6 @@ import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -596,13 +594,11 @@ public class GeoDrillerEntity extends Mob {
     }
 
     private void readDrillEnchantsFromStack(ServerLevel sl, ItemStack stack) {
-        ItemEnchantments enchs = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        var reg = sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        int fort = enchs.getLevel(reg.getHolderOrThrow(Enchantments.FORTUNE));
-        int silk = enchs.getLevel(reg.getHolderOrThrow(Enchantments.SILK_TOUCH));
-        int eff = enchs.getLevel(reg.getHolderOrThrow(Enchantments.EFFICIENCY));
-        int sweep = enchs.getLevel(reg.getHolderOrThrow(Enchantments.SWEEPING_EDGE));
-        int unb = enchs.getLevel(reg.getHolderOrThrow(Enchantments.UNBREAKING));
+        int fort = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_FORTUNE, stack);
+        int silk = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SILK_TOUCH, stack);
+        int eff = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(Enchantments.BLOCK_EFFICIENCY, stack);
+        int sweep = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(Enchantments.SWEEPING_EDGE, stack);
+        int unb = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(Enchantments.UNBREAKING, stack);
         if (silk > 0) {
             entityData.set(DATA_SILK, true);
             entityData.set(DATA_FORTUNE, 0);
@@ -616,20 +612,19 @@ public class GeoDrillerEntity extends Mob {
     }
 
     private void writeDrillEnchantsToStack(ServerLevel sl, ItemStack stack) {
-        var reg = sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
         if (hasSilkTouch()) {
-            stack.enchant(reg.getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+            stack.enchant(Enchantments.SILK_TOUCH, 1);
         } else if (getFortuneLevel() > 0) {
-            stack.enchant(reg.getHolderOrThrow(Enchantments.FORTUNE), getFortuneLevel());
+            stack.enchant(Enchantments.BLOCK_FORTUNE, getFortuneLevel());
         }
         if (getEfficiencyLevel() > 0) {
-            stack.enchant(reg.getHolderOrThrow(Enchantments.EFFICIENCY), getEfficiencyLevel());
+            stack.enchant(Enchantments.BLOCK_EFFICIENCY, getEfficiencyLevel());
         }
         if (getSweepingLevel() > 0) {
-            stack.enchant(reg.getHolderOrThrow(Enchantments.SWEEPING_EDGE), getSweepingLevel());
+            stack.enchant(Enchantments.SWEEPING_EDGE, getSweepingLevel());
         }
         if (getUnbreakingLevel() > 0) {
-            stack.enchant(reg.getHolderOrThrow(Enchantments.UNBREAKING), getUnbreakingLevel());
+            stack.enchant(Enchantments.UNBREAKING, getUnbreakingLevel());
         }
     }
 

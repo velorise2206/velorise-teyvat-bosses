@@ -1,14 +1,11 @@
 package com.velorise.teyvatbosses.item;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemLore;
 
 import java.util.Set;
 import java.util.UUID;
@@ -16,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Shared helper for boots infused with two {@link AnemoPrismCubeItem}s in a Crafting Table,
- * granting a mid-air double jump on any vanilla or modded boots via {@link DataComponents#CUSTOM_DATA}.
+ * granting a mid-air double jump on any vanilla or modded boots via ItemStack NBT.
  */
 public final class AnemoDoubleJumpHelper {
 
@@ -27,8 +24,7 @@ public final class AnemoDoubleJumpHelper {
 
     public static boolean hasAnemoDoubleJump(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        return cd.copyTag().getBoolean(TAG_ANEMO_DOUBLE_JUMP);
+        return ItemNbtCompat.getBoolean(stack, TAG_ANEMO_DOUBLE_JUMP);
     }
 
     public static boolean isWearingInfusedBoots(LivingEntity entity) {
@@ -37,11 +33,10 @@ public final class AnemoDoubleJumpHelper {
 
     public static ItemStack infuseBoots(ItemStack boots) {
         ItemStack out = boots.copyWithCount(1);
-        CustomData.update(DataComponents.CUSTOM_DATA, out, tag -> tag.putBoolean(TAG_ANEMO_DOUBLE_JUMP, true));
-        ItemLore currentLore = out.getOrDefault(DataComponents.LORE, ItemLore.EMPTY);
+        ItemNbtCompat.putBoolean(out, TAG_ANEMO_DOUBLE_JUMP, true);
         Component line = Component.translatable("tooltip.velorise_teyvat_bosses.anemo_double_jump")
                 .withStyle(style -> style.withColor(ChatFormatting.AQUA).withItalic(false));
-        out.set(DataComponents.LORE, currentLore.withLineAdded(line));
+        ItemNbtCompat.appendLoreLine(out, line);
         return out;
     }
 

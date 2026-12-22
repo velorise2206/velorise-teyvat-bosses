@@ -4,7 +4,6 @@ import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -17,7 +16,6 @@ import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
-import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -29,11 +27,13 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tiers;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.world.item.component.ItemAttributeModifiers;
-import net.minecraft.world.item.component.Tool;
+import com.google.common.collect.ImmutableMultimap;
+import com.google.common.collect.Multimap;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.item.EnchantedBookItem;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.Enchantments;
-import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraftforge.common.TierSortingRegistry;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -77,43 +77,45 @@ public class TidebreakerItem extends SwordItem {
     private static final float HAMMER_HYDRO_GAUGE = 1.5F;
     private static final float SLAM_HYDRO_GAUGE = 2.0F;
 
-    private static CustomData createDefaultCustomData() {
-        CompoundTag tag = new CompoundTag();
-        tag.putString(TAG_VELORISE_IMBUED, INNATE_ELEMENT);
-        return CustomData.of(tag);
-    }
+    private final Multimap<Attribute, AttributeModifier> swordModifiers;
+    private final Multimap<Attribute, AttributeModifier> hammerModifiers;
 
     public TidebreakerItem(Properties properties) {
-        super(Tiers.NETHERITE, properties
-                .attributes(createSwordAttributes())
-                .component(DataComponents.TOOL, createSwordTool())
-                .component(DataComponents.CUSTOM_DATA, createDefaultCustomData()));
+        super(Tiers.NETHERITE, 4, -2.4F, properties);
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> swordBuilder = ImmutableMultimap.builder();
+        swordBuilder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", 8.0D, AttributeModifier.Operation.ADDITION));
+        swordBuilder.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", -2.4D, AttributeModifier.Operation.ADDITION));
+        this.swordModifiers = swordBuilder.build();
+
+        ImmutableMultimap.Builder<Attribute, AttributeModifier> hammerBuilder = ImmutableMultimap.builder();
+        hammerBuilder.put(Attributes.ATTACK_DAMAGE, new AttributeModifier(BASE_ATTACK_DAMAGE_UUID, "Weapon modifier", 10.5D, AttributeModifier.Operation.ADDITION));
+        hammerBuilder.put(Attributes.ATTACK_SPEED, new AttributeModifier(BASE_ATTACK_SPEED_UUID, "Weapon modifier", -3.05D, AttributeModifier.Operation.ADDITION));
+        this.hammerModifiers = hammerBuilder.build();
+    }
+
+    @Override
+    public ItemStack getDefaultInstance() {
+        ItemStack stack = super.getDefaultInstance();
+        ensureInnateHydro(stack);
+        return stack;
     }
 
     public static void ensureInnateHydro(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data != null && INNATE_ELEMENT.equals(data.copyTag().getString(TAG_VELORISE_IMBUED))) {
-            return;
+        CompoundTag tag = stack.getOrCreateTag();
+        if (!INNATE_ELEMENT.equals(tag.getString(TAG_VELORISE_IMBUED))) {
+            tag.putString(TAG_VELORISE_IMBUED, INNATE_ELEMENT);
         }
-        CompoundTag tag = data != null ? data.copyTag() : new CompoundTag();
-        tag.putString(TAG_VELORISE_IMBUED, INNATE_ELEMENT);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
     public static boolean hasFireAspect(@Nullable ItemStack stack) {
         if (stack == null || stack.isEmpty()) return false;
-        return containsFireAspect(stack.getEnchantments())
-                || containsFireAspect(stack.get(DataComponents.STORED_ENCHANTMENTS));
-    }
-
-    private static boolean containsFireAspect(@Nullable ItemEnchantments enchantments) {
-        if (enchantments == null || enchantments.isEmpty()) return false;
-        for (var entry : enchantments.entrySet()) {
-            if (entry.getIntValue() > 0 && (entry.getKey().is(Enchantments.FIRE_ASPECT)
-                    || entry.getKey().unwrapKey().map(k -> k.location().getPath().equals("fire_aspect")).orElse(false))) {
-                return true;
-            }
+        if (EnchantmentHelper.getItemEnchantmentLevel(Enchantments.FIRE_ASPECT, stack) > 0) {
+            return true;
+        }
+        if (stack.is(Items.ENCHANTED_BOOK)) {
+            var stored = EnchantmentHelper.deserializeEnchantments(EnchantedBookItem.getEnchantments(stack));
+            return stored.getOrDefault(Enchantments.FIRE_ASPECT, 0) > 0;
         }
         return false;
     }
@@ -145,71 +147,39 @@ public class TidebreakerItem extends SwordItem {
         return false;
     }
 
-    public static ItemAttributeModifiers createSwordAttributes() {
-        return ItemAttributeModifiers.builder()
-                .add(
-                        Attributes.ATTACK_DAMAGE,
-                        new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 8.0D, AttributeModifier.Operation.ADD_VALUE),
-                        EquipmentSlotGroup.MAINHAND
-                )
-                .add(
-                        Attributes.ATTACK_SPEED,
-                        new AttributeModifier(BASE_ATTACK_SPEED_ID, -2.4D, AttributeModifier.Operation.ADD_VALUE),
-                        EquipmentSlotGroup.MAINHAND
-                )
-                .build();
+    @Override
+    public Multimap<Attribute, AttributeModifier> getAttributeModifiers(EquipmentSlot slot, ItemStack stack) {
+        if (slot == EquipmentSlot.MAINHAND) {
+            return isHammerForm(stack) ? this.hammerModifiers : this.swordModifiers;
+        }
+        return super.getAttributeModifiers(slot, stack);
     }
 
-    public static ItemAttributeModifiers createHammerAttributes() {
-        return ItemAttributeModifiers.builder()
-                .add(
-                        Attributes.ATTACK_DAMAGE,
-                        new AttributeModifier(BASE_ATTACK_DAMAGE_ID, 10.5D, AttributeModifier.Operation.ADD_VALUE),
-                        EquipmentSlotGroup.MAINHAND
-                )
-                .add(
-                        Attributes.ATTACK_SPEED,
-                        new AttributeModifier(BASE_ATTACK_SPEED_ID, -3.05D, AttributeModifier.Operation.ADD_VALUE),
-                        EquipmentSlotGroup.MAINHAND
-                )
-                .build();
+    @Override
+    public float getDestroySpeed(ItemStack stack, BlockState state) {
+        if (isHammerForm(stack)) {
+            return state.is(BlockTags.MINEABLE_WITH_PICKAXE) ? 10.0F : 1.0F;
+        }
+        return super.getDestroySpeed(stack, state);
     }
 
-    public static Tool createSwordTool() {
-        return new Tool(
-                List.of(
-                        Tool.Rule.minesAndDrops(List.of(Blocks.COBWEB), 15.0F),
-                        Tool.Rule.overrideSpeed(BlockTags.SWORD_EFFICIENT, 1.5F)
-                ),
-                1.0F,
-                2
-        );
-    }
-
-    public static Tool createHammerTool() {
-        return new Tool(
-                List.of(
-                        Tool.Rule.deniesDrops(BlockTags.INCORRECT_FOR_NETHERITE_TOOL),
-                        Tool.Rule.minesAndDrops(BlockTags.MINEABLE_WITH_PICKAXE, 10.0F)
-                ),
-                1.0F,
-                1
-        );
+    @Override
+    public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+        if (isHammerForm(stack)) {
+            return state.is(BlockTags.MINEABLE_WITH_PICKAXE) && TierSortingRegistry.isCorrectTierForDrops(Tiers.NETHERITE, state);
+        }
+        return super.isCorrectToolForDrops(stack, state);
     }
 
     public static boolean isHammerForm(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null) return false;
-        return data.copyTag().getByte(TAG_FORM) == FORM_HAMMER;
+        CompoundTag tag = stack.getTag();
+        return tag != null && tag.getByte(TAG_FORM) == FORM_HAMMER;
     }
 
     public static void setHammerForm(ItemStack stack, boolean hammer) {
-        CompoundTag tag = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
+        CompoundTag tag = stack.getOrCreateTag();
         tag.putByte(TAG_FORM, hammer ? FORM_HAMMER : FORM_SWORD);
         tag.putString(TAG_VELORISE_IMBUED, INNATE_ELEMENT);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
-        stack.set(DataComponents.ATTRIBUTE_MODIFIERS, hammer ? createHammerAttributes() : createSwordAttributes());
-        stack.set(DataComponents.TOOL, hammer ? createHammerTool() : createSwordTool());
     }
 
     @Override
@@ -295,7 +265,7 @@ public class TidebreakerItem extends SwordItem {
             if (!level.isClientSide()) {
                 player.getCooldowns().addCooldown(this, DASH_COOLDOWN_TICKS);
                 EquipmentSlot slot = (hand == InteractionHand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-                stack.hurtAndBreak(1, player, slot);
+                stack.hurtAndBreak(1, player, p -> p.broadcastBreakEvent(slot));
 
                 if (level instanceof ServerLevel sl) {
                     for (int i = 0; i < 6; i++) {
@@ -359,7 +329,7 @@ public class TidebreakerItem extends SwordItem {
 
         player.getCooldowns().addCooldown(this, SLAM_COOLDOWN_TICKS);
         EquipmentSlot slot = (hand == InteractionHand.MAIN_HAND) ? EquipmentSlot.MAINHAND : EquipmentSlot.OFFHAND;
-        stack.hurtAndBreak(2, player, slot);
+        stack.hurtAndBreak(2, player, p -> p.broadcastBreakEvent(slot));
 
         AABB box = new AABB(
                 impact.x - radius, impact.y - 2.5D, impact.z - radius,
@@ -424,7 +394,6 @@ public class TidebreakerItem extends SwordItem {
         level.playSound(null, impact.x, impact.y, impact.z, SoundEvents.GENERIC_SPLASH, SoundSource.PLAYERS, 1.15F, 0.68F);
     }
 
-    @Override
     public float getAttackDamageBonus(Entity target, float damage, DamageSource damageSource) {
         if (target instanceof LivingEntity living && StavesElementBridge.isElementImmune(living, "HYDRO")) {
             if (!living.level().isClientSide()) {
@@ -442,15 +411,10 @@ public class TidebreakerItem extends SwordItem {
 
     @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
-        return !StavesElementBridge.isElementImmune(target, "HYDRO");
-    }
-
-    @Override
-    public void postHurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker) {
         if (StavesElementBridge.isElementImmune(target, "HYDRO")) {
-            return;
+            return false;
         }
-        stack.hurtAndBreak(1, attacker, EquipmentSlot.MAINHAND);
+        stack.hurtAndBreak(1, attacker, e -> e.broadcastBreakEvent(EquipmentSlot.MAINHAND));
         if (attacker.level() instanceof ServerLevel sl) {
             boolean hammer = isHammerForm(stack);
             // When Velorise's Staves is loaded, its imbued-sword hook already applies Hydro aura and
@@ -479,6 +443,7 @@ public class TidebreakerItem extends SwordItem {
                 }
             }
         }
+        return true;
     }
 
     @Override

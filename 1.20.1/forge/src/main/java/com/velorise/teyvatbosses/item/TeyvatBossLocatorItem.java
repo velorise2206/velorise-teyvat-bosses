@@ -5,7 +5,6 @@ import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -22,7 +21,6 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.Vec3;
@@ -84,36 +82,30 @@ public class TeyvatBossLocatorItem extends Item {
         if (fixedTargetIndex >= 0 && fixedTargetIndex < TARGETS.length) {
             return fixedTargetIndex;
         }
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = cd.copyTag();
+        CompoundTag tag = stack.hasTag() ? stack.getTag() : new CompoundTag();
         return Math.floorMod(tag.getInt(TAG_TARGET_INDEX), TARGETS.length);
     }
 
     private static void setTargetIndex(ItemStack stack, int idx) {
         int wrapped = Math.floorMod(idx, TARGETS.length);
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = cd.copyTag();
+        CompoundTag tag = stack.getOrCreateTag();
         tag.putInt(TAG_TARGET_INDEX, wrapped);
         tag.putBoolean(TAG_LOCKED, false);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
     private static void setLockedTarget(ItemStack stack, ResourceKey<Level> dim, BlockPos pos) {
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = cd.copyTag();
+        CompoundTag tag = stack.getOrCreateTag();
         tag.putBoolean(TAG_LOCKED, true);
         tag.putInt(TAG_LOCKED_X, pos.getX());
         tag.putInt(TAG_LOCKED_Y, pos.getY());
         tag.putInt(TAG_LOCKED_Z, pos.getZ());
         tag.putString(TAG_LOCKED_DIM, dim.location().toString());
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
     }
 
     /** Returns the locked arena GlobalPos for client-side live 360-degree needle rotation, or null if not yet scanned. */
     @Nullable
     public static GlobalPos getLockedTarget(ItemStack stack) {
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag tag = cd.copyTag();
+        CompoundTag tag = stack.hasTag() ? stack.getTag() : new CompoundTag();
         if (!tag.getBoolean(TAG_LOCKED)) {
             return null;
         }

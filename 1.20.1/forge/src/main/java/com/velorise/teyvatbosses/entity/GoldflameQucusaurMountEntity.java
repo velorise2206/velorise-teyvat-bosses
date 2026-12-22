@@ -33,7 +33,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
@@ -348,10 +347,10 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         }
 
         // Feed normal Minecraft food or fire items when injured to heal the dragon
-        FoodProperties food = stack.get(DataComponents.FOOD);
+        FoodProperties food = stack.getFoodProperties(this);
         if ((food != null || isFireHealItem(stack)) && getHealth() < getMaxHealth()) {
             if (level() instanceof ServerLevel sl) {
-                float healAmt = food != null ? Math.max(10.0F, food.nutrition() * 5.0F) : 40.0F;
+                float healAmt = food != null ? Math.max(10.0F, food.getNutrition() * 5.0F) : 40.0F;
                 heal(healAmt);
                 if (!player.isCreative()) stack.shrink(1);
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.0D, getZ(), 6, 0.6D, 0.4D, 0.6D, 0.02D);
