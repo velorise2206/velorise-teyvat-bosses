@@ -1,0 +1,462 @@
+package com.velorise.teyvatbosses.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
+import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
+import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/**
+ * Renderer for {@link JadeplumeMountEntity} sharing {@link JadeplumeTerrorshroomModel}
+ * synced 1:1 to {@link JadeplumeTerrorshroomRenderer#BOSS_SCALE} with:
+ * <ul>
+ *   <li>Smooth 0.24s smoothstep crossfade blending via {@code BedrockAnimationLoader.applyBbmodelWeighted}.</li>
+ *   <li>Monotonic action-clock playback aligned 1:1 with server skill impact frames.</li>
+ *   <li>3D glowing Dendro / Overdrive skill VFX rings, arcs, and charge chevrons + subtle impact camera shake.</li>
+ *   <li>Live rider crosshair neck/head tracking ({@code neck_1}, {@code neck_2}, {@code head}) and exact FK saddle sync.</li>
+ * </ul>
+ */
+public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity> {
+    public static final float MOUNT_SCALE = JadeplumeTerrorshroomRenderer.BOSS_SCALE;
+    private static final float BLEND_DURATION_SEC = 0.20F;
+
+    private static final class BlendState {
+        String prevClip;
+        float prevTimeSec;
+        String curClip;
+        float blendStartSec;
+        float lastClientSec;
+        float lastAnimSec;
+        float strideAnimSec;
+        float actionTimeSec;
+        int lastAction = -1;
+        int lastActionTicks = -1;
+        int lastBarrageCycle = 0;
+        int lastShakeAction = -1;
+        int lastShakeTick = -1;
+    }
+
+    private final Map<JadeplumeMountEntity, BlendState> blendStates = new WeakHashMap<>();
+    private final JadeplumeTerrorshroomModel<JadeplumeMountEntity> bodyModel;
+    private final JadeplumeTerrorshroomModel<JadeplumeMountEntity> emissiveModel;
+
+    public JadeplumeMountRenderer(EntityRendererProvider.Context ctx) {
+        super(ctx);
+        this.bodyModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION));
+        this.emissiveModel = new JadeplumeTerrorshroomModel<>(ctx.bakeLayer(JadeplumeTerrorshroomModel.LAYER_LOCATION_EMISSIVE));
+        this.shadowRadius = 1.9F * MOUNT_SCALE;
+    }
+
+    @Override
+    public ResourceLocation getTextureLocation(JadeplumeMountEntity entity) {
+        return JadeplumeTerrorshroomRenderer.TEXTURE;
+    }
+
+    @Override
+    public void render(JadeplumeMountEntity entity, float entityYaw, float partialTicks,
+                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+        float clientSec = (entity.tickCount + partialTicks) / 20.0F;
+        int act = entity.getActionState();
+        int serverActTicks = entity.getActionTicks();
+
+        String targetClipName = entity.getActiveAnimationClip();
+        BlendState st = blendStates.computeIfAbsent(entity, e -> {
+            BlendState b = new BlendState();
+            b.curClip = targetClipName;
+            b.blendStartSec = clientSec - BLEND_DURATION_SEC;
+            b.lastClientSec = clientSec;
+            b.lastAction = act;
+            b.lastActionTicks = serverActTicks;
+            return b;
+        });
+
+        float dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
+        st.lastClientSec = clientSec;
+
+        // Smooth monotonic action clock reset whenever a new skill begins
+        if (act != st.lastAction || serverActTicks < st.lastActionTicks) {
+            st.lastAction = act;
+            st.actionTimeSec = 0.0F;
+            st.lastBarrageCycle = 0;
+        } else {
+            st.actionTimeSec += dt;
+        }
+        st.lastActionTicks = serverActTicks;
+
+        float curAnimSec = switch (act) {
+            case JadeplumeMountEntity.ACTION_PECK ->
+                    JadeplumeMountEntity.PECK_CLIP_START_SEC + st.actionTimeSec * JadeplumeMountEntity.PECK_CLIP_SPEED;
+            case JadeplumeMountEntity.ACTION_TAIL_WHIP ->
+                    st.actionTimeSec * JadeplumeMountEntity.TAIL_WHIP_CLIP_SPEED;
+            case JadeplumeMountEntity.ACTION_SPORE_NOVA ->
+                    JadeplumeMountEntity.NOVA_CLIP_START_SEC + st.actionTimeSec * JadeplumeMountEntity.NOVA_CLIP_SPEED;
+            case JadeplumeMountEntity.ACTION_BARRAGE -> {
+                float cycleSec = JadeplumeMountEntity.BARRAGE_CYCLE_TICKS / 20.0F;
+                yield JadeplumeMountEntity.BARRAGE_CLIP_START_SEC
+                        + (st.actionTimeSec % cycleSec) * JadeplumeMountEntity.BARRAGE_CLIP_SPEED;
+            }
+            default -> clientSec;
+        };
+
+        if ("walk".equals(targetClipName) || "furious_charge".equals(targetClipName)) {
+            double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+            double vSpeed = entity.isWallClimbing() ? Math.abs(entity.getY() - entity.yo) : 0.0D;
+            double moveSpeed = Math.max(hSpeed, vSpeed * 1.15D);
+            float mult = "walk".equals(targetClipName) ? 4.8F : 4.2F;
+            float pace = Mth.clamp((float) (moveSpeed * mult), 0.75F, 2.35F);
+            st.strideAnimSec += dt * pace;
+            curAnimSec = st.strideAnimSec;
+        }
+
+        triggerMountCameraShake(entity, st);
+
+        boolean barrageWrapped = false;
+        if (act == JadeplumeMountEntity.ACTION_BARRAGE && "barrage".equals(st.curClip)) {
+            float cycleSec = JadeplumeMountEntity.BARRAGE_CYCLE_TICKS / 20.0F;
+            int cycleIdx = (int) (st.actionTimeSec / cycleSec);
+            if (cycleIdx != st.lastBarrageCycle) {
+                st.lastBarrageCycle = cycleIdx;
+                barrageWrapped = true;
+            }
+        }
+
+        if (!targetClipName.equals(st.curClip) || barrageWrapped) {
+            st.prevClip = st.curClip;
+            st.prevTimeSec = st.lastAnimSec;
+            st.curClip = targetClipName;
+            st.blendStartSec = clientSec;
+        } else if (st.prevClip != null) {
+            st.prevTimeSec += dt;
+        }
+        st.lastAnimSec = curAnimSec;
+
+        float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
+        float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
+
+        bodyModel.resetPose();
+        BedrockAnimationLoader.Clip curClip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", st.curClip);
+        if (st.prevClip != null && blend < 0.999F) {
+            BedrockAnimationLoader.Clip prevClip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", st.prevClip);
+            if (prevClip != null) {
+                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, prevClip, st.prevTimeSec, 1.0F - blend, true);
+            }
+            if (curClip != null) {
+                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, curClip, curAnimSec, blend, false);
+            }
+        } else {
+            st.prevClip = null;
+            if (curClip != null) {
+                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, curClip, curAnimSec, 1.0F, false);
+            }
+        }
+
+        // Dynamically aim neck & head along rider's live crosshair yaw/pitch
+        LivingEntity ctrlRider = entity.getControllingPassenger();
+        if (ctrlRider != null && act != JadeplumeMountEntity.ACTION_TAIL_WHIP) {
+            float riderYaw = Mth.rotLerp(partialTicks, ctrlRider.yRotO, ctrlRider.getYRot());
+            float riderPitch = Mth.clamp(Mth.lerp(partialTicks, ctrlRider.xRotO, ctrlRider.getXRot()), -40.0F, 40.0F);
+            float relYaw = Mth.clamp(Mth.wrapDegrees(riderYaw - bodyYaw), -48.0F, 48.0F);
+            float pitchRad = riderPitch * Mth.DEG_TO_RAD;
+            float yawRad = relYaw * Mth.DEG_TO_RAD;
+            String[] neckChain = {"neck_1", "neck_2", "head"};
+            float[] pitchWeights = {0.25F, 0.35F, 0.40F};
+            float[] yawWeights = {0.25F, 0.35F, 0.40F};
+            for (int i = 0; i < neckChain.length; i++) {
+                var bone = bodyModel.getBone(neckChain[i]);
+                if (bone != null) {
+                    bone.xRot += pitchRad * pitchWeights[i];
+                    bone.yRot += yawRad * yawWeights[i];
+                }
+            }
+        }
+
+        float smoothBank = Mth.lerp(partialTicks, entity.getPrevBankRoll(), entity.getBankRoll());
+        float smoothClimbPitch = Mth.lerp(partialTicks, entity.getPrevClimbPitch(), entity.getClimbPitch());
+        float climbFrac = Mth.clamp(smoothClimbPitch / 74.0F, 0.0F, 1.0F);
+
+        emissiveModel.copyPoseFrom(bodyModel);
+        syncRiderToAnimatedSaddle(entity, bodyModel, smoothBank, smoothClimbPitch, climbFrac);
+
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        if (Math.abs(smoothBank) > 0.05F) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+        }
+        if (smoothClimbPitch > 0.05F) {
+            // Pull claws flush against the vertical wall and rear body back so legs walk straight up the wall
+            poseStack.translate(0.0D, 0.45D * climbFrac * (MOUNT_SCALE / 1.5F), -0.75D * climbFrac * (MOUNT_SCALE / 1.5F));
+            poseStack.mulPose(Axis.XP.rotationDegrees(smoothClimbPitch));
+        }
+        poseStack.scale(-MOUNT_SCALE, -MOUNT_SCALE, MOUNT_SCALE);
+        poseStack.translate(0.0D, -1.501D, 0.0D);
+
+        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(JadeplumeTerrorshroomRenderer.TEXTURE));
+        bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+
+        // Glowing Dendro emerald emissive pass -> shifts to electric purple during Activated Overdrive!
+        boolean overdrive = entity.isOverdriveActive();
+        float pulse = overdrive
+                ? 0.85F + 0.15F * Mth.sin(clientSec * 9.0F)
+                : 0.65F + 0.18F * Mth.sin(clientSec * 3.5F);
+        int alpha = Mth.clamp((int) (pulse * 255.0F), 140, 255);
+        int rgb = overdrive ? 0xD87AFF : 0x7CFF8A;
+        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(JadeplumeTerrorshroomRenderer.EMISSIVE_TEXTURE, false));
+        emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ((((alpha << 24) | rgb) >> 16) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >> 8) & 0xFF) / 255.0F, (((alpha << 24) | rgb) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >>> 24) & 0xFF) / 255.0F);
+        poseStack.popPose();
+
+        renderSkillVfx(entity, st.actionTimeSec * 20.0F, bodyYaw, poseStack, buffer);
+        super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
+    }
+
+    private static void triggerMountCameraShake(JadeplumeMountEntity entity, BlendState st) {
+        int act = entity.getActionState();
+        int t = entity.getActionTicks();
+        if (act == st.lastShakeAction && t == st.lastShakeTick) return;
+
+        Vec3 pos = entity.position();
+        if (act == JadeplumeMountEntity.ACTION_PECK && t == JadeplumeMountEntity.PECK_HIT_TICK) {
+            BossCameraShake.triggerAt(pos, 0.22F, 14.0D);
+        } else if (act == JadeplumeMountEntity.ACTION_TAIL_WHIP && t == JadeplumeMountEntity.TAIL_WHIP_HIT_TICK) {
+            BossCameraShake.triggerAt(pos, 0.28F, 16.0D);
+        } else if (act == JadeplumeMountEntity.ACTION_SPORE_NOVA
+                && (t == JadeplumeMountEntity.NOVA_WAVE_1_TICK
+                || t == JadeplumeMountEntity.NOVA_WAVE_2_TICK
+                || t == JadeplumeMountEntity.NOVA_WAVE_3_TICK)) {
+            BossCameraShake.triggerAt(pos, t == JadeplumeMountEntity.NOVA_WAVE_3_TICK ? 0.45F : 0.30F, 22.0D);
+        } else {
+            return;
+        }
+        st.lastShakeAction = act;
+        st.lastShakeTick = t;
+    }
+
+    /**
+     * Renders glowing 3D Dendro (or Overdrive violet) ground shockwaves, slash arcs,
+     * and charge wind chevrons synchronized with every active mount skill.
+     */
+    private static void renderSkillVfx(JadeplumeMountEntity entity, float actTicks, float bodyYaw,
+                                       PoseStack poseStack, MultiBufferSource buffer) {
+        int act = entity.getActionState();
+        if (act == JadeplumeMountEntity.ACTION_NONE) return;
+
+        boolean od = entity.isOverdriveActive();
+        int rMain = od ? 206 : 64;
+        int gMain = od ? 96  : 245;
+        int bMain = od ? 255 : 108;
+        int rCore = od ? 242 : 185;
+        int gCore = od ? 186 : 255;
+        int bCore = od ? 255 : 178;
+
+        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+
+        if (act == JadeplumeMountEntity.ACTION_PECK) {
+            float hitStart = JadeplumeMountEntity.PECK_HIT_TICK - 0.5F;
+            float age = actTicks - hitStart;
+            if (age >= 0.0F && age <= 7.0F) {
+                float p = Mth.clamp(age / 7.0F, 0.0F, 1.0F);
+                float fade = 1.0F - p;
+                float rad = Mth.lerp(p, 1.2F, 4.3F);
+                drawImpactCone(poseStack, vc, bodyYaw, 0.14F, rad, 62.0F,
+                        rMain, gMain, bMain, (int) (185 * fade),
+                        rCore, gCore, bCore, (int) (220 * fade));
+            }
+        } else if (act == JadeplumeMountEntity.ACTION_TAIL_WHIP) {
+            float hitStart = JadeplumeMountEntity.TAIL_WHIP_HIT_TICK - 1.5F;
+            float age = actTicks - hitStart;
+            if (age >= 0.0F && age <= 9.0F) {
+                float p = Mth.clamp(age / 9.0F, 0.0F, 1.0F);
+                float fade = 1.0F - p;
+                float rad = Mth.lerp(p, 1.6F, 5.0F);
+                drawShockwaveRing(poseStack, vc, 0.72F, rad, 0.70F,
+                        rMain, gMain, bMain, (int) (190 * fade),
+                        rCore, gCore, bCore, (int) (230 * fade));
+                drawShockwaveRing(poseStack, vc, 0.16F, rad * 0.92F, 0.48F,
+                        rMain, gMain, bMain, (int) (130 * fade),
+                        rCore, gCore, bCore, (int) (165 * fade));
+            }
+        } else if (act == JadeplumeMountEntity.ACTION_CHARGE) {
+            if (actTicks >= JadeplumeMountEntity.CHARGE_WINDUP_TICKS) {
+                float pulse = 0.75F + 0.25F * Mth.sin(actTicks * 1.4F);
+                drawChargeChevron(poseStack, vc, bodyYaw, 0.85F, 2.3F, 2.8F,
+                        rMain, gMain, bMain, (int) (155 * pulse),
+                        rCore, gCore, bCore, (int) (210 * pulse));
+            } else {
+                float p = Mth.clamp(actTicks / (float) JadeplumeMountEntity.CHARGE_WINDUP_TICKS, 0.0F, 1.0F);
+                drawShockwaveRing(poseStack, vc, 0.14F, Mth.lerp(p, 2.8F, 1.4F), 0.35F,
+                        rMain, gMain, bMain, 145, rCore, gCore, bCore, 195);
+            }
+        } else if (act == JadeplumeMountEntity.ACTION_SPORE_NOVA) {
+            if (actTicks < JadeplumeMountEntity.NOVA_WAVE_1_TICK) {
+                // Expanding charge-up circle on ground before the 3 synchronized shockwaves
+                float prog = Mth.clamp(actTicks / (float) JadeplumeMountEntity.NOVA_WAVE_1_TICK, 0.0F, 1.0F);
+                float curR = Mth.lerp(prog, 1.0F, 7.6F);
+                drawShockwaveRing(poseStack, vc, 0.14F, curR, 0.45F,
+                        rMain, gMain, bMain, (int) (130 + 85 * prog),
+                        rCore, gCore, bCore, (int) (155 + 85 * prog));
+                drawShockwaveRing(poseStack, vc, 0.12F, 7.6F, 0.24F,
+                        rMain, gMain, bMain, 95, rCore, gCore, bCore, 120);
+            }
+            // Render expanding shockwave ring for each of the 3 burst waves
+            renderNovaWaveRing(poseStack, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_1_TICK, 5.4F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_2_TICK, 6.6F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_3_TICK, 7.8F, rMain, gMain, bMain, rCore, gCore, bCore);
+        }
+    }
+
+    private static void renderNovaWaveRing(PoseStack poseStack, VertexConsumer vc, float actTicks,
+                                           int waveTick, float maxRadius,
+                                           int rM, int gM, int bM, int rC, int gC, int bC) {
+        float age = actTicks - waveTick;
+        if (age < 0.0F || age > 10.0F) return;
+        float p = Mth.clamp(age / 10.0F, 0.0F, 1.0F);
+        float fade = 1.0F - p;
+        float rad = Mth.lerp(p, 1.1F, maxRadius);
+        drawShockwaveRing(poseStack, vc, 0.22F, rad, 0.82F,
+                rM, gM, bM, (int) (205 * fade),
+                rC, gC, bC, (int) (245 * fade));
+    }
+
+    private static void drawShockwaveRing(PoseStack poseStack, VertexConsumer vc, float y, float radius, float bandWidth,
+                                          int rM, int gM, int bM, int aM, int rC, int gC, int bC, int aC) {
+        if (aM <= 2 && aC <= 2) return;
+        Matrix4f mat = poseStack.last().pose();
+        int segs = 36;
+        float rIn = Math.max(0.15F, radius - bandWidth);
+        float rMid = Math.max(rIn + 0.05F, radius - bandWidth * 0.35F);
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (Math.PI * 2.0D * i / segs);
+            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            // Outer trailing glow band
+            addRingQuad(vc, mat, c0, s0, c1, s1, rIn, rMid, y, rM, gM, bM, aM);
+            // Bright leading edge
+            addRingQuad(vc, mat, c0, s0, c1, s1, rMid, radius, y + 0.02F, rC, gC, bC, aC);
+        }
+    }
+
+    private static void drawImpactCone(PoseStack poseStack, VertexConsumer vc, float bodyYaw, float y,
+                                       float radius, float halfAngleDeg,
+                                       int rM, int gM, int bM, int aM, int rC, int gC, int bC, int aC) {
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        Matrix4f mat = poseStack.last().pose();
+        int segs = 20;
+        float halfRad = (float) Math.toRadians(halfAngleDeg);
+        float rIn = Math.max(0.25F, radius - 0.85F);
+        float rMid = Math.max(rIn + 0.05F, radius - 0.30F);
+        for (int i = 0; i < segs; i++) {
+            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
+            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
+            float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
+            float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
+            addRingQuad(vc, mat, x0, z0, x1, z1, rIn, rMid, y, rM, gM, bM, aM);
+            addRingQuad(vc, mat, x0, z0, x1, z1, rMid, radius, y + 0.02F, rC, gC, bC, aC);
+        }
+        poseStack.popPose();
+    }
+
+    private static void drawChargeChevron(PoseStack poseStack, VertexConsumer vc, float bodyYaw, float y,
+                                          float halfWidth, float length,
+                                          int rM, int gM, int bM, int aM, int rC, int gC, int bC, int aC) {
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        Matrix4f mat = poseStack.last().pose();
+        float tipZ = -length;
+        float tailZ = 0.6F;
+        float band = 0.42F;
+        // Left & right glowing wind-blades forming a forward chevron
+        vc.vertex(mat, 0.0F, y, tipZ).color(rC, gC, bC, aC).endVertex();
+        vc.vertex(mat, -halfWidth, y - 0.15F, tailZ).color(rM, gM, bM, aM).endVertex();
+        vc.vertex(mat, -halfWidth + band, y - 0.15F, tailZ).color(rM, gM, bM, 0).endVertex();
+        vc.vertex(mat, 0.0F, y, tipZ + band).color(rC, gC, bC, 0).endVertex();
+
+        vc.vertex(mat, 0.0F, y, tipZ).color(rC, gC, bC, aC).endVertex();
+        vc.vertex(mat, 0.0F, y, tipZ + band).color(rC, gC, bC, 0).endVertex();
+        vc.vertex(mat, halfWidth - band, y - 0.15F, tailZ).color(rM, gM, bM, 0).endVertex();
+        vc.vertex(mat, halfWidth, y - 0.15F, tailZ).color(rM, gM, bM, aM).endVertex();
+        poseStack.popPose();
+    }
+
+    private static void addRingQuad(VertexConsumer vc, Matrix4f mat,
+                                    float c0, float s0, float c1, float s1,
+                                    float rIn, float rOut, float y,
+                                    int r, int g, int b, int a) {
+        vc.vertex(mat, c0 * rIn,  y, s0 * rIn).color(r, g, b, a).endVertex();
+        vc.vertex(mat, c1 * rIn,  y, s1 * rIn).color(r, g, b, a).endVertex();
+        vc.vertex(mat, c1 * rOut, y, s1 * rOut).color(r, g, b, a).endVertex();
+        vc.vertex(mat, c0 * rOut, y, s0 * rOut).color(r, g, b, a).endVertex();
+    }
+
+    /**
+     * Evaluates the exact live forward-kinematics transform of {@code root -> pelvis -> torso}
+     * and pushes the animated displacement and tilt to {@link JadeplumeMountEntity} so the rider stays
+     * locked 1:1 to the bird's back on every stride, leap, peck, and charge.
+     */
+    private static void syncRiderToAnimatedSaddle(
+            JadeplumeMountEntity entity,
+            JadeplumeTerrorshroomModel<JadeplumeMountEntity> model,
+            float smoothBank,
+            float smoothClimbPitch,
+            float climbFrac
+    ) {
+        var root = model.getBone("root");
+        var pelvis = model.getBone("pelvis");
+        var torso = model.getBone("torso");
+        if (root == null || pelvis == null || torso == null) return;
+
+        // Exact same transform stack as render() inside R_y(180 - bodyYaw)
+        PoseStack fk = new PoseStack();
+        if (Math.abs(smoothBank) > 0.05F) {
+            fk.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+        }
+        if (smoothClimbPitch > 0.05F) {
+            fk.translate(0.0D, 0.45D * climbFrac * (MOUNT_SCALE / 1.5F), -0.75D * climbFrac * (MOUNT_SCALE / 1.5F));
+            fk.mulPose(Axis.XP.rotationDegrees(smoothClimbPitch));
+        }
+        fk.scale(-MOUNT_SCALE, -MOUNT_SCALE, MOUNT_SCALE);
+        fk.translate(0.0D, -1.501D, 0.0D);
+        root.translateAndRotate(fk);
+        pelvis.translateAndRotate(fk);
+        torso.translateAndRotate(fk);
+
+        var mat = fk.last().pose();
+        // Top-back seat reference on torso (c_3 top is at y=-11.4px, z=-0.5px in torso-local pixels)
+        Vector3f seatPos = mat.transformPosition(new Vector3f(0.0F, -11.4F / 16.0F, -0.5F / 16.0F));
+        Vector3f seatUp  = mat.transformPosition(new Vector3f(0.0F, -27.4F / 16.0F, -0.5F / 16.0F));
+        Vector3f upDir = seatUp.sub(seatPos).normalize();
+
+        // Delta from yaw-only bind-pose reference at 1.5x scale: (0, 3.50625, +0.09375) used by positionRider()
+        float dx = seatPos.x;
+        float dy = seatPos.y - 3.50625F;
+        float dz = seatPos.z - 0.09375F;
+        float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
+        float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
+
+        entity.setClientSaddleSync(
+                Mth.clamp(dx, -5.5F, 5.5F),
+                Mth.clamp(dy, -5.5F, 5.5F),
+                Mth.clamp(dz, -5.5F, 5.5F),
+                Mth.clamp(pitchDeg, -82.0F, 82.0F),
+                Mth.clamp(rollDeg, -55.0F, 55.0F)
+        );
+    }
+}
