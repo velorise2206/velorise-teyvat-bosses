@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Goldflame Qucusaur Tyrant v2.3 — Genshin-Matched Wyvern Model (33 exact ALL_BONES) + 512x512 HD Texture.
+ * Goldflame Qucusaur Tyrant v2.4 — Genshin-Matched Wyvern Model (33 exact ALL_BONES) + 512x512 HD Texture.
  */
 public class GoldflameQucusaurModel<T extends Entity> extends EntityModel<T> {
     public static final ModelLayerLocation LAYER_LOCATION =
