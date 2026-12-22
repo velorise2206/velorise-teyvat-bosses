@@ -67,14 +67,22 @@ public final class PrimoGeovishapAnimations {
 
         private String activeClip = null;
         private float activeTime = 0.0F;
+        private String prevClip = null;
+        private float prevClipTime = 0.0F;
         private float blendElapsed = 1.0F;
         private float blendDuration = 0.24F;
         private float lastRenderSec = -1.0F;
+        private float smoothedFloorLift = 0.0F;
+        private boolean hasFloorLift = false;
         private boolean hasSnapshot = false;
 
         public void reset() {
             activeClip = null;
+            prevClip = null;
+            prevClipTime = 0.0F;
             hasSnapshot = false;
+            hasFloorLift = false;
+            smoothedFloorLift = 0.0F;
             lastRenderSec = -1.0F;
         }
     }
@@ -118,9 +126,12 @@ public final class PrimoGeovishapAnimations {
         if (state.activeClip == null) {
             state.activeClip = clipName;
             state.activeTime = clipSeconds;
+            state.prevClip = null;
             state.blendElapsed = state.blendDuration;
             state.hasSnapshot = false;
         } else if (!state.activeClip.equals(clipName)) {
+            state.prevClip = state.activeClip;
+            state.prevClipTime = state.activeTime;
             model.resetPose();
             applyClipDirect(model, state.activeClip, state.activeTime);
             if (state.hasSnapshot && state.blendElapsed < state.blendDuration) {
@@ -139,40 +150,61 @@ public final class PrimoGeovishapAnimations {
             state.activeTime = clipSeconds;
             if (state.blendElapsed < state.blendDuration) {
                 state.blendElapsed = Math.min(state.blendDuration, state.blendElapsed + dt);
+                state.prevClipTime += dt;
             }
+        }
+
+        // Live cross-fade: evaluate advancing previous clip into snapshot buffer during transition window
+        boolean isBlending = state.hasSnapshot && state.blendElapsed < state.blendDuration;
+        if (isBlending && state.prevClip != null) {
+            model.resetPose();
+            applyClipDirect(model, state.prevClip, state.prevClipTime);
+            captureSnapshot(model, state);
         }
 
         model.resetPose();
         applyClipDirect(model, clipName, clipSeconds);
 
-        if (state.hasSnapshot && state.blendElapsed < state.blendDuration) {
-            float raw = Mth.clamp(state.blendElapsed / state.blendDuration, 0.0F, 1.0F);
+        if (isBlending) {
+            float raw = Mth.clamp(state.blendElapsed / Math.max(1e-4F, state.blendDuration), 0.0F, 1.0F);
             float alpha = raw * raw * raw * (raw * (raw * 6.0F - 15.0F) + 10.0F);
             blendFromSnapshot(model, state, alpha);
         }
 
-        if ("idle".equals(clipName) || "walk".equals(clipName)) {
+        boolean isLocomotion = "idle".equals(clipName) || "walk".equals(clipName);
+        if (isLocomotion) {
             float walkAmt = Mth.clamp(proceduralWalkAmount, 0.0F, 1.0F);
             if (walkAmt > 0.002F) {
                 applyAlexCavesQuadrupedGait(model, proceduralWalkPhase, walkAmt, continuousClientSeconds);
-            }
-            float yawRad = Mth.clamp(headLookYawDeg, -42.0F, 42.0F) * DEG;
-            float pitchRad = Mth.clamp(headLookPitchDeg, -18.0F, 18.0F) * DEG;
-            ModelPart neck = model.getBone("neck");
-            ModelPart head = model.getBone("head");
-            if (neck != null) {
-                neck.yRot += yawRad * 0.35F;
-                neck.xRot += pitchRad * 0.28F;
-            }
-            if (head != null) {
-                head.yRot += yawRad * 0.55F;
-                head.xRot += pitchRad * 0.48F;
             }
         } else {
             applyAlexCavesCombatMicroMotion(model, clipName, clipSeconds, continuousClientSeconds);
         }
 
-        enforceFloorContact(model, clipName);
+        // Continuous additive breathing & subtle tail life across all living states
+        if (!"death".equals(clipName) && !"dormant_sleep".equals(clipName)) {
+            applyLivingMicroMotion(model, continuousClientSeconds);
+            // Full headLook during idle/walk; damped 28% tracking during melee/roar attacks for natural cohesion
+            boolean lockHead = "attack_elemental_breath".equals(clipName) || "attack_burrow".equals(clipName)
+                    || "countered_stagger".equals(clipName);
+            float lookWeight = isLocomotion ? 1.0F : (lockHead ? 0.0F : 0.28F);
+            if (lookWeight > 0.01F) {
+                float yawRad = Mth.clamp(headLookYawDeg, -42.0F, 42.0F) * DEG * lookWeight;
+                float pitchRad = Mth.clamp(headLookPitchDeg, -18.0F, 18.0F) * DEG * lookWeight;
+                ModelPart neck = model.getBone("neck");
+                ModelPart head = model.getBone("head");
+                if (neck != null) {
+                    neck.yRot += yawRad * 0.35F;
+                    neck.xRot += pitchRad * 0.28F;
+                }
+                if (head != null) {
+                    head.yRot += yawRad * 0.55F;
+                    head.xRot += pitchRad * 0.48F;
+                }
+            }
+        }
+
+        enforceFloorContact(model, clipName, state, dt);
     }
 
     /** Alex's Caves ACMath.walkValue equivalent. */
@@ -396,8 +428,36 @@ public final class PrimoGeovishapAnimations {
         return Math.max(v1.y, v2.y);
     }
 
-    private static void enforceFloorContact(PrimoGeovishapModel<?> model, String clipName) {
+    private static void applyLivingMicroMotion(PrimoGeovishapModel<?> model, float clientSec) {
+        ModelPart torso = model.getBone("torso");
+        ModelPart neck = model.getBone("neck");
+        ModelPart jaw = model.getBone("jaw");
+        ModelPart t1 = model.getBone("tail_1");
+        ModelPart t2 = model.getBone("tail_2");
+        ModelPart t3 = model.getBone("tail_3");
+        ModelPart t4 = model.getBone("tail_4");
+        float breath = Mth.sin(clientSec * 2.4F);
+        if (torso != null) torso.xRot += breath * 0.022F;
+        if (neck != null) neck.xRot -= breath * 0.018F;
+        if (jaw != null) jaw.xRot += Math.max(0.0F, breath) * 0.025F;
+        if (t1 != null) t1.yRot += Mth.sin(clientSec * 1.9F - 0.4F) * 0.035F;
+        if (t2 != null) t2.yRot += Mth.sin(clientSec * 1.9F - 1.0F) * 0.045F;
+        if (t3 != null) t3.yRot += Mth.sin(clientSec * 1.9F - 1.6F) * 0.055F;
+        if (t4 != null) t4.yRot += Mth.sin(clientSec * 1.9F - 2.2F) * 0.065F;
+    }
+
+    private static float softExcess(float x, float k) {
+        if (x <= -6.0F * k) return 0.0F;
+        if (x >= 6.0F * k) return x;
+        return (float) (k * Math.log(1.0 + Math.exp(x / k)));
+    }
+
+    private static void enforceFloorContact(PrimoGeovishapModel<?> model, String clipName, BlendState state, float dt) {
         if ("attack_burrow".equals(clipName) || "dormant_sleep".equals(clipName) || "death".equals(clipName)) {
+            if (state != null) {
+                state.smoothedFloorLift = 0.0F;
+                state.hasFloorLift = false;
+            }
             return;
         }
         ModelPart root = model.getBone("root");
@@ -417,13 +477,26 @@ public final class PrimoGeovishapAnimations {
         mulBone(torsoMat, torso);
 
         float maxY = 24.0F;
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_left"), model.getBone("forearm_left"), 12.2F, -3.5F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_right"), model.getBone("forearm_right"), 12.2F, -3.5F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_left"), model.getBone("shin_left"), 11.8F, -2.5F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_right"), model.getBone("shin_right"), 11.8F, -2.5F));
+        // Calibrated to v6.1 Frostmaw gorilla knuckle-fists (soleY=16.0F) and planted hind feet (soleY=10.7F)
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_left"), model.getBone("forearm_left"), 16.0F, -3.6F));
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_right"), model.getBone("forearm_right"), 16.0F, -3.6F));
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_left"), model.getBone("shin_left"), 10.7F, -2.5F));
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_right"), model.getBone("shin_right"), 10.7F, -2.5F));
 
-        if (maxY > 24.0F) {
-            body.y -= (maxY - 24.0F);
+        float targetLift = softExcess(maxY - 24.0F, 0.9F);
+        float appliedLift = targetLift;
+        if (state != null) {
+            if (!state.hasFloorLift || dt <= 1e-5F) {
+                state.smoothedFloorLift = targetLift;
+                state.hasFloorLift = true;
+            } else {
+                float alpha = (float) (1.0 - Math.exp(-dt * 14.0F));
+                state.smoothedFloorLift += (targetLift - state.smoothedFloorLift) * alpha;
+            }
+            appliedLift = state.smoothedFloorLift;
+        }
+        if (appliedLift > 1e-4F) {
+            body.y -= appliedLift;
         }
     }
 
