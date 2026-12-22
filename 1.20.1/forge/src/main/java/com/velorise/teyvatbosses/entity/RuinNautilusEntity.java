@@ -314,7 +314,6 @@ public class RuinNautilusEntity extends Mob {
             this.bossEvent.addPlayer(player);
         }
     }
-    }
 
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {

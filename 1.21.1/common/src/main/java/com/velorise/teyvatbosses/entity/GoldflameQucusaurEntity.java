@@ -643,9 +643,28 @@ public class GoldflameQucusaurEntity extends Monster {
             }
         }
 
-        // Trigger Golden Flame Aerial Phase at 75% and 35% HP
+        // Abort airborne combat and return cleanly if target dies or leaves range
+        if (target != null) {
+            if (isAirborneState()) {
+                idleOutOfCombatTicks = 0;
+            }
+        } else if (isAirborneState() && st != STATE_RETURN_FLIGHT) {
+            idleOutOfCombatTicks++;
+            if (idleOutOfCombatTicks >= 25) {
+                clearGoldenFlameShield();
+                aerialTimer = 0;
+                featherDestroyedThisCycle = false;
+                entityData.set(DATA_FEATHER_BROKEN, false);
+                idleOutOfCombatTicks = 0;
+                setState(STATE_RETURN_FLIGHT);
+                sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.2F, 0.92F);
+                return;
+            }
+        }
+
+        // Trigger Golden Flame Aerial Phase at 75% and 35% HP (only when engaged with a target)
         float hpPct = getHealth() / getMaxHealth();
-        if (!isAirborneState() && st != STATE_CRASH_STUN && (st == STATE_IDLE_GROUND || st == STATE_WALK)) {
+        if (target != null && !isAirborneState() && st != STATE_CRASH_STUN && (st == STATE_IDLE_GROUND || st == STATE_WALK)) {
             if ((aerialPhaseCount == 0 && hpPct <= 0.75F) || (aerialPhaseCount == 1 && hpPct <= 0.35F)) {
                 aerialPhaseCount++;
                 aerialTimer = 0;
@@ -668,12 +687,12 @@ public class GoldflameQucusaurEntity extends Monster {
             case STATE_CHARGE_DRILL -> tickChargeDrill(sl, target, ticks);
             case STATE_BREATH_SWEEP -> tickBreathSweep(sl, target, ticks);
             case STATE_FIREBALL_BURST -> tickFireballBurst(sl, target, ticks);
-            case STATE_TAKEOFF_ROAR -> tickTakeoffRoar(sl, ticks);
+            case STATE_TAKEOFF_ROAR -> tickTakeoffRoar(sl, target, ticks);
             case STATE_GOLDEN_FLAME_HOVER -> tickGoldenFlameHover(sl, target, ticks);
             case STATE_FEATHER_BARRAGE -> tickFeatherBarrage(sl, target, ticks);
             case STATE_AERIAL_METEOR_BARRAGE -> tickAerialMeteorBarrage(sl, target, ticks);
             case STATE_AERIAL_SWOOP_BREATH -> tickAerialSwoopBreath(sl, target, ticks);
-            case STATE_DIVE_BOMB -> tickDiveBomb(sl, ticks);
+            case STATE_DIVE_BOMB -> tickDiveBomb(sl, target, ticks);
             case STATE_RETURN_FLIGHT -> tickReturnFlight(sl, target, ticks);
             case STATE_CRASH_STUN -> {
                 setDeltaMovement(0.0D, onGround() ? 0.0D : -0.35D, 0.0D);
@@ -1132,7 +1151,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickTakeoffRoar(ServerLevel sl, int ticks) {
+    private void tickTakeoffRoar(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks == 10) {
             sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.55F, 0.82F);
             sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.45F, 0.78F);
@@ -1142,7 +1161,7 @@ public class GoldflameQucusaurEntity extends Monster {
         } else {
             setDeltaMovement(0.0D, 0.05D, 0.0D);
         }
-        if (ticks == 16) {
+        if (ticks == 16 && target != null) {
             dealRadialPyroDamage(sl, position(), 6.5D, 10.0F, 1.2D);
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 44, 2.8D, 0.7D, 2.8D, 0.16D);
             sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.8D, getZ(), 12, 2.0D, 0.5D, 2.0D, 0.10D);
@@ -1165,9 +1184,7 @@ public class GoldflameQucusaurEntity extends Monster {
         if (target != null) {
             faceTarget(target.position(), 8.0F);
         }
-        if (target == null && idleOutOfCombatTicks > 100) {
-            clearGoldenFlameShield();
-            setState(STATE_RETURN_FLIGHT);
+        if (target == null) {
             return;
         }
         if (aerialTimer >= 960 || !isGoldenFlameActive()) {
@@ -1220,11 +1237,9 @@ public class GoldflameQucusaurEntity extends Monster {
             sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.25F, 1.15F);
         }
         if (ticks == 29) { // +0.75s windup (1.45s)
-            Vec3 dropPos = target != null
-                    ? target.position().add((random.nextDouble() - 0.5D) * 6.0D, 0.0D, (random.nextDouble() - 0.5D) * 6.0D)
-                    : (homePos != null ? homePos : position());
-            FlamewindFeatherEntity.spawn(sl, this, dropPos);
             if (target != null) {
+                Vec3 dropPos = target.position().add((random.nextDouble() - 0.5D) * 6.0D, 0.0D, (random.nextDouble() - 0.5D) * 6.0D);
+                FlamewindFeatherEntity.spawn(sl, this, dropPos);
                 Vec3 mouth = getMouthSpawnPos(3.87D, 6.97D);
                 Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
                 float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
@@ -1305,7 +1320,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 entityData.set(DATA_BREATH_PITCH, Mth.lerp(0.28F, getSyncedBreathPitch(), aimPitch));
             }
             float livePitch = getSyncedBreathPitch();
-            if (ticks % 8 == 0) {
+            if (ticks % 8 == 0 && target != null) {
                 Vec3 dir = Vec3.directionFromRotation(livePitch, getYRot()).normalize();
                 dealBreathStreamDamage(sl, mouth, dir, 2.0D, 16.0D, 2.5D, 2.5D, 8.0F, center.y - 0.5D);
                 net.minecraft.world.phys.BlockHitResult hit = sl.clip(new net.minecraft.world.level.ClipContext(
@@ -1327,7 +1342,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
     }
 
-    private void tickDiveBomb(ServerLevel sl, int ticks) {
+    private void tickDiveBomb(ServerLevel sl, LivingEntity target, int ticks) {
         Vec3 tgt = diveTarget != null ? diveTarget : (homePos != null ? homePos : position());
         if (ticks < 26) { // +0.75s (+15 tick) clear dive-target warning on ground
             setDeltaMovement(0.0D, ticks < 14 ? 0.22D : 0.04D, 0.0D);
@@ -1375,10 +1390,11 @@ public class GoldflameQucusaurEntity extends Monster {
                     }
                 }
                 featherDestroyedThisCycle = false;
-                if (isGoldenFlameActive() && aerialTimer < 860) {
+                if (target != null && isGoldenFlameActive() && aerialTimer < 860) {
                     setState(STATE_TAKEOFF_ROAR);
                 } else {
                     clearGoldenFlameShield();
+                    aerialTimer = 0;
                     setState(STATE_IDLE_GROUND);
                     attackCooldown = 45;
                 }
