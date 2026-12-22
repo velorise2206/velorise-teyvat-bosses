@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " WH",
+    " NW",
+    "D  "
+  ],
+  "key": {
+    "W": {
+      "item": "velorise_teyvat_bosses:water_that_failed_to_transcend"
+    },
+    "H": {
+      "item": "minecraft:heart_of_the_sea"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "D": {
+      "item": "minecraft:diamond"
+    }
+  },
+  "result": {
+    "item": "velorise_teyvat_bosses:tidebreaker",
+    "count": 1
+  }
+}

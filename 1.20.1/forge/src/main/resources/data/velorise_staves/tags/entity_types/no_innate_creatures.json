@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "velorise_teyvat_bosses:ruin_guard",
+    "velorise_teyvat_bosses:ruin_nautilus",
+    "velorise_teyvat_bosses:cryo_regisvine",
+    "velorise_teyvat_bosses:primo_geovishap",
+    "velorise_teyvat_bosses:goldflame_qucusaur",
+    "velorise_teyvat_bosses:jadeplume_terrorshroom",
+    "velorise_teyvat_bosses:thunder_manifestation",
+    "velorise_teyvat_bosses:hydro_tulpa",
+    "velorise_teyvat_bosses:jadeplume_mount",
+    "velorise_teyvat_bosses:goldflame_qucusaur_mount",
+    "velorise_teyvat_bosses:ruin_mech",
+    "velorise_teyvat_bosses:ruin_submersible",
+    "velorise_teyvat_bosses:geo_driller",
+    "velorise_teyvat_bosses:cryo_turret",
+    "velorise_teyvat_bosses:anemo_companion"
+  ]
+}

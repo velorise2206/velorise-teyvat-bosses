@@ -49,7 +49,6 @@ minecraft {
 
 sourceSets.main.resources {
     srcDir 'src/main/resources'
-    srcDir '../../shared-resources'
 }
 
 repositories {
@@ -81,6 +80,10 @@ dependencies {
 
 tasks.named('processResources', ProcessResources).configure {
     duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    from('../../shared-resources/assets') {
+        into 'assets'
+    }
 
     var replaceProperties = [
         minecraft_version      : minecraft_version,
