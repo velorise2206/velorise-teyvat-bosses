@@ -18,7 +18,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Jadeplume Terrorshroom v5.0 (Painterly Genshin Cel-Shaded Overhaul) (27-bone model, clean 2-cube hooked raptor beak,
+ * Jadeplume Terrorshroom v5.1 (1:1 Official Genshin Reference Texture) (27-bone model, clean 2-cube hooked raptor beak,
  * flush emerald hex visor, painted skull eyes, dual-sided alpha-cutout peacock tail fan,
  * 3-tier ruffled collar, and 512x512 HD cel-shaded atlas).
  */
