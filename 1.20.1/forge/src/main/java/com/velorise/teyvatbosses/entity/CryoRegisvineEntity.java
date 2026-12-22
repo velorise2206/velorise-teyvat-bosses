@@ -205,22 +205,22 @@ public class CryoRegisvineEntity extends Monster {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_HAS_TARGET, false);
-        builder.define(DATA_STATE, STATE_DORMANT);
-        builder.define(DATA_ANIM_ID, ANIM_DORMANT);
-        builder.define(DATA_ANIM_EPOCH, 0);
-        builder.define(DATA_SHIELD_PROGRESS, 0.0F);
-        builder.define(DATA_COROLLA_PHASE, 0);
-        builder.define(DATA_INNER_RING_TICKS, 0);
-        builder.define(DATA_OUTER_RING_TICKS, 0);
-        builder.define(DATA_OUTER_RING_SWEEP, 0.0F);
-        builder.define(DATA_ROOT_YAW, 0.0F);
-        builder.define(DATA_TELEGRAPH_RADIUS, 0.0F);
-        builder.define(DATA_TELEGRAPH_X, 0.0F);
-        builder.define(DATA_TELEGRAPH_Y, 0.0F);
-        builder.define(DATA_TELEGRAPH_Z, 0.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_STATE, STATE_DORMANT);
+        this.entityData.define(DATA_ANIM_ID, ANIM_DORMANT);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
+        this.entityData.define(DATA_SHIELD_PROGRESS, 0.0F);
+        this.entityData.define(DATA_COROLLA_PHASE, 0);
+        this.entityData.define(DATA_INNER_RING_TICKS, 0);
+        this.entityData.define(DATA_OUTER_RING_TICKS, 0);
+        this.entityData.define(DATA_OUTER_RING_SWEEP, 0.0F);
+        this.entityData.define(DATA_ROOT_YAW, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_RADIUS, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_X, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_Y, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_Z, 0.0F);
     }
 
     public int getBossState() { return entityData.get(DATA_STATE); }
@@ -362,12 +362,8 @@ public class CryoRegisvineEntity extends Monster {
         if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) return true;
         if (source.getDirectEntity() != null && source.getDirectEntity().isOnFire()) return true;
         if (source.getEntity() instanceof LivingEntity le) {
-            var reg = level().registryAccess().registry(net.minecraft.core.registries.Registries.ENCHANTMENT).orElse(null);
-            if (reg != null) {
-                var fireAspect = reg.getHolder(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT).orElse(null);
-                if (fireAspect != null && net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(fireAspect, le.getMainHandItem()) > 0) {
-                    return true;
-                }
+            if (net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT, le.getMainHandItem()) > 0) {
+                return true;
             }
         }
         return false;
@@ -1192,7 +1188,7 @@ public class CryoRegisvineEntity extends Monster {
     }
 
     @Override
-    public boolean canUsePortal(boolean allowPassengers) {
+    public boolean canChangeDimensions() {
         return false;
     }
 
@@ -1202,7 +1198,7 @@ public class CryoRegisvineEntity extends Monster {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         return false;
     }
 

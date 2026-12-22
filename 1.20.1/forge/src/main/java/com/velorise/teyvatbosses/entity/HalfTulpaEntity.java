@@ -147,11 +147,11 @@ public class HalfTulpaEntity extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_ANIM_STATE, STATE_IDLE);
-        builder.define(DATA_STATE_TICKS, 0);
-        builder.define(DATA_SHIELD_PROGRESS, 1.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_ANIM_STATE, STATE_IDLE);
+        this.entityData.define(DATA_STATE_TICKS, 0);
+        this.entityData.define(DATA_SHIELD_PROGRESS, 1.0F);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
@@ -184,7 +184,7 @@ public class HalfTulpaEntity extends PathfinderMob {
     @Override protected int decreaseAirSupply(int currentAir) { return currentAir; }
     @Override public boolean isPushedByFluid() { return false; }
     @Override public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
-    @Override public boolean canBeLeashed() { return false; }
+    @Override public boolean canBeLeashed(Player player) { return false; }
     @Override public boolean startRiding(Entity vehicle, boolean force) { return false; }
 
     @Override

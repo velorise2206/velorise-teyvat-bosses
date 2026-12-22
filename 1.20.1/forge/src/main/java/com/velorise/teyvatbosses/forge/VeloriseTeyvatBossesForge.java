@@ -1,15 +1,809 @@
 package com.velorise.teyvatbosses.forge;
 
+import com.velorise.teyvatbosses.TeyvatBossesConstants;
+import com.velorise.teyvatbosses.block.BossTrophyBlock;
+import com.velorise.teyvatbosses.block.BossTrophyBlockEntity;
+import com.velorise.teyvatbosses.block.HydroMembraneBlock;
+import com.velorise.teyvatbosses.client.TeyvatBossesConfigScreen;
+import com.velorise.teyvatbosses.compat.StavesBatteryDischargeHelper;
+import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
+import com.velorise.teyvatbosses.enchantment.DeviceCoreEnchantments;
+import com.velorise.teyvatbosses.entity.AnemoCompanionEntity;
+import com.velorise.teyvatbosses.entity.AnemoHypostasisEntity;
+import com.velorise.teyvatbosses.entity.AnemoMissileProjectile;
+import com.velorise.teyvatbosses.entity.AnemoTornadoEntity;
+import com.velorise.teyvatbosses.entity.AnemoWindOrbEntity;
+import com.velorise.teyvatbosses.entity.BossRespawnAnchorEntity;
+import com.velorise.teyvatbosses.entity.CryoIceSpikeEntity;
+import com.velorise.teyvatbosses.entity.CryoIcicleProjectile;
+import com.velorise.teyvatbosses.entity.CryoRegisvineEntity;
+import com.velorise.teyvatbosses.entity.CryoTurretEntity;
+import com.velorise.teyvatbosses.entity.FlamewindFeatherEntity;
+import com.velorise.teyvatbosses.entity.GeoDrillerEntity;
+import com.velorise.teyvatbosses.entity.GoldflameFireballEntity;
+import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
+import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
+import com.velorise.teyvatbosses.entity.HalfTulpaEntity;
+import com.velorise.teyvatbosses.entity.HydroBubbleProjectileEntity;
+import com.velorise.teyvatbosses.entity.HydroSkyLanceEntity;
+import com.velorise.teyvatbosses.entity.HydroSpearProjectileEntity;
+import com.velorise.teyvatbosses.entity.HydroTulpaEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeSporeProjectileEntity;
+import com.velorise.teyvatbosses.entity.JadeplumeTerrorshroomEntity;
+import com.velorise.teyvatbosses.entity.PrimoGeovishapEntity;
+import com.velorise.teyvatbosses.entity.PrimoGeovishapPartEntity;
+import com.velorise.teyvatbosses.entity.PrimoInfusedStoneEntity;
+import com.velorise.teyvatbosses.entity.RuinGuardEntity;
+import com.velorise.teyvatbosses.entity.RuinMechEntity;
+import com.velorise.teyvatbosses.entity.RuinMissileProjectile;
+import com.velorise.teyvatbosses.entity.RuinNautilusEntity;
+import com.velorise.teyvatbosses.entity.RuinSubmersibleEntity;
+import com.velorise.teyvatbosses.entity.RuinTorpedoProjectile;
+import com.velorise.teyvatbosses.entity.ThunderCageEntity;
+import com.velorise.teyvatbosses.entity.ThunderFeatherPlumeEntity;
+import com.velorise.teyvatbosses.entity.ThunderManifestationEntity;
+import com.velorise.teyvatbosses.entity.ThunderStrikeProbeEntity;
+import com.velorise.teyvatbosses.entity.ThunderWallEntity;
+import com.velorise.teyvatbosses.entity.TrounceBlossomEntity;
+import com.velorise.teyvatbosses.entity.WindCurrentEntity;
+import com.velorise.teyvatbosses.item.AbyssalDivingHelper;
+import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
+import com.velorise.teyvatbosses.item.AnemoPrismCubeItem;
+import com.velorise.teyvatbosses.item.CryoTurretPartItem;
+import com.velorise.teyvatbosses.item.EternalStormBatteryItem;
+import com.velorise.teyvatbosses.item.GeoDrillerPartItem;
+import com.velorise.teyvatbosses.item.GeovishapArmorItem;
+import com.velorise.teyvatbosses.item.GeovishapArmorMaterial;
+import com.velorise.teyvatbosses.item.GoldflameQucusaurCrestItem;
+import com.velorise.teyvatbosses.item.JadeplumeCrestItem;
+import com.velorise.teyvatbosses.item.MajesticHookedBeakItem;
+import com.velorise.teyvatbosses.item.RuinMechPartItem;
+import com.velorise.teyvatbosses.item.RuinSubPartItem;
+import com.velorise.teyvatbosses.item.StormBeadsItem;
+import com.velorise.teyvatbosses.item.TeyvatBossLocatorItem;
+import com.velorise.teyvatbosses.item.TeyvatMusicDiscItem;
+import com.velorise.teyvatbosses.item.ThunderElytraHelper;
+import com.velorise.teyvatbosses.item.ThunderElytraItem;
+import com.velorise.teyvatbosses.item.ThunderLeggingsHelper;
+import com.velorise.teyvatbosses.item.TidebreakerItem;
+import com.velorise.teyvatbosses.item.VerdantSporeHelper;
+import com.velorise.teyvatbosses.network.TeyvatBossesNetwork;
+import com.velorise.teyvatbosses.recipe.AnemoBootsInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.DivingHelmetInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.ThunderElytraInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.ThunderLeggingsInfusionRecipe;
+import com.velorise.teyvatbosses.recipe.VerdantChestplateInfusionRecipe;
+import com.velorise.teyvatbosses.registry.TeyvatBossesBlocks;
+import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
+import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
+import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
+import com.velorise.teyvatbosses.registry.TeyvatBossesStructures;
+import com.velorise.teyvatbosses.worldgen.FlatArenaStructure;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacements;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.item.EnchantedBookItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PoweredBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraftforge.client.ConfigScreenHandler;
+import net.minecraftforge.common.ForgeSpawnEggItem;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.EntityAttributeCreationEvent;
+import net.minecraftforge.event.entity.SpawnPlacementRegisterEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import net.minecraftforge.fml.loading.FMLEnvironment;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
-@Mod(VeloriseTeyvatBossesForge.MOD_ID)
+@Mod(TeyvatBossesConstants.MOD_ID)
 public class VeloriseTeyvatBossesForge {
-    public static final String MOD_ID = "velorise_teyvat_bosses";
-    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    public static final DeferredRegister<EntityType<?>> ENTITIES =
+            DeferredRegister.create(ForgeRegistries.ENTITY_TYPES, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<Block> BLOCKS =
+            DeferredRegister.create(ForgeRegistries.BLOCKS, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES =
+            DeferredRegister.create(ForgeRegistries.BLOCK_ENTITY_TYPES, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<Item> ITEMS =
+            DeferredRegister.create(ForgeRegistries.ITEMS, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<SoundEvent> SOUNDS =
+            DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<Enchantment> ENCHANTMENTS =
+            DeferredRegister.create(ForgeRegistries.ENCHANTMENTS, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<CreativeModeTab> TABS =
+            DeferredRegister.create(Registries.CREATIVE_MODE_TAB, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<StructureType<?>> STRUCTURE_TYPES =
+            DeferredRegister.create(Registries.STRUCTURE_TYPE, TeyvatBossesConstants.MOD_ID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS =
+            DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, TeyvatBossesConstants.MOD_ID);
+
+    private static BlockBehaviour.Properties trophyProps() {
+        return BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
+                .strength(2.0F, 6.0F)
+                .sound(SoundType.METAL)
+                .noOcclusion()
+                .lightLevel(state -> 6);
+    }
+
+    public static final RegistryObject<StructureType<FlatArenaStructure>> FLAT_ARENA =
+            STRUCTURE_TYPES.register("flat_arena", () -> () -> FlatArenaStructure.CODEC);
+
+    public static final RegistryObject<Enchantment> CORE_CAPACITY =
+            ENCHANTMENTS.register("core_capacity", DeviceCoreEnchantments.CoreCapacityEnchantment::new);
+    public static final RegistryObject<Enchantment> ENERGY_CONSERVATION =
+            ENCHANTMENTS.register("energy_conservation", DeviceCoreEnchantments.EnergyConservationEnchantment::new);
+
+    public static final RegistryObject<EntityType<CryoRegisvineEntity>> CRYO_REGISVINE =
+            ENTITIES.register("cryo_regisvine", () -> EntityType.Builder.of(CryoRegisvineEntity::new, MobCategory.MONSTER)
+                    .sized(5.1F, 9.3F).clientTrackingRange(12).build("cryo_regisvine"));
+    public static final RegistryObject<EntityType<CryoIcicleProjectile>> CRYO_ICICLE =
+            ENTITIES.register("cryo_icicle", () -> EntityType.Builder.<CryoIcicleProjectile>of(CryoIcicleProjectile::new, MobCategory.MISC)
+                    .sized(0.55F, 0.55F).clientTrackingRange(10).updateInterval(2).build("cryo_icicle"));
+    public static final RegistryObject<EntityType<CryoIceSpikeEntity>> CRYO_ICE_SPIKE =
+            ENTITIES.register("cryo_ice_spike", () -> EntityType.Builder.<CryoIceSpikeEntity>of(CryoIceSpikeEntity::new, MobCategory.MISC)
+                    .sized(1.6F, 3.6F).clientTrackingRange(10).updateInterval(2).build("cryo_ice_spike"));
+    public static final RegistryObject<EntityType<BossRespawnAnchorEntity>> BOSS_RESPAWN_ANCHOR =
+            ENTITIES.register("boss_respawn_anchor", () -> EntityType.Builder.<BossRespawnAnchorEntity>of(BossRespawnAnchorEntity::new, MobCategory.MISC)
+                    .sized(1.4F, 2.2F).clientTrackingRange(10).updateInterval(10).build("boss_respawn_anchor"));
+
+    public static final RegistryObject<EntityType<AnemoHypostasisEntity>> ANEMO_HYPOSTASIS =
+            ENTITIES.register("anemo_hypostasis", () -> EntityType.Builder.of(AnemoHypostasisEntity::new, MobCategory.MONSTER)
+                    .sized(3.9F, 4.8F).clientTrackingRange(14).build("anemo_hypostasis"));
+    public static final RegistryObject<EntityType<AnemoWindOrbEntity>> ANEMO_WIND_ORB =
+            ENTITIES.register("anemo_wind_orb", () -> EntityType.Builder.<AnemoWindOrbEntity>of(AnemoWindOrbEntity::new, MobCategory.MISC)
+                    .sized(1.2F, 1.2F).clientTrackingRange(12).updateInterval(2).build("anemo_wind_orb"));
+    public static final RegistryObject<EntityType<AnemoTornadoEntity>> ANEMO_TORNADO =
+            ENTITIES.register("anemo_tornado", () -> EntityType.Builder.<AnemoTornadoEntity>of(AnemoTornadoEntity::new, MobCategory.MISC)
+                    .sized(2.4F, 6.0F).clientTrackingRange(14).updateInterval(2).build("anemo_tornado"));
+    public static final RegistryObject<EntityType<AnemoMissileProjectile>> ANEMO_MISSILE =
+            ENTITIES.register("anemo_missile", () -> EntityType.Builder.<AnemoMissileProjectile>of(AnemoMissileProjectile::new, MobCategory.MISC)
+                    .sized(0.9F, 0.9F).clientTrackingRange(12).updateInterval(2).build("anemo_missile"));
+    public static final RegistryObject<EntityType<WindCurrentEntity>> WIND_CURRENT =
+            ENTITIES.register("wind_current", () -> EntityType.Builder.<WindCurrentEntity>of(WindCurrentEntity::new, MobCategory.MISC)
+                    .sized(4.5F, 9.5F).clientTrackingRange(14).updateInterval(4).build("wind_current"));
+    public static final RegistryObject<EntityType<TrounceBlossomEntity>> TROUNCE_BLOSSOM =
+            ENTITIES.register("trounce_blossom", () -> EntityType.Builder.<TrounceBlossomEntity>of(TrounceBlossomEntity::new, MobCategory.MISC)
+                    .sized(1.5F, 2.2F).clientTrackingRange(12).updateInterval(4).build("trounce_blossom"));
+
+    public static final RegistryObject<EntityType<RuinGuardEntity>> RUIN_GUARD =
+            ENTITIES.register("ruin_guard", () -> EntityType.Builder.of(RuinGuardEntity::new, MobCategory.MONSTER)
+                    .sized(4.88F, 8.1F).clientTrackingRange(16).build("ruin_guard"));
+    public static final RegistryObject<EntityType<RuinMissileProjectile>> RUIN_MISSILE =
+            ENTITIES.register("ruin_missile", () -> EntityType.Builder.<RuinMissileProjectile>of(RuinMissileProjectile::new, MobCategory.MISC)
+                    .sized(0.75F, 0.75F).clientTrackingRange(12).updateInterval(2).build("ruin_missile"));
+    public static final RegistryObject<EntityType<RuinMechEntity>> RUIN_MECH =
+            ENTITIES.register("ruin_mech", () -> EntityType.Builder.of(RuinMechEntity::new, MobCategory.MISC)
+                    .sized(3.6F, 6.0F).clientTrackingRange(16).build("ruin_mech"));
+    public static final RegistryObject<EntityType<CryoTurretEntity>> CRYO_TURRET =
+            ENTITIES.register("cryo_turret", () -> EntityType.Builder.of(CryoTurretEntity::new, MobCategory.MISC)
+                    .sized(3.83F, 6.98F).clientTrackingRange(12).build("cryo_turret"));
+    public static final RegistryObject<EntityType<RuinNautilusEntity>> RUIN_NAUTILUS =
+            ENTITIES.register("ruin_nautilus", () -> EntityType.Builder.of(RuinNautilusEntity::new, MobCategory.MONSTER)
+                    .sized(4.6F, 3.8F).clientTrackingRange(16).build("ruin_nautilus"));
+    public static final RegistryObject<EntityType<RuinTorpedoProjectile>> RUIN_TORPEDO =
+            ENTITIES.register("ruin_torpedo", () -> EntityType.Builder.<RuinTorpedoProjectile>of(RuinTorpedoProjectile::new, MobCategory.MISC)
+                    .sized(0.7F, 0.7F).clientTrackingRange(12).updateInterval(2).build("ruin_torpedo"));
+    public static final RegistryObject<EntityType<RuinSubmersibleEntity>> RUIN_SUBMERSIBLE =
+            ENTITIES.register("ruin_submersible", () -> EntityType.Builder.of(RuinSubmersibleEntity::new, MobCategory.MISC)
+                    .sized(3.4F, 2.6F).clientTrackingRange(14).build("ruin_submersible"));
+    public static final RegistryObject<EntityType<AnemoCompanionEntity>> ANEMO_COMPANION =
+            ENTITIES.register("anemo_companion", () -> EntityType.Builder.of(AnemoCompanionEntity::new, MobCategory.MISC)
+                    .sized(0.45F, 0.45F).clientTrackingRange(12).build("anemo_companion"));
+    public static final RegistryObject<EntityType<PrimoGeovishapEntity>> PRIMO_GEOVISHAP =
+            ENTITIES.register("primo_geovishap", () -> EntityType.Builder.of(PrimoGeovishapEntity::new, MobCategory.MONSTER)
+                    .sized(8.8F, 8.0F).clientTrackingRange(16).build("primo_geovishap"));
+    public static final RegistryObject<EntityType<GeoDrillerEntity>> GEO_DRILLER =
+            ENTITIES.register("geo_driller", () -> EntityType.Builder.of(GeoDrillerEntity::new, MobCategory.MISC)
+                    .sized(2.4F, 2.1F).clientTrackingRange(14).build("geo_driller"));
+    public static final RegistryObject<EntityType<PrimoInfusedStoneEntity>> PRIMO_INFUSED_STONE =
+            ENTITIES.register("primo_infused_stone", () -> EntityType.Builder.<PrimoInfusedStoneEntity>of(PrimoInfusedStoneEntity::new, MobCategory.MISC)
+                    .sized(1.3F, 2.2F).clientTrackingRange(14).updateInterval(2).build("primo_infused_stone"));
+    public static final RegistryObject<EntityType<GoldflameQucusaurEntity>> GOLDFLAME_QUCUSAUR =
+            ENTITIES.register("goldflame_qucusaur", () -> EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER)
+                    .sized(4.90F, 5.82F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
+    public static final RegistryObject<EntityType<GoldflameQucusaurMountEntity>> GOLDFLAME_QUCUSAUR_MOUNT =
+            ENTITIES.register("goldflame_qucusaur_mount", () -> EntityType.Builder.of(GoldflameQucusaurMountEntity::new, MobCategory.CREATURE)
+                    .sized(4.90F, 5.82F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur_mount"));
+    public static final RegistryObject<EntityType<FlamewindFeatherEntity>> FLAMEWIND_FEATHER =
+            ENTITIES.register("flamewind_feather", () -> EntityType.Builder.<FlamewindFeatherEntity>of(FlamewindFeatherEntity::new, MobCategory.MISC)
+                    .sized(1.0F, 2.2F).fireImmune().clientTrackingRange(12).build("flamewind_feather"));
+    public static final RegistryObject<EntityType<GoldflameFireballEntity>> GOLDFLAME_FIREBALL =
+            ENTITIES.register("goldflame_fireball", () -> EntityType.Builder.<GoldflameFireballEntity>of(GoldflameFireballEntity::new, MobCategory.MISC)
+                    .sized(0.85F, 0.85F).fireImmune().clientTrackingRange(12).build("goldflame_fireball"));
+    public static final RegistryObject<EntityType<JadeplumeTerrorshroomEntity>> JADEPLUME_TERRORSHROOM =
+            ENTITIES.register("jadeplume_terrorshroom", () -> EntityType.Builder.of(JadeplumeTerrorshroomEntity::new, MobCategory.MONSTER)
+                    .sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
+    public static final RegistryObject<EntityType<JadeplumeSporeProjectileEntity>> JADEPLUME_SPORE =
+            ENTITIES.register("jadeplume_spore", () -> EntityType.Builder.<JadeplumeSporeProjectileEntity>of(JadeplumeSporeProjectileEntity::new, MobCategory.MISC)
+                    .sized(0.75F, 0.75F).clientTrackingRange(12).build("jadeplume_spore"));
+    public static final RegistryObject<EntityType<JadeplumeMountEntity>> JADEPLUME_MOUNT =
+            ENTITIES.register("jadeplume_mount", () -> EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE)
+                    .sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_mount"));
+    public static final RegistryObject<EntityType<ThunderManifestationEntity>> THUNDER_MANIFESTATION =
+            ENTITIES.register("thunder_manifestation", () -> EntityType.Builder.of(ThunderManifestationEntity::new, MobCategory.MONSTER)
+                    .sized(5.2F, 8.4F).clientTrackingRange(16).build("thunder_manifestation"));
+    public static final RegistryObject<EntityType<ThunderFeatherPlumeEntity>> THUNDER_FEATHER_PLUME =
+            ENTITIES.register("thunder_feather_plume", () -> EntityType.Builder.<ThunderFeatherPlumeEntity>of(ThunderFeatherPlumeEntity::new, MobCategory.MISC)
+                    .sized(0.65F, 0.65F).clientTrackingRange(12).build("thunder_feather_plume"));
+    public static final RegistryObject<EntityType<ThunderStrikeProbeEntity>> THUNDER_STRIKE_PROBE =
+            ENTITIES.register("thunder_strike_probe", () -> EntityType.Builder.<ThunderStrikeProbeEntity>of(ThunderStrikeProbeEntity::new, MobCategory.MISC)
+                    .sized(0.9F, 2.2F).clientTrackingRange(12).build("thunder_strike_probe"));
+    public static final RegistryObject<EntityType<ThunderCageEntity>> THUNDER_CAGE =
+            ENTITIES.register("thunder_cage", () -> EntityType.Builder.<ThunderCageEntity>of(ThunderCageEntity::new, MobCategory.MISC)
+                    .sized(4.6F, 3.6F).clientTrackingRange(12).build("thunder_cage"));
+    public static final RegistryObject<EntityType<ThunderWallEntity>> THUNDER_WALL =
+            ENTITIES.register("thunder_wall", () -> EntityType.Builder.<ThunderWallEntity>of(ThunderWallEntity::new, MobCategory.MISC)
+                    .sized(4.4F, 3.8F).clientTrackingRange(12).build("thunder_wall"));
+    public static final RegistryObject<EntityType<HydroTulpaEntity>> HYDRO_TULPA =
+            ENTITIES.register("hydro_tulpa", () -> EntityType.Builder.of(HydroTulpaEntity::new, MobCategory.MONSTER)
+                    .sized(5.6F, 8.8F).clientTrackingRange(16).build("hydro_tulpa"));
+    public static final RegistryObject<EntityType<HalfTulpaEntity>> HALF_TULPA =
+            ENTITIES.register("half_tulpa", () -> EntityType.Builder.of(HalfTulpaEntity::new, MobCategory.MONSTER)
+                    .sized(1.1F, 1.45F).clientTrackingRange(12).build("half_tulpa"));
+    public static final RegistryObject<EntityType<HydroSpearProjectileEntity>> HYDRO_SPEAR =
+            ENTITIES.register("hydro_spear", () -> EntityType.Builder.<HydroSpearProjectileEntity>of(HydroSpearProjectileEntity::new, MobCategory.MISC)
+                    .sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_spear"));
+    public static final RegistryObject<EntityType<HydroSkyLanceEntity>> HYDRO_SKY_LANCE =
+            ENTITIES.register("hydro_sky_lance", () -> EntityType.Builder.<HydroSkyLanceEntity>of(HydroSkyLanceEntity::new, MobCategory.MISC)
+                    .sized(1.4F, 4.2F).clientTrackingRange(14).build("hydro_sky_lance"));
+    public static final RegistryObject<EntityType<HydroBubbleProjectileEntity>> HYDRO_BUBBLE =
+            ENTITIES.register("hydro_bubble", () -> EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC)
+                    .sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));
+    public static final RegistryObject<EntityType<PrimoGeovishapPartEntity>> PRIMO_GEOVISHAP_PART =
+            ENTITIES.register("primo_geovishap_part", () -> EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC)
+                    .sized(4.8F, 4.4F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
+
+    // 3D Miniature Boss Trophy Blocks & Utility Blocks
+    public static final RegistryObject<BossTrophyBlock> CRYO_REGISVINE_TROPHY =
+            BLOCKS.register("cryo_regisvine_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_CRYO_REGISVINE, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> ANEMO_HYPOSTASIS_TROPHY =
+            BLOCKS.register("anemo_hypostasis_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> RUIN_GUARD_TROPHY =
+            BLOCKS.register("ruin_guard_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_RUIN_GUARD, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> RUIN_NAUTILUS_TROPHY =
+            BLOCKS.register("ruin_nautilus_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> PRIMO_GEOVISHAP_TROPHY =
+            BLOCKS.register("primo_geovishap_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_PRIMO_GEOVISHAP, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> GOLDFLAME_QUCUSAUR_TROPHY =
+            BLOCKS.register("goldflame_qucusaur_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> JADEPLUME_TERRORSHROOM_TROPHY =
+            BLOCKS.register("jadeplume_terrorshroom_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> THUNDER_MANIFESTATION_TROPHY =
+            BLOCKS.register("thunder_manifestation_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION, trophyProps()));
+    public static final RegistryObject<BossTrophyBlock> HYDRO_TULPA_TROPHY =
+            BLOCKS.register("hydro_tulpa_trophy", () -> new BossTrophyBlock(BossRespawnAnchorEntity.BOSS_HYDRO_TULPA, trophyProps()));
+    public static final RegistryObject<Block> HYDRO_MEMBRANE =
+            BLOCKS.register("hydro_membrane", () -> new HydroMembraneBlock(BlockBehaviour.Properties.of().noCollission().noOcclusion().strength(-1.0F, 3600000.0F).lightLevel(s -> 7)));
+    public static final RegistryObject<Block> CONDENSED_REDSTONE_BLOCK =
+            BLOCKS.register("condensed_redstone_block", () -> new PoweredBlock(BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).strength(7.0F, 9.0F)));
+    public static final RegistryObject<Block> ETERNAL_STORM_BATTERY_BLOCK =
+            BLOCKS.register("eternal_storm_battery", () -> new PoweredBlock(BlockBehaviour.Properties.copy(Blocks.REDSTONE_BLOCK).strength(8.0F, 12.0F).lightLevel(s -> 12)));
+
+    public static final RegistryObject<BlockEntityType<BossTrophyBlockEntity>> BOSS_TROPHY_BE =
+            BLOCK_ENTITIES.register("boss_trophy", () -> BlockEntityType.Builder.of(
+                    BossTrophyBlockEntity::new,
+                    CRYO_REGISVINE_TROPHY.get(), ANEMO_HYPOSTASIS_TROPHY.get(),
+                    RUIN_GUARD_TROPHY.get(), RUIN_NAUTILUS_TROPHY.get(), PRIMO_GEOVISHAP_TROPHY.get(),
+                    GOLDFLAME_QUCUSAUR_TROPHY.get(), JADEPLUME_TERRORSHROOM_TROPHY.get(),
+                    THUNDER_MANIFESTATION_TROPHY.get(), HYDRO_TULPA_TROPHY.get()
+            ).build(null));
+
+    // Boss Trophy Block Items
+    public static final RegistryObject<Item> CRYO_REGISVINE_TROPHY_ITEM =
+            ITEMS.register("cryo_regisvine_trophy", () -> new BlockItem(CRYO_REGISVINE_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> ANEMO_HYPOSTASIS_TROPHY_ITEM =
+            ITEMS.register("anemo_hypostasis_trophy", () -> new BlockItem(ANEMO_HYPOSTASIS_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> RUIN_GUARD_TROPHY_ITEM =
+            ITEMS.register("ruin_guard_trophy", () -> new BlockItem(RUIN_GUARD_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> RUIN_NAUTILUS_TROPHY_ITEM =
+            ITEMS.register("ruin_nautilus_trophy", () -> new BlockItem(RUIN_NAUTILUS_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> PRIMO_GEOVISHAP_TROPHY_ITEM =
+            ITEMS.register("primo_geovishap_trophy", () -> new BlockItem(PRIMO_GEOVISHAP_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> GOLDFLAME_QUCUSAUR_TROPHY_ITEM =
+            ITEMS.register("goldflame_qucusaur_trophy", () -> new BlockItem(GOLDFLAME_QUCUSAUR_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> JADEPLUME_TERRORSHROOM_TROPHY_ITEM =
+            ITEMS.register("jadeplume_terrorshroom_trophy", () -> new BlockItem(JADEPLUME_TERRORSHROOM_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> THUNDER_MANIFESTATION_TROPHY_ITEM =
+            ITEMS.register("thunder_manifestation_trophy", () -> new BlockItem(THUNDER_MANIFESTATION_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> HYDRO_TULPA_TROPHY_ITEM =
+            ITEMS.register("hydro_tulpa_trophy", () -> new BlockItem(HYDRO_TULPA_TROPHY.get(), new Item.Properties().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> HYDRO_MEMBRANE_ITEM =
+            ITEMS.register("hydro_membrane", () -> new BlockItem(HYDRO_MEMBRANE.get(), new Item.Properties().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> CONDENSED_REDSTONE_BLOCK_ITEM =
+            ITEMS.register("condensed_redstone_block", () -> new BlockItem(CONDENSED_REDSTONE_BLOCK.get(), new Item.Properties().rarity(Rarity.UNCOMMON)));
+    public static final RegistryObject<Item> ETERNAL_STORM_BATTERY =
+            ITEMS.register("eternal_storm_battery", () -> new EternalStormBatteryItem(ETERNAL_STORM_BATTERY_BLOCK.get(), new Item.Properties().stacksTo(1).fireResistant().rarity(Rarity.EPIC)));
+
+    // Modular Salvage Parts & Gear
+    public static final RegistryObject<Item> RUIN_MECH_CORE =
+            ITEMS.register("ruin_mech_core", () -> new RuinMechPartItem(RuinMechEntity.PART_CORE, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> RUIN_MECH_LEFT_ARM =
+            ITEMS.register("ruin_mech_left_arm", () -> new RuinMechPartItem(RuinMechEntity.PART_LEFT_ARM, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> RUIN_MECH_RIGHT_ARM =
+            ITEMS.register("ruin_mech_right_arm", () -> new RuinMechPartItem(RuinMechEntity.PART_RIGHT_ARM, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> RUIN_MECH_LEFT_LEG =
+            ITEMS.register("ruin_mech_left_leg", () -> new RuinMechPartItem(RuinMechEntity.PART_LEFT_LEG, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> RUIN_MECH_RIGHT_LEG =
+            ITEMS.register("ruin_mech_right_leg", () -> new RuinMechPartItem(RuinMechEntity.PART_RIGHT_LEG, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> CRYO_TURRET_ROOT =
+            ITEMS.register("cryo_turret_root", () -> new CryoTurretPartItem(CryoTurretEntity.PART_ROOT, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> CRYO_TURRET_STEM =
+            ITEMS.register("cryo_turret_stem", () -> new CryoTurretPartItem(CryoTurretEntity.PART_STEM, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> CRYO_TURRET_COROLLA =
+            ITEMS.register("cryo_turret_corolla", () -> new CryoTurretPartItem(CryoTurretEntity.PART_COROLLA, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> ANEMO_PRISM_CUBE =
+            ITEMS.register("anemo_prism_cube", () -> new AnemoPrismCubeItem(new Item.Properties().stacksTo(16).rarity(Rarity.RARE)));
+
+    // Custom Infusion Recipe Serializers
+    public static final RegistryObject<RecipeSerializer<AnemoBootsInfusionRecipe>> ANEMO_BOOTS_INFUSION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("anemo_boots_infusion", () -> new SimpleCraftingRecipeSerializer<>(AnemoBootsInfusionRecipe::new));
+    public static final RegistryObject<RecipeSerializer<DivingHelmetInfusionRecipe>> DIVING_HELMET_INFUSION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("diving_helmet_infusion", () -> new SimpleCraftingRecipeSerializer<>(DivingHelmetInfusionRecipe::new));
+    public static final RegistryObject<RecipeSerializer<VerdantChestplateInfusionRecipe>> VERDANT_CHESTPLATE_INFUSION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("verdant_chestplate_infusion", () -> new SimpleCraftingRecipeSerializer<>(VerdantChestplateInfusionRecipe::new));
+    public static final RegistryObject<RecipeSerializer<ThunderElytraInfusionRecipe>> THUNDER_ELYTRA_INFUSION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("thunder_elytra_infusion", () -> new SimpleCraftingRecipeSerializer<>(ThunderElytraInfusionRecipe::new));
+    public static final RegistryObject<RecipeSerializer<ThunderLeggingsInfusionRecipe>> THUNDER_LEGGINGS_INFUSION_SERIALIZER =
+            RECIPE_SERIALIZERS.register("thunder_leggings_infusion", () -> new SimpleCraftingRecipeSerializer<>(ThunderLeggingsInfusionRecipe::new));
+
+    public static final RegistryObject<Item> MAJESTIC_HOOKED_BEAK =
+            ITEMS.register("majestic_hooked_beak", () -> new MajesticHookedBeakItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> STORM_BEADS =
+            ITEMS.register("storm_beads", () -> new StormBeadsItem(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> WATER_THAT_FAILED_TO_TRANSCEND =
+            ITEMS.register("water_that_failed_to_transcend", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> TIDEBREAKER =
+            ITEMS.register("tidebreaker", () -> new TidebreakerItem(new Item.Properties().durability(2400).fireResistant().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> THUNDER_ELYTRA =
+            ITEMS.register("thunder_elytra", () -> new ThunderElytraItem(new Item.Properties().durability(2160).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> NAUTILUS_GEAR =
+            ITEMS.register("nautilus_gear", () -> new Item(new Item.Properties().stacksTo(64).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> RUIN_SUB_HULL =
+            ITEMS.register("ruin_sub_hull", () -> new RuinSubPartItem(RuinSubmersibleEntity.PART_HULL, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> RUIN_SUB_PROPELLER =
+            ITEMS.register("ruin_sub_propeller", () -> new RuinSubPartItem(RuinSubmersibleEntity.PART_PROPELLER, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> RUIN_SUB_TORPEDO_POD =
+            ITEMS.register("ruin_sub_torpedo_pod", () -> new RuinSubPartItem(RuinSubmersibleEntity.PART_TORPEDO_POD, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> GEO_DRILLER_CHASSIS =
+            ITEMS.register("geo_driller_chassis", () -> new GeoDrillerPartItem(GeoDrillerEntity.PART_CHASSIS, new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> GEO_DRILLER_DRILL =
+            ITEMS.register("geo_driller_drill", () -> new GeoDrillerPartItem(GeoDrillerEntity.PART_DRILL, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> GEO_DRILLER_ENGINE =
+            ITEMS.register("geo_driller_engine", () -> new GeoDrillerPartItem(GeoDrillerEntity.PART_ENGINE, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+
+    // Primo Geovishap Primordial Jade, Geo Scale Ingot & Dragon-Scale Armor
+    public static final RegistryObject<Item> PRIMORDIAL_JADE =
+            ITEMS.register("primordial_jade", () -> new Item(new Item.Properties().fireResistant().rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> PRIMORDIAL_GEO_INGOT =
+            ITEMS.register("primordial_geo_ingot", () -> new Item(new Item.Properties().fireResistant().rarity(Rarity.RARE)));
+    public static final RegistryObject<Item> GEOVISHAP_HELMET =
+            ITEMS.register("geovishap_helmet", () -> new GeovishapArmorItem(GeovishapArmorMaterial.GEOVISHAP, ArmorItem.Type.HELMET, new Item.Properties()));
+    public static final RegistryObject<Item> GEOVISHAP_CHESTPLATE =
+            ITEMS.register("geovishap_chestplate", () -> new GeovishapArmorItem(GeovishapArmorMaterial.GEOVISHAP, ArmorItem.Type.CHESTPLATE, new Item.Properties()));
+    public static final RegistryObject<Item> GEOVISHAP_LEGGINGS =
+            ITEMS.register("geovishap_leggings", () -> new GeovishapArmorItem(GeovishapArmorMaterial.GEOVISHAP, ArmorItem.Type.LEGGINGS, new Item.Properties()));
+    public static final RegistryObject<Item> GEOVISHAP_BOOTS =
+            ITEMS.register("geovishap_boots", () -> new GeovishapArmorItem(GeovishapArmorMaterial.GEOVISHAP, ArmorItem.Type.BOOTS, new Item.Properties()));
+
+    // Teyvat Boss Locator Compasses, Crests & Spawn Eggs
+    public static final RegistryObject<Item> CRYO_REGISVINE_COMPASS =
+            ITEMS.register("cryo_regisvine_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 0));
+    public static final RegistryObject<Item> ANEMO_HYPOSTASIS_COMPASS =
+            ITEMS.register("anemo_hypostasis_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 1));
+    public static final RegistryObject<Item> RUIN_GUARD_COMPASS =
+            ITEMS.register("ruin_guard_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 2));
+    public static final RegistryObject<Item> GOLDFLAME_QUCUSAUR_CREST =
+            ITEMS.register("goldflame_qucusaur_crest", () -> new GoldflameQucusaurCrestItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    public static final RegistryObject<Item> GOLDFLAME_QUCUSAUR_COMPASS =
+            ITEMS.register("goldflame_qucusaur_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON), 4));
+    public static final RegistryObject<Item> GOLDFLAME_QUCUSAUR_SPAWN_EGG =
+            ITEMS.register("goldflame_qucusaur_spawn_egg", () -> new ForgeSpawnEggItem(GOLDFLAME_QUCUSAUR, 0xA81E16, 0xFFAE19, new Item.Properties()));
+    public static final RegistryObject<Item> JADEPLUME_CREST =
+            ITEMS.register("jadeplume_crest", () -> new JadeplumeCrestItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC)));
+    public static final RegistryObject<Item> JADEPLUME_TERRORSHROOM_COMPASS =
+            ITEMS.register("jadeplume_terrorshroom_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 5));
+    public static final RegistryObject<Item> JADEPLUME_TERRORSHROOM_SPAWN_EGG =
+            ITEMS.register("jadeplume_terrorshroom_spawn_egg", () -> new ForgeSpawnEggItem(JADEPLUME_TERRORSHROOM, 0x2E6F56, 0xF7C143, new Item.Properties()));
+    public static final RegistryObject<Item> THUNDER_MANIFESTATION_COMPASS =
+            ITEMS.register("thunder_manifestation_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 6));
+    public static final RegistryObject<Item> THUNDER_MANIFESTATION_SPAWN_EGG =
+            ITEMS.register("thunder_manifestation_spawn_egg", () -> new ForgeSpawnEggItem(THUNDER_MANIFESTATION, 0x3B186B, 0xD966FF, new Item.Properties()));
+    public static final RegistryObject<Item> HYDRO_TULPA_COMPASS =
+            ITEMS.register("hydro_tulpa_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 7));
+    public static final RegistryObject<Item> HYDRO_TULPA_SPAWN_EGG =
+            ITEMS.register("hydro_tulpa_spawn_egg", () -> new ForgeSpawnEggItem(HYDRO_TULPA, 0x0B3D60, 0x4CE8FF, new Item.Properties()));
+    public static final RegistryObject<Item> PRIMO_GEOVISHAP_COMPASS =
+            ITEMS.register("primo_geovishap_compass", () -> new TeyvatBossLocatorItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE), 3));
+
+    public static final RegistryObject<Item> CRYO_REGISVINE_SPAWN_EGG =
+            ITEMS.register("cryo_regisvine_spawn_egg", () -> new ForgeSpawnEggItem(CRYO_REGISVINE, 0x1E4B7A, 0x9BE8FF, new Item.Properties()));
+    public static final RegistryObject<Item> ANEMO_HYPOSTASIS_SPAWN_EGG =
+            ITEMS.register("anemo_hypostasis_spawn_egg", () -> new ForgeSpawnEggItem(ANEMO_HYPOSTASIS, 0x1E3B42, 0x74F9DF, new Item.Properties()));
+    public static final RegistryObject<Item> RUIN_GUARD_SPAWN_EGG =
+            ITEMS.register("ruin_guard_spawn_egg", () -> new ForgeSpawnEggItem(RUIN_GUARD, 0x4E3C2B, 0xFFB338, new Item.Properties()));
+    public static final RegistryObject<Item> RUIN_NAUTILUS_SPAWN_EGG =
+            ITEMS.register("ruin_nautilus_spawn_egg", () -> new ForgeSpawnEggItem(RUIN_NAUTILUS, 0x1A3244, 0x22D3EE, new Item.Properties()));
+    public static final RegistryObject<Item> PRIMO_GEOVISHAP_SPAWN_EGG =
+            ITEMS.register("primo_geovishap_spawn_egg", () -> new ForgeSpawnEggItem(PRIMO_GEOVISHAP, 0x4A3828, 0xF5B841, new Item.Properties()));
+
+    // Sounds
+    public static final RegistryObject<SoundEvent> SOUND_CRYO_THEME =
+            SOUNDS.register("music.cryo_regisvine_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.cryo_regisvine_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_ANEMO_THEME =
+            SOUNDS.register("music.anemo_hypostasis_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.anemo_hypostasis_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_RUIN_GUARD_THEME =
+            SOUNDS.register("music.ruin_guard_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.ruin_guard_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_GOLDFLAME_QUCUSAUR_THEME =
+            SOUNDS.register("music.goldflame_qucusaur_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.goldflame_qucusaur_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_JADEPLUME_TERRORSHROOM_THEME =
+            SOUNDS.register("music.jadeplume_terrorshroom_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.jadeplume_terrorshroom_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_THUNDER_MANIFESTATION_THEME =
+            SOUNDS.register("music.thunder_manifestation_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.thunder_manifestation_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_HYDRO_TULPA_THEME =
+            SOUNDS.register("music.hydro_tulpa_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.hydro_tulpa_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_GEOVISHAP_THEME =
+            SOUNDS.register("music.primo_geovishap_theme", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("music.primo_geovishap_theme")));
+    public static final RegistryObject<SoundEvent> SOUND_MECH_ENGINE_HUM =
+            SOUNDS.register("sfx.mech_engine_hum", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.mech_engine_hum")));
+    public static final RegistryObject<SoundEvent> SOUND_MECH_LOCKON_BEEP =
+            SOUNDS.register("sfx.mech_lockon_beep", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.mech_lockon_beep")));
+    public static final RegistryObject<SoundEvent> SOUND_MECH_VISOR_SEAL =
+            SOUNDS.register("sfx.mech_visor_seal", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.mech_visor_seal")));
+    public static final RegistryObject<SoundEvent> SOUND_MECH_SERVO_WHIR =
+            SOUNDS.register("sfx.mech_servo_whir", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.mech_servo_whir")));
+    public static final RegistryObject<SoundEvent> SOUND_MECH_JOINT_CREAK =
+            SOUNDS.register("sfx.mech_joint_creak", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.mech_joint_creak")));
+    public static final RegistryObject<SoundEvent> SOUND_MECH_METAL_CLANK =
+            SOUNDS.register("sfx.mech_metal_clank", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.mech_metal_clank")));
+    public static final RegistryObject<SoundEvent> SOUND_MECH_HYDRAULIC_HISS =
+            SOUNDS.register("sfx.mech_hydraulic_hiss", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.mech_hydraulic_hiss")));
+    public static final RegistryObject<SoundEvent> SOUND_SUB_PROPELLER_HUM =
+            SOUNDS.register("sfx.sub_propeller_hum", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.sub_propeller_hum")));
+    public static final RegistryObject<SoundEvent> SOUND_SUB_SONAR_PING =
+            SOUNDS.register("sfx.sub_sonar_ping", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.sub_sonar_ping")));
+    public static final RegistryObject<SoundEvent> SOUND_SUB_TORPEDO_LAUNCH =
+            SOUNDS.register("sfx.sub_torpedo_launch", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.sub_torpedo_launch")));
+    public static final RegistryObject<SoundEvent> SOUND_SUB_BALLAST_HISS =
+            SOUNDS.register("sfx.sub_ballast_hiss", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.sub_ballast_hiss")));
+    public static final RegistryObject<SoundEvent> SOUND_DRILL_ENGINE_IDLE =
+            SOUNDS.register("sfx.drill_engine_idle", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.drill_engine_idle")));
+    public static final RegistryObject<SoundEvent> SOUND_DRILL_BORE_SPIN =
+            SOUNDS.register("sfx.drill_bore_spin", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.drill_bore_spin")));
+    public static final RegistryObject<SoundEvent> SOUND_RUIN_GUARD_SPEECH =
+            SOUNDS.register("sfx.ruin_guard_speech", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.ruin_guard_speech")));
+    public static final RegistryObject<SoundEvent> SOUND_RUIN_GUARD_POWER_DOWN =
+            SOUNDS.register("sfx.ruin_guard_power_down", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.ruin_guard_power_down")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_ROAR =
+            SOUNDS.register("sfx.primo_geovishap_roar", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_roar")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_STEP =
+            SOUNDS.register("sfx.primo_geovishap_step", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_step")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_CLAW_SWIPE =
+            SOUNDS.register("sfx.primo_geovishap_claw_swipe", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_claw_swipe")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_SLAM =
+            SOUNDS.register("sfx.primo_geovishap_slam", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_slam")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_BURROW =
+            SOUNDS.register("sfx.primo_geovishap_burrow", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_burrow")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_EMERGE =
+            SOUNDS.register("sfx.primo_geovishap_emerge", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_emerge")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_SHOWER_CHARGE =
+            SOUNDS.register("sfx.primo_geovishap_shower_charge", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_shower_charge")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_SHOWER_BLAST =
+            SOUNDS.register("sfx.primo_geovishap_shower_blast", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_shower_blast")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_SHIELD_REFLECT =
+            SOUNDS.register("sfx.primo_geovishap_shield_reflect", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_shield_reflect")));
+    public static final RegistryObject<SoundEvent> SOUND_PRIMO_DEATH =
+            SOUNDS.register("sfx.primo_geovishap_death", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_death")));
+
+    // 8 Boss Music Discs (Forge 1.20.1 RecordItem)
+    public static final RegistryObject<Item> MUSIC_DISC_CRYO_REGISVINE =
+            ITEMS.register("music_disc_cryo_regisvine", () -> new TeyvatMusicDiscItem(14, SOUND_CRYO_THEME, 3350, "cryo_regisvine_theme"));
+    public static final RegistryObject<Item> MUSIC_DISC_ANEMO_HYPOSTASIS =
+            ITEMS.register("music_disc_anemo_hypostasis", () -> new TeyvatMusicDiscItem(15, SOUND_ANEMO_THEME, 2860, "anemo_hypostasis_theme"));
+    public static final RegistryObject<Item> MUSIC_DISC_RUIN_GUARD =
+            ITEMS.register("music_disc_ruin_guard", () -> new TeyvatMusicDiscItem(13, SOUND_RUIN_GUARD_THEME, 2914, "ruin_guard_theme"));
+    public static final RegistryObject<Item> MUSIC_DISC_GOLDFLAME_QUCUSAUR =
+            ITEMS.register("music_disc_goldflame_qucusaur", () -> new TeyvatMusicDiscItem(14, SOUND_GOLDFLAME_QUCUSAUR_THEME, 2904, "goldflame_qucusaur_theme"));
+    public static final RegistryObject<Item> MUSIC_DISC_JADEPLUME_TERRORSHROOM =
+            ITEMS.register("music_disc_jadeplume_terrorshroom", () -> new TeyvatMusicDiscItem(15, SOUND_JADEPLUME_TERRORSHROOM_THEME, 3044, "jadeplume_terrorshroom_theme"));
+    public static final RegistryObject<Item> MUSIC_DISC_THUNDER_MANIFESTATION =
+            ITEMS.register("music_disc_thunder_manifestation", () -> new TeyvatMusicDiscItem(15, SOUND_THUNDER_MANIFESTATION_THEME, 2930, "thunder_manifestation_theme"));
+    public static final RegistryObject<Item> MUSIC_DISC_HYDRO_TULPA =
+            ITEMS.register("music_disc_hydro_tulpa", () -> new TeyvatMusicDiscItem(14, SOUND_HYDRO_TULPA_THEME, 3030, "hydro_tulpa_theme"));
+    public static final RegistryObject<Item> MUSIC_DISC_PRIMO_GEOVISHAP =
+            ITEMS.register("music_disc_primo_geovishap", () -> new TeyvatMusicDiscItem(13, SOUND_PRIMO_GEOVISHAP_THEME, 3618, "primo_geovishap_theme"));
+
+    public static final RegistryObject<CreativeModeTab> MAIN_TAB =
+            TABS.register("main", () -> CreativeModeTab.builder()
+                    .title(Component.translatable("itemGroup.velorise_teyvat_bosses.main"))
+                    .icon(() -> new ItemStack(PRIMO_GEOVISHAP_SPAWN_EGG.get()))
+                    .displayItems((params, output) -> {
+                        // 1. Boss Locator Compasses (8 World Bosses)
+                        output.accept(CRYO_REGISVINE_COMPASS.get());
+                        output.accept(ANEMO_HYPOSTASIS_COMPASS.get());
+                        output.accept(RUIN_GUARD_COMPASS.get());
+                        output.accept(PRIMO_GEOVISHAP_COMPASS.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_COMPASS.get());
+                        output.accept(JADEPLUME_TERRORSHROOM_COMPASS.get());
+                        output.accept(THUNDER_MANIFESTATION_COMPASS.get());
+                        output.accept(HYDRO_TULPA_COMPASS.get());
+
+                        // 2. Boss Spawn Eggs (9)
+                        output.accept(CRYO_REGISVINE_SPAWN_EGG.get());
+                        output.accept(ANEMO_HYPOSTASIS_SPAWN_EGG.get());
+                        output.accept(RUIN_GUARD_SPAWN_EGG.get());
+                        output.accept(RUIN_NAUTILUS_SPAWN_EGG.get());
+                        output.accept(PRIMO_GEOVISHAP_SPAWN_EGG.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_SPAWN_EGG.get());
+                        output.accept(JADEPLUME_TERRORSHROOM_SPAWN_EGG.get());
+                        output.accept(THUNDER_MANIFESTATION_SPAWN_EGG.get());
+                        output.accept(HYDRO_TULPA_SPAWN_EGG.get());
+
+                        // 3. Boss Materials, Upgrades & Armor
+                        output.accept(ANEMO_PRISM_CUBE.get());
+                        output.accept(NAUTILUS_GEAR.get());
+                        output.accept(PRIMORDIAL_JADE.get());
+                        output.accept(PRIMORDIAL_GEO_INGOT.get());
+                        output.accept(MAJESTIC_HOOKED_BEAK.get());
+                        output.accept(STORM_BEADS.get());
+                        output.accept(WATER_THAT_FAILED_TO_TRANSCEND.get());
+                        output.accept(TIDEBREAKER.get());
+                        output.accept(HYDRO_MEMBRANE_ITEM.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_CREST.get());
+                        output.accept(JADEPLUME_CREST.get());
+                        output.accept(THUNDER_ELYTRA.get());
+                        output.accept(GEOVISHAP_HELMET.get());
+                        output.accept(GEOVISHAP_CHESTPLATE.get());
+                        output.accept(GEOVISHAP_LEGGINGS.get());
+                        output.accept(GEOVISHAP_BOOTS.get());
+
+                        // 4. Pilotable Mechs, Vehicles, Turrets & Fuel
+                        output.accept(RUIN_MECH_CORE.get());
+                        output.accept(RUIN_MECH_LEFT_ARM.get());
+                        output.accept(RUIN_MECH_RIGHT_ARM.get());
+                        output.accept(RUIN_MECH_LEFT_LEG.get());
+                        output.accept(RUIN_MECH_RIGHT_LEG.get());
+                        output.accept(CRYO_TURRET_ROOT.get());
+                        output.accept(CRYO_TURRET_STEM.get());
+                        output.accept(CRYO_TURRET_COROLLA.get());
+                        output.accept(RUIN_SUB_HULL.get());
+                        output.accept(RUIN_SUB_PROPELLER.get());
+                        output.accept(RUIN_SUB_TORPEDO_POD.get());
+                        output.accept(GEO_DRILLER_CHASSIS.get());
+                        output.accept(GEO_DRILLER_DRILL.get());
+                        output.accept(GEO_DRILLER_ENGINE.get());
+                        output.accept(CONDENSED_REDSTONE_BLOCK_ITEM.get());
+                        output.accept(ETERNAL_STORM_BATTERY.get());
+
+                        // 5. Boss Trophies (9)
+                        output.accept(CRYO_REGISVINE_TROPHY_ITEM.get());
+                        output.accept(ANEMO_HYPOSTASIS_TROPHY_ITEM.get());
+                        output.accept(RUIN_GUARD_TROPHY_ITEM.get());
+                        output.accept(RUIN_NAUTILUS_TROPHY_ITEM.get());
+                        output.accept(PRIMO_GEOVISHAP_TROPHY_ITEM.get());
+                        output.accept(GOLDFLAME_QUCUSAUR_TROPHY_ITEM.get());
+                        output.accept(JADEPLUME_TERRORSHROOM_TROPHY_ITEM.get());
+                        output.accept(THUNDER_MANIFESTATION_TROPHY_ITEM.get());
+                        output.accept(HYDRO_TULPA_TROPHY_ITEM.get());
+
+                        // 6. Boss Music Discs (8 World Bosses)
+                        output.accept(MUSIC_DISC_CRYO_REGISVINE.get());
+                        output.accept(MUSIC_DISC_ANEMO_HYPOSTASIS.get());
+                        output.accept(MUSIC_DISC_RUIN_GUARD.get());
+                        output.accept(MUSIC_DISC_PRIMO_GEOVISHAP.get());
+                        output.accept(MUSIC_DISC_GOLDFLAME_QUCUSAUR.get());
+                        output.accept(MUSIC_DISC_JADEPLUME_TERRORSHROOM.get());
+                        output.accept(MUSIC_DISC_THUNDER_MANIFESTATION.get());
+                        output.accept(MUSIC_DISC_HYDRO_TULPA.get());
+
+                        // 7. Device Core Enchanted Books (Core Capacity I-III & Energy Conservation I-III)
+                        for (int lvl = 1; lvl <= 3; lvl++) {
+                            output.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(CORE_CAPACITY.get(), lvl)));
+                        }
+                        for (int lvl = 1; lvl <= 3; lvl++) {
+                            output.accept(EnchantedBookItem.createForEnchantment(new EnchantmentInstance(ENERGY_CONSERVATION.get(), lvl)));
+                        }
+                    })
+                    .build());
 
     public VeloriseTeyvatBossesForge() {
-        LOGGER.info("Initializing Velorise: Teyvat Bosses (Forge 1.20.1)");
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+        TeyvatBossesConstants.LOGGER.info("Initializing {} (Forge 1.20.1)", TeyvatBossesConstants.MOD_NAME);
+        TeyvatBossesConfig.load();
+        if (FMLEnvironment.dist.isClient()) {
+            ModLoadingContext.get().registerExtensionPoint(
+                    ConfigScreenHandler.ConfigScreenFactory.class,
+                    () -> new ConfigScreenHandler.ConfigScreenFactory((mc, parent) -> new TeyvatBossesConfigScreen(parent))
+            );
+        }
+
+        ENTITIES.register(modEventBus);
+        BLOCKS.register(modEventBus);
+        BLOCK_ENTITIES.register(modEventBus);
+        ITEMS.register(modEventBus);
+        SOUNDS.register(modEventBus);
+        ENCHANTMENTS.register(modEventBus);
+        TABS.register(modEventBus);
+        STRUCTURE_TYPES.register(modEventBus);
+        RECIPE_SERIALIZERS.register(modEventBus);
+
+        DeviceCoreEnchantments.bind(CORE_CAPACITY, ENERGY_CONSERVATION);
+        TeyvatBossesNetwork.register();
+        TeyvatBossesStructures.bind(FLAT_ARENA);
+        TeyvatBossesSounds.bind(
+                SOUND_MECH_ENGINE_HUM, SOUND_MECH_LOCKON_BEEP, SOUND_MECH_VISOR_SEAL,
+                SOUND_MECH_SERVO_WHIR, SOUND_MECH_JOINT_CREAK, SOUND_MECH_METAL_CLANK, SOUND_MECH_HYDRAULIC_HISS,
+                SOUND_SUB_PROPELLER_HUM, SOUND_SUB_SONAR_PING, SOUND_SUB_TORPEDO_LAUNCH, SOUND_SUB_BALLAST_HISS,
+                SOUND_DRILL_ENGINE_IDLE, SOUND_DRILL_BORE_SPIN,
+                SOUND_RUIN_GUARD_SPEECH, SOUND_RUIN_GUARD_POWER_DOWN,
+                SOUND_PRIMO_ROAR, SOUND_PRIMO_STEP, SOUND_PRIMO_CLAW_SWIPE, SOUND_PRIMO_SLAM, SOUND_PRIMO_BURROW,
+                SOUND_PRIMO_EMERGE, SOUND_PRIMO_SHOWER_CHARGE, SOUND_PRIMO_SHOWER_BLAST, SOUND_PRIMO_SHIELD_REFLECT, SOUND_PRIMO_DEATH
+        );
+        TeyvatBossesEntities.bind(
+                CRYO_REGISVINE, CRYO_ICICLE, CRYO_ICE_SPIKE, BOSS_RESPAWN_ANCHOR,
+                ANEMO_HYPOSTASIS, ANEMO_WIND_ORB, ANEMO_TORNADO, ANEMO_MISSILE, WIND_CURRENT, TROUNCE_BLOSSOM,
+                RUIN_GUARD, RUIN_MISSILE, RUIN_MECH, CRYO_TURRET,
+                RUIN_NAUTILUS, RUIN_TORPEDO, RUIN_SUBMERSIBLE, ANEMO_COMPANION,
+                PRIMO_GEOVISHAP, GEO_DRILLER, PRIMO_INFUSED_STONE
+        );
+        TeyvatBossesEntities.bindPrimoPart(PRIMO_GEOVISHAP_PART);
+        TeyvatBossesEntities.bindQucusaur(GOLDFLAME_QUCUSAUR, GOLDFLAME_QUCUSAUR_MOUNT, FLAMEWIND_FEATHER, GOLDFLAME_FIREBALL);
+        TeyvatBossesItems.bindQucusaur(GOLDFLAME_QUCUSAUR_CREST);
+        TeyvatBossesItems.bindQucusaurDisc(MUSIC_DISC_GOLDFLAME_QUCUSAUR);
+        TeyvatBossesEntities.bindJadeplume(JADEPLUME_TERRORSHROOM, JADEPLUME_SPORE);
+        TeyvatBossesEntities.bindJadeplumeMount(JADEPLUME_MOUNT);
+        TeyvatBossesItems.bindJadeplumeCrest(JADEPLUME_CREST);
+        TeyvatBossesItems.bindJadeplume(MAJESTIC_HOOKED_BEAK, MUSIC_DISC_JADEPLUME_TERRORSHROOM);
+        TeyvatBossesBlocks.bindJadeplumeTrophy(JADEPLUME_TERRORSHROOM_TROPHY);
+        VerdantChestplateInfusionRecipe.bindSerializer(VERDANT_CHESTPLATE_INFUSION_SERIALIZER::get);
+        TeyvatBossesEntities.bindThunderManifestation(THUNDER_MANIFESTATION, THUNDER_FEATHER_PLUME, THUNDER_STRIKE_PROBE, THUNDER_CAGE, THUNDER_WALL);
+        TeyvatBossesItems.bindThunderManifestation(STORM_BEADS, THUNDER_ELYTRA, MUSIC_DISC_THUNDER_MANIFESTATION);
+        TeyvatBossesBlocks.bindThunderTrophy(THUNDER_MANIFESTATION_TROPHY);
+        TeyvatBossesEntities.bindHydroTulpa(HYDRO_TULPA, HALF_TULPA, HYDRO_SPEAR, HYDRO_SKY_LANCE, HYDRO_BUBBLE);
+        TeyvatBossesItems.bindHydroTulpa(WATER_THAT_FAILED_TO_TRANSCEND, MUSIC_DISC_HYDRO_TULPA);
+        TeyvatBossesItems.bindTidebreaker(TIDEBREAKER);
+        TeyvatBossesBlocks.bindHydroTulpaBlocks(HYDRO_TULPA_TROPHY, HYDRO_MEMBRANE);
+        ThunderElytraInfusionRecipe.bindSerializer(THUNDER_ELYTRA_INFUSION_SERIALIZER::get);
+        TeyvatBossesBlocks.bind(
+                CRYO_REGISVINE_TROPHY, ANEMO_HYPOSTASIS_TROPHY,
+                RUIN_GUARD_TROPHY, RUIN_NAUTILUS_TROPHY, PRIMO_GEOVISHAP_TROPHY, GOLDFLAME_QUCUSAUR_TROPHY, BOSS_TROPHY_BE
+        );
+        TeyvatBossesBlocks.bindCondensedRedstone(CONDENSED_REDSTONE_BLOCK);
+        TeyvatBossesBlocks.bindEternalStormBattery(ETERNAL_STORM_BATTERY_BLOCK);
+        TeyvatBossesItems.bindCondensedRedstone(CONDENSED_REDSTONE_BLOCK_ITEM);
+        TeyvatBossesItems.bindEternalStormBattery(ETERNAL_STORM_BATTERY);
+        TeyvatBossesItems.bindGeovishapGear(
+                PRIMORDIAL_JADE, PRIMORDIAL_GEO_INGOT,
+                GEOVISHAP_HELMET, GEOVISHAP_CHESTPLATE, GEOVISHAP_LEGGINGS, GEOVISHAP_BOOTS
+        );
+        AnemoBootsInfusionRecipe.bindSerializer(ANEMO_BOOTS_INFUSION_SERIALIZER::get);
+        ThunderLeggingsInfusionRecipe.bindSerializer(THUNDER_LEGGINGS_INFUSION_SERIALIZER::get);
+        DivingHelmetInfusionRecipe.bindSerializer(DIVING_HELMET_INFUSION_SERIALIZER::get);
+        TeyvatBossesItems.bindNautilusGear(NAUTILUS_GEAR::get);
+        TeyvatBossesItems.bind(
+                MUSIC_DISC_CRYO_REGISVINE, MUSIC_DISC_ANEMO_HYPOSTASIS, MUSIC_DISC_RUIN_GUARD,
+                MUSIC_DISC_PRIMO_GEOVISHAP,
+                RUIN_MECH_CORE, RUIN_MECH_LEFT_ARM, RUIN_MECH_RIGHT_ARM, RUIN_MECH_LEFT_LEG, RUIN_MECH_RIGHT_LEG,
+                CRYO_TURRET_ROOT, CRYO_TURRET_STEM, CRYO_TURRET_COROLLA, ANEMO_PRISM_CUBE,
+                RUIN_SUB_HULL, RUIN_SUB_PROPELLER, RUIN_SUB_TORPEDO_POD,
+                GEO_DRILLER_CHASSIS, GEO_DRILLER_DRILL, GEO_DRILLER_ENGINE
+        );
+
+        MinecraftForge.EVENT_BUS.addListener((LivingHurtEvent event) -> {
+            if (event.getSource().getEntity() instanceof LivingEntity attacker
+                    && event.getSource().getDirectEntity() == attacker
+                    && attacker.getMainHandItem().getItem() instanceof TidebreakerItem tidebreaker) {
+                float bonus = tidebreaker.getAttackDamageBonus(event.getEntity(), event.getAmount(), event.getSource());
+                if (event.getAmount() + bonus <= 0.0F) {
+                    event.setCanceled(true);
+                    return;
+                }
+            }
+            float filtered = ThunderElytraHelper.filterIncomingDamage(event.getEntity(), event.getSource(), event.getAmount());
+            if (filtered <= 0.0F) {
+                event.setCanceled(true);
+            } else if (filtered != event.getAmount()) {
+                event.setAmount(filtered);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((TickEvent.PlayerTickEvent event) -> {
+            if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer sp) {
+                AnemoDoubleJumpHelper.tickServerPlayer(sp);
+                AbyssalDivingHelper.tickServerPlayer(sp);
+                VerdantSporeHelper.tickServerPlayer(sp);
+                ThunderElytraHelper.tickServerPlayer(sp);
+                ThunderLeggingsHelper.tickServerPlayer(sp);
+                StavesBatteryDischargeHelper.tickServerPlayer(sp);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickItem event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((PlayerInteractEvent.RightClickBlock event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((PlayerInteractEvent.EntityInteract event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((PlayerInteractEvent.LeftClickBlock event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+        MinecraftForge.EVENT_BUS.addListener((AttackEntityEvent event) -> {
+            if (event.getEntity().getVehicle() instanceof RuinMechEntity || event.getEntity().getVehicle() instanceof RuinSubmersibleEntity) {
+                event.setCanceled(true);
+            }
+        });
+
+        modEventBus.addListener(this::registerAttributes);
+        modEventBus.addListener(this::registerSpawnPlacements);
+    }
+
+    private void registerSpawnPlacements(SpawnPlacementRegisterEvent event) {
+        event.register(
+                RUIN_NAUTILUS.get(),
+                SpawnPlacements.Type.IN_WATER,
+                Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                RuinNautilusEntity::checkOceanSpawnRules,
+                SpawnPlacementRegisterEvent.Operation.REPLACE
+        );
+    }
+
+    private void registerAttributes(EntityAttributeCreationEvent event) {
+        event.put(CRYO_REGISVINE.get(), CryoRegisvineEntity.createAttributes().build());
+        event.put(ANEMO_HYPOSTASIS.get(), AnemoHypostasisEntity.createAttributes().build());
+        event.put(RUIN_GUARD.get(), RuinGuardEntity.createAttributes().build());
+        event.put(RUIN_MECH.get(), RuinMechEntity.createAttributes().build());
+        event.put(CRYO_TURRET.get(), CryoTurretEntity.createAttributes().build());
+        event.put(RUIN_NAUTILUS.get(), RuinNautilusEntity.createAttributes().build());
+        event.put(RUIN_SUBMERSIBLE.get(), RuinSubmersibleEntity.createAttributes().build());
+        event.put(ANEMO_COMPANION.get(), AnemoCompanionEntity.createAttributes().build());
+        event.put(PRIMO_GEOVISHAP.get(), PrimoGeovishapEntity.createAttributes().build());
+        event.put(GEO_DRILLER.get(), GeoDrillerEntity.createAttributes().build());
+        event.put(GOLDFLAME_QUCUSAUR.get(), GoldflameQucusaurEntity.createAttributes().build());
+        event.put(GOLDFLAME_QUCUSAUR_MOUNT.get(), GoldflameQucusaurMountEntity.createAttributes().build());
+        event.put(JADEPLUME_MOUNT.get(), JadeplumeMountEntity.createAttributes().build());
+        event.put(JADEPLUME_TERRORSHROOM.get(), JadeplumeTerrorshroomEntity.createAttributes().build());
+        event.put(THUNDER_MANIFESTATION.get(), ThunderManifestationEntity.createAttributes().build());
+        event.put(HYDRO_TULPA.get(), HydroTulpaEntity.createAttributes().build());
+        event.put(HALF_TULPA.get(), HalfTulpaEntity.createAttributes().build());
     }
 }

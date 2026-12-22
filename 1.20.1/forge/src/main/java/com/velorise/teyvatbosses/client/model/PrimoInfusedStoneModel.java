@@ -111,11 +111,19 @@ public class PrimoInfusedStoneModel extends EntityModel<PrimoInfusedStoneEntity>
     }
 
     public void renderRockShell(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        this.rockShell.render(poseStack, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        float a = ((color >>> 24) & 0xFF) / 255.0F;
+        float r = ((color >>> 16) & 0xFF) / 255.0F;
+        float g = ((color >>> 8) & 0xFF) / 255.0F;
+        float b = (color & 0xFF) / 255.0F;
+        this.rockShell.render(poseStack, buffer, packedLight, packedOverlay, r, g, b, a);
     }
 
     public void renderCrystalCore(PoseStack poseStack, VertexConsumer buffer, int packedLight, int packedOverlay, int color) {
-        this.crystalCore.render(poseStack, buffer, packedLight, packedOverlay, red, green, blue, alpha);
+        float a = ((color >>> 24) & 0xFF) / 255.0F;
+        float r = ((color >>> 16) & 0xFF) / 255.0F;
+        float g = ((color >>> 8) & 0xFF) / 255.0F;
+        float b = (color & 0xFF) / 255.0F;
+        this.crystalCore.render(poseStack, buffer, packedLight, packedOverlay, r, g, b, a);
     }
 
     @Override

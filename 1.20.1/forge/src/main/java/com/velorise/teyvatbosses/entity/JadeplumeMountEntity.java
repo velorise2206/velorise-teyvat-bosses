@@ -158,16 +158,16 @@ public class JadeplumeMountEntity extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_SPRINTING, false);
-        builder.define(DATA_OVERDRIVE, false);
-        builder.define(DATA_ACTION, ACTION_NONE);
-        builder.define(DATA_ACTION_TICKS, 0);
-        builder.define(DATA_STAMINA, MAX_STAMINA);
-        builder.define(DATA_BANK_ROLL, 0.0F);
-        builder.define(DATA_CHARGE_YAW, 0.0F);
-        builder.define(DATA_WALL_CLIMBING, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_SPRINTING, false);
+        this.entityData.define(DATA_OVERDRIVE, false);
+        this.entityData.define(DATA_ACTION, ACTION_NONE);
+        this.entityData.define(DATA_ACTION_TICKS, 0);
+        this.entityData.define(DATA_STAMINA, MAX_STAMINA);
+        this.entityData.define(DATA_BANK_ROLL, 0.0F);
+        this.entityData.define(DATA_CHARGE_YAW, 0.0F);
+        this.entityData.define(DATA_WALL_CLIMBING, false);
     }
 
     public boolean isSprintingMount() { return entityData.get(DATA_SPRINTING); }

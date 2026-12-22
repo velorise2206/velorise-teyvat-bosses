@@ -53,7 +53,7 @@ public class GoldflameFireballEntity extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData() {}
 
     @Override
     public void tick() {
@@ -109,7 +109,7 @@ public class GoldflameFireballEntity extends Projectile {
                 e -> e.isAlive() && canHitEntity(e) && e.position().distanceToSqr(pos) <= (aoeRadius + 0.8D) * (aoeRadius + 0.8D));
         for (LivingEntity t : targets) {
             StavesElementBridge.dealElementalDamage(t, livingOwner, "PYRO", damage, 1.0F, false, 0.25F);
-            t.igniteForSeconds(4.0F);
+            t.setSecondsOnFire(4);
         }
         StavesElementBridge.applyPyroEnvironment(sl, pos, Math.max(2.0D, aoeRadius));
 

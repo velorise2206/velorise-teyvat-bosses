@@ -37,16 +37,6 @@ public class RuinMechPartItem extends Item {
     }
 
     @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return this.partBit == RuinMechEntity.PART_CORE;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return this.partBit == RuinMechEntity.PART_CORE ? 15 : 0;
-    }
-
-    @Override
     public InteractionResult useOn(UseOnContext ctx) {
         if (partBit != RuinMechEntity.PART_CORE) {
             return InteractionResult.PASS;

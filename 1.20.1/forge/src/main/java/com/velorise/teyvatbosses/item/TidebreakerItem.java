@@ -260,7 +260,7 @@ public class TidebreakerItem extends SwordItem {
             player.setDeltaMovement(dashVel.x, Math.max(dashVel.y, -0.35D), dashVel.z);
             player.hurtMarked = true;
             player.resetFallDistance();
-            player.startAutoSpinAttack(12, 6.0F, stack);
+            player.startAutoSpinAttack(12);
 
             if (!level.isClientSide()) {
                 player.getCooldowns().addCooldown(this, DASH_COOLDOWN_TICKS);

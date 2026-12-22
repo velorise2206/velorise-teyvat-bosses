@@ -39,7 +39,7 @@ public final class DeviceCoreEnchantments {
 
     public static boolean isDeviceCoreItem(Item item) {
         if (item == null) return false;
-        return item == TeyvatBossesItems.ruinMechCore()
+        return item == TeyvatBossesItems.mechCore()
                 || item == TeyvatBossesItems.ruinSubHull()
                 || item == TeyvatBossesItems.geoDrillerChassis();
     }

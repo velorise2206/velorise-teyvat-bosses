@@ -79,7 +79,7 @@ public class GeovishapArmorItem extends ArmorItem {
 
     @Override
     public void appendHoverText(ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.world.level.Level level, List<Component> tooltip, TooltipFlag flag) {
-        super.appendHoverText(stack, context, tooltip, flag);
+        super.appendHoverText(stack, level, tooltip, flag);
         tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.geovishap_armor.set_2pc").withStyle(ChatFormatting.GOLD));
         tooltip.add(Component.translatable("tooltip.velorise_teyvat_bosses.geovishap_armor.set_4pc").withStyle(ChatFormatting.YELLOW));
     }

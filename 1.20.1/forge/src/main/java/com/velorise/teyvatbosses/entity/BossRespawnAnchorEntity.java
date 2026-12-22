@@ -61,9 +61,9 @@ public class BossRespawnAnchorEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_BOSS_KIND, BOSS_CRYO_REGISVINE);
-        builder.define(DATA_TICKS_LEFT, DEFAULT_RESPAWN_TICKS);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_BOSS_KIND, BOSS_CRYO_REGISVINE);
+        this.entityData.define(DATA_TICKS_LEFT, DEFAULT_RESPAWN_TICKS);
     }
 
     public int getBossKind() { return entityData.get(DATA_BOSS_KIND); }

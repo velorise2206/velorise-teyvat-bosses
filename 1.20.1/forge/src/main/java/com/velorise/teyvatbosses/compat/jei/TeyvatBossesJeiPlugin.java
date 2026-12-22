@@ -15,6 +15,7 @@ import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.RecipeTypes;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.registration.IRecipeRegistration;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
@@ -220,7 +221,7 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
 
     private static void addInfo(IRecipeRegistration reg, Item item, String key) {
         if (item != null) {
-            reg.addIngredientInfo(item, Component.translatable(key));
+            reg.addIngredientInfo(new ItemStack(item), VanillaTypes.ITEM_STACK, Component.translatable(key));
         }
     }
 }

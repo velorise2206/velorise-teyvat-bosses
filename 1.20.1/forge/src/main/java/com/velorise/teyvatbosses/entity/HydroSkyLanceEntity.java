@@ -52,8 +52,8 @@ public class HydroSkyLanceEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_AGE, 0);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_AGE, 0);
     }
 
     public int getLanceAge() {

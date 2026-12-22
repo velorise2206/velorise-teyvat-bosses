@@ -170,18 +170,18 @@ public class RuinSubmersibleEntity extends Mob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_PARTS_MASK, FULL_PARTS);
-        builder.define(DATA_ENERGY, 0.0F);
-        builder.define(DATA_CAPACITY_LEVEL, 0);
-        builder.define(DATA_CONSERVATION_LEVEL, 0);
-        builder.define(DATA_ETERNAL_BATTERY, false);
-        builder.define(DATA_TORPEDO_AMMO, MAX_TORPEDOES);
-        builder.define(DATA_HEADLIGHT, true);
-        builder.define(DATA_HULL_PITCH, 0.0F);
-        builder.define(DATA_HULL_ROLL, 0.0F);
-        builder.define(DATA_DISABLED, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_PARTS_MASK, FULL_PARTS);
+        this.entityData.define(DATA_ENERGY, 0.0F);
+        this.entityData.define(DATA_CAPACITY_LEVEL, 0);
+        this.entityData.define(DATA_CONSERVATION_LEVEL, 0);
+        this.entityData.define(DATA_ETERNAL_BATTERY, false);
+        this.entityData.define(DATA_TORPEDO_AMMO, MAX_TORPEDOES);
+        this.entityData.define(DATA_HEADLIGHT, true);
+        this.entityData.define(DATA_HULL_PITCH, 0.0F);
+        this.entityData.define(DATA_HULL_ROLL, 0.0F);
+        this.entityData.define(DATA_DISABLED, false);
     }
 
     public boolean isDisabled() { return entityData.get(DATA_DISABLED); }

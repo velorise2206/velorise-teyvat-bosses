@@ -145,16 +145,16 @@ public class AnemoHypostasisEntity extends Monster {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_HAS_TARGET, false);
-        builder.define(DATA_BOSS_STATE, STATE_DORMANT);
-        builder.define(DATA_ANIM_ID, ANIM_DORMANT);
-        builder.define(DATA_ANIM_EPOCH, 0);
-        builder.define(DATA_TELEGRAPH_ACTIVE, false);
-        builder.define(DATA_TELEGRAPH_X, 0.0F);
-        builder.define(DATA_TELEGRAPH_Y, 0.0F);
-        builder.define(DATA_TELEGRAPH_Z, 0.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_BOSS_STATE, STATE_DORMANT);
+        this.entityData.define(DATA_ANIM_ID, ANIM_DORMANT);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
+        this.entityData.define(DATA_TELEGRAPH_ACTIVE, false);
+        this.entityData.define(DATA_TELEGRAPH_X, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_Y, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_Z, 0.0F);
     }
 
     @Override
@@ -856,7 +856,7 @@ public class AnemoHypostasisEntity extends Monster {
     }
 
     @Override
-    public boolean canUsePortal(boolean allowPassengers) {
+    public boolean canChangeDimensions() {
         return false;
     }
 
@@ -866,7 +866,7 @@ public class AnemoHypostasisEntity extends Monster {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         return false;
     }
 

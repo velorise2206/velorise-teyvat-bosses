@@ -14,7 +14,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
@@ -80,7 +80,7 @@ public class TrounceBlossomEntity extends Entity {
         blossom.setCustomNameVisible(true);
         // Snapshot all nearby non-spectator participants and grant shared multiplayer kill advancement
         ResourceLocation advId = advancementForBossKind(bossKind);
-        AdvancementHolder advHolder = advId != null ? level.getServer().getAdvancements().get(advId) : null;
+        Advancement advHolder = advId != null ? level.getServer().getAdvancements().getAdvancement(advId) : null;
         for (ServerPlayer sp : level.players()) {
             if (!sp.isSpectator() && sp.position().distanceToSqr(pos) <= 64.0D * 64.0D) {
                 blossom.eligiblePlayers.add(sp.getUUID());
@@ -101,10 +101,10 @@ public class TrounceBlossomEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_BOSS_KIND, BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS);
-        builder.define(DATA_CLAIMED, false);
-        builder.define(DATA_BLOOM_TICKS, 0);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_BOSS_KIND, BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS);
+        this.entityData.define(DATA_CLAIMED, false);
+        this.entityData.define(DATA_BLOOM_TICKS, 0);
     }
 
     public int getBossKind() { return entityData.get(DATA_BOSS_KIND); }
@@ -254,7 +254,7 @@ public class TrounceBlossomEntity extends Entity {
 
     private void giveScaled(ServerLevel sl, Player player, Item item, int count) {
         if (item == null || count <= 0) return;
-        int maxStack = Math.max(1, item.getDefaultMaxStackSize());
+        int maxStack = Math.max(1, item.getMaxStackSize());
         int remaining = count;
         while (remaining > 0) {
             int chunk = Math.min(remaining, maxStack);

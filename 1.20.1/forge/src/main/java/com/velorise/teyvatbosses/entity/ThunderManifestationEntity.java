@@ -128,16 +128,16 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_ANIM_STATE, STATE_DORMANT);
-        builder.define(DATA_STATE_TICKS, 0);
-        builder.define(DATA_ENRAGED, false);
-        builder.define(DATA_HAS_TARGET, false);
-        builder.define(DATA_TELE_X, 0.0F);
-        builder.define(DATA_TELE_Y, 0.0F);
-        builder.define(DATA_TELE_Z, 0.0F);
-        builder.define(DATA_TELE_YAW, 0.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_ANIM_STATE, STATE_DORMANT);
+        this.entityData.define(DATA_STATE_TICKS, 0);
+        this.entityData.define(DATA_ENRAGED, false);
+        this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_TELE_X, 0.0F);
+        this.entityData.define(DATA_TELE_Y, 0.0F);
+        this.entityData.define(DATA_TELE_Z, 0.0F);
+        this.entityData.define(DATA_TELE_YAW, 0.0F);
     }
 
     public Vec3 getSyncedTelegraphPos() {
@@ -202,7 +202,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     @Override public boolean removeWhenFarAway(double dist) { return false; }
     @Override public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
     @Override public boolean isPushable() { return false; }
-    @Override public boolean canBeLeashed() { return false; }
+    @Override public boolean canBeLeashed(Player player) { return false; }
     @Override public boolean startRiding(Entity vehicle, boolean force) { return false; }
 
     @Override

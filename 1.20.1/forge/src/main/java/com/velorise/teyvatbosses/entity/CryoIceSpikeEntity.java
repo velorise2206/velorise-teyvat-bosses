@@ -82,10 +82,10 @@ public class CryoIceSpikeEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_MODE, MODE_PILLAR);
-        builder.define(DATA_SCALE, 1.0F);
-        builder.define(DATA_SPIN_YAW, 0.0F);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_MODE, MODE_PILLAR);
+        this.entityData.define(DATA_SCALE, 1.0F);
+        this.entityData.define(DATA_SPIN_YAW, 0.0F);
     }
 
     public int getMode() { return entityData.get(DATA_MODE); }

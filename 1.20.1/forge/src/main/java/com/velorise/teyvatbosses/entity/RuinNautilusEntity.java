@@ -183,19 +183,19 @@ public class RuinNautilusEntity extends Mob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_HAS_TARGET, false);
-        builder.define(DATA_STATE, STATE_DORMANT);
-        builder.define(DATA_ANIM_ID, ANIM_DORMANT);
-        builder.define(DATA_ANIM_EPOCH, 0);
-        builder.define(DATA_TORPEDO_FIRED_MASK, 0);
-        builder.define(DATA_HULL_PITCH, 0.0F);
-        builder.define(DATA_PHASE2, false);
-        builder.define(DATA_RAILGUN_YAW, 0.0F);
-        builder.define(DATA_RAILGUN_PITCH, 0.0F);
-        builder.define(DATA_MINES_SYNC, "");
-        builder.define(DATA_TELEGRAPH_RADIUS, 0.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_STATE, STATE_DORMANT);
+        this.entityData.define(DATA_ANIM_ID, ANIM_DORMANT);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
+        this.entityData.define(DATA_TORPEDO_FIRED_MASK, 0);
+        this.entityData.define(DATA_HULL_PITCH, 0.0F);
+        this.entityData.define(DATA_PHASE2, false);
+        this.entityData.define(DATA_RAILGUN_YAW, 0.0F);
+        this.entityData.define(DATA_RAILGUN_PITCH, 0.0F);
+        this.entityData.define(DATA_MINES_SYNC, "");
+        this.entityData.define(DATA_TELEGRAPH_RADIUS, 0.0F);
     }
 
     public int getBossState() { return entityData.get(DATA_STATE); }
@@ -480,7 +480,7 @@ public class RuinNautilusEntity extends Mob {
                     Vec3 dropPos = position().add(0.0D, 1.4D, 0.0D);
                     if (TeyvatBossesItems.nautilusGear() != null) {
                         int gearCount = TeyvatBossesConfig.scaleMaterialDrop(2 + random.nextInt(2));
-                        int maxStack = Math.max(1, TeyvatBossesItems.nautilusGear().getDefaultMaxStackSize());
+                        int maxStack = Math.max(1, TeyvatBossesItems.nautilusGear().getMaxStackSize());
                         while (gearCount > 0) {
                             int chunk = Math.min(gearCount, maxStack);
                             spawnAtLocation(new ItemStack(TeyvatBossesItems.nautilusGear(), chunk), 1.4F);
@@ -1037,7 +1037,7 @@ public class RuinNautilusEntity extends Mob {
     }
 
     @Override
-    public boolean canUsePortal(boolean allowPassengers) {
+    public boolean canChangeDimensions() {
         return false;
     }
 
@@ -1047,7 +1047,7 @@ public class RuinNautilusEntity extends Mob {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         return false;
     }
 

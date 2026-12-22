@@ -109,13 +109,13 @@ public class AnemoCompanionEntity extends Mob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_ASSEMBLED, 1);
-        builder.define(DATA_ACTIVE_SHELLS, 1);
-        builder.define(DATA_RECHARGING, false);
-        builder.define(DATA_STAYING, false);
-        builder.define(DATA_OWNER, Optional.empty());
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_ASSEMBLED, 1);
+        this.entityData.define(DATA_ACTIVE_SHELLS, 1);
+        this.entityData.define(DATA_RECHARGING, false);
+        this.entityData.define(DATA_STAYING, false);
+        this.entityData.define(DATA_OWNER, Optional.empty());
     }
 
     public void initAssembly() {

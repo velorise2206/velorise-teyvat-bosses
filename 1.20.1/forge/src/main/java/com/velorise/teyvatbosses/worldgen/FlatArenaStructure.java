@@ -33,7 +33,6 @@ import net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer;
 import net.minecraft.world.level.levelgen.structure.pools.EmptyPoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
-import net.minecraft.world.level.levelgen.structure.structures.JigsawStructure;
 
 import java.util.Arrays;
 import java.util.List;
@@ -148,7 +147,7 @@ public class FlatArenaStructure extends Structure {
             return Optional.of(new GenerationStub(new BlockPos(cx, placeY + 18, cz), builder -> {
                 builder.addPiece(new PoolElementStructurePiece(
                         context.structureTemplateManager(), element, adjustedOrigin, 0,
-                        rotation, placedBox, JigsawStructure.DEFAULT_LIQUID_SETTINGS
+                        rotation, placedBox
                 ));
                 if (this.satellitePool.isPresent() && this.satelliteCount > 0) {
                     List<StructurePoolElement> satTemplates = this.satellitePool.get().value().getShuffledTemplates(context.random());
@@ -169,7 +168,7 @@ public class FlatArenaStructure extends Structure {
                         BoundingBox satBox = satElem.getBoundingBox(context.structureTemplateManager(), satOrigin, satRot);
                         builder.addPiece(new PoolElementStructurePiece(
                                 context.structureTemplateManager(), satElem, satOrigin, 0,
-                                satRot, satBox, JigsawStructure.DEFAULT_LIQUID_SETTINGS
+                                satRot, satBox
                         ));
                     }
                 }
@@ -305,8 +304,7 @@ public class FlatArenaStructure extends Structure {
                         adjustedOrigin,
                         0,
                         rotation,
-                        placedBox,
-                        JigsawStructure.DEFAULT_LIQUID_SETTINGS
+                        placedBox
                 )
         )));
     }

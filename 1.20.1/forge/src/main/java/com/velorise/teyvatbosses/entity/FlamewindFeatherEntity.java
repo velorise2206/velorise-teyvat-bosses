@@ -49,8 +49,8 @@ public class FlamewindFeatherEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_SHIELD, MAX_SHIELD);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_SHIELD, MAX_SHIELD);
     }
 
     public float getShieldProgress() {

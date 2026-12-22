@@ -214,23 +214,23 @@ public class GoldflameQucusaurEntity extends Monster {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_STATE, STATE_DORMANT);
-        builder.define(DATA_STATE_TICKS, 0);
-        builder.define(DATA_PYRO_SHIELD, 0.0F);
-        builder.define(DATA_DIVE_X, 0.0F);
-        builder.define(DATA_DIVE_Y, 0.0F);
-        builder.define(DATA_DIVE_Z, 0.0F);
-        builder.define(DATA_FEATHER_BROKEN, false);
-        builder.define(DATA_TELE_X, 0.0F);
-        builder.define(DATA_TELE_Y, 0.0F);
-        builder.define(DATA_TELE_Z, 0.0F);
-        builder.define(DATA_TELE_YAW, 0.0F);
-        builder.define(DATA_HAS_TARGET, false);
-        builder.define(DATA_BREATH_PITCH, 8.0F);
-        builder.define(DATA_SMOOTH_YAW, 0.0F);
-        builder.define(DATA_ANIM_EPOCH, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_STATE, STATE_DORMANT);
+        this.entityData.define(DATA_STATE_TICKS, 0);
+        this.entityData.define(DATA_PYRO_SHIELD, 0.0F);
+        this.entityData.define(DATA_DIVE_X, 0.0F);
+        this.entityData.define(DATA_DIVE_Y, 0.0F);
+        this.entityData.define(DATA_DIVE_Z, 0.0F);
+        this.entityData.define(DATA_FEATHER_BROKEN, false);
+        this.entityData.define(DATA_TELE_X, 0.0F);
+        this.entityData.define(DATA_TELE_Y, 0.0F);
+        this.entityData.define(DATA_TELE_Z, 0.0F);
+        this.entityData.define(DATA_TELE_YAW, 0.0F);
+        this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_BREATH_PITCH, 8.0F);
+        this.entityData.define(DATA_SMOOTH_YAW, 0.0F);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
     }
 
     public int getAnimState() { return entityData.get(DATA_STATE); }
@@ -1011,7 +1011,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 double dSq = dx * dx + dz * dz;
                 if (dSq >= rMin * rMin && dSq <= rMax * rMax && Math.abs(e.getY() - getY()) <= 3.0D) {
                     StavesElementBridge.dealElementalDamage(e, this, "PYRO", waveDmg, 1.0F, false, 0.25F);
-                    e.igniteForSeconds(4.0F);
+                    e.setSecondsOnFire(4);
                     double len = Math.max(0.1D, Math.sqrt(dSq));
                     e.push((dx / len) * 1.1D, 0.45D, (dz / len) * 1.1D);
                 }
@@ -1493,7 +1493,7 @@ public class GoldflameQucusaurEntity extends Monster {
                         && e.position().distanceToSqr(center) <= radius * radius);
         for (LivingEntity e : list) {
             StavesElementBridge.dealElementalDamage(e, this, "PYRO", dmg, 1.0F, false, 0.25F);
-            e.igniteForSeconds(4.0F);
+            e.setSecondsOnFire(4);
             Vec3 push = e.position().subtract(center).multiply(1.0D, 0.0D, 1.0D);
             if (push.lengthSqr() > 1e-4D) {
                 push = push.normalize().scale(kb);
@@ -1515,7 +1515,7 @@ public class GoldflameQucusaurEntity extends Monster {
             boolean inCone = horizDist <= radius && horizDist > 1e-2D && to.scale(1.0D / horizDist).dot(forward) >= cosLim;
             if (inCloseBodySweep || inCone) {
                 StavesElementBridge.dealElementalDamage(e, this, "PYRO", dmg, 1.0F, false, 0.20F);
-                e.igniteForSeconds(2.5F);
+                e.setRemainingFireTicks(50);
                 Vec3 pushDir = horizDist > 1e-2D ? to.scale(1.0D / horizDist) : forward;
                 Vec3 push = pushDir.scale(0.95D);
                 e.push(push.x, 0.35D, push.z);
@@ -1573,7 +1573,7 @@ public class GoldflameQucusaurEntity extends Monster {
     }
 
     @Override
-    public boolean canUsePortal(boolean allowPassengers) {
+    public boolean canChangeDimensions() {
         return false;
     }
 
@@ -1583,7 +1583,7 @@ public class GoldflameQucusaurEntity extends Monster {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         return false;
     }
 

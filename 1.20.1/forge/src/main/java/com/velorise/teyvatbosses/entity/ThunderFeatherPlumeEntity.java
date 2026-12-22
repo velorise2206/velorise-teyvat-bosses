@@ -32,7 +32,7 @@ public class ThunderFeatherPlumeEntity extends Projectile {
         this.setOwner(owner);
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    @Override protected void defineSynchedData() {}
 
     @Override
     public void tick() {

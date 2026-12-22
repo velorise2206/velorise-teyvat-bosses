@@ -51,7 +51,7 @@ public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>
         this.elytraModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
 
         // Pass 1: Backface-culled cutout on physically separated thin 3D wing blades -> zero Z-fighting!
-        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutout(TEX), chest.hasFoil());
+        VertexConsumer vc = ItemRenderer.getArmorFoilBuffer(buffer, RenderType.entityCutout(TEX), false, chest.hasFoil());
         this.elytraModel.renderToBuffer(poseStack, vc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
 
         // Pass 2: 0.11F inflated translucent emissive glow pass

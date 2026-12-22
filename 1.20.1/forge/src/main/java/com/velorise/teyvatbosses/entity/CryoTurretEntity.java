@@ -93,12 +93,12 @@ public class CryoTurretEntity extends Mob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_PARTS_MASK, FULL_PARTS);
-        builder.define(DATA_ANIM_ID, ANIM_IDLE);
-        builder.define(DATA_ANIM_EPOCH, 0);
-        builder.define(DATA_ROOT_YAW, 0.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_PARTS_MASK, FULL_PARTS);
+        this.entityData.define(DATA_ANIM_ID, ANIM_IDLE);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
+        this.entityData.define(DATA_ROOT_YAW, 0.0F);
     }
 
     public void initAssemblyChassis() {

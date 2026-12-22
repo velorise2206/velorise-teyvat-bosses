@@ -79,8 +79,8 @@ public class AnemoMissileProjectile extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_KIND, KIND_ORB_BOLT);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_KIND, KIND_ORB_BOLT);
     }
 
     public int getKind() { return entityData.get(DATA_KIND); }

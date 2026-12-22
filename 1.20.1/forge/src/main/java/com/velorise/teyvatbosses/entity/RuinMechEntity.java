@@ -204,28 +204,28 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_PARTS_MASK, FULL_PARTS);
-        builder.define(DATA_ANIM_ID, ANIM_DORMANT);
-        builder.define(DATA_ANIM_EPOCH, 0);
-        builder.define(DATA_ENERGY, 0.0F);
-        builder.define(DATA_ARMOR, MAX_ARMOR);
-        builder.define(DATA_COOLDOWN, 0);
-        builder.define(DATA_LOCKED_TARGET_ID, -1);
-        builder.define(DATA_HARD_LOCKED, false);
-        builder.define(DATA_LEAP_SX, 0.0F);
-        builder.define(DATA_LEAP_SY, 0.0F);
-        builder.define(DATA_LEAP_SZ, 0.0F);
-        builder.define(DATA_LEAP_TX, 0.0F);
-        builder.define(DATA_LEAP_TY, 0.0F);
-        builder.define(DATA_LEAP_TZ, 0.0F);
-        builder.define(DATA_MISSILE_AMMO, MAX_MISSILE_AMMO);
-        builder.define(DATA_CAPACITY_LEVEL, 0);
-        builder.define(DATA_CONSERVATION_LEVEL, 0);
-        builder.define(DATA_ETERNAL_BATTERY, false);
-        builder.define(DATA_RECHARGE_KIND, RECHARGE_REDSTONE);
-        builder.define(DATA_DISABLED, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_PARTS_MASK, FULL_PARTS);
+        this.entityData.define(DATA_ANIM_ID, ANIM_DORMANT);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
+        this.entityData.define(DATA_ENERGY, 0.0F);
+        this.entityData.define(DATA_ARMOR, MAX_ARMOR);
+        this.entityData.define(DATA_COOLDOWN, 0);
+        this.entityData.define(DATA_LOCKED_TARGET_ID, -1);
+        this.entityData.define(DATA_HARD_LOCKED, false);
+        this.entityData.define(DATA_LEAP_SX, 0.0F);
+        this.entityData.define(DATA_LEAP_SY, 0.0F);
+        this.entityData.define(DATA_LEAP_SZ, 0.0F);
+        this.entityData.define(DATA_LEAP_TX, 0.0F);
+        this.entityData.define(DATA_LEAP_TY, 0.0F);
+        this.entityData.define(DATA_LEAP_TZ, 0.0F);
+        this.entityData.define(DATA_MISSILE_AMMO, MAX_MISSILE_AMMO);
+        this.entityData.define(DATA_CAPACITY_LEVEL, 0);
+        this.entityData.define(DATA_CONSERVATION_LEVEL, 0);
+        this.entityData.define(DATA_ETERNAL_BATTERY, false);
+        this.entityData.define(DATA_RECHARGE_KIND, RECHARGE_REDSTONE);
+        this.entityData.define(DATA_DISABLED, false);
     }
 
     public void initAssemblyChassis() {

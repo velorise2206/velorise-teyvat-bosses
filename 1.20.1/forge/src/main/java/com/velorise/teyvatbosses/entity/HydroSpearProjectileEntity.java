@@ -54,11 +54,11 @@ public class HydroSpearProjectileEntity extends Projectile {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_ENHANCED, false);
-        builder.define(DATA_STUCK_TICKS, 0);
-        builder.define(DATA_STUCK_YAW, 0.0F);
-        builder.define(DATA_STUCK_PITCH, -25.0F);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_ENHANCED, false);
+        this.entityData.define(DATA_STUCK_TICKS, 0);
+        this.entityData.define(DATA_STUCK_YAW, 0.0F);
+        this.entityData.define(DATA_STUCK_PITCH, -25.0F);
     }
 
     public boolean isEnhanced() {

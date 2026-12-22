@@ -107,7 +107,7 @@ public class RuinMissileProjectile extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData() {}
 
     private void updateRotationFromVelocity(Vec3 vel, boolean snapOld) {
         if (vel.lengthSqr() < 1e-6D) return;

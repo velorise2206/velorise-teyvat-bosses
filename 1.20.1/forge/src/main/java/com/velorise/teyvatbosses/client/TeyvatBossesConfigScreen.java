@@ -304,13 +304,13 @@ public class TeyvatBossesConfigScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         if (this.maxScroll > 0 && mouseY >= this.listTop && mouseY <= this.listBottom) {
-            this.scrollOffset = Mth.clamp(this.scrollOffset - (int) Math.round(scrollY * SCROLL_STEP), 0, this.maxScroll);
+            this.scrollOffset = Mth.clamp(this.scrollOffset - (int) Math.round(delta * SCROLL_STEP), 0, this.maxScroll);
             updateScrollLayout();
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
     @Override

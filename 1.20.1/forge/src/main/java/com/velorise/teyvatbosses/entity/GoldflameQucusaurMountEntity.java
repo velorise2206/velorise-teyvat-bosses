@@ -122,16 +122,16 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_SADDLED, true);
-        builder.define(DATA_FLYING, false);
-        builder.define(DATA_BOOSTING, false);
-        builder.define(DATA_ACTION, ACTION_NONE);
-        builder.define(DATA_ACTION_TICKS, 0);
-        builder.define(DATA_PHLOGISTON, MAX_PHLOGISTON);
-        builder.define(DATA_BANK_ROLL, 0.0F);
-        builder.define(DATA_FLIGHT_PITCH, 0.0F);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_SADDLED, true);
+        this.entityData.define(DATA_FLYING, false);
+        this.entityData.define(DATA_BOOSTING, false);
+        this.entityData.define(DATA_ACTION, ACTION_NONE);
+        this.entityData.define(DATA_ACTION_TICKS, 0);
+        this.entityData.define(DATA_PHLOGISTON, MAX_PHLOGISTON);
+        this.entityData.define(DATA_BANK_ROLL, 0.0F);
+        this.entityData.define(DATA_FLIGHT_PITCH, 0.0F);
     }
 
     public boolean isSaddled() { return true; }
@@ -431,7 +431,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                         t -> t != this && t != player && t.isAlive())) {
                     if (StavesElementBridge.dealPlayerElementalDamage(e, player, "PYRO", 10.0F, 1.0F, false, 0.2F)) {
-                        e.igniteForSeconds(4.0F);
+                        e.setSecondsOnFire(4);
                     }
                     Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(1.15D);
                     e.push(push.x, 0.45D, push.z);
@@ -477,7 +477,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                     t -> t != this && t != player && t.isAlive())) {
                 if (StavesElementBridge.dealPlayerElementalDamage(e, player, "PYRO", dmg, 1.0F, false, 0.25F)) {
-                    e.igniteForSeconds(comboStep == 3 ? 5.0F : 3.0F);
+                    e.setRemainingFireTicks(Math.max(20, Math.round((comboStep == 3 ? 5.0F : 3.0F) * 20.0F)));
                 }
                 e.push(look.x * (0.55D + comboStep * 0.18D), 0.28D + comboStep * 0.08D, look.z * (0.55D + comboStep * 0.18D));
             }
@@ -711,7 +711,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                     t -> t != this && t != rider && t.isAlive() && t.position().distanceToSqr(position()) <= 36.0D)) {
                 if (StavesElementBridge.dealPlayerElementalDamage(e, rider, "PYRO", 18.0F, 1.5F, false, 0.30F)) {
-                    e.igniteForSeconds(5.0F);
+                    e.setSecondsOnFire(5);
                 }
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D).normalize().scale(1.35D);
                 e.push(push.x, 0.52D, push.z);
@@ -793,7 +793,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                         t -> t != this && t != rp && t.isAlive())) {
                     if (StavesElementBridge.dealPlayerElementalDamage(e, rp, "PYRO", 13.5F, 1.0F, false, 0.25F)) {
-                        e.igniteForSeconds(4.0F);
+                        e.setSecondsOnFire(4);
                     }
                     e.push(dashDir.x * 0.95D, 0.35D, dashDir.z * 0.95D);
                 }
@@ -856,7 +856,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                                 e -> e != this && e != player && e.isAlive());
                         for (LivingEntity e : hits) {
                             if (StavesElementBridge.dealPlayerElementalDamage(e, player, "PYRO", breathDmg, 0.5F + heatFactor * 0.5F, false, 0.20F)) {
-                                e.igniteForSeconds(burnSec);
+                                e.setRemainingFireTicks(Math.max(20, Math.round((burnSec) * 20.0F)));
                             }
                         }
                         if (d == 5.5D || d == 11.5D) {

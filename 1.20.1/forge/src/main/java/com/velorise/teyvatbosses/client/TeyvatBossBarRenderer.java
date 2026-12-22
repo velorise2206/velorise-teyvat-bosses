@@ -196,8 +196,8 @@ public final class TeyvatBossBarRenderer {
         RenderSystem.defaultBlendFunc();
         gui.blit(style.bgTex(), frameX, frameY, 0, 0, FRAME_WIDTH, FRAME_HEIGHT, FRAME_WIDTH, FRAME_HEIGHT);
 
-        int fillW = Mth.clamp(Mth.lerpDiscrete(currentProgress, 0, BAR_WIDTH), 0, BAR_WIDTH);
-        int trailW = Mth.clamp(Mth.lerpDiscrete(trailProgress, 0, BAR_WIDTH), 0, BAR_WIDTH);
+        int fillW = Mth.clamp(Math.round(currentProgress * BAR_WIDTH), 0, BAR_WIDTH);
+        int trailW = Mth.clamp(Math.round(trailProgress * BAR_WIDTH), 0, BAR_WIDTH);
 
         // Delayed damage trail (warm white-gold highlight + amber body behind the active HP fill)
         if (trailW > fillW) {

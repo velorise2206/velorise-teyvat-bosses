@@ -216,20 +216,20 @@ public class PrimoGeovishapEntity extends Monster {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_HAS_TARGET, false);
-        builder.define(DATA_STATE, STATE_DORMANT);
-        builder.define(DATA_ANIM, ANIM_DORMANT);
-        builder.define(DATA_ANIM_TICK, 0);
-        builder.define(DATA_ANIM_EPOCH, 0);
-        builder.define(DATA_INFUSION, INFUSION_PYRO);
-        builder.define(DATA_TELEGRAPH_RADIUS, 0.0F);
-        builder.define(DATA_CLEAVE_TX, 0.0F);
-        builder.define(DATA_CLEAVE_TY, 0.0F);
-        builder.define(DATA_CLEAVE_TZ, 0.0F);
-        builder.define(DATA_STONES_NBT, new CompoundTag());
-        builder.define(DATA_COUNTER_BEAM, new CompoundTag());
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_STATE, STATE_DORMANT);
+        this.entityData.define(DATA_ANIM, ANIM_DORMANT);
+        this.entityData.define(DATA_ANIM_TICK, 0);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
+        this.entityData.define(DATA_INFUSION, INFUSION_PYRO);
+        this.entityData.define(DATA_TELEGRAPH_RADIUS, 0.0F);
+        this.entityData.define(DATA_CLEAVE_TX, 0.0F);
+        this.entityData.define(DATA_CLEAVE_TY, 0.0F);
+        this.entityData.define(DATA_CLEAVE_TZ, 0.0F);
+        this.entityData.define(DATA_STONES_NBT, new CompoundTag());
+        this.entityData.define(DATA_COUNTER_BEAM, new CompoundTag());
     }
 
     public int getBossState() { return entityData.get(DATA_STATE); }
@@ -358,7 +358,7 @@ public class PrimoGeovishapEntity extends Monster {
     public void knockback(double strength, double x, double z) {}
 
     @Override
-    public boolean ignoreExplosion(net.minecraft.world.level.Explosion explosion) { return true; }
+    public boolean ignoreExplosion() { return true; }
 
     @Override
     protected boolean canRide(Entity vehicle) { return false; }
@@ -1461,7 +1461,8 @@ public class PrimoGeovishapEntity extends Monster {
         if (StavesElementBridge.hasElementalShield(e)) return true;
         if (e.getAbsorptionAmount() > 0.0F) return true;
         for (net.minecraft.world.effect.MobEffectInstance inst : e.getActiveEffects()) {
-            String key = inst.getEffect().getRegisteredName().toLowerCase(java.util.Locale.ROOT);
+            var effKey = net.minecraft.core.registries.BuiltInRegistries.MOB_EFFECT.getKey(inst.getEffect());
+            String key = effKey != null ? effKey.toString().toLowerCase(java.util.Locale.ROOT) : "";
             if (key.contains("shield") || key.contains("jade") || key.contains("crystallize")) {
                 return true;
             }
@@ -1856,7 +1857,7 @@ public class PrimoGeovishapEntity extends Monster {
     }
 
     @Override
-    public boolean canUsePortal(boolean allowPassengers) {
+    public boolean canChangeDimensions() {
         return false;
     }
 
@@ -1866,7 +1867,7 @@ public class PrimoGeovishapEntity extends Monster {
     }
 
     @Override
-    public boolean canBeLeashed() {
+    public boolean canBeLeashed(Player player) {
         return false;
     }
 

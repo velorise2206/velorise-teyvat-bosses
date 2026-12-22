@@ -77,7 +77,7 @@ public class RuinTorpedoProjectile extends Projectile {
         }
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    @Override protected void defineSynchedData() {}
     @Override public boolean isPushedByFluid() { return false; }
 
     @Override

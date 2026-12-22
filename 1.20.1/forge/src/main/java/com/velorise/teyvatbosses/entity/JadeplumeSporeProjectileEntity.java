@@ -62,8 +62,8 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
     public void setHomingTarget(@Nullable LivingEntity target) { this.homingTarget = target; }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_SCORCHED, false);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_SCORCHED, false);
     }
 
     @Override
@@ -152,7 +152,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                         : TeyvatBossesConfig.scaleDamage(JadeplumeTerrorshroomEntity.BOSS_ID, dmg);
                 StavesElementBridge.dealElementalDamage(v, livingOwner, isScorched() ? "PYRO" : "DENDRO", scaledDmg, 1.0F, false, 0.20F);
                 if (isScorched()) {
-                    v.igniteForSeconds(3.0F);
+                    v.setSecondsOnFire(3);
                 } else {
                     v.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
                 }

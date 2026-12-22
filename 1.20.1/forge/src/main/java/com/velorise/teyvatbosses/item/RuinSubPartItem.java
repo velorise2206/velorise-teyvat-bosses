@@ -44,16 +44,6 @@ public class RuinSubPartItem extends Item {
     }
 
     @Override
-    public boolean isEnchantable(ItemStack stack) {
-        return this.partBit == RuinSubmersibleEntity.PART_HULL;
-    }
-
-    @Override
-    public int getEnchantmentValue() {
-        return this.partBit == RuinSubmersibleEntity.PART_HULL ? 15 : 0;
-    }
-
-    @Override
     public InteractionResult useOn(UseOnContext ctx) {
         if (partBit != RuinSubmersibleEntity.PART_HULL) {
             return InteractionResult.PASS;

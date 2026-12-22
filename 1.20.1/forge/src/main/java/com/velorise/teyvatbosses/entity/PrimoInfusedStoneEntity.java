@@ -83,12 +83,12 @@ public class PrimoInfusedStoneEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_INFUSION, PrimoGeovishapEntity.INFUSION_PYRO);
-        builder.define(DATA_FUSE_MAX, 48);
-        builder.define(DATA_FUSE_LEFT, 48);
-        builder.define(DATA_PHASE, PHASE_ARMING);
-        builder.define(DATA_SPIN_YAW, 0.0F);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_INFUSION, PrimoGeovishapEntity.INFUSION_PYRO);
+        this.entityData.define(DATA_FUSE_MAX, 48);
+        this.entityData.define(DATA_FUSE_LEFT, 48);
+        this.entityData.define(DATA_PHASE, PHASE_ARMING);
+        this.entityData.define(DATA_SPIN_YAW, 0.0F);
     }
 
     public int getInfusion() { return entityData.get(DATA_INFUSION); }

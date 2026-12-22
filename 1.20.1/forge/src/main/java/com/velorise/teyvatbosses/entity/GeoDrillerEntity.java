@@ -11,7 +11,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -60,6 +59,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.List;
 
+import java.util.Map;
 /**
  * Pilotable AAA Geo Tunnel Driller assembled outdoors from 3 Primo Geovishap salvage parts
  * (Chassis, Bore Head, Reactor Engine).
@@ -164,27 +164,27 @@ public class GeoDrillerEntity extends Mob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_PARTS, PART_ALL);
-        builder.define(DATA_CHEST_COUNT, 0);
-        builder.define(DATA_FUEL, 0);
-        builder.define(DATA_CAPACITY_LEVEL, 0);
-        builder.define(DATA_CONSERVATION_LEVEL, 0);
-        builder.define(DATA_ETERNAL_BATTERY, false);
-        builder.define(DATA_DRILL_ARMED, false); // Default OFF so driving near base never breaks walls accidentally
-        builder.define(DATA_PITCH_MODE, PITCH_LEVEL);
-        builder.define(DATA_HEADLIGHT, false);
-        builder.define(DATA_PAVE_ENABLED, false);
-        builder.define(DATA_SURGE_TICKS, 0);
-        builder.define(DATA_THROTTLE, 0.0F);
-        builder.define(DATA_STEER, 0.0F);
-        builder.define(DATA_FORTUNE, 0);
-        builder.define(DATA_SILK, false);
-        builder.define(DATA_EFFICIENCY, 0);
-        builder.define(DATA_SWEEPING, 0);
-        builder.define(DATA_UNBREAKING, 0);
-        builder.define(DATA_DISABLED, false);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_PARTS, PART_ALL);
+        this.entityData.define(DATA_CHEST_COUNT, 0);
+        this.entityData.define(DATA_FUEL, 0);
+        this.entityData.define(DATA_CAPACITY_LEVEL, 0);
+        this.entityData.define(DATA_CONSERVATION_LEVEL, 0);
+        this.entityData.define(DATA_ETERNAL_BATTERY, false);
+        this.entityData.define(DATA_DRILL_ARMED, false); // Default OFF so driving near base never breaks walls accidentally
+        this.entityData.define(DATA_PITCH_MODE, PITCH_LEVEL);
+        this.entityData.define(DATA_HEADLIGHT, false);
+        this.entityData.define(DATA_PAVE_ENABLED, false);
+        this.entityData.define(DATA_SURGE_TICKS, 0);
+        this.entityData.define(DATA_THROTTLE, 0.0F);
+        this.entityData.define(DATA_STEER, 0.0F);
+        this.entityData.define(DATA_FORTUNE, 0);
+        this.entityData.define(DATA_SILK, false);
+        this.entityData.define(DATA_EFFICIENCY, 0);
+        this.entityData.define(DATA_SWEEPING, 0);
+        this.entityData.define(DATA_UNBREAKING, 0);
+        this.entityData.define(DATA_DISABLED, false);
     }
 
     public boolean isDisabled() { return entityData.get(DATA_DISABLED); }
@@ -487,34 +487,33 @@ public class GeoDrillerEntity extends Mob {
     }
 
     private boolean applyEnchantedBook(ServerLevel sl, ItemStack book, Player player) {
-        ItemEnchantments stored = EnchantmentHelper.getEnchantmentsForCrafting(book);
+        Map<Enchantment, Integer> stored = EnchantmentHelper.getEnchantments(book);
         if (stored.isEmpty()) return false;
-        var reg = sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
         boolean upgraded = false;
 
-        int fort = stored.getLevel(reg.getHolderOrThrow(Enchantments.FORTUNE));
+        int fort = stored.getOrDefault(Enchantments.BLOCK_FORTUNE, 0);
         if (fort > getFortuneLevel()) {
             entityData.set(DATA_FORTUNE, Math.min(3, fort));
             entityData.set(DATA_SILK, false); // Fortune & Silk Touch mutually exclusive
             upgraded = true;
         }
-        int silk = stored.getLevel(reg.getHolderOrThrow(Enchantments.SILK_TOUCH));
+        int silk = stored.getOrDefault(Enchantments.SILK_TOUCH, 0);
         if (silk > 0 && !hasSilkTouch()) {
             entityData.set(DATA_SILK, true);
             entityData.set(DATA_FORTUNE, 0);
             upgraded = true;
         }
-        int eff = stored.getLevel(reg.getHolderOrThrow(Enchantments.EFFICIENCY));
+        int eff = stored.getOrDefault(Enchantments.BLOCK_EFFICIENCY, 0);
         if (eff > getEfficiencyLevel()) {
             entityData.set(DATA_EFFICIENCY, Math.min(5, eff));
             upgraded = true;
         }
-        int sweep = stored.getLevel(reg.getHolderOrThrow(Enchantments.SWEEPING_EDGE));
+        int sweep = stored.getOrDefault(Enchantments.SWEEPING_EDGE, 0);
         if (sweep > getSweepingLevel()) {
             entityData.set(DATA_SWEEPING, Math.min(3, sweep));
             upgraded = true;
         }
-        int unb = stored.getLevel(reg.getHolderOrThrow(Enchantments.UNBREAKING));
+        int unb = stored.getOrDefault(Enchantments.UNBREAKING, 0);
         if (unb > getUnbreakingLevel()) {
             entityData.set(DATA_UNBREAKING, Math.min(3, unb));
             upgraded = true;
@@ -985,11 +984,10 @@ public class GeoDrillerEntity extends Mob {
 
     private ItemStack buildVirtualPickaxe(ServerLevel sl) {
         ItemStack pick = new ItemStack(Items.NETHERITE_PICKAXE);
-        var reg = sl.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
         if (hasSilkTouch()) {
-            pick.enchant(reg.getHolderOrThrow(Enchantments.SILK_TOUCH), 1);
+            pick.enchant(Enchantments.SILK_TOUCH, 1);
         } else if (getFortuneLevel() > 0) {
-            pick.enchant(reg.getHolderOrThrow(Enchantments.FORTUNE), getFortuneLevel());
+            pick.enchant(Enchantments.BLOCK_FORTUNE, getFortuneLevel());
         }
         return pick;
     }
@@ -1180,7 +1178,7 @@ public class GeoDrillerEntity extends Mob {
         if (slots > 0) {
             for (int i = 0; i < slots && !stack.isEmpty(); i++) {
                 ItemStack cur = cargo.getItem(i);
-                if (!cur.isEmpty() && ItemStack.isSameItemSameComponents(cur, stack) && cur.getCount() < cur.getMaxStackSize()) {
+                if (!cur.isEmpty() && ItemStack.isSameItemSameTags(cur, stack) && cur.getCount() < cur.getMaxStackSize()) {
                     int add = Math.min(stack.getCount(), cur.getMaxStackSize() - cur.getCount());
                     cur.grow(add);
                     stack.shrink(add);
@@ -1222,7 +1220,8 @@ public class GeoDrillerEntity extends Mob {
             if (!s.isEmpty()) {
                 CompoundTag itemTag = new CompoundTag();
                 itemTag.putByte("Slot", (byte) i);
-                items.add(s.save(this.registryAccess(), itemTag));
+                s.save(itemTag);
+                items.add(itemTag);
             }
         }
         tag.put("Cargo", items);
@@ -1257,7 +1256,7 @@ public class GeoDrillerEntity extends Mob {
                 CompoundTag itemTag = items.getCompound(i);
                 int slot = itemTag.getByte("Slot") & 255;
                 if (slot < cargo.getContainerSize()) {
-                    cargo.setItem(slot, ItemStack.parse(this.registryAccess(), itemTag).orElse(ItemStack.EMPTY));
+                    cargo.setItem(slot, ItemStack.of(itemTag));
                 }
             }
         }

@@ -52,10 +52,10 @@ public class WindCurrentEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_RADIUS, 2.6F);
-        builder.define(DATA_HEIGHT, 9.5F);
-        builder.define(DATA_MAX_LIFE, 320);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_RADIUS, 2.6F);
+        this.entityData.define(DATA_HEIGHT, 9.5F);
+        this.entityData.define(DATA_MAX_LIFE, 320);
     }
 
     public float getRadius() { return entityData.get(DATA_RADIUS); }

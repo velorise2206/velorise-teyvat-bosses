@@ -35,7 +35,7 @@ public class ThunderCageEntity extends Entity {
         this.target = target;
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    @Override protected void defineSynchedData() {}
 
     @Override
     public void tick() {

@@ -44,7 +44,7 @@ public class ThunderWallEntity extends Entity {
 
     public void setMoveDir(Vec3 dir) { this.moveDir = dir; }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    @Override protected void defineSynchedData() {}
 
     @Override
     public void tick() {

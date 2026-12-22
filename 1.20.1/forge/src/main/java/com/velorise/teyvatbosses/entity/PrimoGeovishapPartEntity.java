@@ -59,9 +59,9 @@ public class PrimoGeovishapPartEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_PART_KIND, PART_HEAD);
-        builder.define(DATA_PARENT_ID, -1);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_PART_KIND, PART_HEAD);
+        this.entityData.define(DATA_PARENT_ID, -1);
     }
 
     @Override

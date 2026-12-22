@@ -52,9 +52,9 @@ public class AnemoWindOrbEntity extends Entity {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        builder.define(DATA_IS_REVIVAL, false);
-        builder.define(DATA_RECALLING, false);
+    protected void defineSynchedData() {
+        this.entityData.define(DATA_IS_REVIVAL, false);
+        this.entityData.define(DATA_RECALLING, false);
     }
 
     public boolean isRevivalCrystal() { return entityData.get(DATA_IS_REVIVAL); }

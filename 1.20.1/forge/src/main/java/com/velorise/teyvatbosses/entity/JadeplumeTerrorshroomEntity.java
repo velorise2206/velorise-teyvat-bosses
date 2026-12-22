@@ -201,17 +201,17 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {
-        super.defineSynchedData(builder);
-        builder.define(DATA_ANIM_STATE, STATE_IDLE);
-        builder.define(DATA_STATE_TICKS, 0);
-        builder.define(DATA_ELEMENTAL_STATE, ELEMENTAL_NORMAL);
-        builder.define(DATA_HAS_TARGET, false);
-        builder.define(DATA_TELEGRAPH_X, 0.0F);
-        builder.define(DATA_TELEGRAPH_Y, 0.0F);
-        builder.define(DATA_TELEGRAPH_Z, 0.0F);
-        builder.define(DATA_TELEGRAPH_YAW, 0.0F);
-        builder.define(DATA_ANIM_EPOCH, 0);
+    protected void defineSynchedData() {
+        super.defineSynchedData();
+        this.entityData.define(DATA_ANIM_STATE, STATE_IDLE);
+        this.entityData.define(DATA_STATE_TICKS, 0);
+        this.entityData.define(DATA_ELEMENTAL_STATE, ELEMENTAL_NORMAL);
+        this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_TELEGRAPH_X, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_Y, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_Z, 0.0F);
+        this.entityData.define(DATA_TELEGRAPH_YAW, 0.0F);
+        this.entityData.define(DATA_ANIM_EPOCH, 0);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
@@ -291,7 +291,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public boolean isPushable() { return false; }
 
     @Override
-    public boolean canBeLeashed() { return false; }
+    public boolean canBeLeashed(Player player) { return false; }
 
     @Override
     public boolean startRiding(Entity vehicle, boolean force) { return false; }
