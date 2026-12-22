@@ -19,6 +19,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -63,6 +64,10 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         final float[] tailLag = new float[4];
         float frozenClipSec = 0.0F;
         boolean wasHitstop = false;
+        float smoothBreathYaw = 0.0F;
+        float smoothBreathPitch = 10.0F;
+        float lastBreathClientSec = -1.0F;
+        boolean hasBreathAim = false;
     }
 
     public PrimoGeovishapRenderer(EntityRendererProvider.Context ctx) {
@@ -157,10 +162,31 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         } else {
             ws.wasHitstop = false;
         }
+        float effectiveLookYaw = headLookYaw;
+        float effectiveLookPitch = headLookPitch;
+        if (animId == PrimoGeovishapEntity.ANIM_ELEMENTAL_BREATH) {
+            float targetBreathYaw = entity.getBreathAimYaw();
+            float targetBreathPitch = entity.getBreathAimPitch();
+            if (!ws.hasBreathAim || ws.lastBreathClientSec < 0.0F || clientSec < ws.lastBreathClientSec || (clientSec - ws.lastBreathClientSec) > 0.35F) {
+                ws.smoothBreathYaw = targetBreathYaw;
+                ws.smoothBreathPitch = targetBreathPitch;
+                ws.hasBreathAim = true;
+            } else {
+                float dtB = Math.max(1.0E-4F, clientSec - ws.lastBreathClientSec);
+                float dampB = 1.0F - (float) Math.exp(-dtB * 18.0D);
+                ws.smoothBreathYaw = Mth.rotLerp(dampB, ws.smoothBreathYaw, targetBreathYaw);
+                ws.smoothBreathPitch = Mth.lerp(dampB, ws.smoothBreathPitch, targetBreathPitch);
+            }
+            ws.lastBreathClientSec = clientSec;
+            effectiveLookYaw = Mth.clamp(Mth.wrapDegrees(ws.smoothBreathYaw - bodyYaw), -68.0F, 68.0F);
+            effectiveLookPitch = Mth.clamp(ws.smoothBreathPitch, -24.0F, 42.0F);
+        } else {
+            ws.hasBreathAim = false;
+        }
         PrimoGeovishapAnimations.BlendState blend = blendStates.computeIfAbsent(
                 entity, k -> new PrimoGeovishapAnimations.BlendState());
         PrimoGeovishapAnimations.applyBlended(
-                model, blend, clip, evalClipSec, clientSec, headLookYaw, headLookPitch,
+                model, blend, clip, evalClipSec, clientSec, effectiveLookYaw, effectiveLookPitch,
                 ws.walkPhase, isLocomotion ? ws.walkAmount : 0.0F);
         applyQuadrupedFootIK(entity, ws, animId, bodyYaw, partialTicks);
         applyTailYawLag(entity, ws, animId);
@@ -278,9 +304,11 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
             renderShieldCounterBeam(entity, poseStack, lvc, animTick, partialTicks, rgb);
         }
 
-        // 5. Elemental Breath: Mouth-anchored 3D volumetric sweeping beam + pulsing rings
+        // 5. Elemental Breath: Exact FK mouth-anchored 3D volumetric beam parallel to live snout aim
         if (animId == PrimoGeovishapEntity.ANIM_ELEMENTAL_BREATH && animTick >= 22 && animTick <= 63) {
-            renderElementalBreathVfx(poseStack, lvc, animTick, partialTicks, clientSec, bodyYaw, rgb);
+            Vector4f mouthOffset = computeMouthWorldOffset(model, bodyYaw);
+            renderElementalBreathVfx(poseStack, lvc, animTick, partialTicks, clientSec,
+                    mouthOffset, ws.smoothBreathYaw, ws.smoothBreathPitch, rgb);
         }
 
         // 6. Golden Geo Ground Shockwaves on heavy slams (Combo Hit 3, Burrow emerge, Primeval Spring)
@@ -625,22 +653,39 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
      *   <li>Soft radial mouth-throat swirl + billowing ground-contact splash flare (zero blocky octahedron!).</li>
      * </ul>
      */
+    private static void mulModelPart(Matrix4f mat, net.minecraft.client.model.geom.ModelPart part) {
+        if (part == null) return;
+        mat.translate(part.x / 16.0F, part.y / 16.0F, part.z / 16.0F);
+        if (part.zRot != 0.0F) mat.rotateZ(part.zRot);
+        if (part.yRot != 0.0F) mat.rotateY(part.yRot);
+        if (part.xRot != 0.0F) mat.rotateX(part.xRot);
+    }
+
+    /** Exact Forward-Kinematics world offset of the open mouth throat/snout center from the live posed model. */
+    private static Vector4f computeMouthWorldOffset(PrimoGeovishapModel<?> model, float bodyYaw) {
+        Matrix4f m = new Matrix4f();
+        m.rotateY((180.0F - bodyYaw) * Mth.DEG_TO_RAD);
+        m.scale(-BOSS_SCALE, -BOSS_SCALE, BOSS_SCALE);
+        m.translate(0.0F, -1.501F, 0.0F);
+        mulModelPart(m, model.getBone("root"));
+        mulModelPart(m, model.getBone("body"));
+        mulModelPart(m, model.getBone("torso"));
+        mulModelPart(m, model.getBone("neck"));
+        mulModelPart(m, model.getBone("head"));
+        // Dead-center between upper snout and open lower jaw on v6.1 model
+        return new Vector4f(0.0F, 2.2F / 16.0F, -10.2F / 16.0F, 1.0F).mul(m);
+    }
+
     private static void renderElementalBreathVfx(PoseStack poseStack, VertexConsumer lvc, int animTick,
-                                                 float partialTicks, float clientSec, float bodyYaw, int[] rgb) {
+                                                 float partialTicks, float clientSec,
+                                                 Vector4f mouthOffset, float breathYaw, float breathPitch, int[] rgb) {
         float progress = Mth.clamp((animTick - 22 + partialTicks) / 40.0F, 0.0F, 1.0F);
-        // 1:1 synchronized with build_attack_elemental_breath (-46 -> +46) & server tickElementalBreath!
-        float sweepYaw = bodyYaw + Mth.lerp(progress, 46.0F, -46.0F);
         float fade = (progress < 0.08F) ? (progress / 0.08F) : (progress > 0.90F ? (1.0F - progress) / 0.10F : 1.0F);
         poseStack.pushPose();
-        // Offset beam origin slightly along swung neck/snout axis so torrent emerges dead-center from open jaws
-        float sweepRelDeg = Mth.lerp(progress, 46.0F, -46.0F);
-        // Anchor directly inside the open snout tip (follows neck+head sweep yaw with zero floating gap!)
-        float pivotYawRad = (float) Math.toRadians(bodyYaw + sweepRelDeg * 0.68F);
-        double mouthAnchorX = -Math.sin(pivotYawRad) * 2.05D;
-        double mouthAnchorZ = Math.cos(pivotYawRad) * 2.05D;
-        poseStack.translate(mouthAnchorX * 2.0D, 1.82D * 2.0D, mouthAnchorZ * 2.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - sweepYaw));
-        poseStack.mulPose(Axis.XP.rotationDegrees(-11.0F));
+        // Anchored directly inside the live FK mouth bone & oriented 100% parallel to the head/snout aim!
+        poseStack.translate(mouthOffset.x, mouthOffset.y, mouthOffset.z);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - breathYaw));
+        poseStack.mulPose(Axis.XP.rotationDegrees(-breathPitch));
         Matrix4f mat = poseStack.last().pose();
 
         int lr = Math.min(255, rgb[0] + 65);

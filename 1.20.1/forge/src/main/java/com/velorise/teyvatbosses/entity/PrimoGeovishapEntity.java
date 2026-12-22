@@ -123,6 +123,10 @@ public class PrimoGeovishapEntity extends Monster {
             SynchedEntityData.defineId(PrimoGeovishapEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<CompoundTag> DATA_COUNTER_BEAM =
             SynchedEntityData.defineId(PrimoGeovishapEntity.class, EntityDataSerializers.COMPOUND_TAG);
+    private static final EntityDataAccessor<Float> DATA_BREATH_YAW =
+            SynchedEntityData.defineId(PrimoGeovishapEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_BREATH_PITCH =
+            SynchedEntityData.defineId(PrimoGeovishapEntity.class, EntityDataSerializers.FLOAT);
 
     private final ServerBossEvent bossEvent = new ServerBossEvent(
             Component.translatable("entity.velorise_teyvat_bosses.primo_geovishap"),
@@ -230,6 +234,8 @@ public class PrimoGeovishapEntity extends Monster {
         this.entityData.define(DATA_CLEAVE_TZ, 0.0F);
         this.entityData.define(DATA_STONES_NBT, new CompoundTag());
         this.entityData.define(DATA_COUNTER_BEAM, new CompoundTag());
+        this.entityData.define(DATA_BREATH_YAW, 0.0F);
+        this.entityData.define(DATA_BREATH_PITCH, 10.0F);
     }
 
     public int getBossState() { return entityData.get(DATA_STATE); }
@@ -266,6 +272,8 @@ public class PrimoGeovishapEntity extends Monster {
     public float getCleaveTargetZ() { return entityData.get(DATA_CLEAVE_TZ); }
     public CompoundTag getStonesTag() { return entityData.get(DATA_STONES_NBT); }
     public CompoundTag getCounterBeamTag() { return entityData.get(DATA_COUNTER_BEAM); }
+    public float getBreathAimYaw() { return entityData.get(DATA_BREATH_YAW); }
+    public float getBreathAimPitch() { return entityData.get(DATA_BREATH_PITCH); }
 
     public boolean isNearDeathPhase() {
         return getHealth() <= getMaxHealth() * 0.20F;
@@ -1417,37 +1425,83 @@ public class PrimoGeovishapEntity extends Monster {
         if (stateTick >= 64) finishAttack(46);
     }
 
+    private Vec3 getBreathMouthWorldPos(float aimYawDeg) {
+        float bodyRad = getYRot() * Mth.DEG_TO_RAD;
+        float aimRad = aimYawDeg * Mth.DEG_TO_RAD;
+        // Matches v6.1 model neck/head snout tip at BOSS_SCALE=2.70F
+        double sx = -Math.sin(bodyRad) * 2.15D - Math.sin(aimRad) * 2.35D;
+        double sz =  Math.cos(bodyRad) * 2.15D + Math.cos(aimRad) * 2.35D;
+        return new Vec3(getX() + sx, getY() + 4.75D, getZ() + sz);
+    }
+
     private void tickElementalBreath(ServerLevel sl, LivingEntity target) {
         setDeltaMovement(getDeltaMovement().x * 0.6D, getDeltaMovement().y, getDeltaMovement().z * 0.6D);
-        if (stateTick < 21) faceTargetSmooth(target, 6.5F);
+
+        float curYaw = (stateTick <= 1) ? getYRot() : entityData.get(DATA_BREATH_YAW);
+        float curPitch = (stateTick <= 1) ? 10.0F : entityData.get(DATA_BREATH_PITCH);
+
+        if (stateTick < 22) {
+            faceTargetSmooth(target, 7.0F);
+        } else if (stateTick <= 62 && target != null && target.isAlive()) {
+            // Gently pivot body if target strafes far around flank while head tracks smoothly
+            faceTargetSmooth(target, 1.8F);
+        }
+
+        if (target != null && target.isAlive() && stateTick <= 64) {
+            Vec3 mouthPos = getBreathMouthWorldPos(curYaw);
+            double tx = target.getX() - mouthPos.x;
+            double ty = (target.getY() + target.getBbHeight() * 0.55D) - mouthPos.y;
+            double tz = target.getZ() - mouthPos.z;
+            double horiz = Math.max(0.5D, Math.hypot(tx, tz));
+            float desiredYaw = (float) (Math.atan2(tz, tx) * Mth.RAD_TO_DEG) - 90.0F;
+            float desiredPitch = Mth.clamp((float) (-Math.atan2(ty, horiz) * Mth.RAD_TO_DEG), -22.0F, 38.0F);
+
+            // Fast lock-on during inhale (0..21) right onto target, then weighty dodgeable tracking during active breath (22..64)
+            float maxYawStep = (stateTick < 22) ? 10.0F : 3.2F;
+            float maxPitchStep = (stateTick < 22) ? 6.5F : 2.4F;
+            float dYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - curYaw), -maxYawStep, maxYawStep);
+            float dPitch = Mth.clamp(desiredPitch - curPitch, -maxPitchStep, maxPitchStep);
+
+            float nextYaw = curYaw + dYaw;
+            // Clamp head yaw within natural +-62 deg of body orientation
+            float relYaw = Mth.clamp(Mth.wrapDegrees(nextYaw - getYRot()), -62.0F, 62.0F);
+            curYaw = getYRot() + relYaw;
+            curPitch = Mth.clamp(curPitch + dPitch, -22.0F, 38.0F);
+        }
+        entityData.set(DATA_BREATH_YAW, curYaw);
+        entityData.set(DATA_BREATH_PITCH, curPitch);
+
         if (stateTick == 23) {
-            sl.playSound(null, getX(), getY() + 2.4D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.9F, 0.70F);
+            sl.playSound(null, getX(), getY() + 4.4D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.9F, 0.70F);
         }
         if (stateTick >= 22 && stateTick <= 62) {
-            float progress = (stateTick - 22) / 40.0F;
-            float sweepYaw = getYRot() + Mth.lerp(progress, 46.0F, -46.0F);
-            Vec3 aim = Vec3.directionFromRotation(0.0F, sweepYaw);
+            Vec3 mouthPos = getBreathMouthWorldPos(curYaw);
+            Vec3 aim = Vec3.directionFromRotation(curPitch, curYaw);
             ParticleOptions secondary = switch (getInfusion()) {
                 case INFUSION_HYDRO -> ParticleTypes.BUBBLE_POP;
                 case INFUSION_CRYO -> ParticleTypes.CLOUD;
                 case INFUSION_ELECTRO -> ParticleTypes.END_ROD;
                 default -> ParticleTypes.LARGE_SMOKE;
             };
-            for (int d = 3; d <= 16; d += 2) {
-                double beamY = Math.max(0.45D, 2.25D - d * 0.095D);
-                double spread = 0.28D + d * 0.055D;
-                Vec3 pt = position().add(aim.scale(d)).add(0.0D, beamY, 0.0D);
+            double floorY = getY() + 0.35D;
+            Vec3 impactPt = mouthPos.add(aim.scale(14.5D));
+            for (int d = 1; d <= 15; d += 2) {
+                Vec3 pt = mouthPos.add(aim.scale(d));
+                double spread = 0.24D + d * 0.055D;
+                if (pt.y <= floorY) {
+                    impactPt = new Vec3(pt.x, floorY, pt.z);
+                    sl.sendParticles(infusionParticle(), pt.x, floorY, pt.z, 8, spread * 1.1D, 0.35D, spread * 1.1D, 0.10D);
+                    break;
+                }
                 sl.sendParticles(infusionParticle(), pt.x, pt.y, pt.z, 6, spread, spread * 0.7D, spread, 0.08D);
                 if (d % 4 == 1) {
                     sl.sendParticles(secondary, pt.x, pt.y, pt.z, 2, spread * 0.8D, 0.35D, spread * 0.8D, 0.04D);
                 }
             }
-            // Genshin-style billowing ground-impact elemental spray along the floor contact zone
-            Vec3 impact = position().add(aim.scale(13.8D));
-            sl.sendParticles(infusionParticle(), impact.x, getY() + 0.35D, impact.z, 10, 1.1D, 0.45D, 1.1D, 0.12D);
-            sl.sendParticles(secondary, impact.x, getY() + 0.55D, impact.z, 4, 0.9D, 0.35D, 0.9D, 0.05D);
+            sl.sendParticles(infusionParticle(), impactPt.x, Math.max(floorY, impactPt.y), impactPt.z, 8, 0.95D, 0.40D, 0.95D, 0.11D);
+            sl.sendParticles(secondary, impactPt.x, Math.max(floorY + 0.2D, impactPt.y), impactPt.z, 3, 0.8D, 0.35D, 0.8D, 0.05D);
             if ((stateTick - 22) % 6 == 0) {
-                dealBeamSweepDamage(sl, aim, 16.5D, 2.6D, 11.5F);
+                dealBeamSweepDamage(sl, mouthPos, aim, 16.5D, 2.4D, 11.5F);
             }
         }
         if (stateTick >= 84) finishAttack(48);
@@ -1583,14 +1637,15 @@ public class PrimoGeovishapEntity extends Monster {
         }
     }
 
-    private void dealBeamSweepDamage(ServerLevel sl, Vec3 aimDir, double range, double halfWidth, float dmg) {
-        AABB box = getBoundingBox().inflate(range, 4.0D, range);
+    private void dealBeamSweepDamage(ServerLevel sl, Vec3 origin, Vec3 aimDir, double range, double halfWidth, float dmg) {
+        AABB box = getBoundingBox().inflate(range, 8.0D, range);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (e == this || !e.isAlive()) continue;
-            Vec3 rel = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
+            Vec3 center = e.position().add(0.0D, e.getBbHeight() * 0.5D, 0.0D);
+            Vec3 rel = center.subtract(origin);
             double along = rel.dot(aimDir);
-            if (along < 1.5D || along > range) continue;
-            double perpSq = rel.lengthSqr() - along * along;
+            if (along < 0.5D || along > range) continue;
+            double perpSq = Math.max(0.0D, rel.lengthSqr() - along * along);
             if (perpSq <= halfWidth * halfWidth) {
                 applyElementalOrPhysicalHit(sl, e, dmg, true);
             }

@@ -184,22 +184,45 @@ public final class PrimoGeovishapAnimations {
         // Continuous additive breathing & subtle tail life across all living states
         if (!"death".equals(clipName) && !"dormant_sleep".equals(clipName)) {
             applyLivingMicroMotion(model, continuousClientSeconds);
-            // Full headLook during idle/walk; damped 28% tracking during melee/roar attacks for natural cohesion
-            boolean lockHead = "attack_elemental_breath".equals(clipName) || "attack_burrow".equals(clipName)
-                    || "countered_stagger".equals(clipName);
-            float lookWeight = isLocomotion ? 1.0F : (lockHead ? 0.0F : 0.28F);
-            if (lookWeight > 0.01F) {
-                float yawRad = Mth.clamp(headLookYawDeg, -42.0F, 42.0F) * DEG * lookWeight;
-                float pitchRad = Mth.clamp(headLookPitchDeg, -18.0F, 18.0F) * DEG * lookWeight;
-                ModelPart neck = model.getBone("neck");
-                ModelPart head = model.getBone("head");
-                if (neck != null) {
-                    neck.yRot += yawRad * 0.35F;
-                    neck.xRot += pitchRad * 0.28F;
+            if ("attack_elemental_breath".equals(clipName)) {
+                // Code-driven 1:1 target-tracking aim: torso + neck + head sum to exact (headLookYawDeg, headLookPitchDeg)
+                // so the open snout/mouth axis stays 100% parallel to the elemental breath stream!
+                float rampIn = Mth.clamp((clipSeconds - 0.20F) / 0.85F, 0.0F, 1.0F);
+                float rampOut = 1.0F - Mth.clamp((clipSeconds - 3.20F) / 0.85F, 0.0F, 1.0F);
+                float aimEnv = (rampIn * rampIn * (3.0F - 2.0F * rampIn)) * (rampOut * rampOut * (3.0F - 2.0F * rampOut));
+                if (aimEnv > 0.005F) {
+                    float yawRad = Mth.clamp(headLookYawDeg, -68.0F, 68.0F) * DEG;
+                    float pitchRad = Mth.clamp(headLookPitchDeg, -24.0F, 42.0F) * DEG;
+                    ModelPart body = model.getBone("body");
+                    ModelPart torso = model.getBone("torso");
+                    ModelPart neck = model.getBone("neck");
+                    ModelPart head = model.getBone("head");
+                    if (torso != null) torso.yRot += yawRad * 0.22F * aimEnv;
+                    if (neck != null) neck.yRot += yawRad * 0.38F * aimEnv;
+                    if (head != null) head.yRot += yawRad * 0.40F * aimEnv;
+                    // Compensate current body/torso pitch and v6.1 snout downward tilt (0.14 rad) so mouth axis == pitchRad
+                    float basePitch = (body != null ? body.xRot : 0.0F) + (torso != null ? torso.xRot : 0.0F);
+                    float neededPitch = pitchRad - basePitch - 0.14F;
+                    if (neck != null) neck.xRot += neededPitch * 0.44F * aimEnv;
+                    if (head != null) head.xRot += neededPitch * 0.56F * aimEnv;
                 }
-                if (head != null) {
-                    head.yRot += yawRad * 0.55F;
-                    head.xRot += pitchRad * 0.48F;
+            } else {
+                // Full headLook during idle/walk; damped 28% tracking during melee/roar attacks for natural cohesion
+                boolean lockHead = "attack_burrow".equals(clipName) || "countered_stagger".equals(clipName);
+                float lookWeight = isLocomotion ? 1.0F : (lockHead ? 0.0F : 0.28F);
+                if (lookWeight > 0.01F) {
+                    float yawRad = Mth.clamp(headLookYawDeg, -42.0F, 42.0F) * DEG * lookWeight;
+                    float pitchRad = Mth.clamp(headLookPitchDeg, -18.0F, 18.0F) * DEG * lookWeight;
+                    ModelPart neck = model.getBone("neck");
+                    ModelPart head = model.getBone("head");
+                    if (neck != null) {
+                        neck.yRot += yawRad * 0.35F;
+                        neck.xRot += pitchRad * 0.28F;
+                    }
+                    if (head != null) {
+                        head.yRot += yawRad * 0.55F;
+                        head.xRot += pitchRad * 0.48F;
+                    }
                 }
             }
         }
@@ -372,11 +395,11 @@ public final class PrimoGeovishapAnimations {
             float beamEnv = acCullWindow(clipSec, 1.08F, 3.12F, 2.8F);
             if (beamEnv > 0.01F) {
                 if (head != null) {
-                    head.xRot += acWalkValue(ticks, beamEnv, 2.0F, 1.0F, 0.045F, false);
-                    head.yRot += acWalkValue(ticks, beamEnv, 2.0F, 2.2F, 0.040F, false);
+                    head.xRot += acWalkValue(ticks, beamEnv, 2.0F, 1.0F, 0.014F, false);
+                    head.yRot += acWalkValue(ticks, beamEnv, 2.0F, 2.2F, 0.014F, false);
                 }
-                if (jaw != null) jaw.xRot += acWalkValue(ticks, beamEnv, 2.4F, 0.4F, 0.065F, false);
-                if (neck != null) neck.zRot += acWalkValue(ticks, beamEnv, 1.2F, -2.0F, 0.040F, false);
+                if (jaw != null) jaw.xRot += acWalkValue(ticks, beamEnv, 2.4F, 0.4F, 0.072F, false);
+                if (neck != null) neck.zRot += acWalkValue(ticks, beamEnv, 1.2F, -2.0F, 0.028F, false);
             }
         } else if ("spawn_awaken".equals(clipName)) {
             float roarEnv = acCullWindow(clipSec, 1.75F, 2.70F, 2.2F);
@@ -1142,13 +1165,14 @@ public final class PrimoGeovishapAnimations {
         // Distinct inhale pullback (0.55..0.90s) -> lunge down into 1:1 synced sweeping beam (1.10s -50deg -> 2.10s 0 -> 3.10s +50deg) -> settle
         float[] t = f(0.0F, 0.55F, 0.90F, 1.10F, 1.60F, 2.10F, 2.60F, 3.10F, 3.65F, 4.20F);
         c.pos("body", t,
-                f(0, -0.5F, -0.8F, -1.0F, -0.5F, 0.0F, 0.5F, 1.0F, 0.3F, 0),
-                f(0, -0.8F, -0.6F, -2.4F, -2.6F, -2.6F, -2.6F, -2.4F, -1.0F, 0),
-                f(0,  3.2F,  4.4F,  2.2F,  2.4F,  2.6F,  2.4F,  2.2F,  0.8F, 0));
-        c.rot("torso", t, f(0, 8, 12, 1, 1, 1, 1, 1, -2, 0), f(0, -10, -15, -16, -8, 0, 8, 16, 4, 0), f(0, 2.0F, 3.2F, 4.0F, 2.0F, 0, -2.0F, -4.0F, 0, 0));
-        c.rot("neck", t, f(0, 14, 20, -6, -7, -8, -7, -6, -1, 0), f(0, -14, -19, -20, -10, 0, 10, 20, 6, 0), f(0,0,0,0,0,0,0,0,0,0));
-        c.rot("head", t, f(0, 10, 14, -5, -6, -7, -6, -5, 0, 0), f(0, -12, -15, -16, -8, 0, 8, 16, 4, 0), f(0,0,0,0,0,0,0,0,0,0));
-        c.rot("jaw", t, f(0, 24, 40, 56, 58, 58, 58, 52, 14, 0), f(0,0,0,0,0,0,0,0,0,0), f(0,0,0,0,0,0,0,0,0,0));
+                f(0, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0),
+                f(0, -0.6F, -0.4F, -2.0F, -2.2F, -2.2F, -2.2F, -2.0F, -0.8F, 0),
+                f(0,  3.2F,  4.4F,  1.6F,  1.8F,  2.0F,  1.8F,  1.6F,  0.6F, 0));
+        // Yaw/pitch aim is now driven 100% dynamically in code toward live target; clip handles inhale pullback + braced recoil!
+        c.rot("torso", t, f(0, 8, 12, 0, 0, 0, 0, 0, -2, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        c.rot("neck",  t, f(0, 12, 16, 0, 0, 0, 0, 0, -1, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        c.rot("head",  t, f(0,  8, 10, 0, 0, 0, 0, 0,  0, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
+        c.rot("jaw",   t, f(0, 22, 38, 56, 58, 58, 58, 54, 14, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0), f(0, 0, 0, 0, 0, 0, 0, 0, 0, 0));
         // Braced wide quadruped stance: all 4 paws stay SOLIDLY PLANTED on Y~23-24
         c.rot("arm_left", t, f(0, -6, -8, -6, -6, -6, -6, -5, -2, 0), f(0,0,0,0,0,0,0,0,0,0), f(0, 8, 10, 12, 14, 14, 14, 12, 4, 0));
         c.rot("forearm_left", t, f(0, 8, 10, 8, 8, 8, 8, 6, 2, 0), f(0,0,0,0,0,0,0,0,0,0), f(0, -6, -8, -10, -12, -12, -12, -10, -3, 0));
