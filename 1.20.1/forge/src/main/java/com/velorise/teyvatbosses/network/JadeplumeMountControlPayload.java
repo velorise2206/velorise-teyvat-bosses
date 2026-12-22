@@ -1,18 +1,14 @@
 package com.velorise.teyvatbosses.network;
 
-import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
  * C2S control packet for {@link JadeplumeMountEntity}:
  * jump, sprint, LMB peck/barrage, RMB charge/spore-nova, and C Activated Overdrive.
  */
-public record JadeplumeMountControlPayload(int action) implements CustomPacketPayload {
+public record JadeplumeMountControlPayload(int action) {
 
     public static final int ACTION_JUMP               = 1;
     public static final int ACTION_SPRINT_START       = 4;
@@ -24,19 +20,12 @@ public record JadeplumeMountControlPayload(int action) implements CustomPacketPa
     public static final int ACTION_RMB_SPORE_NOVA     = 10;
     public static final int ACTION_OVERDRIVE          = 11;
 
-    public static final Type<JadeplumeMountControlPayload> TYPE =
-            new Type<>(TeyvatBossesConstants.id("jadeplume_mount_control"));
+    public static void encode(JadeplumeMountControlPayload payload, FriendlyByteBuf buf) {
+        buf.writeVarInt(payload.action);
+    }
 
-    public static final StreamCodec<ByteBuf, JadeplumeMountControlPayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    ByteBufCodecs.VAR_INT,
-                    JadeplumeMountControlPayload::action,
-                    JadeplumeMountControlPayload::new
-            );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static JadeplumeMountControlPayload decode(FriendlyByteBuf buf) {
+        return new JadeplumeMountControlPayload(buf.readVarInt());
     }
 
     public static void handleOnServer(JadeplumeMountControlPayload payload, ServerPlayer player) {

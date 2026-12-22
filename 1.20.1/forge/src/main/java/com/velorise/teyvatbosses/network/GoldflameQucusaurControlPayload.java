@@ -1,11 +1,7 @@
 package com.velorise.teyvatbosses.network;
 
-import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerPlayer;
 
 /**
@@ -14,7 +10,7 @@ import net.minecraft.server.level.ServerPlayer;
  * crosshair-aimed fireball spit (LMB tap), continuous golden flame breath (LMB hold),
  * and RMB aerial dive / ground heatwave takeoff.
  */
-public record GoldflameQucusaurControlPayload(int action) implements CustomPacketPayload {
+public record GoldflameQucusaurControlPayload(int action) {
     public static final int ACTION_SPACE_TAKEOFF = 1;
     public static final int ACTION_FIREBALL_SPIT = 2;
     public static final int ACTION_BREATH_START  = 3;
@@ -30,19 +26,12 @@ public record GoldflameQucusaurControlPayload(int action) implements CustomPacke
     public static final int ACTION_RMB_AIM_DIVE_START = 13;
     public static final int ACTION_RMB_AIM_DIVE_STOP  = 14;
 
-    public static final Type<GoldflameQucusaurControlPayload> TYPE =
-            new Type<>(TeyvatBossesConstants.id("goldflame_qucusaur_control"));
+    public static void encode(GoldflameQucusaurControlPayload payload, FriendlyByteBuf buf) {
+        buf.writeVarInt(payload.action);
+    }
 
-    public static final StreamCodec<ByteBuf, GoldflameQucusaurControlPayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    ByteBufCodecs.VAR_INT,
-                    GoldflameQucusaurControlPayload::action,
-                    GoldflameQucusaurControlPayload::new
-            );
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static GoldflameQucusaurControlPayload decode(FriendlyByteBuf buf) {
+        return new GoldflameQucusaurControlPayload(buf.readVarInt());
     }
 
     public static void handleOnServer(GoldflameQucusaurControlPayload payload, ServerPlayer player) {

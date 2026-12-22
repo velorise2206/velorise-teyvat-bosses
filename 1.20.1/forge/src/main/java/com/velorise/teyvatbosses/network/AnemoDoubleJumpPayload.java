@@ -1,12 +1,9 @@
 package com.velorise.teyvatbosses.network;
 
-import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.item.ThunderElytraHelper;
-import io.netty.buffer.ByteBuf;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -15,21 +12,17 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * C2S notification sent when a player triggers a mid-air double jump wearing {@link AnemoBootsItem}.
+ * C2S notification sent when a player triggers a mid-air double jump wearing Anemo-infused boots.
  */
-public record AnemoDoubleJumpPayload() implements CustomPacketPayload {
+public record AnemoDoubleJumpPayload() {
 
     public static final AnemoDoubleJumpPayload INSTANCE = new AnemoDoubleJumpPayload();
 
-    public static final Type<AnemoDoubleJumpPayload> TYPE =
-            new Type<>(TeyvatBossesConstants.id("anemo_double_jump"));
+    public static void encode(AnemoDoubleJumpPayload payload, FriendlyByteBuf buf) {
+    }
 
-    public static final StreamCodec<ByteBuf, AnemoDoubleJumpPayload> STREAM_CODEC =
-            StreamCodec.unit(INSTANCE);
-
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static AnemoDoubleJumpPayload decode(FriendlyByteBuf buf) {
+        return INSTANCE;
     }
 
     public static void handleOnServer(AnemoDoubleJumpPayload payload, ServerPlayer player) {
@@ -69,7 +62,7 @@ public record AnemoDoubleJumpPayload() implements CustomPacketPayload {
                 4, 0.25D, 0.05D, 0.25D, 0.03D);
 
         if (player.getRandom().nextFloat() < 0.25F) {
-            player.getItemBySlot(EquipmentSlot.FEET).hurtAndBreak(1, player, EquipmentSlot.FEET);
+            player.getItemBySlot(EquipmentSlot.FEET).hurtAndBreak(1, player, p -> p.broadcastBreakEvent(EquipmentSlot.FEET));
         }
     }
 }

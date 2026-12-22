@@ -8,7 +8,6 @@ import com.velorise.teyvatbosses.network.ThunderLeggingsDashPayload;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.function.Consumer;
@@ -19,7 +18,7 @@ import java.util.function.Consumer;
  */
 public final class AnemoBootsClientController {
 
-    private static Consumer<CustomPacketPayload> packetSender;
+    private static Consumer<Object> packetSender;
     private static boolean wasJumpDown = false;
     private static boolean wasSprintDown = false;
     private static int airJumpsRemaining = 1;
@@ -28,7 +27,7 @@ public final class AnemoBootsClientController {
 
     private AnemoBootsClientController() {}
 
-    public static void setPacketSender(Consumer<CustomPacketPayload> sender) {
+    public static void setPacketSender(Consumer<Object> sender) {
         packetSender = sender;
     }
 

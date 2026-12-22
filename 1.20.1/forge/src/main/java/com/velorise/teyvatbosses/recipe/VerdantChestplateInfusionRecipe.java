@@ -2,15 +2,15 @@ package com.velorise.teyvatbosses.recipe;
 
 import com.velorise.teyvatbosses.item.VerdantSporeHelper;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.tags.ItemTags;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.Equipable;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
-import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
@@ -30,8 +30,8 @@ public class VerdantChestplateInfusionRecipe extends CustomRecipe {
         serializerSupplier = supplier;
     }
 
-    public VerdantChestplateInfusionRecipe(CraftingBookCategory category) {
-        super(category);
+    public VerdantChestplateInfusionRecipe(ResourceLocation id, CraftingBookCategory category) {
+        super(id, category);
     }
 
     private static boolean isBeak(ItemStack stack) {
@@ -42,20 +42,24 @@ public class VerdantChestplateInfusionRecipe extends CustomRecipe {
     private static boolean isInfusableChestplate(ItemStack stack) {
         return !stack.isEmpty()
                 && ((stack.getItem() instanceof ArmorItem armor && armor.getType() == ArmorItem.Type.CHESTPLATE)
-                        || (stack.getItem() instanceof Equipable eq && eq.getEquipmentSlot() == EquipmentSlot.CHEST)
-                        || stack.is(ItemTags.CHEST_ARMOR))
+                        || (stack.getItem() instanceof Equipable eq && eq.getEquipmentSlot() == EquipmentSlot.CHEST))
                 && !VerdantSporeHelper.hasVerdantSpore(stack);
     }
 
-    private static ItemStack findChestplateInPattern(CraftingInput input) {
-        if (input.width() < 3 || input.ingredientCount() != 3) {
-            return ItemStack.EMPTY;
+    private static ItemStack findChestplateInPattern(CraftingContainer input) {
+        int w = input.getWidth();
+        int h = input.getHeight();
+        if (w < 3) return ItemStack.EMPTY;
+        int nonEmpty = 0;
+        for (int i = 0; i < input.getContainerSize(); i++) {
+            if (!input.getItem(i).isEmpty()) nonEmpty++;
         }
-        for (int r = 0; r < input.height(); r++) {
-            for (int c = 0; c <= input.width() - 3; c++) {
-                ItemStack left = input.getItem(c, r);
-                ItemStack center = input.getItem(c + 1, r);
-                ItemStack right = input.getItem(c + 2, r);
+        if (nonEmpty != 3) return ItemStack.EMPTY;
+        for (int r = 0; r < h; r++) {
+            for (int c = 0; c <= w - 3; c++) {
+                ItemStack left = input.getItem(r * w + c);
+                ItemStack center = input.getItem(r * w + c + 1);
+                ItemStack right = input.getItem(r * w + c + 2);
                 if (isBeak(left) && isInfusableChestplate(center) && isBeak(right)) {
                     return center;
                 }
@@ -65,12 +69,12 @@ public class VerdantChestplateInfusionRecipe extends CustomRecipe {
     }
 
     @Override
-    public boolean matches(CraftingInput input, Level level) {
+    public boolean matches(CraftingContainer input, Level level) {
         return !findChestplateInPattern(input).isEmpty();
     }
 
     @Override
-    public ItemStack assemble(CraftingInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(CraftingContainer input, RegistryAccess registries) {
         ItemStack chestplate = findChestplateInPattern(input);
         return chestplate.isEmpty() ? ItemStack.EMPTY : VerdantSporeHelper.infuseChestplate(chestplate);
     }

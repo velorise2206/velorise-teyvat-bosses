@@ -1,26 +1,25 @@
 package com.velorise.teyvatbosses.network;
 
-import com.velorise.teyvatbosses.TeyvatBossesConstants;
+import com.velorise.teyvatbosses.entity.RuinMechEntity;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
- * C2S payload sent when a pilot triggers one of the 6 Ruin Mech combat skills via dedicated keybinds.
+ * C2S payload sent when a pilot triggers one of the Ruin Mech combat skills.
  */
-public record RuinMechSkillPayload(int skillId) implements CustomPacketPayload {
-    public static final Type<RuinMechSkillPayload> TYPE =
-            new Type<>(TeyvatBossesConstants.id("ruin_mech_skill"));
+public record RuinMechSkillPayload(int skillId) {
 
-    public static final StreamCodec<FriendlyByteBuf, RuinMechSkillPayload> STREAM_CODEC =
-            StreamCodec.composite(
-                    ByteBufCodecs.VAR_INT, RuinMechSkillPayload::skillId,
-                    RuinMechSkillPayload::new
-            );
+    public static void encode(RuinMechSkillPayload payload, FriendlyByteBuf buf) {
+        buf.writeVarInt(payload.skillId);
+    }
 
-    @Override
-    public Type<? extends CustomPacketPayload> type() {
-        return TYPE;
+    public static RuinMechSkillPayload decode(FriendlyByteBuf buf) {
+        return new RuinMechSkillPayload(buf.readVarInt());
+    }
+
+    public static void handleOnServer(RuinMechSkillPayload payload, ServerPlayer player) {
+        if (player.getVehicle() instanceof RuinMechEntity mech) {
+            mech.tryTriggerSkill(payload.skillId());
+        }
     }
 }
