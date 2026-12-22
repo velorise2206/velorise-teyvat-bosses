@@ -239,13 +239,21 @@ public class HydroTulpaEntity extends PathfinderMob {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        this.bossEvent.addPlayer(player);
+        if (this.bossEvent.isVisible() && isAlive() && player.distanceToSqr(this) <= BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE * BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE) {
+            this.bossEvent.addPlayer(player);
+        }
     }
 
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {
         super.stopSeenByPlayer(player);
         this.bossEvent.removePlayer(player);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        BossReturnHomeHelper.clearBossBar(this.bossEvent);
+        super.remove(reason);
     }
 
     @Override
@@ -345,6 +353,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
         if (this.isOnFire()) {
             this.clearFire();
         }

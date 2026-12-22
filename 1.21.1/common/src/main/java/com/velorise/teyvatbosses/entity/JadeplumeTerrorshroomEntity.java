@@ -104,6 +104,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private final BossReturnHomeHelper returnHelper = new BossReturnHomeHelper();
     private Vec3 arenaHome = null;
     private float savedSpawnYaw = 0.0F;
+    private float yawAngularVel = 0.0F;
     private boolean spawnYawSaved = false;
     private boolean awakened = false;
     private int attackCooldown = 30;
@@ -150,7 +151,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 460.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D)
+                .add(Attributes.MOVEMENT_SPEED, 0.22D)
                 .add(Attributes.ATTACK_DAMAGE, 14.0D)
                 .add(Attributes.ARMOR, 10.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
@@ -263,13 +264,21 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossEvent.addPlayer(player);
+        if (this.bossEvent.isVisible() && isAlive() && player.distanceToSqr(this) <= BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE * BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE) {
+            this.bossEvent.addPlayer(player);
+        }
     }
 
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {
         super.stopSeenByPlayer(player);
         bossEvent.removePlayer(player);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        BossReturnHomeHelper.clearBossBar(this.bossEvent);
+        super.remove(reason);
     }
 
     @Override
@@ -411,6 +420,10 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
+            float yawRate = Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO));
+            if (onGround() && yawRate > 0.55F) {
+                this.walkAnimation.update(Math.min(0.55F, yawRate * 0.15F), 0.35F);
+            }
             spawnClientAmbientParticles();
             return;
         }
@@ -428,7 +441,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
         if (getAnimState() == STATE_SUBDUED) {
             setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
-            bossEvent.setVisible(false);
+            BossReturnHomeHelper.clearBossBar(bossEvent);
             entityData.set(DATA_HAS_TARGET, false);
             entityData.set(DATA_STATE_TICKS, getStateTicks() + 1);
             if (tickCount % 25 == 0) {
@@ -439,6 +452,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
         // Handle Defeated Collapse sequence (76 ticks = 3.80s animation)
         if (getAnimState() == STATE_DEFEATED) {
+            BossReturnHomeHelper.clearBossBar(bossEvent);
             deathTicks++;
             entityData.set(DATA_STATE_TICKS, deathTicks);
             setDeltaMovement(Vec3.ZERO);
@@ -462,6 +476,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
         bossEvent.setVisible(target != null);
+        BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
 
         if (target == null) {
             double horizDist = Math.hypot(arenaHome.x - getX(), arenaHome.z - getZ());
@@ -540,14 +555,24 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     private void tickIdle(ServerLevel sl, LivingEntity target) {
-        faceTarget(target, 10.0F);
+        double dx = target.getX() - getX();
+        double dz = target.getZ() - getZ();
+        float desiredYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
+        float yawDiff = Math.abs(Mth.wrapDegrees(desiredYaw - yBodyRot));
+        faceTarget(target, 3.6F);
         double dist = distanceTo(target);
-        if (dist > 4.8D) {
+        if (yawDiff > 28.0F) {
+            // Pivot heavily in place before striding forward — no sideways sliding
+            getNavigation().stop();
+            Vec3 dm = getDeltaMovement();
+            setDeltaMovement(dm.x * 0.52D, dm.y, dm.z * 0.52D);
+        } else if (dist > 4.8D) {
+            double alignScale = Mth.clamp(Math.cos(Math.toRadians(yawDiff)), 0.35D, 1.0D);
             if (!getNavigation().isInProgress() || tickCount % 10 == 0) {
-                getNavigation().moveTo(target, 1.12D);
+                getNavigation().moveTo(target, 0.84D * alignScale);
             }
             if (!getNavigation().isInProgress()) {
-                moveToward(target.position(), 0.30D);
+                moveToward(target.position(), 0.20D * alignScale);
             }
             if (tickCount % 12 == 0) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 0.65F, 1.15F);
@@ -968,8 +993,20 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private void faceTarget(LivingEntity target, float maxTurn) {
         double dx = target.getX() - getX();
         double dz = target.getZ() - getZ();
+        if (dx * dx + dz * dz < 0.04D) {
+            yawAngularVel *= 0.60F;
+            return;
+        }
         float desired = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
-        float next = Mth.approachDegrees(getYRot(), desired, maxTurn);
+        float diff = Mth.wrapDegrees(desired - yBodyRot);
+        if (Math.abs(diff) < 1.8F) {
+            yawAngularVel *= 0.55F;
+        } else {
+            float cap = Math.min(maxTurn, 4.2F);
+            float desiredVel = Mth.clamp(diff * 0.16F, -cap, cap);
+            yawAngularVel = Mth.clamp(yawAngularVel + Mth.clamp(desiredVel - yawAngularVel, -0.55F, 0.55F), -cap, cap);
+        }
+        float next = Mth.wrapDegrees(yBodyRot + yawAngularVel);
         setYRot(next);
         yBodyRot = next;
         yHeadRot = next;
@@ -979,8 +1016,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         Vec3 diff = dest.subtract(position());
         double horiz = Math.hypot(diff.x, diff.z);
         if (horiz > 0.25D) {
-            setDeltaMovement(diff.x / horiz * speed, getDeltaMovement().y, diff.z / horiz * speed);
-            move(MoverType.SELF, getDeltaMovement());
+            double clamped = Math.min(speed, 0.22D);
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
+            setDeltaMovement(fwd.x * clamped, getDeltaMovement().y, fwd.z * clamped);
         }
     }
 

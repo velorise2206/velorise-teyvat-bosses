@@ -139,4 +139,44 @@ public final class BossReturnHomeHelper {
         float diff = Math.abs(Mth.wrapDegrees(savedSpawnYaw - newYaw));
         return diff <= 3.0F || phaseTicks >= 35;
     }
+
+    public static final double DEFAULT_BOSS_BAR_RANGE = 48.0D;
+
+    /**
+     * Enforces strict distance & lifecycle hygiene on a boss's {@link net.minecraft.server.level.ServerBossEvent}:
+     * clears all players immediately when invisible/dead/removed, and otherwise prunes players outside
+     * {@code maxRange + 6} blocks while adding nearby players within {@code maxRange} blocks.
+     */
+    public static void syncBossBarRange(ServerLevel sl, LivingEntity boss,
+                                        net.minecraft.server.level.ServerBossEvent bossEvent,
+                                        double maxRange) {
+        if (!bossEvent.isVisible() || !boss.isAlive() || boss.isRemoved()) {
+            bossEvent.setVisible(false);
+            if (!bossEvent.getPlayers().isEmpty()) {
+                bossEvent.removeAllPlayers();
+            }
+            return;
+        }
+        if (boss.tickCount % 10 != 0 && !bossEvent.getPlayers().isEmpty()) {
+            return;
+        }
+        double addR2 = maxRange * maxRange;
+        double remR2 = (maxRange + 6.0D) * (maxRange + 6.0D);
+        for (net.minecraft.server.level.ServerPlayer sp : new java.util.ArrayList<>(bossEvent.getPlayers())) {
+            if (sp.isRemoved() || !sp.isAlive() || sp.level() != sl || sp.distanceToSqr(boss) > remR2) {
+                bossEvent.removePlayer(sp);
+            }
+        }
+        for (net.minecraft.server.level.ServerPlayer sp : sl.players()) {
+            if (!sp.isSpectator() && sp.isAlive() && sp.distanceToSqr(boss) <= addR2) {
+                bossEvent.addPlayer(sp);
+            }
+        }
+    }
+
+    /** Immediately hides and detaches every player from the given boss bar. */
+    public static void clearBossBar(net.minecraft.server.level.ServerBossEvent bossEvent) {
+        bossEvent.setVisible(false);
+        bossEvent.removeAllPlayers();
+    }
 }

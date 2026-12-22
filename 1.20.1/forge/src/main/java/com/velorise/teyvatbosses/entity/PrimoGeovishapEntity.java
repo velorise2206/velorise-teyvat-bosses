@@ -374,7 +374,9 @@ public class PrimoGeovishapEntity extends Monster {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossEvent.addPlayer(player);
+        if (this.bossEvent.isVisible() && isAlive() && player.distanceToSqr(this) <= BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE * BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE) {
+            this.bossEvent.addPlayer(player);
+        }
     }
 
     @Override
@@ -525,6 +527,7 @@ public class PrimoGeovishapEntity extends Monster {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
         if (homePos == null) {
             homePos = position();
             savedSpawnYaw = getYRot();
@@ -1863,6 +1866,7 @@ public class PrimoGeovishapEntity extends Monster {
 
     @Override
     public void remove(RemovalReason reason) {
+        BossReturnHomeHelper.clearBossBar(bossEvent);
         discardParts();
         super.remove(reason);
     }

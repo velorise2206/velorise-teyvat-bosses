@@ -1,5 +1,7 @@
 package com.velorise.teyvatbosses.entity;
 
+
+import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
@@ -197,8 +199,19 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
-    @Override public void startSeenByPlayer(ServerPlayer player) { super.startSeenByPlayer(player); bossEvent.addPlayer(player); }
+    @Override public void startSeenByPlayer(ServerPlayer player) {
+        super.startSeenByPlayer(player);
+        if (this.bossEvent.isVisible() && isAlive() && player.distanceToSqr(this) <= BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE * BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE) {
+            this.bossEvent.addPlayer(player);
+        }
+    }
     @Override public void stopSeenByPlayer(ServerPlayer player) { super.stopSeenByPlayer(player); bossEvent.removePlayer(player); }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        BossReturnHomeHelper.clearBossBar(this.bossEvent);
+        super.remove(reason);
+    }
     @Override public boolean removeWhenFarAway(double dist) { return false; }
     @Override public boolean causeFallDamage(float fallDistance, float multiplier, DamageSource source) { return false; }
     @Override public boolean isPushable() { return false; }
@@ -270,6 +283,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             return;
         }
         ServerLevel sl = (ServerLevel) level();
+        BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
         if (arenaHome == null) {
             arenaHome = snapToArenaFloor(sl, position());
             if (getAnimState() == STATE_DORMANT && getY() > arenaHome.y + 0.35D) {

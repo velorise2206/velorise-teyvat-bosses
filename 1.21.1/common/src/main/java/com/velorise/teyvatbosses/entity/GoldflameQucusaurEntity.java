@@ -1,5 +1,7 @@
 package com.velorise.teyvatbosses.entity;
 
+
+import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
 import org.jetbrains.annotations.Nullable;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
@@ -201,7 +203,7 @@ public class GoldflameQucusaurEntity extends Monster {
     public static AttributeSupplier.Builder createAttributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 680.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.34D)
+                .add(Attributes.MOVEMENT_SPEED, 0.22D)
                 .add(Attributes.ATTACK_DAMAGE, 24.0D)
                 .add(Attributes.ARMOR, 10.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
@@ -327,13 +329,21 @@ public class GoldflameQucusaurEntity extends Monster {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        bossEvent.addPlayer(player);
+        if (this.bossEvent.isVisible() && isAlive() && player.distanceToSqr(this) <= BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE * BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE) {
+            this.bossEvent.addPlayer(player);
+        }
     }
 
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {
         super.stopSeenByPlayer(player);
         bossEvent.removePlayer(player);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        BossReturnHomeHelper.clearBossBar(this.bossEvent);
+        super.remove(reason);
     }
 
     public void onFlamewindFeatherDestroyed(Vec3 featherPos) {
@@ -522,6 +532,10 @@ public class GoldflameQucusaurEntity extends Monster {
             }
             yHeadRot = yBodyRot;
             setYRot(yBodyRot);
+            float yawRate = Math.abs(Mth.wrapDegrees(yBodyRot - yBodyRotO));
+            if (onGround() && !isAirborneState() && yawRate > 0.55F) {
+                this.walkAnimation.update(Math.min(0.55F, yawRate * 0.15F), 0.35F);
+            }
 
             if (isGoldenFlameActive() && tickCount % 2 == 0) {
                 level().addParticle(ParticleTypes.FLAME,
@@ -564,7 +578,7 @@ public class GoldflameQucusaurEntity extends Monster {
             setNoGravity(false);
             setDeltaMovement(0.0D, onGround() ? 0.0D : -0.35D, 0.0D);
             if (getHealth() < 1.0F) setHealth(1.0F);
-            bossEvent.setVisible(false);
+            BossReturnHomeHelper.clearBossBar(bossEvent);
             if (tickCount % 16 == 0) {
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.2D, getZ(), 2, 1.1D, 0.5D, 1.1D, 0.02D);
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.0D, getZ(), 4, 1.2D, 0.4D, 1.2D, 0.03D);
@@ -593,7 +607,8 @@ public class GoldflameQucusaurEntity extends Monster {
         }
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
         bossEvent.setColor(isGoldenFlameActive() ? BossEvent.BossBarColor.YELLOW : BossEvent.BossBarColor.RED);
-        bossEvent.setVisible(st != STATE_DORMANT);
+        bossEvent.setVisible(st != STATE_DORMANT && st != STATE_SUBDUED);
+        BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
 
         LivingEntity target = findCombatTarget(sl);
         setTarget(target);
@@ -1095,18 +1110,14 @@ public class GoldflameQucusaurEntity extends Monster {
         if (ticks == 32) {
             sl.playSound(null, getX(), getY() + 3.4D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.35F, 1.15F);
         }
-        if (ticks >= 32 && ticks <= 59 && (ticks - 32) % 4 == 0) {
+        if (ticks >= 32 && ticks <= 59 && (ticks - 32) % 8 == 0) {
             float progress = Mth.clamp((ticks - 32) / 27.0F, 0.0F, 1.0F);
             float sweepYaw = getYRot() + Mth.lerp(progress, -16.0F, 16.0F);
             float pitch = getSyncedBreathPitch();
             Vec3 dir = Vec3.directionFromRotation(pitch, sweepYaw).normalize();
-            for (double d = 1.5D; d <= 16.0D; d += 2.0D) {
-                Vec3 pt = mouthOrigin.add(dir.scale(d));
-                dealRadialPyroDamage(sl, pt, 2.3D, 7.0F + progress * 4.5F, 0.35D);
-                if (d == 5.5D || d == 11.5D) {
-                    StavesElementBridge.applyPyroEnvironment(sl, pt, 2.0D);
-                }
-            }
+            dealBreathStreamDamage(sl, mouthOrigin, dir, 1.5D, 16.0D, 2.0D, 2.2D, 7.5F + progress * 3.5F, -Double.MAX_VALUE);
+            StavesElementBridge.applyPyroEnvironment(sl, mouthOrigin.add(dir.scale(5.5D)), 2.0D);
+            StavesElementBridge.applyPyroEnvironment(sl, mouthOrigin.add(dir.scale(11.5D)), 2.0D);
             net.minecraft.world.phys.BlockHitResult hit = sl.clip(new net.minecraft.world.level.ClipContext(
                     mouthOrigin, mouthOrigin.add(dir.scale(16.0D)),
                     net.minecraft.world.level.ClipContext.Block.COLLIDER,
@@ -1294,13 +1305,9 @@ public class GoldflameQucusaurEntity extends Monster {
                 entityData.set(DATA_BREATH_PITCH, Mth.lerp(0.28F, getSyncedBreathPitch(), aimPitch));
             }
             float livePitch = getSyncedBreathPitch();
-            if (ticks % 4 == 0) {
+            if (ticks % 8 == 0) {
                 Vec3 dir = Vec3.directionFromRotation(livePitch, getYRot()).normalize();
-                for (double d = 2.0D; d <= 16.0D; d += 2.5D) {
-                    Vec3 pt = mouth.add(dir.scale(d));
-                    if (pt.y < center.y - 0.5D) break;
-                    dealRadialPyroDamage(sl, pt, 2.6D, 8.5F, 0.45D);
-                }
+                dealBreathStreamDamage(sl, mouth, dir, 2.0D, 16.0D, 2.5D, 2.5D, 8.0F, center.y - 0.5D);
                 net.minecraft.world.phys.BlockHitResult hit = sl.clip(new net.minecraft.world.level.ClipContext(
                         mouth, mouth.add(dir.scale(16.0D)),
                         net.minecraft.world.level.ClipContext.Block.COLLIDER,
@@ -1430,23 +1437,32 @@ public class GoldflameQucusaurEntity extends Monster {
         }
         lastTrackPos = position();
 
-        // Use real Minecraft A* navigation to steer smoothly around pillars & gates
-        if (tickCount % 6 == 0 || getNavigation().isDone()) {
-            getNavigation().moveTo(pos.x, pos.y, pos.z, 1.05D);
-        }
-
-        // If navigation cannot find a clear path or boss is pinned, steer directly + winged hop over ledges
+        // Heavy mech-like locomotion: pivot in place before striding forward (eliminates sideways skating)
         Vec3 dir = pos.subtract(position()).multiply(1.0D, 0.0D, 1.0D);
         if (dir.lengthSqr() > 0.01D) {
             dir = dir.normalize();
+            float desiredYaw = (float) (Mth.atan2(dir.z, dir.x) * (180.0D / Math.PI)) - 90.0F;
+            float yawDiff = Math.abs(Mth.wrapDegrees(desiredYaw - yBodyRot));
+            faceTarget(pos, 3.6F);
+            if (yawDiff > 28.0F) {
+                getNavigation().stop();
+                Vec3 dm = getDeltaMovement();
+                setDeltaMovement(dm.x * 0.52D, dm.y, dm.z * 0.52D);
+                return;
+            }
+            double alignScale = Mth.clamp(Math.cos(Math.toRadians(yawDiff)), 0.35D, 1.0D);
+            if (tickCount % 8 == 0 || getNavigation().isDone()) {
+                getNavigation().moveTo(pos.x, pos.y, pos.z, 0.84D * alignScale);
+            }
             if (getNavigation().isDone() || stuckTicks >= 6) {
                 double vy = getDeltaMovement().y;
                 if (onGround() && (horizontalCollision || stuckTicks >= 10)) {
-                    vy = 0.58D; // Winged hop over obstacles/ledges
+                    vy = 0.54D;
                 }
-                setDeltaMovement(dir.x * speed, vy, dir.z * speed);
+                Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
+                double stepSpd = Math.min(speed, 0.21D) * alignScale;
+                setDeltaMovement(fwd.x * stepSpd, vy, fwd.z * stepSpd);
             }
-            faceTarget(pos, 9.0F);
         }
     }
 
@@ -1467,10 +1483,10 @@ public class GoldflameQucusaurEntity extends Monster {
             // Heavy boss rotational inertia: allow faster tracking during active combo/aim transitions
             int curSt = getAnimState();
             boolean combatAim = (curSt == STATE_WING_SWIPE || curSt == STATE_CHARGE_DRILL || curSt == STATE_FIREBALL_BURST);
-            float baseCap = isAirborneState() ? 5.8F : (combatAim ? 9.5F : 4.8F);
+            float baseCap = isAirborneState() ? 5.2F : (combatAim ? 5.6F : 3.2F);
             float cap = Math.min(maxTurnDeg, baseCap);
-            float accel = combatAim ? 1.85F : 0.90F;
-            float desiredVel = Mth.clamp(diff * (combatAim ? 0.28F : 0.18F), -cap, cap);
+            float accel = combatAim ? 0.95F : 0.48F;
+            float desiredVel = Mth.clamp(diff * (combatAim ? 0.20F : 0.14F), -cap, cap);
             yawAngularVel = Mth.clamp(yawAngularVel + Mth.clamp(desiredVel - yawAngularVel, -accel, accel), -cap, cap);
         }
         float next = Mth.wrapDegrees(yBodyRot + yawAngularVel);
@@ -1478,6 +1494,40 @@ public class GoldflameQucusaurEntity extends Monster {
         yBodyRot = next;
         yHeadRot = next;
         entityData.set(DATA_SMOOTH_YAW, next);
+    }
+
+    /**
+     * Single-hit-per-pulse flame breath damage along the jet ray: guarantees each target is damaged
+     * at most once per pulse and applies only light grounded pushback (zero sky-launch knockback).
+     */
+    private void dealBreathStreamDamage(ServerLevel sl, Vec3 origin, Vec3 dir,
+                                        double startDist, double maxDist, double step,
+                                        double radius, float baseDmg, double minY) {
+        float dmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, baseDmg);
+        java.util.Set<java.util.UUID> hitThisPulse = new java.util.HashSet<>();
+        double r2 = radius * radius;
+        for (double d = startDist; d <= maxDist; d += step) {
+            Vec3 pt = origin.add(dir.scale(d));
+            if (pt.y < minY) break;
+            AABB box = new AABB(pt.x - radius, pt.y - 1.6D, pt.z - radius,
+                    pt.x + radius, pt.y + 2.4D, pt.z + radius);
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
+                    t -> t != this && t.isAlive() && t.position().distanceToSqr(pt) <= r2)) {
+                if (!hitThisPulse.add(e.getUUID())) continue;
+                boolean canNudge = e.hurtTime <= 2;
+                StavesElementBridge.dealElementalDamage(e, this, "PYRO", dmg, 1.0F, false, 0.05F);
+                e.setRemainingFireTicks(Math.max(e.getRemainingFireTicks(), 80));
+                if (canNudge) {
+                    // Light grounded flame pressure only — never launch target upward
+                    Vec3 dm = e.getDeltaMovement();
+                    double horizLen = Math.hypot(dir.x, dir.z);
+                    double hx = horizLen > 1e-3D ? (dir.x / horizLen) * 0.10D : 0.0D;
+                    double hz = horizLen > 1e-3D ? (dir.z / horizLen) * 0.10D : 0.0D;
+                    e.setDeltaMovement(dm.x * 0.65D + hx, Math.min(dm.y, 0.10D), dm.z * 0.65D + hz);
+                    e.hurtMarked = true;
+                }
+            }
+        }
     }
 
     private void dealRadialPyroDamage(ServerLevel sl, Vec3 center, double radius, float baseDmg, double kb) {
@@ -1488,12 +1538,19 @@ public class GoldflameQucusaurEntity extends Monster {
                 e -> e != this && e.isAlive()
                         && e.position().distanceToSqr(center) <= radius * radius);
         for (LivingEntity e : list) {
+            boolean canPush = e.hurtTime <= 2;
             StavesElementBridge.dealElementalDamage(e, this, "PYRO", dmg, 1.0F, false, 0.25F);
-            e.igniteForSeconds(4.0F);
-            Vec3 push = e.position().subtract(center).multiply(1.0D, 0.0D, 1.0D);
-            if (push.lengthSqr() > 1e-4D) {
-                push = push.normalize().scale(kb);
-                e.push(push.x, 0.42D, push.z);
+            e.setRemainingFireTicks(Math.max(e.getRemainingFireTicks(), 80));
+            if (canPush && kb > 0.0D) {
+                Vec3 push = e.position().subtract(center).multiply(1.0D, 0.0D, 1.0D);
+                if (push.lengthSqr() > 1e-4D) {
+                    push = push.normalize().scale(kb);
+                    e.push(push.x, 0.32D, push.z);
+                    Vec3 dm = e.getDeltaMovement();
+                    if (dm.y > 0.48D) {
+                        e.setDeltaMovement(dm.x, 0.48D, dm.z);
+                    }
+                }
             }
         }
     }

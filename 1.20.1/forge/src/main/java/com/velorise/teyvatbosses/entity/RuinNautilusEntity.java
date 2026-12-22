@@ -310,15 +310,22 @@ public class RuinNautilusEntity extends Mob {
     @Override
     public void startSeenByPlayer(ServerPlayer player) {
         super.startSeenByPlayer(player);
-        if (getBossState() != STATE_DORMANT && getBossState() != STATE_DEATH) {
-            bossEvent.addPlayer(player);
+        if (this.bossEvent.isVisible() && isAlive() && player.distanceToSqr(this) <= BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE * BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE) {
+            this.bossEvent.addPlayer(player);
         }
+    }
     }
 
     @Override
     public void stopSeenByPlayer(ServerPlayer player) {
         super.stopSeenByPlayer(player);
         bossEvent.removePlayer(player);
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        BossReturnHomeHelper.clearBossBar(this.bossEvent);
+        super.remove(reason);
     }
 
     @Override
@@ -452,6 +459,7 @@ public class RuinNautilusEntity extends Mob {
         }
 
         ServerLevel sl = (ServerLevel) level();
+        BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
         serverAnimTick++;
         int st = getBossState();
         int anim = getAnimId();
