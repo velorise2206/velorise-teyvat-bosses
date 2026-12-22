@@ -154,8 +154,12 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 .add(Attributes.ATTACK_DAMAGE, 14.0D)
                 .add(Attributes.ARMOR, 10.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.FOLLOW_RANGE, 42.0D)
-                .add(Attributes.STEP_HEIGHT, 1.5D);
+                .add(Attributes.FOLLOW_RANGE, 42.0D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.5F;
     }
 
     private void notifyNearbyPlayers(ServerLevel sl, String langKey, ChatFormatting color) {

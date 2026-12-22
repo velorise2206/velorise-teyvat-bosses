@@ -205,8 +205,12 @@ public class GoldflameQucusaurEntity extends Monster {
                 .add(Attributes.ATTACK_DAMAGE, 24.0D)
                 .add(Attributes.ARMOR, 10.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D)
-                .add(Attributes.STEP_HEIGHT, 1.75D);
+                .add(Attributes.FOLLOW_RANGE, 48.0D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.75F;
     }
 
     @Override

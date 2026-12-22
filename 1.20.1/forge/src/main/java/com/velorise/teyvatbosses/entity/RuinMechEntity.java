@@ -195,8 +195,12 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 .add(Attributes.MOVEMENT_SPEED, 0.22D)
                 .add(Attributes.ARMOR, 14.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.STEP_HEIGHT, 2.0D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 2.0F;
     }
 
     @Override

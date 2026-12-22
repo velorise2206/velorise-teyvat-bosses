@@ -1,8 +1,5 @@
 package com.velorise.teyvatbosses.block;
 
-import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
-import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.context.BlockPlaceContext;
@@ -26,10 +23,6 @@ public class BossTrophyBlock extends BaseEntityBlock {
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     private static final VoxelShape SHAPE = Block.box(2.0D, 0.0D, 2.0D, 14.0D, 14.0D, 14.0D);
 
-    public static final MapCodec<BossTrophyBlock> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
-            Codec.INT.fieldOf("boss_kind").forGetter(BossTrophyBlock::getBossKind),
-            propertiesCodec()
-    ).apply(inst, BossTrophyBlock::new));
 
     private final int bossKind;
 
@@ -43,10 +36,6 @@ public class BossTrophyBlock extends BaseEntityBlock {
         return bossKind;
     }
 
-    @Override
-    protected MapCodec<? extends BaseEntityBlock> codec() {
-        return CODEC;
-    }
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {

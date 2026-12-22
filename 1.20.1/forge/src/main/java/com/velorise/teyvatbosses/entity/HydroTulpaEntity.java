@@ -144,8 +144,12 @@ public class HydroTulpaEntity extends PathfinderMob {
                 .add(Attributes.ATTACK_DAMAGE, 16.0D)
                 .add(Attributes.ARMOR, 10.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.FOLLOW_RANGE, 48.0D)
-                .add(Attributes.STEP_HEIGHT, 1.5D);
+                .add(Attributes.FOLLOW_RANGE, 48.0D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.5F;
     }
 
     @Override

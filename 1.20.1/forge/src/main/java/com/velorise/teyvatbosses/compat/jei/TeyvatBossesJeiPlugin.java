@@ -7,7 +7,6 @@ import com.velorise.teyvatbosses.item.AnemoDoubleJumpHelper;
 import com.velorise.teyvatbosses.item.ThunderLeggingsHelper;
 import com.velorise.teyvatbosses.item.ThunderElytraHelper;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ElytraItem;
@@ -26,14 +25,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapedRecipePattern;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Optional;
 
 /**
  * JEI Information &amp; Custom Recipe Display Plugin for Velorise: Teyvat Bosses
@@ -127,7 +122,7 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         addInfo(registration, TeyvatBossesItems.hydroTulpaDisc(), "jei.velorise_teyvat_bosses.music_discs");
     }
 
-    private static List<Item> collectSlotArmors(ArmorItem.Type armorType, EquipmentSlot slot, net.minecraft.tags.TagKey<Item> tag, Item... priorityItems) {
+    private static List<Item> collectSlotArmors(ArmorItem.Type armorType, EquipmentSlot slot, Item... priorityItems) {
         List<Item> list = new ArrayList<>();
         for (Item it : priorityItems) {
             if (it != null && !list.contains(it)) list.add(it);
@@ -135,105 +130,92 @@ public final class TeyvatBossesJeiPlugin implements IModPlugin {
         for (Item it : BuiltInRegistries.ITEM) {
             if (list.size() >= 24) break;
             if (list.contains(it)) continue;
-            ItemStack probe = new ItemStack(it);
             boolean match = (it instanceof ArmorItem a && a.getType() == armorType)
-                    || (it instanceof Equipable eq && eq.getEquipmentSlot() == slot && !(it instanceof ElytraItem))
-                    || probe.is(tag);
+                    || (it instanceof Equipable eq && eq.getEquipmentSlot() == slot && !(it instanceof ElytraItem));
             if (match) list.add(it);
         }
         return list;
     }
 
+    private static ShapedRecipe makeThreeByOne(ResourceLocation id, String group, Item side, Item center, ItemStack output) {
+        NonNullList<Ingredient> items = NonNullList.of(
+                Ingredient.EMPTY,
+                Ingredient.of(side),
+                Ingredient.of(center),
+                Ingredient.of(side)
+        );
+        return new ShapedRecipe(id, group, CraftingBookCategory.EQUIPMENT, 3, 1, items, output);
+    }
+
     private static void registerDivingHelmetInfusionPreviews(IRecipeRegistration registration) {
         Item catalyst = TeyvatBossesItems.waterThatFailedToTranscend();
         if (catalyst == null) return;
-        List<Item> helmets = collectSlotArmors(ArmorItem.Type.HELMET, EquipmentSlot.HEAD, ItemTags.HEAD_ARMOR,
+        List<Item> helmets = collectSlotArmors(ArmorItem.Type.HELMET, EquipmentSlot.HEAD,
                 Items.IRON_HELMET, Items.DIAMOND_HELMET, Items.NETHERITE_HELMET, Items.TURTLE_HELMET, TeyvatBossesItems.geovishapHelmet());
-        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        List<CraftingRecipe> recipes = new ArrayList<>();
         int idx = 0;
         for (Item helm : helmets) {
-            ShapedRecipePattern pattern = ShapedRecipePattern.of(
-                    Map.of('G', Ingredient.of(catalyst), 'H', Ingredient.of(helm)),
-                    List.of("GHG")
-            );
             ItemStack out = AbyssalDivingHelper.infuseHelmet(new ItemStack(helm));
-            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_diving_helmet_infusion_" + (idx++)),
-                    new ShapedRecipe("diving_helmet_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
+            recipes.add(makeThreeByOne(TeyvatBossesConstants.id("jei_diving_helmet_infusion_" + (idx++)),
+                    "diving_helmet_infusion", catalyst, helm, out));
         }
-        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
+        if (!recipes.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
 
     private static void registerVerdantChestplateInfusionPreviews(IRecipeRegistration registration) {
         Item beak = TeyvatBossesItems.majesticHookedBeak();
         if (beak == null) return;
-        List<Item> chests = collectSlotArmors(ArmorItem.Type.CHESTPLATE, EquipmentSlot.CHEST, ItemTags.CHEST_ARMOR,
+        List<Item> chests = collectSlotArmors(ArmorItem.Type.CHESTPLATE, EquipmentSlot.CHEST,
                 Items.IRON_CHESTPLATE, Items.DIAMOND_CHESTPLATE, Items.NETHERITE_CHESTPLATE, TeyvatBossesItems.geovishapChestplate());
-        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        List<CraftingRecipe> recipes = new ArrayList<>();
         int idx = 0;
         for (Item chest : chests) {
-            ShapedRecipePattern pattern = ShapedRecipePattern.of(
-                    Map.of('B', Ingredient.of(beak), 'C', Ingredient.of(chest)),
-                    List.of("BCB")
-            );
             ItemStack out = VerdantSporeHelper.infuseChestplate(new ItemStack(chest));
-            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_verdant_chestplate_infusion_" + (idx++)),
-                    new ShapedRecipe("verdant_chestplate_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
+            recipes.add(makeThreeByOne(TeyvatBossesConstants.id("jei_verdant_chestplate_infusion_" + (idx++)),
+                    "verdant_chestplate_infusion", beak, chest, out));
         }
-        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
+        if (!recipes.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
 
     private static void registerAnemoBootsInfusionPreviews(IRecipeRegistration registration) {
         Item cube = TeyvatBossesItems.anemoPrismCube();
         if (cube == null) return;
-        List<Item> bootsList = collectSlotArmors(ArmorItem.Type.BOOTS, EquipmentSlot.FEET, ItemTags.FOOT_ARMOR,
+        List<Item> bootsList = collectSlotArmors(ArmorItem.Type.BOOTS, EquipmentSlot.FEET,
                 Items.IRON_BOOTS, Items.DIAMOND_BOOTS, Items.NETHERITE_BOOTS, TeyvatBossesItems.geovishapBoots());
-        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        List<CraftingRecipe> recipes = new ArrayList<>();
         int idx = 0;
         for (Item boots : bootsList) {
-            ShapedRecipePattern pattern = ShapedRecipePattern.of(
-                    Map.of('C', Ingredient.of(cube), 'B', Ingredient.of(boots)),
-                    List.of("CBC")
-            );
             ItemStack out = AnemoDoubleJumpHelper.infuseBoots(new ItemStack(boots));
-            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_anemo_boots_infusion_" + (idx++)),
-                    new ShapedRecipe("anemo_boots_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
+            recipes.add(makeThreeByOne(TeyvatBossesConstants.id("jei_anemo_boots_infusion_" + (idx++)),
+                    "anemo_boots_infusion", cube, boots, out));
         }
-        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
+        if (!recipes.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
 
     private static void registerThunderLeggingsInfusionPreviews(IRecipeRegistration registration) {
         Item beads = TeyvatBossesItems.stormBeads();
         if (beads == null) return;
-        List<Item> legsList = collectSlotArmors(ArmorItem.Type.LEGGINGS, EquipmentSlot.LEGS, ItemTags.LEG_ARMOR,
+        List<Item> legsList = collectSlotArmors(ArmorItem.Type.LEGGINGS, EquipmentSlot.LEGS,
                 Items.IRON_LEGGINGS, Items.DIAMOND_LEGGINGS, Items.NETHERITE_LEGGINGS, TeyvatBossesItems.geovishapLeggings());
-        List<RecipeHolder<CraftingRecipe>> holders = new ArrayList<>();
+        List<CraftingRecipe> recipes = new ArrayList<>();
         int idx = 0;
         for (Item legs : legsList) {
-            ShapedRecipePattern pattern = ShapedRecipePattern.of(
-                    Map.of('S', Ingredient.of(beads), 'L', Ingredient.of(legs)),
-                    List.of("SLS")
-            );
             ItemStack out = ThunderLeggingsHelper.infuseLeggings(new ItemStack(legs));
-            holders.add(new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_leggings_infusion_" + (idx++)),
-                    new ShapedRecipe("thunder_leggings_infusion", CraftingBookCategory.EQUIPMENT, pattern, out)));
+            recipes.add(makeThreeByOne(TeyvatBossesConstants.id("jei_thunder_leggings_infusion_" + (idx++)),
+                    "thunder_leggings_infusion", beads, legs, out));
         }
-        if (!holders.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, holders);
+        if (!recipes.isEmpty()) registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
 
     private static void registerThunderElytraInfusionPreviews(IRecipeRegistration registration) {
         Item beads = TeyvatBossesItems.stormBeads();
         Item thunderElytra = TeyvatBossesItems.thunderElytra();
         if (beads == null || thunderElytra == null) return;
-        ShapedRecipePattern pat = ShapedRecipePattern.of(
-                Map.of('S', Ingredient.of(beads), 'E', Ingredient.of(Items.ELYTRA)),
-                List.of("SES")
+        List<CraftingRecipe> recipes = List.of(
+                makeThreeByOne(TeyvatBossesConstants.id("jei_thunder_elytra_infusion_0"),
+                        "thunder_elytra_infusion", beads, Items.ELYTRA, new ItemStack(thunderElytra))
         );
-        List<RecipeHolder<CraftingRecipe>> holders = List.of(
-                new RecipeHolder<>(TeyvatBossesConstants.id("jei_thunder_elytra_infusion_0"),
-                        new ShapedRecipe("thunder_elytra_infusion", CraftingBookCategory.EQUIPMENT, pat,
-                                new ItemStack(thunderElytra)))
-        );
-        registration.addRecipes(RecipeTypes.CRAFTING, holders);
+        registration.addRecipes(RecipeTypes.CRAFTING, recipes);
     }
 
     private static void addInfo(IRecipeRegistration reg, Item item, String key) {

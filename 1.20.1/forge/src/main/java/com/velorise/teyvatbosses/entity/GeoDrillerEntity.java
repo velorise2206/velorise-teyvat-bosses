@@ -155,8 +155,12 @@ public class GeoDrillerEntity extends Mob {
                 .add(Attributes.ARMOR, 14.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.24D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.STEP_HEIGHT, 1.25D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.25F;
     }
 
     @Override
@@ -274,9 +278,8 @@ public class GeoDrillerEntity extends Mob {
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity passenger, EntityDimensions dims, float partialTick) {
-        // Seated down inside the cockpit on the brown leather cushion under the roll cage
-        return new Vec3(0.0D, 0.36D, 0.16D);
+    public double getPassengersRidingOffset() {
+        return 0.36D;
     }
 
     @Override

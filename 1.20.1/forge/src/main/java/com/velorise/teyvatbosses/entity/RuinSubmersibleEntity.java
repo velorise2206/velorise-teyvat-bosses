@@ -161,8 +161,12 @@ public class RuinSubmersibleEntity extends Mob {
                 .add(Attributes.ARMOR, 12.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 6.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.40D)
-                .add(Attributes.STEP_HEIGHT, 1.2D);
+                .add(Attributes.MOVEMENT_SPEED, 0.40D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.2F;
     }
 
     @Override

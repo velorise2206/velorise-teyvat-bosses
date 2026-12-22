@@ -163,8 +163,12 @@ public class RuinGuardEntity extends Monster {
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.23D)
                 .add(Attributes.ATTACK_DAMAGE, 14.0D)
-                .add(Attributes.FOLLOW_RANGE, 42.0D)
-                .add(Attributes.STEP_HEIGHT, 1.75D);
+                .add(Attributes.FOLLOW_RANGE, 42.0D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.75F;
     }
 
     @Override

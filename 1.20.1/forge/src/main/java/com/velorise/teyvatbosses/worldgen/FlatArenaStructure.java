@@ -1,7 +1,6 @@
 package com.velorise.teyvatbosses.worldgen;
 
 import com.mojang.serialization.Codec;
-import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesStructures;
@@ -47,7 +46,7 @@ import java.util.Optional;
  */
 public class FlatArenaStructure extends Structure {
 
-    public static final MapCodec<FlatArenaStructure> CODEC = RecordCodecBuilder.mapCodec(instance ->
+    public static final Codec<FlatArenaStructure> CODEC = RecordCodecBuilder.create(instance ->
             instance.group(
                     settingsCodec(instance),
                     StructureTemplatePool.CODEC.fieldOf("start_pool").forGetter(s -> s.startPool),

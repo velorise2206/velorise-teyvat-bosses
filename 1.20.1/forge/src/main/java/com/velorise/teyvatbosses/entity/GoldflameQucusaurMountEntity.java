@@ -113,8 +113,12 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 320.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.34D)
                 .add(Attributes.ARMOR, 8.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.7D)
-                .add(Attributes.STEP_HEIGHT, 1.5D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.7D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.5F;
     }
 
     @Override
@@ -249,8 +253,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity entity, net.minecraft.world.entity.EntityDimensions dims, float scale) {
-        return new Vec3(0.0D, 3.855D, -0.306D);
+    public double getPassengersRidingOffset() {
+        return 3.855D;
     }
 
     @Override

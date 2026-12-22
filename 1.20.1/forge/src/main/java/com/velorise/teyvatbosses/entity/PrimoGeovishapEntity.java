@@ -207,8 +207,12 @@ public class PrimoGeovishapEntity extends Monster {
                 .add(Attributes.ATTACK_DAMAGE, 20.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.25D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
-                .add(Attributes.STEP_HEIGHT, 1.85D)
                 .add(Attributes.FOLLOW_RANGE, 44.0D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.85F;
     }
 
     @Override

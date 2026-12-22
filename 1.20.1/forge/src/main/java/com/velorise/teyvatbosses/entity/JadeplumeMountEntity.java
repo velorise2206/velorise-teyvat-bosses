@@ -149,8 +149,12 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 300.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.42D)
                 .add(Attributes.ARMOR, 8.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.75D)
-                .add(Attributes.STEP_HEIGHT, 1.75D);
+                .add(Attributes.KNOCKBACK_RESISTANCE, 0.75D);
+    }
+
+    @Override
+    public float maxUpStep() {
+        return 1.75F;
     }
 
     @Override
@@ -252,8 +256,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
     }
 
     @Override
-    protected Vec3 getPassengerAttachmentPoint(Entity entity, EntityDimensions dims, float scale) {
-        return new Vec3(0.0D, 3.50625D, 0.09375D);
+    public double getPassengersRidingOffset() {
+        return 3.50625D;
     }
 
     @Override

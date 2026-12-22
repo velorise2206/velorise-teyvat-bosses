@@ -2,7 +2,7 @@ package com.velorise.teyvatbosses.config;
 
 import com.google.gson.Gson;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
-import net.minecraft.resources.ResourceLocation;
+import java.util.UUID;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -24,8 +24,8 @@ import java.util.Locale;
 public final class TeyvatBossesConfig {
     private static final Path CONFIG_PATH = Path.of("config", TeyvatBossesConstants.MOD_ID + ".toml");
     private static final Path LEGACY_JSON_PATH = Path.of("config", TeyvatBossesConstants.MOD_ID + ".json");
-    private static final ResourceLocation HEALTH_MOD_ID = TeyvatBossesConstants.id("config_health_scale");
-    private static final ResourceLocation DAMAGE_MOD_ID = TeyvatBossesConstants.id("config_damage_scale");
+    private static final UUID HEALTH_MOD_ID = UUID.nameUUIDFromBytes("velorise_teyvat_bosses:config_health_scale".getBytes(StandardCharsets.UTF_8));
+    private static final UUID DAMAGE_MOD_ID = UUID.nameUUIDFromBytes("velorise_teyvat_bosses:config_damage_scale".getBytes(StandardCharsets.UTF_8));
 
     private static volatile TeyvatBossesConfig instance = new TeyvatBossesConfig();
 
@@ -164,7 +164,7 @@ public final class TeyvatBossesConfig {
             maxHpAttr.removeModifier(HEALTH_MOD_ID);
             if (Math.abs(hpMult - 1.0D) > 0.001D) {
                 maxHpAttr.addPermanentModifier(new AttributeModifier(
-                        HEALTH_MOD_ID, hpMult - 1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                        HEALTH_MOD_ID, "velorise_config_health_scale", hpMult - 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
             if (wasFull || boss.getHealth() > boss.getMaxHealth()) {
                 boss.setHealth(boss.getMaxHealth());
@@ -177,7 +177,7 @@ public final class TeyvatBossesConfig {
             atkAttr.removeModifier(DAMAGE_MOD_ID);
             if (Math.abs(dmgMult - 1.0D) > 0.001D) {
                 atkAttr.addPermanentModifier(new AttributeModifier(
-                        DAMAGE_MOD_ID, dmgMult - 1.0D, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
+                        DAMAGE_MOD_ID, "velorise_config_damage_scale", dmgMult - 1.0D, AttributeModifier.Operation.MULTIPLY_TOTAL));
             }
         }
     }
