@@ -1,12 +1,7 @@
 package com.velorise.teyvatbosses.item;
 
-import com.velorise.teyvatbosses.TeyvatBossesConstants;
-import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
-import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
@@ -16,13 +11,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ArmorMaterial;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.Level;
 
-import java.util.EnumMap;
 import java.util.List;
 
 /**
@@ -38,33 +30,8 @@ public class GeovishapArmorItem extends ArmorItem {
 
     private static final int SHIELD_RECHARGE_TICKS = 300; // 15 seconds
 
-    public GeovishapArmorItem(Holder<ArmorMaterial> material, Type type, Properties properties) {
-        super(material, type, properties.durability(type.getDurability(42)).fireResistant().rarity(Rarity.EPIC));
-    }
-
-    public static ArmorMaterial createArmorMaterial() {
-        EnumMap<Type, Integer> defense = Util.make(new EnumMap<>(Type.class), map -> {
-            map.put(Type.BOOTS, 3);
-            map.put(Type.LEGGINGS, 6);
-            map.put(Type.CHESTPLATE, 8);
-            map.put(Type.HELMET, 3);
-            map.put(Type.BODY, 11);
-        });
-        return new ArmorMaterial(
-                defense,
-                18,
-                SoundEvents.ARMOR_EQUIP_NETHERITE,
-                () -> {
-                    var ingot = TeyvatBossesItems.primordialGeoIngot();
-                    var jade = TeyvatBossesItems.primordialJade();
-                    if (ingot != null && jade != null) return Ingredient.of(ingot, jade);
-                    if (ingot != null) return Ingredient.of(ingot);
-                    return Ingredient.of(Items.NETHERITE_INGOT);
-                },
-                List.of(new ArmorMaterial.Layer(TeyvatBossesConstants.id("geovishap"))),
-                3.5F,
-                0.15F
-        );
+    public GeovishapArmorItem(ArmorMaterial material, Type type, Properties properties) {
+        super(material, type, properties.fireResistant().rarity(Rarity.EPIC));
     }
 
     public static int countEquippedPieces(LivingEntity entity) {

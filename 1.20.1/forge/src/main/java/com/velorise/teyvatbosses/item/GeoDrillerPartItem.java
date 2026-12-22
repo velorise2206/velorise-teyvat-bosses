@@ -37,6 +37,16 @@ public class GeoDrillerPartItem extends Item {
     }
 
     @Override
+    public boolean isEnchantable(ItemStack stack) {
+        return this.partBit == GeoDrillerEntity.PART_CHASSIS;
+    }
+
+    @Override
+    public int getEnchantmentValue() {
+        return this.partBit == GeoDrillerEntity.PART_CHASSIS ? 15 : 0;
+    }
+
+    @Override
     public InteractionResult useOn(UseOnContext ctx) {
         if (partBit != GeoDrillerEntity.PART_CHASSIS) {
             return InteractionResult.PASS;
