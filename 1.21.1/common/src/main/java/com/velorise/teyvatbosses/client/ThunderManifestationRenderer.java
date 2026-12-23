@@ -5,6 +5,8 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
+import net.minecraft.client.model.geom.ModelPart;
 import com.velorise.teyvatbosses.client.model.ThunderManifestationModel;
 import com.velorise.teyvatbosses.entity.ThunderManifestationEntity;
 import net.minecraft.client.renderer.LightTexture;
@@ -40,20 +42,67 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
     private static final ResourceLocation BOSS_MUSIC_ID =
             TeyvatBossesConstants.id("music.thunder_manifestation_theme");
 
-    private static final float BLEND_DURATION_SEC = 0.22F;
+    private static final float DEFAULT_BLEND_SEC = 0.22F;
 
     private static final class BlendState {
-        String prevClip;
-        float prevTimeSec;
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
+        final SmoothPoseBlender.SpringChannel wingLagSpring = new SmoothPoseBlender.SpringChannel();
+        final SmoothPoseBlender.SpringChannel wingSweepSpring = new SmoothPoseBlender.SpringChannel();
+        final SmoothPoseBlender.SpringChannel tailLagSpring = new SmoothPoseBlender.SpringChannel();
+        final SmoothPoseBlender.SpringChannel headYawSpring = new SmoothPoseBlender.SpringChannel();
+        final SmoothPoseBlender.SpringChannel headPitchSpring = new SmoothPoseBlender.SpringChannel();
         String curClip;
         float blendStartSec;
+        float blendDurationSec = DEFAULT_BLEND_SEC;
         float lastClientSec;
-        float lastStateSec;
+        float lastBodyYaw;
+        boolean hasLastYaw;
         float smoothTilt;
         float clipTimeSec;
         int lastAnimState = -1;
         int lastShakeState = -1;
         int lastShakeTick = -1;
+    }
+
+    private static float resolveBlendDuration(int fromState, int toState) {
+        if (toState == ThunderManifestationEntity.STATE_BLINK
+                || toState == ThunderManifestationEntity.STATE_DEATH_COLLAPSE) {
+            return 0.10F;
+        }
+        if (toState == ThunderManifestationEntity.STATE_HOVER_IDLE
+                || toState == ThunderManifestationEntity.STATE_DORMANT) {
+            return (fromState == ThunderManifestationEntity.STATE_BLINK) ? 0.16F : 0.32F;
+        }
+        if (toState == ThunderManifestationEntity.STATE_WAKE_UP) {
+            return 0.18F;
+        }
+        // Entering combat attack: fast snappy windup from idle, tight flow between combo attacks
+        return (fromState == ThunderManifestationEntity.STATE_HOVER_IDLE) ? 0.13F : 0.16F;
+    }
+
+    private static float resolveHeadLookWeight(int animState) {
+        return switch (animState) {
+            case ThunderManifestationEntity.STATE_HOVER_IDLE -> 1.0F;
+            case ThunderManifestationEntity.STATE_LIGHTNING_PROBES,
+                 ThunderManifestationEntity.STATE_WALLS_OF_LIGHTNING,
+                 ThunderManifestationEntity.STATE_HOMING_CAGE_CAST,
+                 ThunderManifestationEntity.STATE_SUNDERING_PLUMES -> 0.55F;
+            case ThunderManifestationEntity.STATE_WINGSLASH_LEFT,
+                 ThunderManifestationEntity.STATE_WINGSLASH_RIGHT,
+                 ThunderManifestationEntity.STATE_LOCK_ON_ROAR -> 0.30F;
+            default -> 0.0F;
+        };
+    }
+
+    private static float resolveSecondaryWeight(int animState) {
+        return switch (animState) {
+            case ThunderManifestationEntity.STATE_HOVER_IDLE -> 1.0F;
+            case ThunderManifestationEntity.STATE_DEATH_COLLAPSE,
+                 ThunderManifestationEntity.STATE_DORMANT -> 0.0F;
+            case ThunderManifestationEntity.STATE_SLICING_STORM,
+                 ThunderManifestationEntity.STATE_DIVE_BOMB -> 0.35F;
+            default -> 0.65F;
+        };
     }
 
     private final Map<ThunderManifestationEntity, BlendState> blendStates = new WeakHashMap<>();
@@ -93,14 +142,17 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         BlendState bst = blendStates.computeIfAbsent(entity, e -> {
             BlendState b = new BlendState();
             b.curClip = targetClip;
-            b.blendStartSec = clientSec - BLEND_DURATION_SEC;
+            b.blendStartSec = clientSec - DEFAULT_BLEND_SEC;
+            b.blendDurationSec = DEFAULT_BLEND_SEC;
             b.lastClientSec = clientSec;
-            b.lastStateSec = clientSec;
+            b.lastBodyYaw = bodyYaw;
+            b.hasLastYaw = true;
             b.lastAnimState = animState;
             return b;
         });
         float bdt = Math.max(0.0F, Math.min(0.10F, clientSec - bst.lastClientSec));
         bst.lastClientSec = clientSec;
+        int prevAnimState = bst.lastAnimState;
         if (animState != bst.lastAnimState) {
             bst.lastAnimState = animState;
             bst.clipTimeSec = 0.0F;
@@ -112,6 +164,12 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         float stateSec = isLoopClip ? clientSec : bst.clipTimeSec;
 
         double hSpd = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+        double vSpd = entity.getY() - entity.yo;
+        float yawDelta = bst.hasLastYaw ? Mth.wrapDegrees(bodyYaw - bst.lastBodyYaw) : 0.0F;
+        bst.lastBodyYaw = bodyYaw;
+        bst.hasLastYaw = true;
+        float yawRate = (bdt > 1e-4F) ? Mth.clamp(yawDelta / bdt, -260.0F, 260.0F) : 0.0F;
+
         float desiredTilt = (entity.getAnimState() == ThunderManifestationEntity.STATE_HOVER_IDLE)
                 ? Mth.clamp((float) hSpd * 36.0F, 0.0F, 12.0F)
                 : 0.0F;
@@ -120,28 +178,59 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         triggerCameraShake(entity, bst);
 
         if (!targetClip.equals(bst.curClip)) {
-            bst.prevClip = bst.curClip;
-            bst.prevTimeSec = bst.lastStateSec;
+            bst.poseBlender.captureSnapshot(ThunderManifestationModel.ALL_BONES, bodyModel::getBone);
             bst.curClip = targetClip;
             bst.blendStartSec = clientSec;
-        } else if (bst.prevClip != null) {
-            bst.prevTimeSec += bdt;
+            bst.blendDurationSec = resolveBlendDuration(prevAnimState, animState);
         }
-        bst.lastStateSec = stateSec;
 
-        float rawBlend = Mth.clamp((clientSec - bst.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
-        float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
-
+        // Evaluate target clip at full weight, then shortest-arc C2 quintic blend from captured pose snapshot
         bodyModel.resetPose();
         BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("thunder_manifestation", bst.curClip);
-        if (bst.prevClip != null && blend < 0.999F) {
-            BedrockAnimationLoader.Clip prev = BedrockAnimationLoader.getClip("thunder_manifestation", bst.prevClip);
-            if (prev != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, prev, bst.prevTimeSec, 1.0F - blend, true);
-            if (clip != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, clip, stateSec, blend, false);
-        } else {
-            bst.prevClip = null;
-            if (clip != null) BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, clip, stateSec, 1.0F, false);
+        if (clip != null) {
+            BedrockAnimationLoader.applyWeightedWrapped(bodyModel::getBone, clip, stateSec, 1.0F, false);
         }
+        if (bst.poseBlender.hasSnapshot()) {
+            float rawBlend = Mth.clamp((clientSec - bst.blendStartSec) / Math.max(0.04F, bst.blendDurationSec), 0.0F, 1.0F);
+            bst.poseBlender.blendFromSnapshot(ThunderManifestationModel.ALL_BONES, bodyModel::getBone, rawBlend);
+        }
+
+        // Additive secondary motion (Cataclysm-style spring follow-through on wings/tail + head look-at)
+        float secWeight = resolveSecondaryWeight(animState);
+        float targetWingLag = Mth.clamp((float) (-vSpd * 1.45D) + Mth.sin(clientSec * 2.8F - 0.55F) * 0.055F, -0.34F, 0.34F) * secWeight;
+        float targetWingSweep = Mth.clamp(-yawRate * 0.0014F, -0.26F, 0.26F) * secWeight;
+        float targetTailLag = Mth.clamp((float) (hSpd * 0.65D - vSpd * 0.95D) + Mth.sin(clientSec * 2.8F - 1.15F) * 0.07F, -0.32F, 0.38F) * secWeight;
+
+        float wingLag = bst.wingLagSpring.update(targetWingLag, 9.5F, bdt);
+        float wingSweep = bst.wingSweepSpring.update(targetWingSweep, 8.5F, bdt);
+        float tailLag = bst.tailLagSpring.update(targetTailLag, 7.5F, bdt);
+
+        ModelPart wlMid = bodyModel.getBone("wing_l_mid");
+        ModelPart wrMid = bodyModel.getBone("wing_r_mid");
+        ModelPart wlOut = bodyModel.getBone("wing_l_outer");
+        ModelPart wrOut = bodyModel.getBone("wing_r_outer");
+        ModelPart tailUp = bodyModel.getBone("tail_upper");
+        ModelPart tailLo = bodyModel.getBone("tail_lower");
+        if (wlMid != null) { wlMid.zRot += wingLag * 0.45F; wlMid.yRot += wingSweep * 0.55F; }
+        if (wrMid != null) { wrMid.zRot -= wingLag * 0.45F; wrMid.yRot += wingSweep * 0.55F; }
+        if (wlOut != null) { wlOut.zRot += wingLag * 0.85F; wlOut.yRot += wingSweep * 0.95F; }
+        if (wrOut != null) { wrOut.zRot -= wingLag * 0.85F; wrOut.yRot += wingSweep * 0.95F; }
+        if (tailUp != null) { tailUp.xRot += tailLag * 0.45F; tailUp.yRot += wingSweep * 0.65F; }
+        if (tailLo != null) { tailLo.xRot += tailLag * 0.85F; tailLo.yRot += wingSweep * 1.10F; }
+
+        float lookWeight = resolveHeadLookWeight(animState);
+        float headYawDeg = Mth.wrapDegrees(Mth.rotLerp(partialTicks, entity.yHeadRotO, entity.yHeadRot) - bodyYaw);
+        float headPitchDeg = Mth.lerp(partialTicks, entity.xRotO, entity.getXRot());
+        float smoothHeadYaw = bst.headYawSpring.update(Mth.clamp(headYawDeg, -26.0F, 26.0F) * Mth.DEG_TO_RAD * lookWeight, 11.0F, bdt);
+        float smoothHeadPitch = bst.headPitchSpring.update(Mth.clamp(headPitchDeg, -20.0F, 20.0F) * Mth.DEG_TO_RAD * lookWeight, 11.0F, bdt);
+        ModelPart headPart = bodyModel.getBone("head");
+        if (headPart != null) {
+            headPart.yRot += smoothHeadYaw;
+            headPart.xRot += smoothHeadPitch;
+        }
+
+        // Snapshot final rendered pose so any mid-blend state switch stays 100% continuous
+        bst.poseBlender.recordRenderedPose(ThunderManifestationModel.ALL_BONES, bodyModel::getBone);
         emissiveModel.copyPoseFrom(bodyModel);
 
         // Genshin Summoning State: hide boss mesh while DORMANT (show Electro dome + activation ring)
