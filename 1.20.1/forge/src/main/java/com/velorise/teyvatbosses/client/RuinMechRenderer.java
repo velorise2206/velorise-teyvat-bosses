@@ -181,110 +181,107 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             if (torso != null) torso.xRot += dip * 0.28F;
         }
 
-        // 58-tick (2.9s) AAA Mechanical Rear-Reactor Redstone Block Reload Choreography
-        float hatchOpen = 0.0F;
-        float shroudOpen = 0.0F;
-        float cellVisible = 0.0F;
-        float cellSlideZ = 18.0F;
-        float cellScale = 0.56F;
-        float socketGlow = 0.0F;
-        float beamAlpha = 0.0F;
+        // 58-tick (2.9s) Closed-Core Kinetic Vortex Energy Absorption Choreography:
+        // back_reactor stays SEALED; battery glides in gently like a hand feeding it -> accelerates to infinite spin ->
+        // dissolves into a blazing circular energy orb surrounded by swirling air-vortex streams -> absorbs straight into core!
+        float cellBlockScale = 0.0F;
+        float cellPosX = 0.0F;
+        float cellPosY = 0.0F;
+        float cellPosZ = 18.0F;
+        float spinAngleDeg = 0.0F;
+        float orbAlpha = 0.0F;
+        float orbRadius = 0.0F;
+        float vortexAlpha = 0.0F;
+        float corePulse = 0.0F;
 
         if (animId == RuinMechEntity.ANIM_RECHARGE_BACK) {
-            // 1. Smooth service posture envelope: straighten torso slightly from deep dormant kneel so rear bay faces HORIZONTALLY!
+            // 1. Subtle steady posture brace (back_reactor & missile pods stay CLOSED and rigid)
             float env;
             if (animTicksF < 12.0F) env = easeInOutCubic(animTicksF / 12.0F);
             else if (animTicksF < 44.0F) env = 1.0F;
             else env = 1.0F - easeInOutCubic((animTicksF - 44.0F) / 14.0F);
 
-            // 2. Shoulder missile shrouds slide outward on mechanical rails (8..20 open, 42..52 lock shut)
-            if (animTicksF >= 8.0F && animTicksF < 20.0F) {
-                shroudOpen = easeOutBack((animTicksF - 8.0F) / 12.0F);
-            } else if (animTicksF >= 20.0F && animTicksF < 42.0F) {
-                shroudOpen = 1.0F;
-            } else if (animTicksF >= 42.0F && animTicksF < 52.0F) {
-                shroudOpen = 1.0F - easeInOutCubic((animTicksF - 42.0F) / 10.0F);
-            }
-
-            // 3. Rear reactor hatch hinges WIDE UPWARD out of the battery path BEFORE the Redstone Block approaches (8..18 open, 40..49 slam shut)
-            if (animTicksF >= 8.0F && animTicksF < 18.0F) {
-                hatchOpen = easeOutBack((animTicksF - 8.0F) / 10.0F);
-            } else if (animTicksF >= 18.0F && animTicksF < 40.0F) {
-                hatchOpen = 1.0F;
-            } else if (animTicksF >= 40.0F && animTicksF < 49.0F) {
-                hatchOpen = 1.0F - easeOutExpo((animTicksF - 40.0F) / 9.0F);
-            }
-
-            // 4. Crisp mechanical recoil jolts at cartridge lock-in (t=36) and hatch seal (t=47)
+            // Crisp power-absorption thump at t=41..50 when the energy orb collapses into the sealed core
             float recoil = 0.0F;
-            if (animTicksF >= 35.0F && animTicksF < 43.0F) {
-                float rp = (animTicksF - 35.0F) / 8.0F;
-                recoil += Mth.sin(rp * Mth.PI * 2.0F) * (1.0F - rp) * 0.12F;
-            }
-            if (animTicksF >= 46.0F && animTicksF < 53.0F) {
-                float sp = (animTicksF - 46.0F) / 7.0F;
-                recoil += Mth.sin(sp * Mth.PI) * (1.0F - sp) * 0.06F;
+            if (animTicksF >= 41.0F && animTicksF < 50.0F) {
+                float rp = (animTicksF - 41.0F) / 9.0F;
+                recoil = Mth.sin(rp * Mth.PI * 1.5F) * (1.0F - rp) * 0.08F;
             }
 
             ModelPart pelvis = model.getBone("pelvis");
             ModelPart waist = model.getBone("waist");
             ModelPart torso = model.getBone("torso");
-            ModelPart reactor = model.getBone("back_reactor");
-            ModelPart podL = model.getBone("missile_pod_l");
-            ModelPart podR = model.getBone("missile_pod_r");
-            ModelPart shL = model.getBone("shoulder_l");
-            ModelPart shR = model.getBone("shoulder_r");
 
-            // Level the kneeling torso slightly (-xRot) so the rear reactor bay faces straight back at eye level
-            if (pelvis != null) pelvis.y += recoil * 3.5F;
-            if (waist != null) waist.xRot -= env * 0.14F - recoil * 0.45F;
-            if (torso != null) torso.xRot -= env * 0.20F - recoil;
-            if (shL != null) shL.zRot -= env * 0.12F;
-            if (shR != null) shR.zRot += env * 0.12F;
+            if (pelvis != null) pelvis.y += recoil * 2.4F;
+            if (waist != null) waist.xRot -= env * 0.09F - recoil * 0.35F;
+            if (torso != null) torso.xRot -= env * 0.12F - recoil * 0.70F;
 
-            // Slide + angle shoulder shrouds cleanly outward away from the back bay
-            if (podL != null) {
-                podL.x -= shroudOpen * 4.2F;
-                podL.zRot -= shroudOpen * 0.48F;
-                podL.yRot += shroudOpen * 0.25F;
-            }
-            if (podR != null) {
-                podR.x += shroudOpen * 4.2F;
-                podR.zRot += shroudOpen * 0.48F;
-                podR.yRot -= shroudOpen * 0.25F;
-            }
-            // Swing hatch UPWARD (+112 deg) and tuck above the rear bay so it NEVER collides with the incoming Redstone Block!
-            if (reactor != null) {
-                reactor.xRot += hatchOpen * 1.95F;
-                reactor.y -= hatchOpen * 4.8F;
-                reactor.z += hatchOpen * 1.4F;
-            }
-
-            // 5. Large textured 3D Redstone Core Cartridge sliding horizontally into the hollowed wired chamber (t=20..38)
-            socketGlow = Mth.clamp(hatchOpen, 0.0F, 1.0F);
-            if (animTicksF >= 20.0F && animTicksF <= 38.0F) {
-                cellVisible = 1.0F;
-                if (animTicksF < 27.0F) {
-                    float p = easeInOutCubic((animTicksF - 20.0F) / 7.0F);
-                    cellSlideZ = Mth.lerp(p, 20.0F, 8.5F);
-                    cellScale = Mth.lerp(p, 0.25F, 0.56F);
-                    beamAlpha = p;
-                } else if (animTicksF < 30.0F) {
-                    // Magnetic lock hover right in front of open bay
-                    float vib = Mth.sin((animTicksF - 26.0F) * 5.2F) * 0.30F;
-                    cellSlideZ = 8.5F + vib;
-                    cellScale = 0.56F;
-                    beamAlpha = 1.0F;
-                } else if (animTicksF < 36.0F) {
-                    // Hydraulic slam deep inside the carved rear battery chamber
-                    float p = easeOutExpo((animTicksF - 30.0F) / 6.0F);
-                    cellSlideZ = Mth.lerp(p, 8.5F, -2.6F);
-                    cellScale = Mth.lerp(p, 0.56F, 0.44F);
-                    beamAlpha = 1.0F - p;
+            // 2. Hand-in approach (t=3..22) -> hyper-spin dissolve into circular orb + air vortex (t=18..40) -> absorption (t=38..48)
+            if (animTicksF >= 3.0F && animTicksF <= 48.0F) {
+                // Smooth curved hand-in trajectory from rear-bottom-right into core axis
+                if (animTicksF < 22.0F) {
+                    float p = easeInOutCubic((animTicksF - 3.0F) / 19.0F);
+                    cellPosX = Mth.lerp(p, 3.2F, 0.0F) * (1.0F - p * 0.4F);
+                    cellPosY = Mth.lerp(p, 4.4F, 0.0F) - Mth.sin(p * Mth.PI) * 1.1F;
+                    cellPosZ = Mth.lerp(p, 21.5F, 8.2F);
+                } else if (animTicksF < 38.0F) {
+                    // Gently drawn closer toward the sealed core as spin hits infinite velocity
+                    float p = easeInOutCubic((animTicksF - 22.0F) / 16.0F);
+                    cellPosX = 0.0F;
+                    cellPosY = 0.0F;
+                    cellPosZ = Mth.lerp(p, 8.2F, 5.2F);
                 } else {
-                    cellSlideZ = -2.6F;
-                    cellScale = 0.44F;
-                    beamAlpha = 0.0F;
+                    // Rapid kinetic pull right into the sealed back_reactor center
+                    float p = easeOutExpo((animTicksF - 38.0F) / 8.0F);
+                    cellPosX = 0.0F;
+                    cellPosY = 0.0F;
+                    cellPosZ = Mth.lerp(p, 5.2F, 1.35F);
+                }
+
+                // Exponentially accelerating spin ("xoay tốc độ tăng nhanh lên vô hạn")
+                float spinU = Mth.clamp((animTicksF - 6.0F) / 36.0F, 0.0F, 1.0F);
+                float spinU2 = spinU * spinU;
+                spinAngleDeg = 60.0F * spinU + 4600.0F * spinU2 * spinU2;
+
+                // 3D Redstone Block visible early, then shrinks & dissolves into the circular energy orb (t=22..34)
+                if (animTicksF < 8.0F) {
+                    cellBlockScale = Mth.lerp(easeInOutCubic((animTicksF - 3.0F) / 5.0F), 0.16F, 0.46F);
+                } else if (animTicksF < 22.0F) {
+                    cellBlockScale = 0.46F;
+                } else if (animTicksF < 34.0F) {
+                    float d = easeInOutCubic((animTicksF - 22.0F) / 12.0F);
+                    cellBlockScale = Mth.lerp(d, 0.46F, 0.0F);
+                } else {
+                    cellBlockScale = 0.0F;
+                }
+
+                // Glowing circular energy orb swells as the cube dissolves, then collapses into the core (t=18..46)
+                if (animTicksF >= 18.0F && animTicksF < 34.0F) {
+                    float o = easeInOutCubic((animTicksF - 18.0F) / 16.0F);
+                    orbAlpha = o;
+                    orbRadius = Mth.lerp(o, 0.12F, 0.34F);
+                } else if (animTicksF >= 34.0F && animTicksF < 39.0F) {
+                    orbAlpha = 1.0F;
+                    orbRadius = 0.34F + Mth.sin((animTicksF - 34.0F) * 3.8F) * 0.025F;
+                } else if (animTicksF >= 39.0F && animTicksF <= 46.0F) {
+                    float c = easeOutExpo((animTicksF - 39.0F) / 7.0F);
+                    orbAlpha = 1.0F - c;
+                    orbRadius = Mth.lerp(c, 0.34F, 0.03F);
+                }
+
+                // Swirling air-vortex streams ramp up with spin and collapse into the reactor
+                if (animTicksF >= 14.0F && animTicksF < 32.0F) {
+                    vortexAlpha = easeInOutCubic((animTicksF - 14.0F) / 18.0F);
+                } else if (animTicksF >= 32.0F && animTicksF < 40.0F) {
+                    vortexAlpha = 1.0F;
+                } else if (animTicksF >= 40.0F && animTicksF <= 47.0F) {
+                    vortexAlpha = 1.0F - easeOutExpo((animTicksF - 40.0F) / 7.0F);
+                }
+
+                // Sealed reactor surface glow pulse on absorption
+                if (animTicksF >= 36.0F && animTicksF <= 50.0F) {
+                    float cp = (animTicksF - 36.0F) / 14.0F;
+                    corePulse = Mth.sin(cp * Mth.PI);
                 }
             }
         }
@@ -387,40 +384,44 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             model.renderToBuffer(poseStack, evc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         }
 
-        // Render glowing back socket + magnetic tractor beam + REAL textured 3D Redstone Block in torso local space!
-        if (socketGlow > 0.05F || cellVisible > 0.05F) {
+        // Render hand-in spinning 3D battery -> circular energy orb + swirling air-vortex streams into SEALED back_reactor!
+        if (cellBlockScale > 0.02F || orbAlpha > 0.02F || vortexAlpha > 0.02F || corePulse > 0.02F) {
             poseStack.pushPose();
             transformToBone(poseStack, "root");
             transformToBone(poseStack, "pelvis");
             transformToBone(poseStack, "waist");
             transformToBone(poseStack, "torso");
 
-            // Anchor at exact back_reactor coordinates inside torso: (0, -12/16, +11/16) -> TRUE BACK!
-            poseStack.translate(0.0D, -12.0D / 16.0D, 11.0D / 16.0D);
+            // Anchor at exact v15 back_reactor center: (0, -13.2/16, +10.6/16)
+            poseStack.translate(0.0D, -13.2D / 16.0D, 10.6D / 16.0D);
+            boolean eternal = entity.isRechargingEternal();
+            VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
 
-            if (socketGlow > 0.05F) {
+            // 1. Swirling air/energy vortex ribbons pulling from the spinning orb into the sealed back_reactor
+            if (vortexAlpha > 0.02F) {
+                drawVortexAirStreams(
+                        lvc, poseStack.last().pose(),
+                        cellPosX / 16.0F, cellPosY / 16.0F, cellPosZ / 16.0F,
+                        spinAngleDeg * Mth.DEG_TO_RAD, vortexAlpha, eternal
+                );
+            }
+
+            // 2. Absorption flare on the sealed back_reactor surface
+            if (corePulse > 0.02F) {
                 poseStack.pushPose();
-                float chargeRatio = Mth.clamp(entity.getEnergy() / Math.max(1.0F, entity.getMaxEnergy()), 0.0F, 1.0F);
-                // True 3D recessed interior chamber walls + internal power rails + live charge core inside carved torso bay
-                drawRecessedBatteryBay(bufferSource.getBuffer(RenderType.debugQuads()), poseStack.last().pose(), socketGlow, chargeRatio);
-                poseStack.translate(0.0D, 0.0D, -0.28D);
-                drawSocketGlow(bufferSource.getBuffer(RenderType.lightning()), poseStack.last().pose(), 0.24F * socketGlow, entity.isRechargingEternal());
+                poseStack.translate(0.0D, 0.0D, 1.55D / 16.0D);
+                drawCircularEnergyOrb(lvc, poseStack.last().pose(), 0.30F * corePulse, corePulse, spinAngleDeg * Mth.DEG_TO_RAD, eternal);
                 poseStack.popPose();
             }
 
-            if (beamAlpha > 0.05F) {
-                drawTractorBeam(bufferSource.getBuffer(RenderType.lightning()), poseStack.last().pose(), cellSlideZ / 16.0F, beamAlpha, entity.isRechargingEternal());
-            }
-
-            if (cellVisible > 0.05F) {
+            // 3. Real 3D Redstone/Battery Block spinning rapidly & shrinking into the orb
+            if (cellBlockScale > 0.02F) {
                 poseStack.pushPose();
-                poseStack.translate(0.0D, 0.0D, cellSlideZ / 16.0D);
-                // Cancel outer Mojang scale(-MECH_SCALE, -MECH_SCALE, MECH_SCALE) with (-s, -s, +s) so determinant is +1
-                // -> prevents inverted backface culling & distortion on all 6 faces of the real 3D Redstone Block!
-                float spinDeg = (animTicksF < 30.0F) ? (animTicksF - 17.0F) * 6.92F : 90.0F;
-                poseStack.mulPose(Axis.ZP.rotationDegrees(spinDeg));
-                float uniformScale = 0.48F;
-                poseStack.scale(-uniformScale, -uniformScale, uniformScale);
+                poseStack.translate(cellPosX / 16.0D, cellPosY / 16.0D, cellPosZ / 16.0D);
+                poseStack.mulPose(Axis.ZP.rotationDegrees(spinAngleDeg));
+                poseStack.mulPose(Axis.XP.rotationDegrees(spinAngleDeg * 0.42F));
+                poseStack.mulPose(Axis.YP.rotationDegrees(spinAngleDeg * 0.28F));
+                poseStack.scale(-cellBlockScale, -cellBlockScale, cellBlockScale);
                 poseStack.translate(-0.5D, -0.5D, -0.5D);
                 mc.getBlockRenderer().renderSingleBlock(
                         resolveRechargeBlockState(entity),
@@ -429,6 +430,14 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
                         LightTexture.FULL_BRIGHT,
                         OverlayTexture.NO_OVERLAY
                 );
+                poseStack.popPose();
+            }
+
+            // 4. Blazing circular Energy Orb (multi-layered spherical aura + spinning air halo)
+            if (orbAlpha > 0.02F && orbRadius > 0.01F) {
+                poseStack.pushPose();
+                poseStack.translate(cellPosX / 16.0D, cellPosY / 16.0D, cellPosZ / 16.0D);
+                drawCircularEnergyOrb(lvc, poseStack.last().pose(), orbRadius, orbAlpha, spinAngleDeg * Mth.DEG_TO_RAD, eternal);
                 poseStack.popPose();
             }
 
@@ -577,6 +586,137 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
         vc.vertex(m, 0.0F,  w, 0.0F).color(r1, g1, b1, a).endVertex();
         vc.vertex(m, 0.0F,  w, lenZ).color(r2, g2, b2, a / 2).endVertex();
         vc.vertex(m, 0.0F, -w, lenZ).color(r2, g2, b2, a / 2).endVertex();
+    }
+
+    /**
+     * Renders a luminous circular energy orb (multi-plane glowing discs + crisp outer air/energy ring)
+     * formed as the spinning battery block accelerates to infinite speed and dissolves.
+     */
+    private static void drawCircularEnergyOrb(VertexConsumer vc, Matrix4f m, float radius, float alpha, float spinRad, boolean eternal) {
+        int coreR = eternal ? 235 : 255, coreG = eternal ? 195 : 230, coreB = eternal ? 255 : 155;
+        int midR  = eternal ? 175 : 255, midG  = eternal ? 85  : 95,  midB  = eternal ? 255 : 35;
+        int airR  = eternal ? 215 : 255, airG  = eternal ? 225 : 210, airB  = eternal ? 255 : 175;
+        int aCore = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 230.0F);
+        int aMid  = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 165.0F);
+        int aAir  = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 135.0F);
+        int segs = 16;
+
+        // 3 orthogonal glowing circular discs -> reads as a smooth glowing sphere from every camera angle!
+        for (int plane = 0; plane < 3; plane++) {
+            float rIn = radius * 0.48F;
+            float rOut = radius;
+            for (int i = 0; i < segs; i++) {
+                float a0 = (float) (i * Math.PI * 2.0 / segs) + spinRad * (plane == 0 ? 1.0F : -0.7F);
+                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs) + spinRad * (plane == 0 ? 1.0F : -0.7F);
+                float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
+                float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+                drawOrbSector(vc, m, plane, c0, s0, c1, s1, 0.0F, rIn, coreR, coreG, coreB, aCore);
+                drawOrbSector(vc, m, plane, c0, s0, c1, s1, rIn, rOut, midR, midG, midB, aMid);
+            }
+        }
+
+        // Swirling outer circular wind-halo ring around the orb
+        float haloIn = radius * 1.04F;
+        float haloOut = radius * 1.38F;
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (i * Math.PI * 2.0 / segs) - spinRad * 1.4F;
+            float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs) - spinRad * 1.4F;
+            if ((i & 1) == 0) {
+                drawOrbSector(vc, m, 0, Mth.cos(a0), Mth.sin(a0), Mth.cos(a1), Mth.sin(a1), haloIn, haloOut, airR, airG, airB, aAir);
+            }
+        }
+    }
+
+    private static void drawOrbSector(
+            VertexConsumer vc, Matrix4f m, int plane,
+            float c0, float s0, float c1, float s1,
+            float r0, float r1, int r, int g, int b, int a
+    ) {
+        float x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3;
+        if (plane == 0) {
+            x0 = c0 * r0; y0 = s0 * r0; z0 = 0.0F;
+            x1 = c1 * r0; y1 = s1 * r0; z1 = 0.0F;
+            x2 = c1 * r1; y2 = s1 * r1; z2 = 0.0F;
+            x3 = c0 * r1; y3 = s0 * r1; z3 = 0.0F;
+        } else if (plane == 1) {
+            x0 = c0 * r0; y0 = 0.0F; z0 = s0 * r0;
+            x1 = c1 * r0; y1 = 0.0F; z1 = s1 * r0;
+            x2 = c1 * r1; y2 = 0.0F; z2 = s1 * r1;
+            x3 = c0 * r1; y3 = 0.0F; z3 = s0 * r1;
+        } else {
+            x0 = 0.0F; y0 = c0 * r0; z0 = s0 * r0;
+            x1 = 0.0F; y1 = c1 * r0; z1 = s1 * r0;
+            x2 = 0.0F; y2 = c1 * r1; z2 = s1 * r1;
+            x3 = 0.0F; y3 = c0 * r1; z3 = s0 * r1;
+        }
+        vc.vertex(m, x0, y0, z0).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x3, y3, z3).color(r, g, b, a).endVertex();
+        vc.vertex(m, x3, y3, z3).color(r, g, b, a).endVertex();
+        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
+        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
+        vc.vertex(m, x0, y0, z0).color(r, g, b, a).endVertex();
+    }
+
+    /**
+     * Draws 6 spiraling air/energy vortex ribbons twisting from the spinning orb straight into the sealed back_reactor.
+     */
+    private static void drawVortexAirStreams(
+            VertexConsumer vc, Matrix4f m,
+            float orbX, float orbY, float orbZ,
+            float spinRad, float alpha, boolean eternal
+    ) {
+        int r1 = eternal ? 210 : 255, g1 = eternal ? 230 : 225, b1 = eternal ? 255 : 185;
+        int r2 = eternal ? 170 : 255, g2 = eternal ? 75  : 95,  b2 = eternal ? 255 : 35;
+        int aBase = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 145.0F);
+        int streams = 6;
+        int steps = 10;
+        float zTarget = 1.4F / 16.0F;
+
+        for (int s = 0; s < streams; s++) {
+            float baseAngle = (float) (s * Math.PI * 2.0 / streams) + spinRad * 0.85F;
+            float ribbonHalfW = 0.032F;
+            for (int k = 0; k < steps; k++) {
+                float t0 = (float) k / steps;
+                float t1 = (float) (k + 1) / steps;
+                float rad0 = Mth.lerp(t0, 0.42F, 0.08F);
+                float rad1 = Mth.lerp(t1, 0.42F, 0.08F);
+                float ang0 = baseAngle + t0 * 4.2F;
+                float ang1 = baseAngle + t1 * 4.2F;
+
+                float cx0 = Mth.lerp(t0, orbX, 0.0F);
+                float cy0 = Mth.lerp(t0, orbY, 0.0F);
+                float cz0 = Mth.lerp(t0, orbZ + 0.14F, zTarget);
+                float cx1 = Mth.lerp(t1, orbX, 0.0F);
+                float cy1 = Mth.lerp(t1, orbY, 0.0F);
+                float cz1 = Mth.lerp(t1, orbZ + 0.14F, zTarget);
+
+                float p0x = cx0 + Mth.cos(ang0) * rad0;
+                float p0y = cy0 + Mth.sin(ang0) * rad0;
+                float p1x = cx1 + Mth.cos(ang1) * rad1;
+                float p1y = cy1 + Mth.sin(ang1) * rad1;
+
+                float nx0 = -Mth.sin(ang0) * ribbonHalfW;
+                float ny0 =  Mth.cos(ang0) * ribbonHalfW;
+                float nx1 = -Mth.sin(ang1) * ribbonHalfW * 0.7F;
+                float ny1 =  Mth.cos(ang1) * ribbonHalfW * 0.7F;
+
+                int cr = (int) Mth.lerp(t0, r1, r2);
+                int cg = (int) Mth.lerp(t0, g1, g2);
+                int cb = (int) Mth.lerp(t0, b1, b2);
+                int ca = (int) (aBase * Mth.sin(t0 * Mth.PI * 0.85F + 0.15F));
+
+                vc.vertex(m, p0x - nx0, p0y - ny0, cz0).color(cr, cg, cb, ca).endVertex();
+                vc.vertex(m, p0x + nx0, p0y + ny0, cz0).color(cr, cg, cb, ca).endVertex();
+                vc.vertex(m, p1x + nx1, p1y + ny1, cz1).color(cr, cg, cb, ca).endVertex();
+                vc.vertex(m, p1x - nx1, p1y - ny1, cz1).color(cr, cg, cb, ca).endVertex();
+                vc.vertex(m, p1x - nx1, p1y - ny1, cz1).color(cr, cg, cb, ca).endVertex();
+                vc.vertex(m, p1x + nx1, p1y + ny1, cz1).color(cr, cg, cb, ca).endVertex();
+                vc.vertex(m, p0x + nx0, p0y + ny0, cz0).color(cr, cg, cb, ca).endVertex();
+                vc.vertex(m, p0x - nx0, p0y - ny0, cz0).color(cr, cg, cb, ca).endVertex();
+            }
+        }
     }
 
     @Override

@@ -166,37 +166,37 @@ public final class RuinGuardAnimations {
         CLIPS.put("idle_combat", c);
     }
 
-    // 3: walk_combat (2.40s = 48-tick loop, 24 ticks = 1.20s/step) — Heavy, rigid hydraulic iron-mech march:
-    // Locked armored torso (minimal sway) -> stiff hydraulic leg lift & lock -> crisp piston slam stomp @ 0.60s / 1.80s
+    // 3: walk_combat (2.40s = 48-tick loop, 24 ticks = 1.20s/step) — Monolithic, ultra-rigid heavy iron-mech march:
+    // Gyrostabilized upper hull (minimal sway/bob/roll) -> stiff hydraulic leg lift & lock -> crisp heavy stomp @ 0.60s / 1.80s
     private static void initClip_3() {
         Clip c = new Clip("walk_combat", 2.4000F, true);
-        // Pronounced vertical march bounce (+0.8px on high knee lift -> -3.4px heavy hydraulic stomp @ 0.60s & 1.80s)
+        // Tight, heavy vertical stomp drop (+0.25px knee lift -> -2.5px iron stomp @ 0.60s & 1.80s, minimal lateral X sway)
         c.add("pelvis", CH_POS,
                 new float[]{0.0F, 0.34F, 0.48F, 0.60F, 0.76F, 1.20F, 1.54F, 1.68F, 1.80F, 1.96F, 2.40F},
-                new float[]{0.0F, -1.2F, -0.6F, 0.9F, 1.0F, 0.0F, 1.2F, 0.6F, -0.9F, -1.0F, 0.0F},
-                new float[]{-0.8F, 0.8F, 0.2F, -3.4F, -2.2F, -0.8F, 0.8F, 0.2F, -3.4F, -2.2F, -0.8F},
-                new float[]{0.0F, 0.0F, 0.0F, -0.4F, -0.1F, 0.0F, 0.0F, 0.0F, -0.4F, -0.1F, 0.0F},
+                new float[]{0.0F, -0.35F, -0.20F, 0.25F, 0.25F, 0.0F, 0.35F, 0.20F, -0.25F, -0.25F, 0.0F},
+                new float[]{-0.8F, 0.25F, -0.1F, -2.5F, -1.7F, -0.8F, 0.25F, -0.1F, -2.5F, -1.7F, -0.8F},
+                new float[]{0.0F, 0.0F, 0.0F, -0.25F, -0.05F, 0.0F, 0.0F, 0.0F, -0.25F, -0.05F, 0.0F},
                 new int[]{1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1});
-        // Heavy chassis pitch + hip twist supporting long 1.58-block strides
+        // Rigid chassis pitch + restrained hip drive supporting 1.58-block strides without wobble
         c.add("pelvis", CH_ROT,
                 new float[]{0.0F, 0.34F, 0.60F, 0.76F, 1.20F, 1.54F, 1.80F, 1.96F, 2.40F},
-                new float[]{4.5F, 2.0F, 8.5F, 5.5F, 4.5F, 2.0F, 8.5F, 5.5F, 4.5F},
-                new float[]{0.0F, -4.5F, -5.5F, -3.0F, 0.0F, 4.5F, 5.5F, 3.0F, 0.0F},
-                new float[]{0.0F, -2.4F, 2.4F, 1.4F, 0.0F, 2.4F, -2.4F, -1.4F, 0.0F},
+                new float[]{3.8F, 3.2F, 5.2F, 4.2F, 3.8F, 3.2F, 5.2F, 4.2F, 3.8F},
+                new float[]{0.0F, -1.8F, -2.2F, -1.2F, 0.0F, 1.8F, 2.2F, 1.2F, 0.0F},
+                new float[]{0.0F, -0.55F, 0.55F, 0.30F, 0.0F, 0.55F, -0.55F, -0.30F, 0.0F},
                 new int[]{1, 1, 1, 0, 1, 1, 1, 0, 1});
-        // Counter-rotating waist torque matching long strides
+        // Gyrostabilized waist counter-torque: cancels pelvis yaw so upper body tracks dead-straight forward
         c.add("waist", CH_ROT,
                 new float[]{0.0F, 0.48F, 0.60F, 1.20F, 1.68F, 1.80F, 2.40F},
-                new float[]{0.0F, 0.0F, 2.0F, 0.0F, 0.0F, 2.0F, 0.0F},
-                new float[]{0.0F, 5.0F, 6.0F, 0.0F, -5.0F, -6.0F, 0.0F},
+                new float[]{0.0F, 0.0F, 0.6F, 0.0F, 0.0F, 0.6F, 0.0F},
+                new float[]{0.0F, 1.7F, 2.0F, 0.0F, -1.7F, -2.0F, 0.0F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new int[]{1, 1, 1, 1, 1, 1, 1});
-        // Armored upper hull: heavy forward impact nod on each stomp
+        // Monolithic armored upper hull: rock-solid forward poise with only a crisp +1.8 deg heavy stomp thud
         c.add("torso", CH_ROT,
                 new float[]{0.0F, 0.38F, 0.60F, 0.76F, 1.20F, 1.58F, 1.80F, 1.96F, 2.40F},
-                new float[]{8.5F, 6.5F, 14.5F, 10.0F, 8.5F, 6.5F, 14.5F, 10.0F, 8.5F},
-                new float[]{0.0F, 2.5F, 3.0F, 1.2F, 0.0F, -2.5F, -3.0F, -1.2F, 0.0F},
-                new float[]{0.0F, -1.6F, -2.2F, -1.0F, 0.0F, 1.6F, 2.2F, 1.0F, 0.0F},
+                new float[]{7.8F, 7.4F, 9.4F, 8.2F, 7.8F, 7.4F, 9.4F, 8.2F, 7.8F},
+                new float[]{0.0F, 0.4F, 0.5F, 0.2F, 0.0F, -0.4F, -0.5F, -0.2F, 0.0F},
+                new float[]{0.0F, -0.35F, -0.45F, -0.20F, 0.0F, 0.35F, 0.45F, 0.20F, 0.0F},
                 new int[]{1, 1, 1, 0, 1, 1, 1, 0, 1});
         // Right leg: HIGH KNEE LIFT (-74 deg thigh / +102 deg knee @ 0.34s) -> LONG FORWARD PLANT (-42 deg @ 0.60s) -> FULL PUSH-OFF (+36 deg @ 1.80s)
         // Exact geometric stride = 1.58 blocks/step (3.16 blocks / 2.40s cycle)!
@@ -237,28 +237,28 @@ public final class RuinGuardAnimations {
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new int[]{1, 1, 1, 1, 1, 1, 1, 1});
-        // Wide, rigid heavy-iron arms: stiff industrial stance (+/-18.5 deg Z) with tight piston counter-weight & stomp recoil
+        // Heavy, locked cast-iron arms: minimal counterweight swing (6 deg total) for massive mechanical inertia
         c.add("upper_arm_r", CH_ROT,
                 new float[]{0.0F, 0.60F, 0.74F, 1.20F, 1.80F, 1.94F, 2.40F},
-                new float[]{-6.0F, 4.0F, 1.5F, -6.0F, -13.0F, -10.5F, -6.0F},
+                new float[]{-6.5F, -3.5F, -4.5F, -6.5F, -9.5F, -8.5F, -6.5F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-18.5F, -20.5F, -19.0F, -18.5F, -20.5F, -19.0F, -18.5F},
+                new float[]{-19.0F, -19.8F, -19.2F, -19.0F, -19.8F, -19.2F, -19.0F},
                 new int[]{1, 1, 0, 1, 1, 0, 1});
         c.add("forearm_r", CH_ROT,
                 new float[]{0.0F, 0.60F, 0.74F, 1.20F, 1.80F, 1.94F, 2.40F},
-                new float[]{-24.0F, -20.0F, -25.0F, -24.0F, -28.0F, -25.0F, -24.0F},
+                new float[]{-24.0F, -23.0F, -25.0F, -24.0F, -26.0F, -25.0F, -24.0F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new int[]{1, 1, 0, 1, 1, 0, 1});
         c.add("upper_arm_l", CH_ROT,
                 new float[]{0.0F, 0.60F, 0.74F, 1.20F, 1.80F, 1.94F, 2.40F},
-                new float[]{-6.0F, -13.0F, -10.5F, -6.0F, 4.0F, 1.5F, -6.0F},
+                new float[]{-6.5F, -9.5F, -8.5F, -6.5F, -3.5F, -4.5F, -6.5F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{18.5F, 20.5F, 19.0F, 18.5F, 20.5F, 19.0F, 18.5F},
+                new float[]{19.0F, 19.8F, 19.2F, 19.0F, 19.8F, 19.2F, 19.0F},
                 new int[]{1, 1, 0, 1, 1, 0, 1});
         c.add("forearm_l", CH_ROT,
                 new float[]{0.0F, 0.60F, 0.74F, 1.20F, 1.80F, 1.94F, 2.40F},
-                new float[]{-24.0F, -28.0F, -25.0F, -24.0F, -20.0F, -25.0F, -24.0F},
+                new float[]{-24.0F, -26.0F, -25.0F, -24.0F, -23.0F, -25.0F, -24.0F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new int[]{1, 1, 0, 1, 1, 0, 1});
