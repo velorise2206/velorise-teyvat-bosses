@@ -1170,10 +1170,18 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 // each pair decelerates mid-air and ignites sequentially (Pair 1 -> Pair 2 -> Pair 3)
                 Entity lockedEnt = getLockedTargetId() != -1 ? sl.getEntity(getLockedTargetId()) : null;
                 LivingEntity lock = (lockedEnt instanceof LivingEntity le && le.isAlive()) ? le : null;
-                double[][] tubeOffsets = {
-                    {-1.35D, 5.37D, -0.42D}, { 1.35D, 5.37D, -0.42D},
-                    {-0.96D, 5.37D, -0.42D}, { 0.96D, 5.37D, -0.42D},
-                    {-1.155D, 5.28D, -0.78D}, { 1.155D, 5.28D, -0.78D}
+                // Exact model-space nozzle mouths for the 6 back launcher pods scaled by MECH_SCALE (1.68)
+                // (back_cone_ur, back_cone_ul, back_cone_mr, back_cone_ml, back_cone_lr, back_cone_ll)
+                double mechScale = 1.68D;
+                double[][] podNozzles = {
+                    { 0.5511D, 3.2028D, -0.9638D}, {-0.5511D, 3.2028D, -0.9638D},
+                    { 0.7259D, 2.3223D, -1.1520D}, {-0.7259D, 2.3223D, -1.1520D},
+                    { 0.5006D, 1.5905D, -0.9526D}, {-0.5006D, 1.5905D, -0.9526D}
+                };
+                double[][] podDirs = {
+                    { 0.26D, 0.46D, -0.54D}, {-0.26D, 0.46D, -0.54D},
+                    { 0.38D, 0.30D, -0.60D}, {-0.38D, 0.30D, -0.60D},
+                    { 0.30D, 0.18D, -0.56D}, {-0.30D, 0.18D, -0.56D}
                 };
                 float rad = getYRot() * Mth.DEG_TO_RAD;
                 Vec3 right = new Vec3(Math.cos(rad), 0.0D, Math.sin(rad));
@@ -1184,13 +1192,17 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
 
                 int count = Math.min(salvoShotsRemaining, 6);
                 for (int idx = 0; idx < count; idx++) {
-                    double[] off = tubeOffsets[idx];
-                    int pairIdx = idx / 2; // 0, 1, 2 -> 3 staggered pairs
+                    double[] off = podNozzles[idx];
+                    double[] dir = podDirs[idx];
+                    int pairIdx = idx / 2; // 0, 1, 2 -> 3 staggered pairs (upper -> mid -> lower back pods)
                     int delayTicks = 2 + pairIdx * 7; // Pair 1: +2t, Pair 2: +9t, Pair 3: +16t
-                    Vec3 origin = position().add(right.scale(off[0])).add(fwd.scale(off[2])).add(0.0D, off[1], 0.0D);
-                    Vec3 vel = right.scale(off[0] * (0.30D + pairIdx * 0.08D))
-                            .add(fwd.scale(0.18D))
-                            .add(0.0D, 0.42D + pairIdx * 0.10D, 0.0D);
+                    Vec3 origin = position()
+                            .add(right.scale(off[0] * mechScale))
+                            .add(fwd.scale(off[2] * mechScale))
+                            .add(0.0D, off[1] * mechScale, 0.0D);
+                    Vec3 vel = right.scale(dir[0])
+                            .add(fwd.scale(dir[2]))
+                            .add(0.0D, dir[1], 0.0D);
                     if (lock != null) {
                         RuinMissileProjectile.launch(sl, this, lock, origin, vel, 16.0F, delayTicks, false);
                     } else {

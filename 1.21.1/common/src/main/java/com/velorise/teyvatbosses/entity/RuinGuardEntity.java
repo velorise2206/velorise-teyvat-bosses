@@ -535,6 +535,13 @@ public class RuinGuardEntity extends Monster {
             boolean hitFrontEye = false;
             boolean hitRearCore = false;
 
+            // Strictly reject melee / sword / bare-hand / thorns hits so players cannot easily break the core in melee
+            boolean isMeleeAttack = source.is(DamageTypes.PLAYER_ATTACK)
+                    || source.is(DamageTypes.MOB_ATTACK)
+                    || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
+                    || source.is(DamageTypes.STING)
+                    || source.is(DamageTypes.THORNS);
+
             if (source.getDirectEntity() instanceof Projectile proj) {
                 Vec3 pPos = proj.position();
                 Vec3 pVel = proj.getDeltaMovement();
@@ -549,8 +556,9 @@ public class RuinGuardEntity extends Monster {
                 // Scaled weakpoint sphere radii matching 2.025x boss scale
                 hitFrontEye = frontDistSq <= (1.29D * 1.29D) && frontDistSq <= rearDistSq;
                 hitRearCore = !hitFrontEye && rearDistSq <= (1.22D * 1.22D);
-            } else if (source.getEntity() instanceof LivingEntity shooter && shooter != this
-                    && (shooter.distanceToSqr(this) >= 9.0D
+            } else if (!isMeleeAttack
+                    && source.getEntity() instanceof LivingEntity shooter && shooter != this
+                    && (source.is(DamageTypeTags.IS_PROJECTILE)
                         || source.is(DamageTypeTags.WITCH_RESISTANT_TO)
                         || source.is(DamageTypeTags.BYPASSES_ARMOR))) {
                 Vec3 rayStart = shooter.getEyePosition();
@@ -1302,17 +1310,43 @@ public class RuinGuardEntity extends Monster {
         }
     }
 
+    // Exact unscaled model-space nozzle mouths & outward axes for the 6 back launcher pods
+    // (back_cone_ur, back_cone_ul, back_cone_mr, back_cone_ml, back_cone_lr, back_cone_ll)
+    private static final double[][] BACK_POD_NOZZLES = {
+        { 0.5511D, 3.2028D, -0.9638D}, // 0: back_cone_ur (upper-right)
+        {-0.5511D, 3.2028D, -0.9638D}, // 1: back_cone_ul (upper-left)
+        { 0.7259D, 2.3223D, -1.1520D}, // 2: back_cone_mr (mid-right)
+        {-0.7259D, 2.3223D, -1.1520D}, // 3: back_cone_ml (mid-left)
+        { 0.5006D, 1.5905D, -0.9526D}, // 4: back_cone_lr (lower-right)
+        {-0.5006D, 1.5905D, -0.9526D}  // 5: back_cone_ll (lower-left)
+    };
+    private static final double[][] BACK_POD_LAUNCH_DIRS = {
+        { 0.24D, 0.48D, -0.58D}, // upper-right: up-back-out
+        {-0.24D, 0.48D, -0.58D}, // upper-left
+        { 0.36D, 0.30D, -0.64D}, // mid-right: wide back-out with slight lift
+        {-0.36D, 0.30D, -0.64D}, // mid-left
+        { 0.28D, 0.18D, -0.60D}, // lower-right: clears ground cleanly while fanning back
+        {-0.28D, 0.18D, -0.60D}  // lower-left
+    };
+
     private void launchPodMissile(ServerLevel sl, LivingEntity target, int idx, float damage) {
-        double side = (idx % 2 == 0) ? -1.1D : 1.1D;
+        int pod = Math.floorMod(idx, 6);
+        double scale = 2.025D;
+        double[] off = BACK_POD_NOZZLES[pod];
+        double[] dir = BACK_POD_LAUNCH_DIRS[pod];
         float yawRad = getYRot() * Mth.DEG_TO_RAD;
         Vec3 right = new Vec3(Math.cos(yawRad), 0.0D, Math.sin(yawRad));
         Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-        Vec3 origin = position().add(right.scale(side * 2.025D)).add(0.0D, 3.65D * 2.025D, 0.0D);
-        Vec3 launchVel = right.scale(side * 0.25D)
-                .add(forward.scale(0.18D))
-                .add(0.0D, 0.52D + (idx % 3) * 0.06D, 0.0D);
+        Vec3 origin = position()
+                .add(right.scale(off[0] * scale))
+                .add(forward.scale(off[2] * scale))
+                .add(0.0D, off[1] * scale, 0.0D);
+        Vec3 launchVel = right.scale(dir[0])
+                .add(forward.scale(dir[2]))
+                .add(0.0D, dir[1], 0.0D);
         RuinMissileProjectile.launch(sl, this, target, origin, launchVel, damage);
-        sl.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 8, 0.15D, 0.15D, 0.15D, 0.05D);
+        sl.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 10, 0.14D, 0.14D, 0.14D, 0.05D);
+        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, origin.x, origin.y, origin.z, 4, 0.10D, 0.10D, 0.10D, 0.02D);
     }
 
     /**

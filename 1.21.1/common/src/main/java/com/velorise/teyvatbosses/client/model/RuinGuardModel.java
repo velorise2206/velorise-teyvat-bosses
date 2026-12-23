@@ -111,8 +111,8 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(58, 1).addBox(-7.40F, -3.80F, -4.40F, 3.00F, 5.40F, 8.80F)
             .texOffs(83, 1).addBox(-6.20F, 1.20F, -4.60F, 12.40F, 2.00F, 3.20F, new CubeDeformation(-0.020F))
             .texOffs(116, 1).addBox(-5.80F, 1.20F, 1.40F, 11.60F, 2.00F, 3.20F, new CubeDeformation(-0.020F))
-            .texOffs(147, 1).addBox(6.80F, -2.00F, -2.20F, 1.80F, 3.60F, 4.40F)
-            .texOffs(161, 1).addBox(-8.60F, -2.00F, -2.20F, 1.80F, 3.60F, 4.40F)
+            .texOffs(147, 1).addBox(6.80F, -2.00F, -2.20F, 1.80F, 3.60F, 4.40F, new CubeDeformation(-0.025F))
+            .texOffs(161, 1).addBox(-8.60F, -2.00F, -2.20F, 1.80F, 3.60F, 4.40F, new CubeDeformation(-0.025F))
             , PartPose.offset(0.00F, -26.00F, 0.00F));
         PartDefinition p_pelvis_codpiece = p_pelvis.addOrReplaceChild("pelvis_codpiece", CubeListBuilder.create()
             .texOffs(175, 1).addBox(-3.80F, -1.30F, -1.40F, 7.60F, 1.60F, 1.80F)
@@ -225,9 +225,9 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(90, 76).addBox(-1.30F, -4.80F, -2.60F, 2.60F, 9.60F, 5.20F)
             , PartPose.offsetAndRotation(-10.60F, -15.40F, -8.20F, 0.0400F, -0.6200F, -0.1600F));
         p_torso.addOrReplaceChild("collar_upper_pivot", CubeListBuilder.create()
-            .texOffs(107, 76).addBox(-13.00F, -9.20F, -0.05F, 26.00F, 21.50F, 0.00F)
-            .texOffs(160, 76).addBox(-13.00F, -9.20F, -0.35F, 26.00F, 21.50F, 0.00F)
-            .texOffs(213, 76).addBox(-13.00F, -9.20F, -0.65F, 26.00F, 21.50F, 0.00F)
+            .texOffs(107, 76).addBox(-13.00F, -9.20F, -0.05F, 26.00F, 21.50F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
+            .texOffs(160, 76).addBox(-13.00F, -9.20F, -0.35F, 26.00F, 21.50F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
+            .texOffs(213, 76).addBox(-13.00F, -9.20F, -0.65F, 26.00F, 21.50F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(0.00F, -18.20F, -11.75F, -0.0600F, 0.0000F, 0.0000F));
         p_torso.addOrReplaceChild("cheek_bay_vent_r", CubeListBuilder.create()
             .texOffs(266, 76).addBox(-2.10F, -0.50F, -0.50F, 4.20F, 1.00F, 1.00F, new CubeDeformation(-0.160F))
@@ -236,8 +236,8 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(278, 76).addBox(-2.10F, -0.50F, -0.50F, 4.20F, 1.00F, 1.00F, new CubeDeformation(-0.160F))
             , PartPose.offsetAndRotation(-5.40F, -8.00F, -10.75F, 0.1800F, 0.2800F, -0.3400F));
         p_torso.addOrReplaceChild("collar_lower_pivot", CubeListBuilder.create()
-            .texOffs(290, 76).addBox(-12.00F, -3.50F, -0.15F, 24.00F, 7.50F, 0.00F)
-            .texOffs(339, 76).addBox(-12.00F, -3.50F, -0.50F, 24.00F, 7.50F, 0.00F)
+            .texOffs(290, 76).addBox(-12.00F, -3.50F, -0.15F, 24.00F, 7.50F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
+            .texOffs(339, 76).addBox(-12.00F, -3.50F, -0.50F, 24.00F, 7.50F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(0.00F, -6.20F, -10.65F, 0.3000F, 0.0000F, 0.0000F));
         p_torso.addOrReplaceChild("flank_bracket_r", CubeListBuilder.create()
             .texOffs(388, 76).addBox(-0.90F, -5.00F, -2.20F, 1.80F, 10.00F, 4.40F)
@@ -288,10 +288,10 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
         PartDefinition p_eye_assembly = p_torso.addOrReplaceChild("eye_assembly", CubeListBuilder.create()
             .texOffs(302, 99).addBox(-5.60F, -5.60F, -2.90F, 11.20F, 11.20F, 5.20F)
             .texOffs(336, 99).addBox(-4.40F, -6.60F, -2.40F, 8.80F, 13.20F, 4.60F, new CubeDeformation(-0.020F))
-            .texOffs(364, 99).addBox(-6.60F, -4.40F, -2.40F, 13.20F, 8.80F, 4.60F, new CubeDeformation(-0.020F))
+            .texOffs(364, 99).addBox(-6.60F, -4.40F, -2.40F, 13.20F, 8.80F, 4.60F, new CubeDeformation(-0.040F))
             .texOffs(458, 99).addBox(-4.60F, -4.60F, -3.80F, 9.20F, 9.20F, 1.80F, new CubeDeformation(-0.020F))
-            .texOffs(43, 118).addBox(-8.00F, -8.00F, -4.15F, 16.00F, 16.00F, 0.00F)
-            .texOffs(76, 118).addBox(-8.00F, -8.00F, -4.40F, 16.00F, 16.00F, 0.00F)
+            .texOffs(43, 118).addBox(-8.00F, -8.00F, -4.15F, 16.00F, 16.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
+            .texOffs(76, 118).addBox(-8.00F, -8.00F, -4.40F, 16.00F, 16.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offset(0.00F, -18.20F, -11.00F));
         p_eye_assembly.addOrReplaceChild("head_oct_drum", CubeListBuilder.create()
             .texOffs(401, 99).addBox(-5.50F, -5.50F, -2.60F, 11.00F, 11.00F, 4.80F, new CubeDeformation(-0.030F))
@@ -310,7 +310,7 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(34, 118).addBox(-1.00F, -1.35F, -0.95F, 2.00F, 1.00F, 1.90F)
             , PartPose.offsetAndRotation(5.40F, -2.60F, -2.40F, -0.1500F, -0.2500F, 1.0500F));
         p_eye_assembly.addOrReplaceChild("eye_core", CubeListBuilder.create()
-            .texOffs(109, 118).addBox(-5.00F, -5.00F, 0.00F, 10.00F, 10.00F, 0.00F)
+            .texOffs(109, 118).addBox(-5.00F, -5.00F, 0.00F, 10.00F, 10.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offset(0.00F, 0.00F, -3.95F));
         PartDefinition p_back_reactor = p_torso.addOrReplaceChild("back_reactor", CubeListBuilder.create()
             .texOffs(130, 118).addBox(-4.40F, -4.40F, -0.40F, 8.80F, 8.80F, 1.00F)
@@ -397,10 +397,10 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(497, 118).addBox(-0.50F, -4.80F, -0.50F, 1.00F, 5.00F, 1.00F)
             , PartPose.offsetAndRotation(0.00F, -3.60F, 0.00F, 0.1200F, 0.0000F, 0.5600F));
         PartDefinition p_branch_crown_r = p_torso.addOrReplaceChild("branch_crown_r", CubeListBuilder.create()
-            .texOffs(1, 135).addBox(-1.50F, -12.00F, 0.00F, 12.00F, 11.00F, 0.00F)
+            .texOffs(1, 135).addBox(-1.50F, -12.00F, 0.00F, 12.00F, 11.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(5.60F, -24.80F, -1.00F, -0.0800F, -0.1600F, 0.1000F));
         p_branch_crown_r.addOrReplaceChild("branch_crown_r_x", CubeListBuilder.create()
-            .texOffs(26, 135).addBox(-5.00F, -5.00F, 0.00F, 10.00F, 10.00F, 0.00F)
+            .texOffs(26, 135).addBox(-5.00F, -5.00F, 0.00F, 10.00F, 10.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(4.00F, -6.50F, 0.00F, 0.0000F, 1.3500F, 0.0000F));
         PartDefinition p_branch_crown_l_stub = p_torso.addOrReplaceChild("branch_crown_l_stub", CubeListBuilder.create()
             .texOffs(47, 135).addBox(-0.65F, -4.40F, -0.65F, 1.30F, 4.80F, 1.30F)
@@ -412,10 +412,10 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(59, 135).addBox(-0.50F, -4.80F, -0.50F, 1.00F, 5.00F, 1.00F)
             , PartPose.offsetAndRotation(0.00F, -3.60F, 0.00F, 0.1200F, 0.0000F, -0.5600F));
         PartDefinition p_branch_crown_l = p_torso.addOrReplaceChild("branch_crown_l", CubeListBuilder.create()
-            .texOffs(64, 135).addBox(-10.50F, -12.00F, 0.00F, 12.00F, 11.00F, 0.00F)
+            .texOffs(64, 135).addBox(-10.50F, -12.00F, 0.00F, 12.00F, 11.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(-5.60F, -24.80F, -1.00F, -0.0800F, 0.1600F, -0.1000F));
         p_branch_crown_l.addOrReplaceChild("branch_crown_l_x", CubeListBuilder.create()
-            .texOffs(89, 135).addBox(-5.00F, -5.00F, 0.00F, 10.00F, 10.00F, 0.00F)
+            .texOffs(89, 135).addBox(-5.00F, -5.00F, 0.00F, 10.00F, 10.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(-4.00F, -6.50F, 0.00F, 0.0000F, -1.3500F, 0.0000F));
         PartDefinition p_shoulder_r = p_torso.addOrReplaceChild("shoulder_r", CubeListBuilder.create()
             .texOffs(110, 135).addBox(0.00F, -2.40F, -2.80F, 2.60F, 5.20F, 5.60F)
@@ -430,10 +430,10 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(206, 135).addBox(-0.50F, -3.80F, -0.50F, 1.00F, 4.00F, 1.00F)
             , PartPose.offsetAndRotation(4.40F, -3.20F, -2.40F, -0.1000F, -0.1500F, 0.8500F));
         PartDefinition p_branch_shld_r = p_shoulder_r.addOrReplaceChild("branch_shld_r", CubeListBuilder.create()
-            .texOffs(211, 135).addBox(-1.00F, -7.80F, 0.00F, 10.00F, 8.00F, 0.00F)
+            .texOffs(211, 135).addBox(-1.00F, -7.80F, 0.00F, 10.00F, 8.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(4.40F, -3.20F, -2.40F, -0.0800F, -0.1500F, 0.3000F));
         p_branch_shld_r.addOrReplaceChild("branch_shld_r_x", CubeListBuilder.create()
-            .texOffs(232, 135).addBox(-4.00F, -3.80F, 0.00F, 8.00F, 7.60F, 0.00F)
+            .texOffs(232, 135).addBox(-4.00F, -3.80F, 0.00F, 8.00F, 7.60F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(3.50F, -3.80F, 0.00F, 0.0000F, 1.3500F, 0.0000F));
         PartDefinition p_upper_arm_r = p_shoulder_r.addOrReplaceChild("upper_arm_r", CubeListBuilder.create()
             .texOffs(249, 135).addBox(-1.80F, -0.40F, -1.80F, 3.60F, 5.60F, 3.60F)
@@ -466,7 +466,7 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(48, 152).addBox(-3.52F, -1.00F, -3.52F, 7.05F, 2.00F, 7.05F, new CubeDeformation(-0.020F))
             , PartPose.offsetAndRotation(0.00F, 3.90F, 0.00F, 0.0000F, 0.7854F, 0.0000F));
         PartDefinition p_forearm_r = p_upper_arm_r_low.addOrReplaceChild("forearm_r", CubeListBuilder.create()
-            .texOffs(131, 152).addBox(-1.80F, -0.20F, -1.80F, 3.60F, 5.00F, 3.60F)
+            .texOffs(131, 152).addBox(-1.80F, -0.20F, -1.80F, 3.60F, 5.00F, 3.60F, new CubeDeformation(-0.025F))
             .texOffs(147, 152).addBox(-3.80F, 2.80F, -3.80F, 7.60F, 2.00F, 7.60F)
             .texOffs(209, 152).addBox(-3.05F, 2.25F, -3.05F, 6.10F, 3.10F, 6.10F, new CubeDeformation(-0.030F))
             .texOffs(235, 152).addBox(2.74F, 2.92F, -2.74F, 2.40F, 1.76F, 5.47F)
@@ -488,7 +488,7 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
         PartDefinition p_forearm_r_low = p_forearm_r_mid.addOrReplaceChild("forearm_r_low", CubeListBuilder.create()
             .texOffs(397, 152).addBox(-1.80F, -0.20F, -1.80F, 3.60F, 5.20F, 3.60F)
             .texOffs(413, 152).addBox(-3.20F, 1.80F, -3.20F, 6.40F, 1.80F, 6.40F)
-            .texOffs(465, 152).addBox(-2.40F, 3.60F, -2.40F, 4.80F, 1.30F, 4.80F)
+            .texOffs(465, 152).addBox(-2.40F, 3.60F, -2.40F, 4.80F, 1.30F, 4.80F, new CubeDeformation(-0.025F))
             , PartPose.offset(0.00F, 4.50F, 0.00F));
         p_forearm_r_low.addOrReplaceChild("wrist_oct_r", CubeListBuilder.create()
             .texOffs(440, 152).addBox(-3.00F, -0.90F, -3.00F, 6.00F, 1.80F, 6.00F, new CubeDeformation(-0.020F))
@@ -557,10 +557,10 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(358, 163).addBox(-0.50F, -3.80F, -0.50F, 1.00F, 4.00F, 1.00F)
             , PartPose.offsetAndRotation(-4.40F, -3.20F, -2.40F, -0.1000F, 0.1500F, -0.8500F));
         PartDefinition p_branch_shld_l = p_shoulder_l.addOrReplaceChild("branch_shld_l", CubeListBuilder.create()
-            .texOffs(363, 163).addBox(-9.00F, -7.80F, 0.00F, 10.00F, 8.00F, 0.00F)
+            .texOffs(363, 163).addBox(-9.00F, -7.80F, 0.00F, 10.00F, 8.00F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(-4.40F, -3.20F, -2.40F, -0.0800F, 0.1500F, -0.3000F));
         p_branch_shld_l.addOrReplaceChild("branch_shld_l_x", CubeListBuilder.create()
-            .texOffs(384, 163).addBox(-4.00F, -3.80F, 0.00F, 8.00F, 7.60F, 0.00F)
+            .texOffs(384, 163).addBox(-4.00F, -3.80F, 0.00F, 8.00F, 7.60F, 0.00F, new CubeDeformation(0.0F, 0.0F, 0.04F))
             , PartPose.offsetAndRotation(-3.50F, -3.80F, 0.00F, 0.0000F, -1.3500F, 0.0000F));
         PartDefinition p_upper_arm_l = p_shoulder_l.addOrReplaceChild("upper_arm_l", CubeListBuilder.create()
             .texOffs(401, 163).addBox(-1.80F, -0.40F, -1.80F, 3.60F, 5.60F, 3.60F)
@@ -593,7 +593,7 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(204, 180).addBox(-3.52F, -1.00F, -3.52F, 7.05F, 2.00F, 7.05F, new CubeDeformation(-0.020F))
             , PartPose.offsetAndRotation(0.00F, 3.90F, 0.00F, 0.0000F, 0.7854F, 0.0000F));
         PartDefinition p_forearm_l = p_upper_arm_l_low.addOrReplaceChild("forearm_l", CubeListBuilder.create()
-            .texOffs(287, 180).addBox(-1.80F, -0.20F, -1.80F, 3.60F, 5.00F, 3.60F)
+            .texOffs(287, 180).addBox(-1.80F, -0.20F, -1.80F, 3.60F, 5.00F, 3.60F, new CubeDeformation(-0.025F))
             .texOffs(303, 180).addBox(-3.80F, 2.80F, -3.80F, 7.60F, 2.00F, 7.60F)
             .texOffs(365, 180).addBox(-3.05F, 2.25F, -3.05F, 6.10F, 3.10F, 6.10F, new CubeDeformation(-0.030F))
             .texOffs(391, 180).addBox(-5.14F, 2.92F, -2.74F, 2.40F, 1.76F, 5.47F)
@@ -615,7 +615,7 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
         PartDefinition p_forearm_l_low = p_forearm_l_mid.addOrReplaceChild("forearm_l_low", CubeListBuilder.create()
             .texOffs(57, 191).addBox(-1.80F, -0.20F, -1.80F, 3.60F, 5.20F, 3.60F)
             .texOffs(73, 191).addBox(-3.20F, 1.80F, -3.20F, 6.40F, 1.80F, 6.40F)
-            .texOffs(125, 191).addBox(-2.40F, 3.60F, -2.40F, 4.80F, 1.30F, 4.80F)
+            .texOffs(125, 191).addBox(-2.40F, 3.60F, -2.40F, 4.80F, 1.30F, 4.80F, new CubeDeformation(-0.025F))
             , PartPose.offset(0.00F, 4.50F, 0.00F));
         p_forearm_l_low.addOrReplaceChild("wrist_oct_l", CubeListBuilder.create()
             .texOffs(100, 191).addBox(-3.00F, -0.90F, -3.00F, 6.00F, 1.80F, 6.00F, new CubeDeformation(-0.020F))
@@ -679,10 +679,10 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(407, 191).addBox(-1.40F, -0.50F, -1.40F, 2.80F, 11.20F, 2.80F)
             .texOffs(420, 191).addBox(-2.80F, 2.00F, -2.80F, 5.60F, 1.90F, 5.60F)
             .texOffs(444, 191).addBox(-3.40F, 2.15F, -1.30F, 6.80F, 1.60F, 2.60F, new CubeDeformation(-0.020F))
-            .texOffs(464, 191).addBox(-1.30F, 2.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.020F))
+            .texOffs(464, 191).addBox(-1.30F, 2.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.040F))
             .texOffs(484, 191).addBox(-2.80F, 6.00F, -2.80F, 5.60F, 1.90F, 5.60F)
             .texOffs(1, 206).addBox(-3.40F, 6.15F, -1.30F, 6.80F, 1.60F, 2.60F, new CubeDeformation(-0.020F))
-            .texOffs(21, 206).addBox(-1.30F, 6.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.020F))
+            .texOffs(21, 206).addBox(-1.30F, 6.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.040F))
             , PartPose.offset(6.20F, 1.00F, 0.00F));
         PartDefinition p_knee_r = p_hip_r.addOrReplaceChild("knee_r", CubeListBuilder.create()
             .texOffs(41, 206).addBox(-2.15F, -0.80F, -2.15F, 4.30F, 2.60F, 4.30F)
@@ -697,7 +697,7 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             , PartPose.offsetAndRotation(0.00F, 6.30F, 0.00F, 0.0000F, 0.7854F, 0.0000F));
         PartDefinition p_foot_r = p_knee_r.addOrReplaceChild("foot_r", CubeListBuilder.create()
             .texOffs(170, 206).addBox(-2.75F, -0.20F, -0.60F, 5.50F, 4.20F, 4.40F)
-            .texOffs(212, 206).addBox(-2.85F, 2.15F, -4.70F, 5.70F, 1.85F, 6.40F)
+            .texOffs(212, 206).addBox(-2.85F, 2.15F, -4.70F, 5.70F, 1.85F, 6.40F, new CubeDeformation(-0.025F))
             .texOffs(238, 206).addBox(-2.85F, 1.85F, -7.70F, 1.70F, 2.15F, 3.30F)
             .texOffs(249, 206).addBox(-0.85F, 1.85F, -7.70F, 1.70F, 2.15F, 3.30F)
             .texOffs(260, 206).addBox(1.15F, 1.85F, -7.70F, 1.70F, 2.15F, 3.30F)
@@ -709,10 +709,10 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(271, 206).addBox(-1.40F, -0.50F, -1.40F, 2.80F, 11.20F, 2.80F)
             .texOffs(284, 206).addBox(-2.80F, 2.00F, -2.80F, 5.60F, 1.90F, 5.60F)
             .texOffs(308, 206).addBox(-3.40F, 2.15F, -1.30F, 6.80F, 1.60F, 2.60F, new CubeDeformation(-0.020F))
-            .texOffs(328, 206).addBox(-1.30F, 2.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.020F))
+            .texOffs(328, 206).addBox(-1.30F, 2.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.040F))
             .texOffs(348, 206).addBox(-2.80F, 6.00F, -2.80F, 5.60F, 1.90F, 5.60F)
             .texOffs(372, 206).addBox(-3.40F, 6.15F, -1.30F, 6.80F, 1.60F, 2.60F, new CubeDeformation(-0.020F))
-            .texOffs(392, 206).addBox(-1.30F, 6.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.020F))
+            .texOffs(392, 206).addBox(-1.30F, 6.15F, -3.40F, 2.60F, 1.60F, 6.80F, new CubeDeformation(-0.040F))
             , PartPose.offset(-6.20F, 1.00F, 0.00F));
         PartDefinition p_knee_l = p_hip_l.addOrReplaceChild("knee_l", CubeListBuilder.create()
             .texOffs(412, 206).addBox(-2.15F, -0.80F, -2.15F, 4.30F, 2.60F, 4.30F)
@@ -727,7 +727,7 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             , PartPose.offsetAndRotation(0.00F, 6.30F, 0.00F, 0.0000F, 0.7854F, 0.0000F));
         PartDefinition p_foot_l = p_knee_l.addOrReplaceChild("foot_l", CubeListBuilder.create()
             .texOffs(49, 221).addBox(-2.75F, -0.20F, -0.60F, 5.50F, 4.20F, 4.40F)
-            .texOffs(91, 221).addBox(-2.85F, 2.15F, -4.70F, 5.70F, 1.85F, 6.40F)
+            .texOffs(91, 221).addBox(-2.85F, 2.15F, -4.70F, 5.70F, 1.85F, 6.40F, new CubeDeformation(-0.025F))
             .texOffs(117, 221).addBox(-2.85F, 1.85F, -7.70F, 1.70F, 2.15F, 3.30F)
             .texOffs(128, 221).addBox(-0.85F, 1.85F, -7.70F, 1.70F, 2.15F, 3.30F)
             .texOffs(139, 221).addBox(1.15F, 1.85F, -7.70F, 1.70F, 2.15F, 3.30F)
