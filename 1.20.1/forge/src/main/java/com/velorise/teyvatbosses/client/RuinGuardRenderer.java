@@ -502,10 +502,10 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
 
         if (anim == RuinGuardEntity.ANIM_CYCLONE_ACTIVE) {
             float spinYaw = liveTick * 54.0F;
-            // Low-sweeping wind arcs matching Genshin's downward-hanging flailing fists (~44 deg)
-            drawSpinWindArc(vc, poseStack, spinYaw, 1.35D, 2.7F, 4.15F, 165, 255, 238, 195);
-            drawSpinWindArc(vc, poseStack, spinYaw + 180.0F, 1.35D, 2.7F, 4.15F, 165, 255, 238, 195);
-            drawSpinWindArc(vc, poseStack, spinYaw + 90.0F, 1.10D, 3.1F, 4.35F, 100, 255, 190, 95);
+            // Sweeping wind arcs aligned to outstretched spinning fists at BOSS_SCALE 2.025 (R ~6.45, Y ~2.9)
+            drawSpinWindArc(vc, poseStack, spinYaw, 2.85D, 4.60F, 6.55F, 165, 255, 238, 195);
+            drawSpinWindArc(vc, poseStack, spinYaw + 180.0F, 2.85D, 4.60F, 6.55F, 165, 255, 238, 195);
+            drawSpinWindArc(vc, poseStack, spinYaw + 90.0F, 2.55D, 5.00F, 6.70F, 100, 255, 190, 95);
         } else if (anim == RuinGuardEntity.ANIM_CYCLONE_RECOVER && currSec < 1.15F) {
             float p = currSec / 1.15F;
             float decay = 1.0F - p;
@@ -513,8 +513,8 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             float coastYaw = (currSec * 1080.0F) * (1.0F - 0.48F * p);
             int mainA = (int) (155 * easeDecay);
             int subA = (int) (90 * easeDecay);
-            drawSpinWindArc(vc, poseStack, coastYaw, 1.32D - p * 0.30D, 2.7F, 4.05F - p * 0.50F, mainA, 255, 235, 185);
-            drawSpinWindArc(vc, poseStack, coastYaw + 180.0F, 1.32D - p * 0.30D, 2.7F, 4.05F - p * 0.50F, subA, 255, 210, 130);
+            drawSpinWindArc(vc, poseStack, coastYaw, 2.80D - p * 0.55D, 4.50F, 6.45F - p * 0.85F, mainA, 255, 235, 185);
+            drawSpinWindArc(vc, poseStack, coastYaw + 180.0F, 2.80D - p * 0.55D, 4.50F, 6.45F - p * 0.85F, subA, 255, 210, 130);
         }
 
         if (anim == RuinGuardEntity.ANIM_MELEE_3HIT) {

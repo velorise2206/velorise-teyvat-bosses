@@ -1144,12 +1144,13 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         } else if (anim == ANIM_CYCLONE_ACTIVE) {
             // 4 full high-speed spin revolutions (80 ticks), steerable with WASD!
             if (t % 10 == 0) {
-                if (dealRadialAoE(sl, 5.2D, 14.0F, 0.95D, 0.32D) && (++cycloneHitCounter % 2 == 1)) rechargeMissileAmmo(sl, 1);
-                sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.4F, 0.55F);
+                // Matches outstretched arm-tip sweep at MECH_SCALE 1.68 (~5.35 blk fingertips + 0.30 blk target margin)
+                if (dealRadialAoE(sl, 5.65D, 14.0F, 0.95D, 0.32D) && (++cycloneHitCounter % 2 == 1)) rechargeMissileAmmo(sl, 1);
+                sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.4F, 0.55F);
                 if (t % 20 == 0) {
-                    playMechSfx(sl, TeyvatBossesSounds.mechServoWhir(), getY() + 1.8D, 0.85F, 1.25F);
+                    playMechSfx(sl, TeyvatBossesSounds.mechServoWhir(), getY() + 2.2D, 0.85F, 1.25F);
                 }
-                sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.2D, getZ(), 14, 2.2D, 0.5D, 2.2D, 0.09D);
+                sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 2.1D, getZ(), 16, 3.0D, 0.45D, 3.0D, 0.09D);
             }
             if (t >= 80) playAnim(ANIM_CYCLONE_RECOVER);
         } else if (anim == ANIM_CYCLONE_RECOVER) {

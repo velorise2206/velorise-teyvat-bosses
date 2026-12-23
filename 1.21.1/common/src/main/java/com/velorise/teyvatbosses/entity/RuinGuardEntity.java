@@ -1599,9 +1599,10 @@ public class RuinGuardEntity extends Monster {
             setDeltaMovement(Mth.lerp(0.24D, cur.x, desired.x), jumpY, Mth.lerp(0.24D, cur.z, desired.z));
         }
         if (stateTick % 8 == 0) {
-            dealRadialDamage(sl, 5.0D, 12.5F, 0.90D, 0.36D);
-            sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.4F, 0.68F);
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 1.9D, getZ(), 4, 2.4D, 0.3D, 2.4D, 0.0D);
+            // Matches outstretched arm-tip sweep at BOSS_SCALE 2.025 (~6.45 blk fingertips + 0.20 blk margin)
+            dealRadialDamage(sl, 6.65D, 12.5F, 0.90D, 0.36D);
+            sl.playSound(null, getX(), getY() + 2.4D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.4F, 0.68F);
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 2.7D, getZ(), 6, 3.6D, 0.35D, 3.6D, 0.0D);
         }
         if (stateTick % 10 == 5) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.2F, 0.54F);
@@ -1780,7 +1781,7 @@ public class RuinGuardEntity extends Monster {
 
     private void dealRadialDamage(ServerLevel sl, double radius, float dmg, double knockback, double lift) {
         AABB box = new AABB(getX() - radius, getY() - 0.5D, getZ() - radius,
-                getX() + radius, getY() + 4.2D, getZ() + radius);
+                getX() + radius, getY() + 4.8D, getZ() + radius);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, this::isValidCombatTarget)) {
             Vec3 toE = new Vec3(e.getX() - getX(), 0.0D, e.getZ() - getZ());
             if (toE.length() <= radius) {
