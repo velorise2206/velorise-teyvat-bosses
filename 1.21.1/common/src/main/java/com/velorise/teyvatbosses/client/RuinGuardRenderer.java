@@ -518,10 +518,11 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         }
 
         if (anim == RuinGuardEntity.ANIM_MELEE_3HIT) {
-            if (currSec >= 2.05F && currSec <= 2.39F) {
-                drawMeleeCrescentSlash(vc, poseStack, bodyYaw, 1.95D, (currSec - 2.05F) / 0.34F, true);
-            } else if (currSec >= 3.04F && currSec <= 3.38F) {
-                drawMeleeCrescentSlash(vc, poseStack, bodyYaw, 1.65D, (currSec - 3.04F) / 0.34F, true);
+            // Exact fist-plane heights, outer radii, and +Z diagonal tilt (high +X -> low -X) at BOSS_SCALE 2.025
+            if (currSec >= 1.98F && currSec <= 2.32F) {
+                drawMeleeCrescentSlash(vc, poseStack, bodyYaw, 4.15D, 5.95F, 20.0F, (currSec - 1.98F) / 0.34F);
+            } else if (currSec >= 3.02F && currSec <= 3.36F) {
+                drawMeleeCrescentSlash(vc, poseStack, bodyYaw, 4.35D, 6.15F, 28.0F, (currSec - 3.02F) / 0.34F);
             } else if (currSec >= 5.38F && currSec <= 6.02F) {
                 drawExpandingShockwave(vc, poseStack, 6.0F, (currSec - 5.38F) / 0.64F);
             }
@@ -656,44 +657,50 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             PoseStack poseStack,
             float bodyYaw,
             double heightY,
-            float progress,
-            boolean leftToRight
+            float rOut,
+            float tiltZDeg,
+            float progress
     ) {
+        float p = Mth.clamp(progress, 0.0F, 1.0F);
         poseStack.pushPose();
         poseStack.translate(0.0D, heightY, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        poseStack.mulPose(Axis.ZP.rotationDegrees(leftToRight ? -28.0F : 28.0F));
+        // Positive Z tilt raises the +X start side and lowers the -X end side, matching the high-to-low fist cleave
+        poseStack.mulPose(Axis.ZP.rotationDegrees(tiltZDeg));
         Matrix4f mat = poseStack.last().pose();
 
-        float alphaF = Mth.sin(Mth.clamp(progress, 0.0F, 1.0F) * (float) Math.PI);
-        int alpha = (int) (225 * alphaF);
-        float sweepOffset = (leftToRight ? -1.0F : 1.0F) * (progress - 0.45F) * 1.15F;
-        float startAng = (float) (-Math.PI * 0.5D - 1.25D) + sweepOffset;
-        float endAng = (float) (-Math.PI * 0.5D + 1.25D) + sweepOffset;
-        int segs = 22;
+        float alphaEnv = Mth.sin(p * (float) Math.PI);
+        float maxAlpha = 235.0F * alphaEnv;
+        // Fist sweeps in decreasing angle from +X side (~-22 deg) across front (-90 deg) to -X side (~-148 deg)
+        float headAng = Mth.lerp(p, (float) Math.toRadians(-22.0D), (float) Math.toRadians(-148.0D));
+        float arcSpan = (float) Math.toRadians(112.0D);
+        float tailAng = headAng + arcSpan;
+        int segs = 24;
 
         for (int i = 0; i < segs; i++) {
-            float f0 = (float) i / segs;
+            float f0 = (float) i / segs;       // 0 = bright leading fist edge, 1 = fading trailing tail
             float f1 = (float) (i + 1) / segs;
-            float a0 = Mth.lerp(f0, startAng, endAng);
-            float a1 = Mth.lerp(f1, startAng, endAng);
-            float w0 = Mth.sin(f0 * (float) Math.PI) * 1.65F;
-            float w1 = Mth.sin(f1 * (float) Math.PI) * 1.65F;
-            float rOut = 4.65F;
-            float rIn0 = rOut - w0;
-            float rIn1 = rOut - w1;
+            float a0 = Mth.lerp(f0, headAng, tailAng);
+            float a1 = Mth.lerp(f1, headAng, tailAng);
+            float w0 = Mth.sin((float) Math.pow(f0, 0.65D) * (float) Math.PI) * (rOut * 0.34F);
+            float w1 = Mth.sin((float) Math.pow(f1, 0.65D) * (float) Math.PI) * (rOut * 0.34F);
+            float rIn0 = rOut - Math.max(0.06F, w0);
+            float rIn1 = rOut - Math.max(0.06F, w1);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
             float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            int aInner = (int) (alpha * 0.25F);
-            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(255, 210, 120, aInner);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(255, 245, 210, alpha);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(255, 245, 210, alpha);
-            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(255, 210, 120, aInner);
+            int al0 = (int) (maxAlpha * (1.0F - f0 * 0.85F));
+            int al1 = (int) (maxAlpha * (1.0F - f1 * 0.85F));
+            int aIn0 = (int) (al0 * 0.22F);
+            int aIn1 = (int) (al1 * 0.22F);
+            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(255, 200, 105, aIn0);
+            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(255, 248, 215, al0);
+            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(255, 248, 215, al1);
+            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(255, 200, 105, aIn1);
 
-            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(255, 210, 120, aInner);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(255, 245, 210, alpha);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(255, 245, 210, alpha);
-            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(255, 210, 120, aInner);
+            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(255, 200, 105, aIn1);
+            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(255, 248, 215, al1);
+            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(255, 248, 215, al0);
+            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(255, 200, 105, aIn0);
         }
         poseStack.popPose();
     }

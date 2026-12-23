@@ -308,8 +308,9 @@ public class RuinGuardEntity extends Monster {
         // Convert Blockbench units (16u = 1 block) scaled by 2.025x (8.1b tall)
         double sc = 2.025D;
         double torsoY = getY() + ((35.0D + pelvisY) / 16.0D) * sc;
-        double localDy = ((rearCore ? 12.0D : 14.0D) / 16.0D) * sc;
-        double localFwd = ((rearCore ? -11.0D : 12.0D) / 16.0D) * sc;
+        // Exact v15 model coordinates: eye_core at torso+(0,-18.2,-14.95), back_reactor at torso+(0,-13.2,+12.1)
+        double localDy = ((rearCore ? 13.2D : 18.2D) / 16.0D) * sc;
+        double localFwd = ((rearCore ? -12.1D : 14.95D) / 16.0D) * sc;
 
         double pitchRad = Math.toRadians(torsoPitchDeg);
         double rotFwd = localFwd * Math.cos(pitchRad) + localDy * Math.sin(pitchRad) - ((pelvisZ / 16.0D) * sc);
@@ -535,18 +536,27 @@ public class RuinGuardEntity extends Monster {
             boolean hitFrontEye = false;
             boolean hitRearCore = false;
 
-            // Strictly reject melee / sword / bare-hand / thorns hits so players cannot easily break the core in melee
-            boolean isMeleeAttack = source.is(DamageTypes.PLAYER_ATTACK)
+            // Block direct melee (swords, axes, fists, melee trident jabs) & passive DoTs,
+            // while allowing ALL projectiles (bows, Silverdawn, thrown tridents) and ALL custom ranged/elemental spells (e.g. velorise_staves:elemental)
+            boolean isBlockedDirectSource = source.is(DamageTypes.PLAYER_ATTACK)
                     || source.is(DamageTypes.MOB_ATTACK)
                     || source.is(DamageTypes.MOB_ATTACK_NO_AGGRO)
                     || source.is(DamageTypes.STING)
-                    || source.is(DamageTypes.THORNS);
+                    || source.is(DamageTypes.THORNS)
+                    || source.is(DamageTypes.IN_FIRE)
+                    || source.is(DamageTypes.ON_FIRE)
+                    || source.is(DamageTypes.LAVA)
+                    || source.is(DamageTypes.FREEZE)
+                    || source.is(DamageTypes.FALL)
+                    || source.is(DamageTypes.DROWN)
+                    || source.is(DamageTypes.CRAMMING)
+                    || source.is(DamageTypes.IN_WALL);
 
             if (source.getDirectEntity() instanceof Projectile proj) {
                 Vec3 pPos = proj.position();
                 Vec3 pVel = proj.getDeltaMovement();
                 double velLen = pVel.length();
-                Vec3 rayStep = velLen > 0.05D ? pVel.scale(Math.min(2.4D / velLen, 1.35D)) : Vec3.ZERO;
+                Vec3 rayStep = velLen > 0.05D ? pVel.scale(Math.min(2.8D / velLen, 1.50D)) : Vec3.ZERO;
                 Vec3 segA = pPos.subtract(rayStep);
                 Vec3 segB = pPos.add(rayStep);
 
@@ -554,13 +564,10 @@ public class RuinGuardEntity extends Monster {
                 double rearDistSq = distSqPointToSegment(rearCore, segA, segB);
 
                 // Scaled weakpoint sphere radii matching 2.025x boss scale
-                hitFrontEye = frontDistSq <= (1.29D * 1.29D) && frontDistSq <= rearDistSq;
-                hitRearCore = !hitFrontEye && rearDistSq <= (1.22D * 1.22D);
-            } else if (!isMeleeAttack
-                    && source.getEntity() instanceof LivingEntity shooter && shooter != this
-                    && (source.is(DamageTypeTags.IS_PROJECTILE)
-                        || source.is(DamageTypeTags.WITCH_RESISTANT_TO)
-                        || source.is(DamageTypeTags.BYPASSES_ARMOR))) {
+                hitFrontEye = frontDistSq <= (1.38D * 1.38D) && frontDistSq <= rearDistSq;
+                hitRearCore = !hitFrontEye && rearDistSq <= (1.30D * 1.30D);
+            } else if (source.getEntity() instanceof LivingEntity shooter && shooter != this
+                    && (source.getDirectEntity() != shooter || !isBlockedDirectSource)) {
                 Vec3 rayStart = shooter.getEyePosition();
                 double rayLen = Math.min(48.0D, shooter.distanceTo(this) + 3.0D);
                 Vec3 rayEnd = rayStart.add(shooter.getLookAngle().scale(rayLen));
@@ -1424,19 +1431,19 @@ public class RuinGuardEntity extends Monster {
         } else if (stateTick == 35 || stateTick == 56) {
             sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 1.15F, 0.60F);
         } else if (stateTick == 44) {
-            dealArcDamage(sl, 5.2D, 155.0F, 18.5F, 1.00D);
-            sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.65F, 0.52F);
-            sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 1.35F, 0.64F);
-            Vec3 front = position().add(forward.scale(2.8D));
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, front.x, front.y + 1.7D, front.z, 3, 1.2D, 0.2D, 1.2D, 0.0D);
+            dealArcDamage(sl, 5.8D, 155.0F, 18.5F, 1.00D);
+            sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.65F, 0.52F);
+            sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 1.35F, 0.64F);
+            Vec3 front = position().add(forward.scale(4.2D));
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, front.x, front.y + 3.6D, front.z, 4, 1.8D, 0.35D, 1.8D, 0.0D);
         } else if (stateTick == 64) {
-            dealArcDamage(sl, 5.5D, 165.0F, 21.5F, 1.25D);
-            sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.75F, 0.45F);
-            sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 1.45F, 0.58F);
-            Vec3 front = position().add(forward.scale(2.9D));
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, front.x, front.y + 1.4D, front.z, 4, 1.3D, 0.25D, 1.3D, 0.0D);
-            sl.sendParticles(ParticleTypes.FLAME, front.x, front.y + 1.4D, front.z, 12, 0.9D, 0.25D, 0.9D, 0.08D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, front.x, front.y + 1.4D, front.z, 10, 0.9D, 0.25D, 0.9D, 0.12D);
+            dealArcDamage(sl, 6.1D, 165.0F, 21.5F, 1.25D);
+            sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.75F, 0.45F);
+            sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 1.45F, 0.58F);
+            Vec3 front = position().add(forward.scale(4.4D));
+            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, front.x, front.y + 3.5D, front.z, 5, 1.9D, 0.35D, 1.9D, 0.0D);
+            sl.sendParticles(ParticleTypes.FLAME, front.x, front.y + 3.4D, front.z, 12, 1.2D, 0.35D, 1.2D, 0.08D);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, front.x, front.y + 3.4D, front.z, 10, 1.2D, 0.35D, 1.2D, 0.12D);
         } else if (stateTick == 130) {
             sl.playSound(null, getX(), getY() + 1.4D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 0.95F, 0.52F);
         }
