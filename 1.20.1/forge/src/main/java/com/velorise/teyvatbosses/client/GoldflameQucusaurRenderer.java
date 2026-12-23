@@ -246,7 +246,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         sm.hasLastPose = true;
 
         // Procedural secondary motion (head/neck player tracking, hurt flinch, glide wing flutter)
-        applyProceduralSecondaryMotion(entity, animState, targetClipName, bodyYaw, clientSec);
+        applyProceduralSecondaryMotion(entity, animState, targetClipName, bodyYaw, partialTicks, clientSec);
 
         emissiveModel.copyPoseFrom(bodyModel);
 
@@ -309,7 +309,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
     }
 
     private void applyProceduralSecondaryMotion(GoldflameQucusaurEntity entity, int animState,
-                                                String targetClip, float bodyYaw, float clientSec) {
+                                                String targetClip, float bodyYaw, float partialTicks, float clientSec) {
         ModelPart torso = bodyModel.getBone("torso");
         ModelPart neck2 = bodyModel.getBone("neck_2");
         ModelPart neck4 = bodyModel.getBone("neck_4");
@@ -339,6 +339,59 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 }
                 head.yRot += relYaw * Mth.DEG_TO_RAD * w * 0.45F;
                 head.xRot += relPitch * Mth.DEG_TO_RAD * w * 0.55F;
+            }
+        }
+
+        // 1b. Procedural beak/neck aim locking 1:1 onto the flame breath direction (compensates body animation pitch/yaw)
+        if (head != null && (animState == GoldflameQucusaurEntity.STATE_BREATH_SWEEP
+                || animState == GoldflameQucusaurEntity.STATE_AERIAL_SWOOP_BREATH)) {
+            float ticks = entity.getStateTicks() + partialTicks;
+            float breathWeight;
+            float targetRelYawDeg;
+            if (animState == GoldflameQucusaurEntity.STATE_BREATH_SWEEP) {
+                breathWeight = ticks < 18.0F ? 0.0F
+                        : (ticks < 32.0F ? (ticks - 18.0F) / 14.0F
+                        : (ticks <= 59.0F ? 1.0F : Mth.clamp((66.0F - ticks) / 7.0F, 0.0F, 1.0F)));
+                float prog = Mth.clamp((ticks - 32.0F) / 27.0F, 0.0F, 1.0F);
+                targetRelYawDeg = Mth.lerp(prog, -16.0F, 16.0F);
+            } else {
+                breathWeight = ticks < 12.0F ? 0.0F
+                        : (ticks < 25.0F ? (ticks - 12.0F) / 13.0F
+                        : (ticks <= 62.0F ? 1.0F : Mth.clamp((68.0F - ticks) / 6.0F, 0.0F, 1.0F)));
+                targetRelYawDeg = 0.0F;
+            }
+            if (breathWeight > 0.005F) {
+                float smoothW = breathWeight * breathWeight * (3.0F - 2.0F * breathWeight);
+                float targetPitchRad = Mth.clamp(entity.getSyncedBreathPitch(), -55.0F, 55.0F) * Mth.DEG_TO_RAD;
+                float targetYawRad = targetRelYawDeg * Mth.DEG_TO_RAD;
+                float bodyPitchRad = 0.0F;
+                float bodyYawRad = 0.0F;
+                for (String bodyBone : new String[]{"root", "pelvis", "torso", "chest"}) {
+                    ModelPart bp = bodyModel.getBone(bodyBone);
+                    if (bp != null) {
+                        bodyPitchRad += bp.xRot;
+                        bodyYawRad += bp.yRot;
+                    }
+                }
+                float compPitch = Mth.clamp(targetPitchRad - bodyPitchRad, -82.0F * Mth.DEG_TO_RAD, 82.0F * Mth.DEG_TO_RAD);
+                float compYaw   = Mth.clamp(targetYawRad - bodyYawRad, -65.0F * Mth.DEG_TO_RAD, 65.0F * Mth.DEG_TO_RAD);
+                String[] neckChain = {"neck_1", "neck_2", "neck_3", "neck_4", "head"};
+                float[] pitchWeights = {0.16F, 0.20F, 0.22F, 0.20F, 0.22F};
+                float[] yawWeights   = {0.15F, 0.18F, 0.20F, 0.22F, 0.25F};
+                for (int i = 0; i < neckChain.length; i++) {
+                    ModelPart bone = bodyModel.getBone(neckChain[i]);
+                    var init = bodyModel.getInitialPose(neckChain[i]);
+                    if (bone != null && init != null) {
+                        bone.xRot = Mth.lerp(smoothW, bone.xRot, init.xRot + compPitch * pitchWeights[i]);
+                        bone.yRot = Mth.lerp(smoothW, bone.yRot, init.yRot + compYaw * yawWeights[i]);
+                        bone.zRot = Mth.lerp(smoothW, bone.zRot, init.zRot);
+                    }
+                }
+                ModelPart jaw = bodyModel.getBone("jaw");
+                var jawInit = bodyModel.getInitialPose("jaw");
+                if (jaw != null && jawInit != null) {
+                    jaw.xRot = Mth.lerp(smoothW, jaw.xRot, jawInit.xRot + 46.0F * Mth.DEG_TO_RAD);
+                }
             }
         }
 

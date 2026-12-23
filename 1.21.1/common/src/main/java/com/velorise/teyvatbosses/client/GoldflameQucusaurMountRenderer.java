@@ -176,7 +176,9 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             }
         }
 
-        // Dynamically aim dragon neck & head along rider's live crosshair yaw/pitch
+        // Dynamically aim dragon neck & head along rider's live crosshair yaw/pitch.
+        // During flame breath, compensate accumulated body animation pitch/yaw + flight pitch
+        // so the beak aligns 1:1 with the volumetric flame torrent instead of drooping downward.
         LivingEntity ctrlRider = entity.getControllingPassenger();
         if (ctrlRider != null) {
             float riderYaw = Mth.rotLerp(partialTicks, ctrlRider.yRotO, ctrlRider.getYRot());
@@ -186,9 +188,22 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             float yawRad = relYaw * Mth.DEG_TO_RAD;
             boolean breathing = entity.isBreathing();
             float targetBreathAim = breathing ? 1.0F : 0.0F;
-            float aimStep = Math.min(1.0F, dt / 0.28F);
+            float aimStep = Math.min(1.0F, dt / 0.16F);
             st.breathAimBlend = Mth.lerp(aimStep, st.breathAimBlend, targetBreathAim);
             float smoothBreath = st.breathAimBlend * st.breathAimBlend * (3.0F - 2.0F * st.breathAimBlend);
+
+            float bodyPitchRad = entity.isFlying() ? (smoothPitch * Mth.DEG_TO_RAD) : 0.0F;
+            float bodyYawRad = 0.0F;
+            for (String bodyBone : new String[]{"root", "pelvis", "torso", "chest"}) {
+                var bp = bodyModel.getBone(bodyBone);
+                if (bp != null) {
+                    bodyPitchRad += bp.xRot;
+                    bodyYawRad += bp.yRot;
+                }
+            }
+            float compensatedPitchRad = Mth.clamp(pitchRad - bodyPitchRad, -82.0F * Mth.DEG_TO_RAD, 82.0F * Mth.DEG_TO_RAD);
+            float compensatedYawRad   = Mth.clamp(yawRad - bodyYawRad, -65.0F * Mth.DEG_TO_RAD, 65.0F * Mth.DEG_TO_RAD);
+
             String[] neckChain = {"neck_1", "neck_2", "neck_3", "neck_4", "head"};
             float[] pitchWeights = {0.16F, 0.20F, 0.22F, 0.20F, 0.22F};
             float[] yawWeights   = {0.15F, 0.18F, 0.20F, 0.22F, 0.25F};
@@ -198,17 +213,18 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
                 if (bone != null && init != null) {
                     float addPitch = bone.xRot + pitchRad * pitchWeights[i];
                     float addYaw   = bone.yRot + yawRad * yawWeights[i];
-                    float aimPitch = init.xRot + pitchRad * pitchWeights[i];
-                    float aimYaw   = init.yRot + yawRad * yawWeights[i];
+                    float aimPitch = init.xRot + compensatedPitchRad * pitchWeights[i];
+                    float aimYaw   = init.yRot + compensatedYawRad * yawWeights[i];
                     bone.xRot = Mth.lerp(smoothBreath, addPitch, aimPitch);
                     bone.yRot = Mth.lerp(smoothBreath, addYaw, aimYaw);
+                    bone.zRot = Mth.lerp(smoothBreath, bone.zRot, init.zRot);
                 }
             }
             if (smoothBreath > 0.01F) {
                 var jaw = bodyModel.getBone("jaw");
                 var jawInit = bodyModel.getInitialPose("jaw");
                 if (jaw != null && jawInit != null) {
-                    jaw.xRot = Mth.lerp(smoothBreath, jaw.xRot, jawInit.xRot + 38.0F * Mth.DEG_TO_RAD);
+                    jaw.xRot = Mth.lerp(smoothBreath, jaw.xRot, jawInit.xRot + 44.0F * Mth.DEG_TO_RAD);
                 }
             }
         }
@@ -273,7 +289,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             float fade = Mth.clamp((entity.getActionTicks() + partialTicks) / 4.0F, 0.0F, 1.0F);
             float length = 17.0F + heatFactor * 4.0F;
             LivingEntity rider = entity.getControllingPassenger();
-            float beamYaw = (rider != null) ? Mth.lerp(partialTicks, rider.yRotO, rider.getYRot()) : bodyYaw;
+            float beamYaw = (rider != null) ? Mth.rotLerp(partialTicks, rider.yRotO, rider.getYRot()) : bodyYaw;
             float beamPitch = (rider != null) ? Mth.lerp(partialTicks, rider.xRotO, rider.getXRot()) : smoothPitch;
             VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
             if (liveMouth != null) {
