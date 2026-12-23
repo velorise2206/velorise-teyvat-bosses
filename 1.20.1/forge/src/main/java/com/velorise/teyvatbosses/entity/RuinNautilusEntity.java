@@ -966,7 +966,8 @@ public class RuinNautilusEntity extends Mob {
     }
 
     private boolean isValidCombatTarget(@Nullable LivingEntity le, double range) {
-        if (le == null || !le.isAlive() || le == this || le instanceof RuinNautilusEntity) {
+        if (le == null || !le.isAlive() || le == this || le instanceof RuinNautilusEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) {
             return false;
         }
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {

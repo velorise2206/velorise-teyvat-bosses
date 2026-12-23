@@ -287,15 +287,15 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                     poseStack.mulPose(Axis.YP.rotationDegrees(p * 90.0F + wakeTicks * 12.0F));
                     PoseStack.Pose pose = poseStack.last();
                     Matrix4f mat = pose.pose();
-                    pvc.vertex(mat, -hw, 0.0F, 0.0F).color(255, 232, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
-                    pvc.vertex(mat,  hw, 0.0F, 0.0F).color(255, 232, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
-                    pvc.vertex(mat,  hw, hh,   0.0F).color(255, 232, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
-                    pvc.vertex(mat, -hw, hh,   0.0F).color(255, 232, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+                    pvc.vertex(mat, -hw, 0.0F,  0.003F).color(255, 232, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+                    pvc.vertex(mat,  hw, 0.0F,  0.003F).color(255, 232, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+                    pvc.vertex(mat,  hw, hh,    0.003F).color(255, 232, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+                    pvc.vertex(mat, -hw, hh,    0.003F).color(255, 232, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
 
-                    pvc.vertex(mat,  hw, 0.0F, 0.0F).color(255, 232, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
-                    pvc.vertex(mat, -hw, 0.0F, 0.0F).color(255, 232, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
-                    pvc.vertex(mat, -hw, hh,   0.0F).color(255, 232, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
-                    pvc.vertex(mat,  hw, hh,   0.0F).color(255, 232, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+                    pvc.vertex(mat,  hw, 0.0F, -0.003F).color(255, 232, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+                    pvc.vertex(mat, -hw, 0.0F, -0.003F).color(255, 232, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+                    pvc.vertex(mat, -hw, hh,   -0.003F).color(255, 232, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+                    pvc.vertex(mat,  hw, hh,   -0.003F).color(255, 232, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
                     poseStack.popPose();
                 }
             }
@@ -346,19 +346,21 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                     * Mth.clamp((2.48F - stateSec) / 0.12F, 0.0F, 1.0F);
             int a1 = Mth.clamp((int) (alphaF * 245.0F), 0, 255);
             int a2 = Mth.clamp((int) (alphaF * 205.0F), 0, 255);
-            float spinDeg = (stateSec - 1.58F) * 1350.0F;
+            // Boss model uses scale(-s, -s, s), so positive body.yRot (+360 -> +1080) spins CW (-Axis.YP) in entity space
+            float spinDeg = -(stateSec - 1.58F) * 1150.0F;
             VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(SLASH_ARC_TEXTURE, false));
-            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.70F, 0.0F, -26.0F, spinDeg, 7.2F, a1);
-            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 4.10F, 0.0F, -26.0F, spinDeg + 175.0F, 6.2F, a2);
+            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.70F, 0.0F, -26.0F, spinDeg, 7.2F, a1, false);
+            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 4.10F, 0.0F, -26.0F, spinDeg - 175.0F, 6.2F, a2, false);
         } else if ((st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT || st == ThunderManifestationEntity.STATE_WINGSLASH_RIGHT)
                 && stateSec >= 1.02F && stateSec <= 1.50F) {
             float p = Mth.clamp((stateSec - 1.02F) / 0.48F, 0.0F, 1.0F);
             int a = Mth.clamp((int) (Mth.sin(p * (float) Math.PI) * 250.0F), 0, 255);
             boolean isLeft = (st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT);
-            float spinDeg = isLeft ? (-40.0F + p * 180.0F) : (40.0F - p * 180.0F);
+            // Left slash: CW (Left +190 -> Front +90 -> Right -10); Right slash: CCW (Right -10 -> Front +90 -> Left +190)
+            float spinDeg = isLeft ? (190.0F - p * 200.0F) : (-10.0F + p * 200.0F);
             float tiltZ = isLeft ? -16.0F : 16.0F;
             VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(SLASH_ARC_TEXTURE, false));
-            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.8F, 0.90F, tiltZ, spinDeg, 7.6F, a);
+            drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.8F, -0.70F, tiltZ, spinDeg, 7.6F, a, !isLeft);
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && stateSec >= 0.45F && stateSec <= 3.25F) {
             float pulse = 0.65F + 0.35F * Math.abs(Mth.sin((stateSec - 0.45F) * (float) Math.PI / 0.55F));
             int a = Mth.clamp((int) (pulse * 230.0F), 0, 255);
@@ -370,22 +372,22 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             PoseStack.Pose pose = poseStack.last();
             Matrix4f mat = pose.pose();
             float s = 3.2F;
-            // Front & back billboarded burst quad
-            vc.vertex(mat, -s,  s, 0.0F).color(255, 225, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
-            vc.vertex(mat,  s,  s, 0.0F).color(255, 225, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
-            vc.vertex(mat,  s, -s, 0.0F).color(255, 225, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
-            vc.vertex(mat, -s, -s, 0.0F).color(255, 225, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+            // Front & back billboarded burst quad (offset +/-0.003F to prevent Z-fighting)
+            vc.vertex(mat, -s,  s,  0.003F).color(255, 225, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+            vc.vertex(mat,  s,  s,  0.003F).color(255, 225, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+            vc.vertex(mat,  s, -s,  0.003F).color(255, 225, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
+            vc.vertex(mat, -s, -s,  0.003F).color(255, 225, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, 1.0F).endVertex();
 
-            vc.vertex(mat,  s,  s, 0.0F).color(255, 225, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
-            vc.vertex(mat, -s,  s, 0.0F).color(255, 225, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
-            vc.vertex(mat, -s, -s, 0.0F).color(255, 225, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
-            vc.vertex(mat,  s, -s, 0.0F).color(255, 225, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+            vc.vertex(mat,  s,  s, -0.003F).color(255, 225, 255, a).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+            vc.vertex(mat, -s,  s, -0.003F).color(255, 225, 255, a).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+            vc.vertex(mat, -s, -s, -0.003F).color(255, 225, 255, a).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
+            vc.vertex(mat,  s, -s, -0.003F).color(255, 225, 255, a).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 0.0F, -1.0F).endVertex();
             poseStack.popPose();
         }
     }
 
     private static void drawSlashDisc(PoseStack poseStack, VertexConsumer vc, float bodyYaw,
-                                      float ox, float oy, float oz, float tiltZ, float spinY, float r, int alpha) {
+                                      float ox, float oy, float oz, float tiltZ, float spinY, float r, int alpha, boolean flipV) {
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.translate(ox, oy, oz);
@@ -393,16 +395,18 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         poseStack.mulPose(Axis.YP.rotationDegrees(spinY));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
-        // Top & bottom double-sided slash plane
-        vc.vertex(mat, -r, 0.0F, -r).color(255, 220, 255, alpha).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-        vc.vertex(mat,  r, 0.0F, -r).color(255, 220, 255, alpha).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-        vc.vertex(mat,  r, 0.0F,  r).color(255, 220, 255, alpha).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-        vc.vertex(mat, -r, 0.0F,  r).color(255, 220, 255, alpha).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+        float v0 = flipV ? 1.0F : 0.0F;
+        float v1 = flipV ? 0.0F : 1.0F;
+        // Top & bottom double-sided slash plane (offset +/-0.003F to prevent Z-fighting)
+        vc.vertex(mat, -r,  0.003F, -r).color(255, 220, 255, alpha).uv(0.0F, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+        vc.vertex(mat,  r,  0.003F, -r).color(255, 220, 255, alpha).uv(1.0F, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+        vc.vertex(mat,  r,  0.003F,  r).color(255, 220, 255, alpha).uv(1.0F, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+        vc.vertex(mat, -r,  0.003F,  r).color(255, 220, 255, alpha).uv(0.0F, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
 
-        vc.vertex(mat,  r, 0.0F, -r).color(255, 220, 255, alpha).uv(1.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
-        vc.vertex(mat, -r, 0.0F, -r).color(255, 220, 255, alpha).uv(0.0F, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
-        vc.vertex(mat, -r, 0.0F,  r).color(255, 220, 255, alpha).uv(0.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
-        vc.vertex(mat,  r, 0.0F,  r).color(255, 220, 255, alpha).uv(1.0F, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
+        vc.vertex(mat,  r, -0.003F, -r).color(255, 220, 255, alpha).uv(1.0F, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
+        vc.vertex(mat, -r, -0.003F, -r).color(255, 220, 255, alpha).uv(0.0F, v0).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
+        vc.vertex(mat, -r, -0.003F,  r).color(255, 220, 255, alpha).uv(0.0F, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
+        vc.vertex(mat,  r, -0.003F,  r).color(255, 220, 255, alpha).uv(1.0F, v1).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, -1.0F, 0.0F).endVertex();
         poseStack.popPose();
     }
 

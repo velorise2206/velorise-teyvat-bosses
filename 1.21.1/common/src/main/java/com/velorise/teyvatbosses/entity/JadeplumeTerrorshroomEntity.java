@@ -314,6 +314,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        if (getAnimState() == STATE_SUBDUED && level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() == this) {
+            DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
+        }
         if (getAnimState() == STATE_DEFEATED || getAnimState() == STATE_SUBDUED || isDeadOrDying()) return false;
         if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
                 || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
@@ -330,7 +333,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         boolean ok = super.hurt(source, finalDmg);
         if (!ok || level().isClientSide()) return ok;
         LivingEntity attacker = resolveAttacker(source);
-        if (attacker != null) {
+        if (attacker != null && !DeviceEnergyHelper.isIncapacitatedNonThreat(attacker)) {
             returnHelper.reset();
             setTarget(attacker);
         }
@@ -363,6 +366,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         setCustomName(Component.literal("Jadeplume Terrorshroom [Right-Click to Tame & Ride]").withStyle(ChatFormatting.GREEN));
         setCustomNameVisible(true);
         if (level() instanceof ServerLevel sl) {
+            DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
             spawnRewardAndAnchor(sl);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.3F, 1.15F);
             sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.0D, getZ(), 14, 1.4D, 0.8D, 1.4D, 0.03D);
@@ -1023,7 +1027,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     private boolean isValidCombatTarget(@Nullable LivingEntity le) {
-        if (le == null || !le.isAlive() || le == this || le instanceof JadeplumeTerrorshroomEntity) {
+        if (le == null || !le.isAlive() || le == this || le instanceof JadeplumeTerrorshroomEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) {
             return false;
         }
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {

@@ -394,7 +394,8 @@ public class PrimoGeovishapEntity extends Monster {
     }
 
     private boolean isValidCombatTarget(LivingEntity le) {
-        if (le == null || !le.isAlive() || le == this || le instanceof PrimoGeovishapEntity) return false;
+        if (le == null || !le.isAlive() || le == this || le instanceof PrimoGeovishapEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) return false;
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         double refY = homePos != null ? homePos.y : getY();
         if (Math.abs(le.getY() - refY) > 12.0D) return false;

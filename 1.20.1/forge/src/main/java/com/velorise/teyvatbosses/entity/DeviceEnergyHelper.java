@@ -9,6 +9,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -208,6 +209,47 @@ public final class DeviceEnergyHelper {
                     double spd = 0.16D + sl.getRandom().nextDouble() * 0.14D;
                     itemEnt.setDeltaMovement(Math.cos(ang) * spd, 0.28D + sl.getRandom().nextDouble() * 0.14D, Math.sin(ang) * spd);
                 }
+            }
+        }
+    }
+
+    /**
+     * Returns true when a tameable boss is subdued at 1 HP or a mechanical vehicle
+     * is disabled at 1 HP, meaning it must not be treated as a combat threat or
+     * targeted by bosses/mobs.
+     */
+    public static boolean isIncapacitatedNonThreat(Entity entity) {
+        if (entity == null) return false;
+        if (entity instanceof GeoDrillerEntity driller && driller.isDisabled()) return true;
+        if (entity instanceof RuinMechEntity mech && mech.isDisabled()) return true;
+        if (entity instanceof RuinSubmersibleEntity sub && sub.isDisabled()) return true;
+        if (entity instanceof GoldflameQucusaurEntity dragon
+                && dragon.getAnimState() == GoldflameQucusaurEntity.STATE_SUBDUED) return true;
+        if (entity instanceof JadeplumeTerrorshroomEntity shroom
+                && shroom.getAnimState() == JadeplumeTerrorshroomEntity.STATE_SUBDUED) return true;
+        return false;
+    }
+
+    /**
+     * Clears aggro on an incapacitated 1 HP pet/vehicle itself and strips it from
+     * every nearby mob/boss currently targeting or retaliating against it.
+     */
+    public static void clearAggroTargeting(ServerLevel sl, Mob self, double radius) {
+        if (self == null) return;
+        self.setTarget(null);
+        self.setLastHurtByMob(null);
+        self.setLastHurtMob(null);
+        if (sl == null) return;
+        for (Mob mob : sl.getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(radius))) {
+            if (mob == self) continue;
+            if (mob.getTarget() == self) {
+                mob.setTarget(null);
+            }
+            if (mob.getLastHurtByMob() == self) {
+                mob.setLastHurtByMob(null);
+            }
+            if (mob.getLastHurtMob() == self) {
+                mob.setLastHurtMob(null);
             }
         }
     }

@@ -527,7 +527,8 @@ public class AnemoCompanionEntity extends Mob {
 
     /** Accepts any living target (including neutral mobs & non-Enemy bosses like Ruin Nautilus) when explicitly attacked by the owner. */
     private boolean isValidOwnerAggroTarget(@Nullable LivingEntity e, @Nullable Player owner) {
-        if (e == null || !e.isAlive() || e == this || e == owner) return false;
+        if (e == null || !e.isAlive() || e == this || e == owner
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(e)) return false;
         if (e instanceof Player || e instanceof AnemoCompanionEntity || e instanceof RuinSubmersibleEntity
                 || e instanceof RuinMechEntity || e instanceof CryoTurretEntity || e instanceof GeoDrillerEntity) {
             return false;

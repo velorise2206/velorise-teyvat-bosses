@@ -800,7 +800,8 @@ public class AnemoHypostasisEntity extends Monster {
     }
 
     private boolean isValidCombatTarget(LivingEntity le) {
-        if (le == null || !le.isAlive() || le == this || le instanceof AnemoHypostasisEntity) return false;
+        if (le == null || !le.isAlive() || le == this || le instanceof AnemoHypostasisEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) return false;
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         return le.distanceToSqr(this) <= 34.0D * 34.0D;
     }

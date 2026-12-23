@@ -455,7 +455,8 @@ public class RuinGuardEntity extends Monster {
     }
 
     private boolean isValidCombatTarget(LivingEntity le) {
-        if (le == null || !le.isAlive() || le == this || le instanceof RuinGuardEntity) return false;
+        if (le == null || !le.isAlive() || le == this || le instanceof RuinGuardEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) return false;
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) return false;
         return le.distanceToSqr(this) <= 36.0D * 36.0D;
     }

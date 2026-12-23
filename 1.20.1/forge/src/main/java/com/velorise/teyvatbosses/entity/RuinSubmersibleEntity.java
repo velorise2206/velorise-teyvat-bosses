@@ -198,6 +198,7 @@ public class RuinSubmersibleEntity extends Mob {
     private void enterDisabledState(ServerLevel sl) {
         setHealth(1.0F);
         setDisabled(true);
+        DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
         entityData.set(DATA_HEADLIGHT, false);
         clearDynamicLight(sl);
         for (Entity p : List.copyOf(getPassengers())) {
@@ -627,6 +628,9 @@ public class RuinSubmersibleEntity extends Mob {
         if (source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)
                 || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.FALL)) {
             return false;
+        }
+        if (isDisabled() && !level().isClientSide() && source.getEntity() instanceof Mob attacker && attacker.getTarget() == this) {
+            attacker.setTarget(null);
         }
         if (isDisabled() && TeyvatBossesConfig.get().enableDeviceKeepOneHp && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;

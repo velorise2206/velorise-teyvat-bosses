@@ -154,6 +154,7 @@ public class CryoRegisvineEntity extends Monster {
     private int queuedNextAnim = -1;
     private int homingBarrageCount = 4;
     private final java.util.Map<java.util.UUID, Integer> rotaryHitCounts = new java.util.HashMap<>();
+    private final java.util.Map<java.util.UUID, Integer> beamHitLastTick = new java.util.HashMap<>();
     private final java.util.List<PendingSpikeTrail> pendingSpikeTrails = new java.util.ArrayList<>();
 
     private static final class PendingSpikeTrail {
@@ -870,26 +871,29 @@ public class CryoRegisvineEntity extends Monster {
             case ANIM_ICE_BEAMS_CROSS -> {
                 if (t < 12) faceTarget(target, 11.0F);
                 if (t == 10 || t == 34) {
+                    beamHitLastTick.clear();
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.1F, 1.4F);
                 }
                 if (t == 16 || t == 38) {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.25F, 1.55F);
                 }
-                // Pass 1: Cross sweep L -> R (ticks 16..32)
-                if (t >= 16 && t <= 32 && t % 4 == 0) {
-                    float progress = (t - 16) / 16.0F;
-                    float angleA = getYRot() - 38.0F + progress * 76.0F;
-                    float angleB = getYRot() + 38.0F - progress * 76.0F;
-                    sweepBeamRay(sl, angleA, 17.5D, 16.0F);
-                    sweepBeamRay(sl, angleB, 17.5D, 16.0F);
-                }
-                // Pass 2: Reverse cross sweep R -> L (ticks 38..54)
-                if (t >= 38 && t <= 54 && t % 4 == 0) {
-                    float progress = (t - 38) / 16.0F;
-                    float angleA = getYRot() + 38.0F - progress * 76.0F;
-                    float angleB = getYRot() - 38.0F + progress * 76.0F;
-                    sweepBeamRay(sl, angleA, 17.5D, 17.0F);
-                    sweepBeamRay(sl, angleB, 17.5D, 17.0F);
+                // Pass 1 (ticks 16..33) & Pass 2 (ticks 38..55): exact 3D bone-anchored twin lash beams,
+                // checked every tick (with 0.5-tick sub-step) and per-target 4-tick cooldown for gap-free accuracy.
+                boolean pass1 = (t >= 16 && t <= 33);
+                boolean pass2 = (t >= 38 && t <= 55);
+                if (pass1 || pass2) {
+                    float dmg = pass1 ? 16.0F : 17.0F;
+                    boolean spawnFx = (t % 2 == 0);
+                    Vec3[] segR = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, true, (float) t);
+                    Vec3[] segL = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, false, (float) t);
+                    applyBoneLaserSegmentDamage(sl, segR[0], segR[1], 0.65D, dmg, false, spawnFx);
+                    applyBoneLaserSegmentDamage(sl, segL[0], segL[1], 0.65D, dmg, false, spawnFx);
+                    if ((pass1 && t > 16) || (pass2 && t > 38)) {
+                        Vec3[] midR = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, true, t - 0.5F);
+                        Vec3[] midL = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, false, t - 0.5F);
+                        applyBoneLaserSegmentDamage(sl, midR[0], midR[1], 0.65D, dmg, false, false);
+                        applyBoneLaserSegmentDamage(sl, midL[0], midL[1], 0.65D, dmg, false, false);
+                    }
                 }
             }
             case ANIM_ROTARY_SPRAY -> {
@@ -899,6 +903,7 @@ public class CryoRegisvineEntity extends Monster {
                 }
                 if (t == 10) {
                     rotaryHitCounts.clear();
+                    beamHitLastTick.clear();
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.3F, 1.15F);
                 }
                 if (t == 16) {
@@ -906,13 +911,16 @@ public class CryoRegisvineEntity extends Monster {
                     entityData.set(DATA_OUTER_RING_TICKS, outerRingTicks);
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.4F, 1.25F);
                 }
-                if (t >= 16 && t <= 84) {
-                    float a = Mth.clamp((t - 16.0F) / 68.0F, 0.0F, 1.0F);
-                    float smooth = a * a * (3.0F - 2.0F * a);
-                    entityData.set(DATA_OUTER_RING_SWEEP, smooth);
-                    if (t % 4 == 0) {
-                        float beamYaw = attackStartYaw - smooth * 360.0F;
-                        sweepRotaryBeamWithDecay(sl, beamYaw, 18.5D, 16.0F); // 50% ATK every 0.2s with Damage Sequence decay
+                if (t >= 16 && t <= 85) {
+                    // Sync ground ring sweep progress to actual stem_1 Hermite yaw curve (0 -> -360 over 0.70s..4.10s)
+                    float stemYawProgress = Mth.clamp(-sampleAnimCurve(ROT_ST1_T, ROT_ST1_Y, ROT_ST1_I, t / 20.0F) / 360.0F, 0.0F, 1.0F);
+                    entityData.set(DATA_OUTER_RING_SWEEP, stemYawProgress);
+                    boolean spawnFx = (t % 2 == 0);
+                    Vec3[] seg = computeBoneLaserSegment(ANIM_ROTARY_SPRAY, true, (float) t);
+                    applyBoneLaserSegmentDamage(sl, seg[0], seg[1], 0.95D, 16.0F, true, spawnFx);
+                    if (t > 16) {
+                        Vec3[] midSeg = computeBoneLaserSegment(ANIM_ROTARY_SPRAY, true, t - 0.5F);
+                        applyBoneLaserSegmentDamage(sl, midSeg[0], midSeg[1], 0.95D, 16.0F, true, false);
                     }
                 }
             }
@@ -1133,12 +1141,14 @@ public class CryoRegisvineEntity extends Monster {
         double maxDistSq = range * range;
         LivingEntity current = getTarget();
         if (current != null && current.isAlive() && current != this && !(current instanceof CryoRegisvineEntity)
+                && !DeviceEnergyHelper.isIncapacitatedNonThreat(current)
                 && !(current instanceof Player p && (p.isCreative() || p.isSpectator()))
                 && current.distanceToSqr(this) <= maxDistSq) {
             return current;
         }
         LivingEntity lastAttacker = getLastHurtByMob();
         if (lastAttacker != null && lastAttacker.isAlive() && lastAttacker != this && !(lastAttacker instanceof CryoRegisvineEntity)
+                && !DeviceEnergyHelper.isIncapacitatedNonThreat(lastAttacker)
                 && !(lastAttacker instanceof Player p && (p.isCreative() || p.isSpectator()))
                 && lastAttacker.distanceToSqr(this) <= maxDistSq) {
             setTarget(lastAttacker);
@@ -1329,6 +1339,236 @@ public class CryoRegisvineEntity extends Monster {
                     float seqMult = hits == 0 ? 1.0F : (hits == 1 ? 0.75F : (hits == 2 ? 0.55F : 0.40F));
                     rotaryHitCounts.put(e.getUUID(), hits + 1);
                     StavesElementBridge.dealElementalDamage(e, this, "CRYO", baseDmg * seqMult, 1.0F, false, 0.12F);
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // Exact 3D Bone-Anchored Laser Forward Kinematics (matches CryoRegisvineRenderer 1:1)
+    // =========================================================================
+    private static final double LASER_MODEL_SCALE = 2.4D;
+
+    // ice_beams_cross keyframes (from cryo_regisvine_boss.animation.json)
+    private static final float[] IBC_ST1_T = {0.0F, 0.45F, 0.75F, 0.85F, 1.30F, 1.65F, 1.85F, 1.95F, 2.40F, 2.75F, 3.00F};
+    private static final float[] IBC_ST1_X = {0.0F, -14.0F, -18.0F, -24.0F, 8.0F, 10.0F, -18.0F, -22.0F, 10.0F, 8.0F, 0.0F};
+    private static final int[]   IBC_ST1_I = {0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
+
+    private static final float[] IBC_ST2_T = {0.0F, 0.48F, 0.85F, 1.35F, 1.85F, 2.45F, 3.00F};
+    private static final float[] IBC_ST2_X = {0.0F, -10.0F, -16.0F, 6.0F, -12.0F, 7.0F, 0.0F};
+    private static final int[]   IBC_ST2_I = {0, 0, 0, 0, 0, 0, 0};
+
+    private static final float[] IBC_COR_T = {0.0F, 0.50F, 0.85F, 1.30F, 1.85F, 2.40F, 3.00F};
+    private static final float[] IBC_COR_X = {0.0F, -12.0F, -18.0F, 6.0F, -14.0F, 6.0F, 0.0F};
+    private static final int[]   IBC_COR_I = {0, 0, 1, 0, 0, 0, 0};
+
+    private static final float[] IBC_LB_T  = {0.0F, 0.45F, 0.80F, 1.25F, 1.65F, 1.90F, 2.35F, 2.75F, 3.00F};
+    private static final float[] IBC_LBR_Y = {0.0F, 36.0F, 40.0F, -10.0F, -52.0F, -46.0F, 4.0F, 44.0F, 0.0F};
+    private static final float[] IBC_LBR_Z = {0.0F, 38.0F, 40.0F, 12.0F, -16.0F, -10.0F, 16.0F, 34.0F, 0.0F};
+    private static final int[]   IBC_LB_I  = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+    private static final float[] IBC_LM_T  = {0.0F, 0.52F, 0.88F, 1.35F, 1.72F, 2.00F, 2.45F, 2.82F, 3.00F};
+    private static final float[] IBC_LMR_Y = {0.0F, 14.0F, 18.0F, -18.0F, -24.0F, -16.0F, 18.0F, 14.0F, 0.0F};
+    private static final float[] IBC_LMR_Z = {0.0F, 12.0F, 16.0F, -8.0F, -14.0F, -6.0F, 10.0F, 10.0F, 0.0F};
+    private static final int[]   IBC_LM_I  = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+
+    private static final float[] IBC_LT_T  = {0.0F, 0.85F, 1.65F, 1.95F, 2.75F, 3.00F};
+    private static final float[] IBC_LT_X  = {0.0F, 16.0F, 22.0F, 18.0F, 22.0F, 0.0F};
+    private static final float[] IBC_LTR_Y = {0.0F, 8.0F, -12.0F, -10.0F, 12.0F, 0.0F};
+    private static final int[]   IBC_LT_I  = {0, 0, 0, 0, 0, 0};
+
+    // rotary_spray_beam keyframes (from cryo_regisvine_boss.animation.json)
+    private static final float[] ROT_ST1_T = {0.0F, 0.45F, 0.70F, 4.10F, 4.80F};
+    private static final float[] ROT_ST1_X = {0.0F, -10.0F, 26.0F, 26.0F, 0.0F};
+    private static final float[] ROT_ST1_Y = {0.0F, 0.0F, 0.0F, -360.0F, -360.0F};
+    private static final int[]   ROT_ST1_I = {0, 0, 0, 0, 0};
+
+    private static final float[] ROT_ST2_X = {0.0F, -6.0F, 14.0F, 14.0F, 0.0F};
+
+    private static final float[] ROT_COR_T = {0.0F, 0.45F, 0.70F, 0.82F, 1.60F, 2.40F, 3.20F, 4.10F, 4.80F};
+    private static final float[] ROT_COR_X = {0.0F, -14.0F, -22.0F, -28.0F, -21.0F, -24.0F, -21.0F, -23.0F, 0.0F};
+    private static final int[]   ROT_COR_I = {0, 0, 1, 1, 0, 0, 0, 0, 0};
+
+    private static float sampleAnimCurve(float[] times, float[] vals, int[] interps, float t) {
+        if (t <= times[0]) return vals[0];
+        int last = times.length - 1;
+        if (t >= times[last]) return vals[last];
+        int i = 0;
+        while (i + 1 < times.length && times[i + 1] < t) i++;
+        float dt = Math.max(1e-5F, times[i + 1] - times[i]);
+        float u = (t - times[i]) / dt;
+        if (interps[i] == 1 || interps[i + 1] == 1) {
+            return vals[i] + (vals[i + 1] - vals[i]) * u;
+        }
+        float p1 = vals[i];
+        float p2 = vals[i + 1];
+        float m1 = (i > 0) ? (vals[i + 1] - vals[i - 1]) / Math.max(1e-4F, times[i + 1] - times[i - 1]) : (p2 - p1) / dt;
+        float m2 = (i + 2 < vals.length) ? (vals[i + 2] - vals[i]) / Math.max(1e-4F, times[i + 2] - times[i]) : (p2 - p1) / dt;
+        float sec = (p2 - p1) / dt;
+        float maxSlope = Math.abs(sec) * 2.4F + 2.0F;
+        m1 = Math.max(-maxSlope, Math.min(maxSlope, m1)) * dt;
+        m2 = Math.max(-maxSlope, Math.min(maxSlope, m2)) * dt;
+        float u2 = u * u;
+        float u3 = u2 * u;
+        return (2.0F * u3 - 3.0F * u2 + 1.0F) * p1
+                + (u3 - 2.0F * u2 + u) * m1
+                + (-2.0F * u3 + 3.0F * u2) * p2
+                + (u3 - u2) * m2;
+    }
+
+    private static void mat4Mul(double[] a, double[] b, double[] out) {
+        for (int r = 0; r < 4; r++) {
+            int ro = r * 4;
+            for (int c = 0; c < 4; c++) {
+                out[ro + c] = a[ro] * b[c] + a[ro + 1] * b[4 + c] + a[ro + 2] * b[8 + c] + a[ro + 3] * b[12 + c];
+            }
+        }
+    }
+
+    private static void mat4ApplyPart(double[] cur, double px, double py, double pz, double rx, double ry, double rz) {
+        // ModelPart.translateAndRotate: T(p/16) * Rz(rz) * Ry(ry) * Rx(rx)
+        double cx = Math.cos(rx), sx = Math.sin(rx);
+        double cy = Math.cos(ry), sy = Math.sin(ry);
+        double cz = Math.cos(rz), sz = Math.sin(rz);
+        double[] p = {
+                cz * cy,  cz * sy * sx - sz * cx,  cz * sy * cx + sz * sx,  px / 16.0D,
+                sz * cy,  sz * sy * sx + cz * cx,  sz * sy * cx - cz * sx,  py / 16.0D,
+                -sy,      cy * sx,                 cy * cx,                 pz / 16.0D,
+                0.0D,     0.0D,                    0.0D,                    1.0D
+        };
+        double[] tmp = new double[16];
+        mat4Mul(cur, p, tmp);
+        System.arraycopy(tmp, 0, cur, 0, 16);
+    }
+
+    private Vec3[] computeBoneLaserSegment(int animId, boolean rightLash, float animTickF) {
+        float sec = animTickF / 20.0F;
+        double rootYawRad = Math.toRadians(180.0F - getRootYaw());
+        double stemDeltaRad = Math.toRadians(Mth.wrapDegrees(getYRot() - getRootYaw()));
+
+        // Base renderer transform: Ry(180 - rootYaw) * Scale(-2.4, -2.4, 2.4) * T(0, -1.501, 0)
+        double cy = Math.cos(rootYawRad), sy = Math.sin(rootYawRad);
+        double[] m = {
+                -cy * LASER_MODEL_SCALE, 0.0D, sy * LASER_MODEL_SCALE, 0.0D,
+                0.0D, -LASER_MODEL_SCALE, 0.0D, 1.501D * LASER_MODEL_SCALE,
+                sy * LASER_MODEL_SCALE, 0.0D, cy * LASER_MODEL_SCALE, 0.0D,
+                0.0D, 0.0D, 0.0D, 1.0D
+        };
+
+        // root -> root_base
+        mat4ApplyPart(m, 0.0D, 24.0D, 0.0D, 0.0D, 0.0D, 0.0D);
+
+        double beamLen;
+        if (animId == ANIM_ICE_BEAMS_CROSS) {
+            beamLen = 16.5D;
+            double st1X = -Math.toRadians(sampleAnimCurve(IBC_ST1_T, IBC_ST1_X, IBC_ST1_I, sec));
+            double st2X = -Math.toRadians(sampleAnimCurve(IBC_ST2_T, IBC_ST2_X, IBC_ST2_I, sec));
+            double corX = -Math.toRadians(sampleAnimCurve(IBC_COR_T, IBC_COR_X, IBC_COR_I, sec));
+            mat4ApplyPart(m, 0.0D, -8.0D, 0.0D, st1X, stemDeltaRad, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, 0.0D, st2X, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -6.0D, -2.0D, corX, 0.0D, 0.0D);
+
+            double sgn = rightLash ? 1.0D : -1.0D;
+            double lbY = Math.toRadians(sgn * sampleAnimCurve(IBC_LB_T, IBC_LBR_Y, IBC_LB_I, sec));
+            double lbZ = -Math.toRadians(sgn * sampleAnimCurve(IBC_LB_T, IBC_LBR_Z, IBC_LB_I, sec));
+            double lmY = Math.toRadians(sgn * sampleAnimCurve(IBC_LM_T, IBC_LMR_Y, IBC_LM_I, sec));
+            double lmZ = -Math.toRadians(sgn * sampleAnimCurve(IBC_LM_T, IBC_LMR_Z, IBC_LM_I, sec));
+            double ltX = -Math.toRadians(sampleAnimCurve(IBC_LT_T, IBC_LT_X, IBC_LT_I, sec));
+            double ltY = Math.toRadians(sgn * sampleAnimCurve(IBC_LT_T, IBC_LTR_Y, IBC_LT_I, sec));
+
+            mat4ApplyPart(m, 6.0D * sgn, 0.0D, 2.0D, 0.0D, lbY, lbZ);
+            mat4ApplyPart(m, 12.0D * sgn, -1.0D, 0.0D, 0.0D, lmY, lmZ);
+            mat4ApplyPart(m, 12.0D * sgn, -2.0D, 0.0D, ltX, ltY, 0.0D);
+            mat4ApplyPart(m, 4.0D * sgn, -1.0D, -1.0D, 0.0D, 0.0D, 0.0D);
+        } else {
+            beamLen = 18.0D;
+            double st1X = -Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST1_X, ROT_ST1_I, sec));
+            double st1Y = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST1_Y, ROT_ST1_I, sec)) + stemDeltaRad;
+            double st2X = -Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST2_X, ROT_ST1_I, sec));
+            double corX = -Math.toRadians(sampleAnimCurve(ROT_COR_T, ROT_COR_X, ROT_COR_I, sec));
+            mat4ApplyPart(m, 0.0D, -8.0D, 0.0D, st1X, st1Y, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, 0.0D, st2X, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -6.0D, -2.0D, corX, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, 0.0D, -7.0D, 0.0D, 0.0D, 0.0D);
+        }
+
+        // Local origin (0,0,0) and local forward (0,0,-1)
+        Vec3 localOrigin = new Vec3(m[3], m[7], m[11]);
+        Vec3 rawDir = new Vec3(-m[2], -m[6], -m[10]);
+        rawDir = rawDir.lengthSqr() < 1e-6D ? new Vec3(0.0D, 0.0D, -1.0D) : rawDir.normalize();
+        Vec3 localEnd = localOrigin.add(
+                rawDir.x * beamLen,
+                Math.min(rawDir.y * beamLen, -localOrigin.y * 0.96D),
+                rawDir.z * beamLen
+        );
+        return new Vec3[]{position().add(localOrigin), position().add(localEnd)};
+    }
+
+    private static double distSqSegmentToAABB(Vec3 a, Vec3 b, AABB box) {
+        Vec3 ab = b.subtract(a);
+        double abLenSq = ab.lengthSqr();
+        if (abLenSq < 1e-8D) {
+            double cx = Mth.clamp(a.x, box.minX, box.maxX);
+            double cy = Mth.clamp(a.y, box.minY, box.maxY);
+            double cz = Mth.clamp(a.z, box.minZ, box.maxZ);
+            return a.distanceToSqr(cx, cy, cz);
+        }
+        double px = (box.minX + box.maxX) * 0.5D;
+        double py = (box.minY + box.maxY) * 0.5D;
+        double pz = (box.minZ + box.maxZ) * 0.5D;
+        double bestDistSq = Double.MAX_VALUE;
+        for (int iter = 0; iter < 3; iter++) {
+            double t = Mth.clamp(((px - a.x) * ab.x + (py - a.y) * ab.y + (pz - a.z) * ab.z) / abLenSq, 0.0D, 1.0D);
+            double sx = a.x + ab.x * t;
+            double sy = a.y + ab.y * t;
+            double sz = a.z + ab.z * t;
+            px = Mth.clamp(sx, box.minX, box.maxX);
+            py = Mth.clamp(sy, box.minY, box.maxY);
+            pz = Mth.clamp(sz, box.minZ, box.maxZ);
+            double dx = sx - px, dy = sy - py, dz = sz - pz;
+            double dSq = dx * dx + dy * dy + dz * dz;
+            if (dSq < bestDistSq) bestDistSq = dSq;
+            if (bestDistSq <= 1e-6D) return 0.0D;
+        }
+        return bestDistSq;
+    }
+
+    private void applyBoneLaserSegmentDamage(ServerLevel sl, Vec3 start, Vec3 end, double radius, float dmg, boolean useRotaryDecay, boolean spawnParticles) {
+        if (spawnParticles) {
+            Vec3 delta = end.subtract(start);
+            for (int step = 2; step <= 8; step++) {
+                double frac = step / 8.0D;
+                Vec3 pt = start.add(delta.scale(frac));
+                if (step % 2 == 0) {
+                    sl.sendParticles(ParticleTypes.SNOWFLAKE, pt.x, Math.max(getY() + 0.25D, pt.y), pt.z, 2, 0.20D, 0.15D, 0.20D, 0.03D);
+                }
+            }
+            sl.sendParticles(ParticleTypes.ITEM_SNOWBALL, end.x, getY() + 0.22D, end.z, 2, 0.25D, 0.18D, 0.25D, 0.05D);
+        }
+        double minX = Math.min(start.x, end.x) - radius - 1.0D;
+        double minY = Math.min(start.y, end.y) - radius - 1.0D;
+        double minZ = Math.min(start.z, end.z) - radius - 1.0D;
+        double maxX = Math.max(start.x, end.x) + radius + 1.0D;
+        double maxY = Math.max(start.y, end.y) + radius + 1.0D;
+        double maxZ = Math.max(start.z, end.z) + radius + 1.0D;
+        double radSq = radius * radius;
+        AABB queryBox = new AABB(minX, minY, minZ, maxX, maxY, maxZ);
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, queryBox, le -> le.isAlive() && le != this && !(le instanceof CryoRegisvineEntity))) {
+            Integer lastHit = beamHitLastTick.get(e.getUUID());
+            if (lastHit != null && (this.tickCount - lastHit) < 4) continue;
+            if (distSqSegmentToAABB(start, end, e.getBoundingBox()) <= radSq) {
+                beamHitLastTick.put(e.getUUID(), this.tickCount);
+                if (useRotaryDecay) {
+                    int hits = rotaryHitCounts.getOrDefault(e.getUUID(), 0);
+                    float seqMult = hits == 0 ? 1.0F : (hits == 1 ? 0.75F : (hits == 2 ? 0.55F : 0.40F));
+                    rotaryHitCounts.put(e.getUUID(), hits + 1);
+                    StavesElementBridge.dealElementalDamage(e, this, "CRYO", dmg * seqMult, 1.0F, false, 0.12F);
+                } else {
+                    StavesElementBridge.dealElementalDamage(e, this, "CRYO", dmg, 1.0F, false, 0.20F);
                 }
             }
         }

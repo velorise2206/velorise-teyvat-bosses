@@ -247,6 +247,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
     private void enterDisabledState(ServerLevel sl) {
         setHealth(1.0F);
         setDisabled(true);
+        DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
         for (Entity p : List.copyOf(getPassengers())) {
             p.setInvisible(false);
             p.stopRiding();
@@ -345,6 +346,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         }
         if (source.getEntity() != null && this.hasPassenger(source.getEntity())) {
             return false;
+        }
+        if (isDisabled() && !level().isClientSide() && source.getEntity() instanceof Mob attacker && attacker.getTarget() == this) {
+            attacker.setTarget(null);
         }
         if (isDisabled() && TeyvatBossesConfig.get().enableDeviceKeepOneHp && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;

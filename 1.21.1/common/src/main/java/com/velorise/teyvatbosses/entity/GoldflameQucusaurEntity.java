@@ -385,11 +385,14 @@ public class GoldflameQucusaurEntity extends Monster {
         int st = getAnimState();
         if (st == STATE_DEATH_COLLAPSE) return false;
         if (st == STATE_SUBDUED) {
+            if (level() instanceof ServerLevel sl && source.getEntity() instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() == this) {
+                DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
+            }
             // Subdued dragon waits at 1 HP to be tamed & mounted; only /kill bypasses
             return source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && super.hurt(source, amount);
         }
         LivingEntity attacker = resolveAttacker(source);
-        if (!level().isClientSide() && attacker != null) {
+        if (!level().isClientSide() && attacker != null && !DeviceEnergyHelper.isIncapacitatedNonThreat(attacker)) {
             setTarget(attacker);
             if (st == STATE_DORMANT) {
                 triggerWakeUp((ServerLevel) level());
@@ -465,6 +468,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 .withStyle(ChatFormatting.GOLD));
         setCustomNameVisible(true);
         if (level() instanceof ServerLevel sl) {
+            DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
             if (!blossomSpawned) {
                 blossomSpawned = true;
                 TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR,
@@ -706,7 +710,8 @@ public class GoldflameQucusaurEntity extends Monster {
     }
 
     private boolean isValidCombatTarget(@Nullable LivingEntity le) {
-        if (le == null || !le.isAlive() || le == this || le instanceof GoldflameQucusaurEntity) {
+        if (le == null || !le.isAlive() || le == this || le instanceof GoldflameQucusaurEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) {
             return false;
         }
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {

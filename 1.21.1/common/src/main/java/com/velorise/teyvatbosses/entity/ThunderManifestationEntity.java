@@ -775,7 +775,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
     }
 
     private boolean isValidCombatTarget(@Nullable LivingEntity le) {
-        if (le == null || !le.isAlive() || le == this || le instanceof ThunderManifestationEntity) {
+        if (le == null || !le.isAlive() || le == this || le instanceof ThunderManifestationEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) {
             return false;
         }
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {

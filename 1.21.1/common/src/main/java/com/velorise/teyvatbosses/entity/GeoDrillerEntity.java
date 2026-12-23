@@ -199,6 +199,7 @@ public class GeoDrillerEntity extends Mob {
     private void enterDisabledState(ServerLevel sl) {
         setHealth(1.0F);
         setDisabled(true);
+        DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
         entityData.set(DATA_DRILL_ARMED, false);
         entityData.set(DATA_SURGE_TICKS, 0);
         entityData.set(DATA_HEADLIGHT, false);
@@ -547,6 +548,9 @@ public class GeoDrillerEntity extends Mob {
         }
         if (source.getEntity() != null && this.hasPassenger(source.getEntity())) {
             return false;
+        }
+        if (isDisabled() && !level().isClientSide() && source.getEntity() instanceof Mob attacker && attacker.getTarget() == this) {
+            attacker.setTarget(null);
         }
         if (isDisabled() && TeyvatBossesConfig.get().enableDeviceKeepOneHp && !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return false;

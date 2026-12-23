@@ -365,7 +365,8 @@ public class HalfTulpaEntity extends PathfinderMob {
 
     private boolean isValidCombatTarget(@Nullable LivingEntity le) {
         if (le == null || !le.isAlive() || le == this
-                || le instanceof HydroTulpaEntity || le instanceof HalfTulpaEntity) {
+                || le instanceof HydroTulpaEntity || le instanceof HalfTulpaEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) {
             return false;
         }
         if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {

@@ -594,13 +594,13 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create().texOffs(0, 177).addBox(-3.5F, -9.5F, -1.0F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.0F, -4.6F, 7.6F, -0.98F, 0.0F, 0.0F));
         tail_4.addOrReplaceChild("t4_petal_u_t",
-                CubeListBuilder.create().texOffs(139, 190).addBox(-2.0F, -15.5F, -1.0F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(139, 190).addBox(-2.0F, -15.5F, -0.94F, 4.0F, 7.0F, 1.88F, deform),
                 PartPose.offsetAndRotation(0.0F, -4.6F, 7.6F, -0.98F, 0.0F, 0.0F));
         tail_4.addOrReplaceChild("t4_petal_d_b",
                 CubeListBuilder.create().texOffs(19, 177).addBox(-3.5F, -9.5F, -1.0F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.0F, 1.0F, 8.4F, -2.38F, 0.0F, 0.0F));
         tail_4.addOrReplaceChild("t4_petal_d_t",
-                CubeListBuilder.create().texOffs(152, 190).addBox(-2.0F, -15.5F, -1.0F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(152, 190).addBox(-2.0F, -15.5F, -0.94F, 4.0F, 7.0F, 1.88F, deform),
                 PartPose.offsetAndRotation(0.0F, 1.0F, 8.4F, -2.38F, 0.0F, 0.0F));
         tail_4.addOrReplaceChild("t4_petal_ul_b_r",
                 CubeListBuilder.create().texOffs(230, 127).addBox(-1.0F, -8.5F, -3.5F, 2.0F, 9.0F, 7.0F, deform),
@@ -609,10 +609,10 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create().texOffs(230, 127).mirror(true).addBox(-1.0F, -8.5F, -3.5F, 2.0F, 9.0F, 7.0F, deform),
                 PartPose.offsetAndRotation(-3.2F, -3.4F, 7.8F, -1.34F, -0.0F, -0.62F));
         tail_4.addOrReplaceChild("t4_petal_ul_t_r",
-                CubeListBuilder.create().texOffs(95, 177).addBox(-1.0F, -14.5F, -2.0F, 2.0F, 7.0F, 4.0F, deform),
+                CubeListBuilder.create().texOffs(95, 177).addBox(-0.94F, -14.5F, -2.0F, 1.88F, 7.0F, 4.0F, deform),
                 PartPose.offsetAndRotation(3.2F, -3.4F, 7.8F, -1.34F, 0.0F, 0.62F));
         tail_4.addOrReplaceChild("t4_petal_ul_t_l",
-                CubeListBuilder.create().texOffs(95, 177).mirror(true).addBox(-1.0F, -14.5F, -2.0F, 2.0F, 7.0F, 4.0F, deform),
+                CubeListBuilder.create().texOffs(95, 177).mirror(true).addBox(-0.94F, -14.5F, -2.0F, 1.88F, 7.0F, 4.0F, deform),
                 PartPose.offsetAndRotation(-3.2F, -3.4F, 7.8F, -1.34F, -0.0F, -0.62F));
         tail_4.addOrReplaceChild("t4_petal_dl_b_r",
                 CubeListBuilder.create().texOffs(0, 146).addBox(-1.0F, -8.5F, -3.5F, 2.0F, 9.0F, 7.0F, deform),
@@ -621,10 +621,10 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create().texOffs(0, 146).mirror(true).addBox(-1.0F, -8.5F, -3.5F, 2.0F, 9.0F, 7.0F, deform),
                 PartPose.offsetAndRotation(-3.2F, 0.4F, 8.4F, -2.04F, -0.0F, -0.62F));
         tail_4.addOrReplaceChild("t4_petal_dl_t_r",
-                CubeListBuilder.create().texOffs(108, 177).addBox(-1.0F, -14.5F, -2.0F, 2.0F, 7.0F, 4.0F, deform),
+                CubeListBuilder.create().texOffs(108, 177).addBox(-0.94F, -14.5F, -2.0F, 1.88F, 7.0F, 4.0F, deform),
                 PartPose.offsetAndRotation(3.2F, 0.4F, 8.4F, -2.04F, 0.0F, 0.62F));
         tail_4.addOrReplaceChild("t4_petal_dl_t_l",
-                CubeListBuilder.create().texOffs(108, 177).mirror(true).addBox(-1.0F, -14.5F, -2.0F, 2.0F, 7.0F, 4.0F, deform),
+                CubeListBuilder.create().texOffs(108, 177).mirror(true).addBox(-0.94F, -14.5F, -2.0F, 1.88F, 7.0F, 4.0F, deform),
                 PartPose.offsetAndRotation(-3.2F, 0.4F, 8.4F, -2.04F, -0.0F, -0.62F));
 
         return LayerDefinition.create(mesh, 256, 256);
