@@ -151,6 +151,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private float clientSaddleDz = 0.0F;
     private float clientSaddlePitchDeg = 0.0F;
     private float clientSaddleRollDeg = 0.0F;
+    private long lastClientSaddleSyncMs = 0L;
 
     public void setClientSaddleSync(float dx, float dy, float dz, float pitchDeg, float rollDeg) {
         this.clientSaddleDx = dx;
@@ -158,6 +159,11 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         this.clientSaddleDz = dz;
         this.clientSaddlePitchDeg = pitchDeg;
         this.clientSaddleRollDeg = rollDeg;
+        this.lastClientSaddleSyncMs = System.currentTimeMillis();
+    }
+
+    public boolean hasFreshClientSaddleSync() {
+        return (System.currentTimeMillis() - this.lastClientSaddleSyncMs) <= 120L;
     }
 
     public float getClientSaddleDx() { return clientSaddleDx; }

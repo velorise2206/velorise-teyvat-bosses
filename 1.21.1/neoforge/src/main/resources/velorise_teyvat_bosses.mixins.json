@@ -4,6 +4,7 @@
   "package": "com.velorise.teyvatbosses.neoforge.mixin",
   "compatibilityLevel": "JAVA_21",
   "client": [
+    "CameraMixin",
     "HumanoidModelMixin",
     "LivingEntityRendererMixin",
     "ElytraLayerMixin"

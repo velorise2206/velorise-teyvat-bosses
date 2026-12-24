@@ -137,6 +137,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
     private float clientSaddleDz = 0.0F;
     private float clientSaddlePitchDeg = 0.0F;
     private float clientSaddleRollDeg = 0.0F;
+    private long lastClientSaddleSyncMs = 0L;
 
     public JadeplumeMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -196,6 +197,11 @@ public class JadeplumeMountEntity extends PathfinderMob {
         this.clientSaddleDz = dz;
         this.clientSaddlePitchDeg = pitchDeg;
         this.clientSaddleRollDeg = rollDeg;
+        this.lastClientSaddleSyncMs = System.currentTimeMillis();
+    }
+
+    public boolean hasFreshClientSaddleSync() {
+        return (System.currentTimeMillis() - this.lastClientSaddleSyncMs) <= 120L;
     }
 
     public float getClientSaddleDx() { return clientSaddleDx; }

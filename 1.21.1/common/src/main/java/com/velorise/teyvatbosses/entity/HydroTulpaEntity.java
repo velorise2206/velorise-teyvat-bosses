@@ -42,6 +42,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
@@ -851,23 +853,54 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
     }
 
+    private static final float SPEAR_REL_DEG_TO_RAD = (float) (Math.PI / 180.0D);
+
+    /**
+     * Exact deterministic 3D FK world-space grip position of {@code weapon_spear} at release
+     * tick 37 ({@code t=1.85s}), mirroring {@code HydroTulpaRenderer} bone order and pitch weights
+     * ({@code torso -0.30, chest -0.25, arm_r_upper -0.45}) so spawned projectile matches held spear.
+     */
     private Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg) {
-        Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
-        Vec3 side = new Vec3(fwd.z, 0.0D, -fwd.x);
-        // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) with inward-palm overhand grip,
-        // fitted to the effective torso/arm pivot (up=1.95, fwd=0.30, side=-1.26) with 0.50 pitch factor
-        // so handoff drift stays minimal across the full -45..+45 deg aiming arc.
-        double relFwd = 3.22D - 0.30D;
-        double relUp = 3.30D - 1.95D;
-        double deltaRad = Math.toRadians(pitchDeg + 4.5F) * 0.50D;
-        double cos = Math.cos(deltaRad);
-        double sin = Math.sin(deltaRad);
-        double up = 1.95D + (relFwd * sin + relUp * cos);
-        double forward = 0.30D + (relFwd * cos - relUp * sin);
-        return position()
-                .add(0.0D, up * enhScale, 0.0D)
-                .add(fwd.scale(forward * enhScale))
-                .add(side.scale(-1.26D * enhScale));
+        double renderScale = 2.0D * enhScale;
+        float pdel = (pitchDeg + 4.5F) * SPEAR_REL_DEG_TO_RAD;
+        Matrix4f m = new Matrix4f();
+        m.rotateY((180.0F - yBodyRot) * SPEAR_REL_DEG_TO_RAD);
+        m.scale((float) -renderScale, (float) -renderScale, (float) renderScale);
+        m.translate(0.0F, -1.501F, 0.0F);
+        // root
+        m.translate(0.0F, 24.0F / 16.0F, 0.0F);
+        // vortex_base (dp = (0, -1, -3.4), y -= dp.y)
+        m.translate(0.0F, (-2.0F + 1.0F) / 16.0F, -3.4F / 16.0F);
+        // vortex_mid
+        m.translate(0.0F, -8.0F / 16.0F, 0.0F);
+        // torso (dr = (-8, +18, -3), erx -= dr.x, ery += dr.y, erz -= dr.z, aim: erx -= pdel*0.30)
+        m.translate(0.0F, -6.5F / 16.0F, 1.0F / 16.0F);
+        m.rotateZ(3.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(18.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(8.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.30F);
+        // chest (dr = (-10, +18, -4), aim: erx -= pdel*0.25)
+        m.translate(0.0F, -10.0F / 16.0F, -3.5F / 16.0F);
+        m.rotateZ(4.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(18.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(10.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
+        // arm_r_upper (base rot z=-0.2618, dr = (+76, +8, -4), aim: erx -= pdel*0.45)
+        m.translate(13.5F / 16.0F, -4.5F / 16.0F, 0.5F / 16.0F);
+        m.rotateZ(-0.2618F + 4.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(8.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(-76.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.45F);
+        // arm_r_fore (base rot x=-0.220, z=+0.2618, dr = (+10, 0, 0))
+        m.translate(0.0F, 12.2F / 16.0F, 0.0F);
+        m.rotateZ(0.2618F);
+        m.rotateX(-0.220F - 10.0F * SPEAR_REL_DEG_TO_RAD);
+        // arm_r_hand (dr = (+94.3, -0.8, +59.6))
+        m.translate(0.0F, 11.8F / 16.0F, 0.0F);
+        m.rotateZ(-59.6F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(-0.8F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(-94.3F * SPEAR_REL_DEG_TO_RAD);
+        // weapon_spear offset (-2.2, 4.9, -0.2)
+        m.translate(-2.2F / 16.0F, 4.9F / 16.0F, -0.2F / 16.0F);
+        Vector4f p = new Vector4f(0.0F, 0.0F, 0.0F, 1.0F).mul(m);
+        return position().add(p.x, p.y, p.z);
     }
 
     private float solveSpearAimPitchDeg(Vec3 origin, Vec3 aimPos, double speed, double gravity) {
@@ -875,7 +908,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         double horizDist = Math.hypot(toTarget.x, toTarget.z);
         double flightTicks = Mth.clamp(horizDist / speed, 1.0D, 45.0D);
         double vy = (toTarget.y / flightTicks) + 0.5D * gravity * flightTicks;
-        return Mth.clamp((float) (Mth.atan2(vy, Math.max(1.0E-4D, speed)) * Mth.RAD_TO_DEG), -50.0F, 50.0F);
+        return Mth.clamp((float) (Mth.atan2(vy, Math.max(1.0E-4D, speed)) * Mth.RAD_TO_DEG), -55.0F, 55.0F);
     }
 
     // Animation #5: spear_toss (3.3s = 66 ticks; release at t=37 matching exact weapon_spear handoff!)
@@ -886,35 +919,45 @@ public class HydroTulpaEntity extends PathfinderMob {
         double speed = enh ? 1.95D : 1.65D;
         double gravity = 0.028D;
         if (ticks < 37 && target != null) {
-            if (ticks < 35) {
-                facePos(target.position(), 18.0F);
-                lockTelegraph(target.position());
-            }
+            facePos(target.position(), 26.0F);
+            lockTelegraph(target.position());
             Vec3 aimPos = target.position().add(0.0D, 0.9D, 0.0D);
-            Vec3 baseOrigin = computeSpearReleaseOrigin(enhScale, -4.5F);
-            float aimPitch = solveSpearAimPitchDeg(baseOrigin, aimPos, speed, gravity);
+            float prevPitch = getSyncedSpearAimPitch();
+            Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
+            float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
+            Vec3 origin2 = computeSpearReleaseOrigin(enhScale, pitch1);
+            float aimPitch = solveSpearAimPitchDeg(origin2, aimPos, speed, gravity);
             entityData.set(DATA_SPEAR_AIM_PITCH, aimPitch);
         }
         if (ticks == 12) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.1F, 1.25F);
         }
         if (ticks == 37) {
-            float aimPitch = getSyncedSpearAimPitch();
+            if (target != null) {
+                facePos(target.position(), 26.0F);
+            }
             Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
-            Vec3 origin = computeSpearReleaseOrigin(enhScale, aimPitch);
             Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.9D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.9D, 0.0D);
+            float prevPitch = getSyncedSpearAimPitch();
+            Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
+            float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
+            Vec3 origin = computeSpearReleaseOrigin(enhScale, pitch1);
+            float finalPitch = solveSpearAimPitchDeg(origin, aimPos, speed, gravity);
+            entityData.set(DATA_SPEAR_AIM_PITCH, finalPitch);
+
             Vec3 toTarget = aimPos.subtract(origin);
             double horizDist = Math.hypot(toTarget.x, toTarget.z);
             double flightTicks = Mth.clamp(horizDist / speed, 1.0D, 45.0D);
             double vx = horizDist > 1.0E-4D ? (toTarget.x / horizDist) * speed : fwd.x * speed;
             double vz = horizDist > 1.0E-4D ? (toTarget.z / horizDist) * speed : fwd.z * speed;
             double vy = (toTarget.y / flightTicks) + 0.5D * gravity * flightTicks;
+            float yRot = (float) (Mth.atan2(vx, vz) * Mth.RAD_TO_DEG);
+            float xRot = (float) (Mth.atan2(vy, Math.hypot(vx, vz)) * Mth.RAD_TO_DEG);
 
             HydroSpearProjectileEntity spear = new HydroSpearProjectileEntity(TeyvatBossesEntities.hydroSpear(), sl, this, enh);
-            spear.setPos(origin.x, origin.y, origin.z);
+            spear.moveTo(origin.x, origin.y, origin.z, yRot, xRot);
             spear.setDeltaMovement(vx, vy, vz);
-            spear.setYRot((float) (Mth.atan2(vx, vz) * Mth.RAD_TO_DEG));
-            spear.setXRot((float) (Mth.atan2(vy, Math.hypot(vx, vz)) * Mth.RAD_TO_DEG));
+            spear.hasImpulse = true;
             sl.addFreshEntity(spear);
 
             sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 26, 0.7D, 0.7D, 0.7D, 0.22D);
@@ -1063,33 +1106,35 @@ public class HydroTulpaEntity extends PathfinderMob {
         if (ticks == 24) {
             Vec3 center = (target != null) ? target.position() : position();
             double baseAng = Math.atan2(center.z - getZ(), center.x - getX());
-            for (int i = 0; i < 3; i++) {
-                double ang;
-                double dist;
-                double offX = 0.0D;
-                double offZ = 0.0D;
-                double trackSpd;
-                if (i == 0) {
-                    ang = baseAng + (random.nextDouble() - 0.5D) * 0.4D;
-                    dist = 2.2D;
-                    trackSpd = 0.24D;
-                } else {
-                    double sideSign = (i == 1) ? 1.0D : -1.0D;
-                    ang = baseAng + sideSign * (Math.PI * 0.58D + (random.nextDouble() - 0.5D) * 0.16D);
-                    dist = 8.4D + random.nextDouble() * 1.8D;
-                    offX = Math.cos(ang) * 4.2D;
-                    offZ = Math.sin(ang) * 4.2D;
-                    trackSpd = 0.23D;
-                }
-                double lx = center.x + Math.cos(ang) * dist;
-                double lz = center.z + Math.sin(ang) * dist;
-                double ly = findSafeGroundY(sl, lx, center.y, lz);
-                HydroSkyLanceEntity lance = TeyvatBossesEntities.hydroSkyLance().create(sl);
-                if (lance != null) {
-                    lance.setOwner(this);
-                    lance.setTrackingTarget(target, offX, offZ, trackSpd);
-                    lance.moveTo(lx, ly, lz, 0.0F, 0.0F);
-                    sl.addFreshEntity(lance);
+            double fwdX = Math.cos(baseAng);
+            double fwdZ = Math.sin(baseAng);
+            double perpX = -fwdZ;
+            double perpZ = fwdX;
+            double cx = center.x + fwdX * 1.6D;
+            double cz = center.z + fwdZ * 1.6D;
+            double cy = findSafeGroundY(sl, cx, center.y, cz);
+
+            HydroSkyLanceEntity centerLance = TeyvatBossesEntities.hydroSkyLance().create(sl);
+            if (centerLance != null) {
+                centerLance.setOwner(this);
+                centerLance.setTrackingTarget(target, 0.0D, 0.0D, 0.15D);
+                centerLance.moveTo(cx, cy, cz, 0.0F, 0.0F);
+                sl.addFreshEntity(centerLance);
+
+                for (int i = 0; i < 2; i++) {
+                    double sideSign = (i == 0) ? 1.0D : -1.0D;
+                    double offX = perpX * (sideSign * 6.4D) - fwdX * 1.4D;
+                    double offZ = perpZ * (sideSign * 6.4D) - fwdZ * 1.4D;
+                    double lx = cx + offX;
+                    double lz = cz + offZ;
+                    double ly = findSafeGroundY(sl, lx, center.y, lz);
+                    HydroSkyLanceEntity sideLance = TeyvatBossesEntities.hydroSkyLance().create(sl);
+                    if (sideLance != null) {
+                        sideLance.setOwner(this);
+                        sideLance.setFollowLeader(centerLance, offX, offZ);
+                        sideLance.moveTo(lx, ly, lz, 0.0F, 0.0F);
+                        sl.addFreshEntity(sideLance);
+                    }
                 }
             }
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 48, 2.0D, 0.8D, 2.0D, 0.25D);

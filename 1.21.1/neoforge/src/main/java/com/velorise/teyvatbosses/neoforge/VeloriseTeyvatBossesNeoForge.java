@@ -255,7 +255,7 @@ public class VeloriseTeyvatBossesNeoForge {
     public static final DeferredHolder<EntityType<?>, EntityType<HalfTulpaEntity>> HALF_TULPA =
             ENTITIES.register("half_tulpa", () -> EntityType.Builder.of(HalfTulpaEntity::new, MobCategory.MONSTER).sized(1.1F, 1.45F).clientTrackingRange(12).build("half_tulpa"));
     public static final DeferredHolder<EntityType<?>, EntityType<HydroSpearProjectileEntity>> HYDRO_SPEAR =
-            ENTITIES.register("hydro_spear", () -> EntityType.Builder.<HydroSpearProjectileEntity>of(HydroSpearProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_spear"));
+            ENTITIES.register("hydro_spear", () -> EntityType.Builder.<HydroSpearProjectileEntity>of(HydroSpearProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).updateInterval(1).build("hydro_spear"));
     public static final DeferredHolder<EntityType<?>, EntityType<HydroSkyLanceEntity>> HYDRO_SKY_LANCE =
             ENTITIES.register("hydro_sky_lance", () -> EntityType.Builder.<HydroSkyLanceEntity>of(HydroSkyLanceEntity::new, MobCategory.MISC).sized(1.4F, 4.2F).clientTrackingRange(14).updateInterval(1).build("hydro_sky_lance"));
     public static final DeferredHolder<EntityType<?>, EntityType<HydroBubbleProjectileEntity>> HYDRO_BUBBLE =

@@ -336,7 +336,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         int rgb = entity.isEnhanced() ? 0xCCF9FF : 0x7CEBFF;
         VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ((((alpha << 24) | rgb) >> 16) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >> 8) & 0xFF) / 255.0F, (((alpha << 24) | rgb) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >>> 24) & 0xFF) / 255.0F);
-        renderRealBossWeapons(entity, poseStack, buffer, bodyLight, overlay, clientSec, alpha, rgb);
+        renderRealBossWeapons(entity, animState, stateTicks, bodyYaw, sm.smoothSpearPitch, renderScale, poseStack, buffer, bodyLight, overlay, clientSec, alpha, rgb);
         poseStack.popPose();
 
         // 3D Eye Glint Star telegraph before major strikes (Ruin Guard style)
@@ -393,13 +393,32 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
      * Tidebreaker Sword 3D item model for sword combos, and Tidebreaker Hammer 3D item model
      * for hammer whirl/slams) directly attached to the boss's animated weapon bones.
      */
-    private void renderRealBossWeapons(HydroTulpaEntity entity, PoseStack poseStack, MultiBufferSource buffer,
+    private void renderRealBossWeapons(HydroTulpaEntity entity, int animState, float stateTicks,
+                                       float bodyYaw, float spearAimPitchDeg, float renderScale,
+                                       PoseStack poseStack, MultiBufferSource buffer,
                                        int bodyLight, int overlay, float clientSec, int alpha, int rgb) {
         // 1. Real Hydro Spear (HydroSpearModel + hydro_spear.png / hydro_spear_emissive.png)
         ModelPart spearBone = bodyModel.getBone("weapon_spear");
-        if (spearBone != null && spearBone.xScale > 0.05F) {
+        boolean hideAfterRelease = (animState == HydroTulpaEntity.STATE_SPEAR_TOSS && stateTicks >= 37.0F);
+        if (!hideAfterRelease && spearBone != null && spearBone.xScale > 0.05F) {
             poseStack.pushPose();
             applyBoneChain(poseStack, SPEAR_CHAIN);
+            if (animState == HydroTulpaEntity.STATE_SPEAR_TOSS && stateTicks >= 28.0F) {
+                float u = Mth.clamp((stateTicks - 28.0F) / 9.0F, 0.0F, 1.0F);
+                float align = u * u * (3.0F - 2.0F * u);
+                org.joml.Matrix4f targetWorld = new org.joml.Matrix4f()
+                        .rotateY(bodyYaw * Mth.DEG_TO_RAD)
+                        .rotateX(-spearAimPitchDeg * Mth.DEG_TO_RAD)
+                        .rotateY((float) Math.PI)
+                        .scale(-renderScale, -renderScale, renderScale);
+                org.joml.Quaternionf qCur = new org.joml.Quaternionf();
+                poseStack.last().pose().getNormalizedRotation(qCur);
+                org.joml.Quaternionf qDst = new org.joml.Quaternionf();
+                targetWorld.getNormalizedRotation(qDst);
+                org.joml.Quaternionf qBlend = qCur.slerp(qDst, align);
+                org.joml.Quaternionf qDelta = new org.joml.Quaternionf(qCur).conjugate().mul(qBlend);
+                poseStack.mulPose(qDelta);
+            }
             poseStack.scale(1.08F, 1.08F, 1.08F);
             spearModel.vortex_ring.zRot = clientSec * 9.5F;
             VertexConsumer spearVc = buffer.getBuffer(RenderType.entityCutoutNoCull(SPEAR_TEXTURE));
@@ -549,11 +568,11 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             }
             if (aimW > 0.001F) {
                 float pitchDeltaRad = (sm.smoothSpearPitch + 4.5F) * Mth.DEG_TO_RAD * aimW;
+                ModelPart chestBone = bodyModel.getBone("chest");
                 ModelPart armRUpper = bodyModel.getBone("arm_r_upper");
-                ModelPart armRHand = bodyModel.getBone("arm_r_hand");
                 if (torso != null) torso.xRot -= pitchDeltaRad * 0.30F;
-                if (armRUpper != null) armRUpper.xRot -= pitchDeltaRad * 0.25F;
-                if (armRHand != null) armRHand.xRot += pitchDeltaRad * 0.55F;
+                if (chestBone != null) chestBone.xRot -= pitchDeltaRad * 0.25F;
+                if (armRUpper != null) armRUpper.xRot -= pitchDeltaRad * 0.45F;
             }
         }
 

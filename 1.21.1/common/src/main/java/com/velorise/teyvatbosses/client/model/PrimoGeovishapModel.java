@@ -281,11 +281,11 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create(),
                 PartPose.offset(0.00F, -0.90F, -2.80F));
         head.addOrReplaceChild("skull",
-                CubeListBuilder.create().texOffs(159, 107).addBox(-6.00F, -4.00F, -5.00F, 12.0F, 8.0F, 10.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -1.00F, -2.20F, 0.1400F, 0.0000F, 0.0000F));
+                CubeListBuilder.create().texOffs(159, 107).addBox(-5.25F, -3.75F, -4.75F, 10.5F, 7.5F, 9.5F, deform),
+                PartPose.offsetAndRotation(0.00F, -0.80F, -2.00F, 0.1400F, 0.0000F, 0.0000F));
         head.addOrReplaceChild("forehead_crest",
-                CubeListBuilder.create().texOffs(38, 177).addBox(-2.50F, -1.00F, -4.50F, 5.0F, 2.0F, 9.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -3.40F, -5.40F, 0.5200F, 0.0000F, 0.0000F));
+                CubeListBuilder.create().texOffs(38, 177).addBox(-2.75F, -1.10F, -4.50F, 5.5F, 2.2F, 9.0F, deform),
+                PartPose.offsetAndRotation(0.00F, -3.55F, -5.10F, 0.4600F, 0.0000F, 0.0000F));
         head.addOrReplaceChild("head_crest_b",
                 CubeListBuilder.create().texOffs(0, 225).addBox(-2.00F, -7.00F, -3.50F, 4.0F, 8.0F, 7.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -4.40F, -0.40F, -0.5600F, 0.0000F, 0.0000F));
@@ -293,41 +293,47 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create().texOffs(215, 177).addBox(-1.00F, -12.00F, -1.50F, 2.0F, 6.0F, 4.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -4.40F, -0.40F, -0.5600F, 0.0000F, 0.0000F));
         head.addOrReplaceChild("cheek_plate_r",
-                CubeListBuilder.create().texOffs(195, 146).addBox(-1.50F, -6.50F, -3.50F, 3.0F, 7.0F, 7.0F, deform),
-                PartPose.offsetAndRotation(6.20F, 0.00F, -1.00F, -0.2800F, 0.3600F, 0.5000F));
+                CubeListBuilder.create().texOffs(195, 146).addBox(-1.50F, -6.50F, -3.50F, 3.0F, 6.8F, 7.0F, deform),
+                PartPose.offsetAndRotation(5.95F, 0.10F, 0.30F, -0.2600F, 0.4600F, 0.5400F));
         head.addOrReplaceChild("cheek_plate_l",
-                CubeListBuilder.create().texOffs(195, 146).mirror(true).addBox(-1.50F, -6.50F, -3.50F, 3.0F, 7.0F, 7.0F, deform),
-                PartPose.offsetAndRotation(-6.20F, 0.00F, -1.00F, -0.2800F, -0.3600F, -0.5000F));
+                CubeListBuilder.create().texOffs(195, 146).mirror(true).addBox(-1.50F, -6.50F, -3.50F, 3.0F, 6.8F, 7.0F, deform),
+                PartPose.offsetAndRotation(-5.95F, 0.10F, 0.30F, -0.2600F, -0.4600F, -0.5400F));
         head.addOrReplaceChild("brow_ridge_r",
-                CubeListBuilder.create().texOffs(193, 163).addBox(-1.50F, -1.50F, -4.50F, 3.0F, 3.0F, 9.0F, deform),
-                PartPose.offsetAndRotation(4.00F, -2.40F, -5.40F, 0.2800F, 0.2400F, -0.4400F));
+                CubeListBuilder.create().texOffs(193, 163).addBox(-1.30F, -1.00F, -4.25F, 2.6F, 2.0F, 8.5F, deform),
+                PartPose.offsetAndRotation(3.90F, -3.05F, -5.60F, 0.2400F, 0.3400F, -0.3400F));
         head.addOrReplaceChild("brow_ridge_l",
-                CubeListBuilder.create().texOffs(193, 163).mirror(true).addBox(-1.50F, -1.50F, -4.50F, 3.0F, 3.0F, 9.0F, deform),
-                PartPose.offsetAndRotation(-4.00F, -2.40F, -5.40F, 0.2800F, -0.2400F, 0.4400F));
+                CubeListBuilder.create().texOffs(193, 163).mirror(true).addBox(-1.30F, -1.00F, -4.25F, 2.6F, 2.0F, 8.5F, deform),
+                PartPose.offsetAndRotation(-3.90F, -3.05F, -5.60F, 0.2400F, -0.3400F, 0.3400F));
+        head.addOrReplaceChild("eye_r",
+                CubeListBuilder.create().texOffs(146, 240).addBox(-1.00F, -1.00F, -1.00F, 2.0F, 2.0F, 2.0F, deform),
+                PartPose.offsetAndRotation(3.95F, -1.15F, -6.85F, 0.0800F, 0.4200F, -0.1000F));
+        head.addOrReplaceChild("eye_l",
+                CubeListBuilder.create().texOffs(146, 240).mirror(true).addBox(-1.00F, -1.00F, -1.00F, 2.0F, 2.0F, 2.0F, deform),
+                PartPose.offsetAndRotation(-3.95F, -1.15F, -6.85F, 0.0800F, -0.4200F, 0.1000F));
         head.addOrReplaceChild("snout_bridge",
-                CubeListBuilder.create().texOffs(0, 190).addBox(-3.50F, -1.50F, -3.50F, 7.0F, 3.0F, 6.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -0.05F, -8.20F, 0.2600F, 0.0000F, 0.0000F));
+                CubeListBuilder.create().texOffs(0, 190).addBox(-3.00F, -1.30F, -3.00F, 6.0F, 2.6F, 6.0F, deform),
+                PartPose.offsetAndRotation(0.00F, -0.35F, -8.10F, 0.2200F, 0.0000F, 0.0000F));
         head.addOrReplaceChild("snout_nose",
-                CubeListBuilder.create().texOffs(229, 190).addBox(-3.00F, -1.50F, -1.50F, 6.0F, 3.0F, 3.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 0.55F, -11.95F, -0.1200F, 0.0000F, 0.0000F));
+                CubeListBuilder.create().texOffs(229, 190).addBox(-2.30F, -1.20F, -1.70F, 4.6F, 2.4F, 3.4F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.30F, -11.50F, -0.1000F, 0.0000F, 0.0000F));
         head.addOrReplaceChild("upper_palate",
-                CubeListBuilder.create().texOffs(0, 241).addBox(-2.50F, -0.50F, -3.50F, 5.0F, 2.0F, 7.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 2.25F, -6.90F, 0.1600F, 0.0000F, 0.0000F));
+                CubeListBuilder.create().texOffs(0, 241).addBox(-2.00F, -0.50F, -3.00F, 4.0F, 1.4F, 6.0F, deform),
+                PartPose.offsetAndRotation(0.00F, 1.75F, -7.20F, 0.1400F, 0.0000F, 0.0000F));
         head.addOrReplaceChild("upper_canine_r",
-                CubeListBuilder.create().texOffs(248, 190).addBox(-0.50F, -0.50F, -0.50F, 1.0F, 3.0F, 1.0F, deform),
-                PartPose.offsetAndRotation(2.05F, 2.35F, -11.15F, 0.2000F, 0.0000F, -0.1000F));
+                CubeListBuilder.create().texOffs(248, 190).addBox(-0.40F, -0.50F, -0.40F, 0.8F, 2.3F, 0.8F, deform),
+                PartPose.offsetAndRotation(1.90F, 1.95F, -10.65F, 0.2000F, 0.0000F, -0.1000F));
         head.addOrReplaceChild("upper_canine_l",
-                CubeListBuilder.create().texOffs(248, 190).mirror(true).addBox(-0.50F, -0.50F, -0.50F, 1.0F, 3.0F, 1.0F, deform),
-                PartPose.offsetAndRotation(-2.05F, 2.35F, -11.15F, 0.2000F, 0.0000F, 0.1000F));
+                CubeListBuilder.create().texOffs(248, 190).mirror(true).addBox(-0.40F, -0.50F, -0.40F, 0.8F, 2.3F, 0.8F, deform),
+                PartPose.offsetAndRotation(-1.90F, 1.95F, -10.65F, 0.2000F, 0.0000F, 0.1000F));
         head.addOrReplaceChild("upper_side_fang_r",
-                CubeListBuilder.create().texOffs(27, 200).addBox(-0.50F, -0.50F, -0.50F, 1.0F, 2.0F, 1.0F, deform),
-                PartPose.offsetAndRotation(2.35F, 2.55F, -8.10F, 0.1200F, 0.0000F, -0.1200F));
+                CubeListBuilder.create().texOffs(27, 200).addBox(-0.40F, -0.50F, -0.40F, 0.8F, 1.6F, 0.8F, deform),
+                PartPose.offsetAndRotation(2.15F, 2.00F, -7.85F, 0.1200F, 0.0000F, -0.1200F));
         head.addOrReplaceChild("upper_side_fang_l",
-                CubeListBuilder.create().texOffs(27, 200).mirror(true).addBox(-0.50F, -0.50F, -0.50F, 1.0F, 2.0F, 1.0F, deform),
-                PartPose.offsetAndRotation(-2.35F, 2.55F, -8.10F, 0.1200F, 0.0000F, 0.1200F));
+                CubeListBuilder.create().texOffs(27, 200).mirror(true).addBox(-0.40F, -0.50F, -0.40F, 0.8F, 1.6F, 0.8F, deform),
+                PartPose.offsetAndRotation(-2.15F, 2.00F, -7.85F, 0.1200F, 0.0000F, 0.1200F));
         head.addOrReplaceChild("upper_incisors",
-                CubeListBuilder.create().texOffs(67, 241).addBox(-1.50F, -0.50F, -0.50F, 3.0F, 2.0F, 1.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 2.40F, -11.95F, 0.2200F, 0.0000F, 0.0000F));
+                CubeListBuilder.create().texOffs(67, 241).addBox(-1.10F, -0.50F, -0.40F, 2.2F, 1.1F, 0.8F, deform),
+                PartPose.offsetAndRotation(0.00F, 1.85F, -11.35F, 0.2200F, 0.0000F, 0.0000F));
 
         PartDefinition jaw = head.addOrReplaceChild("jaw",
                 CubeListBuilder.create(),
@@ -348,8 +354,8 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create().texOffs(186, 190).addBox(-2.50F, -2.00F, -2.00F, 5.0F, 4.0F, 4.0F, deform),
                 PartPose.offsetAndRotation(0.00F, 5.20F, -10.35F, 0.2800F, 0.0000F, 0.0000F));
         jaw.addOrReplaceChild("jaw_maw",
-                CubeListBuilder.create().texOffs(25, 241).addBox(-2.50F, -1.00F, -3.50F, 5.0F, 2.0F, 7.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 0.78F, -4.65F, 0.0400F, 0.0000F, 0.0000F));
+                CubeListBuilder.create().texOffs(25, 241).addBox(-2.00F, -0.80F, -3.10F, 4.0F, 1.6F, 6.2F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.78F, -4.95F, 0.0400F, 0.0000F, 0.0000F));
         jaw.addOrReplaceChild("jaw_tongue",
                 CubeListBuilder.create().texOffs(50, 241).addBox(-1.50F, -0.50F, -2.50F, 3.0F, 1.0F, 5.0F, deform),
                 PartPose.offsetAndRotation(0.00F, 0.12F, -5.60F, -0.0800F, 0.0000F, 0.0000F));

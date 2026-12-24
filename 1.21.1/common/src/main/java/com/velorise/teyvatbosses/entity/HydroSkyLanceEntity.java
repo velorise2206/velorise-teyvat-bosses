@@ -47,9 +47,11 @@ public class HydroSkyLanceEntity extends Entity {
     private UUID ownerUuid;
     @Nullable
     private UUID targetUuid;
+    @Nullable
+    private UUID leaderLanceUuid;
     private double formationOffX = 0.0D;
     private double formationOffZ = 0.0D;
-    private double trackSpeed = 0.24D;
+    private double trackSpeed = 0.15D;
     private double lerpX;
     private double lerpY;
     private double lerpZ;
@@ -66,9 +68,18 @@ public class HydroSkyLanceEntity extends Entity {
 
     public void setTrackingTarget(@Nullable LivingEntity target, double offX, double offZ, double maxSpeed) {
         this.targetUuid = target != null ? target.getUUID() : null;
+        this.leaderLanceUuid = null;
         this.formationOffX = offX;
         this.formationOffZ = offZ;
         this.trackSpeed = maxSpeed;
+    }
+
+    public void setFollowLeader(@Nullable HydroSkyLanceEntity leader, double offX, double offZ) {
+        this.leaderLanceUuid = leader != null ? leader.getUUID() : null;
+        this.targetUuid = null;
+        this.formationOffX = offX;
+        this.formationOffZ = offZ;
+        this.trackSpeed = 0.35D;
     }
 
     @Override
@@ -136,30 +147,49 @@ public class HydroSkyLanceEntity extends Entity {
         int age = getLanceAge() + 1;
         entityData.set(DATA_AGE, age);
 
-        if (age <= TRACK_END_TICK && targetUuid != null) {
-            Entity t = sl.getEntity(targetUuid);
-            if (t instanceof LivingEntity target && target.isAlive()
-                    && !(target instanceof Player p && (p.isCreative() || p.isSpectator()))) {
-                double goalX = target.getX() + formationOffX;
-                double goalZ = target.getZ() + formationOffZ;
-                double dx = goalX - getX();
-                double dz = goalZ - getZ();
-                double dist = Math.hypot(dx, dz);
-                if (dist > 0.05D) {
-                    double ease = (age > TRACK_END_TICK - 6)
-                            ? Mth.clamp((TRACK_END_TICK - age + 1) / 7.0D, 0.25D, 1.0D)
-                            : 1.0D;
-                    double step = Math.min(dist, trackSpeed * ease);
-                    double nx = getX() + (dx / dist) * step;
-                    double nz = getZ() + (dz / dist) * step;
-                    double ny = findSafeGroundY(sl, nx, target.getY(), nz);
-                    setPos(nx, ny, nz);
+        if (age <= TRACK_END_TICK) {
+            if (leaderLanceUuid != null) {
+                Entity leader = sl.getEntity(leaderLanceUuid);
+                if (leader instanceof HydroSkyLanceEntity lead && lead.isAlive()) {
+                    double goalX = lead.getX() + formationOffX;
+                    double goalZ = lead.getZ() + formationOffZ;
+                    double dx = goalX - getX();
+                    double dz = goalZ - getZ();
+                    double dist = Math.hypot(dx, dz);
+                    if (dist > 0.02D) {
+                        double step = Math.min(dist, trackSpeed);
+                        double nx = getX() + (dx / dist) * step;
+                        double nz = getZ() + (dz / dist) * step;
+                        double ny = findSafeGroundY(sl, nx, lead.getY(), nz);
+                        setPos(nx, ny, nz);
+                    }
+                }
+            } else if (targetUuid != null) {
+                Entity t = sl.getEntity(targetUuid);
+                if (t instanceof LivingEntity target && target.isAlive()
+                        && !(target instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+                    double goalX = target.getX() + formationOffX;
+                    double goalZ = target.getZ() + formationOffZ;
+                    double dx = goalX - getX();
+                    double dz = goalZ - getZ();
+                    double dist = Math.hypot(dx, dz);
+                    if (dist > 0.05D) {
+                        double ease = (age > TRACK_END_TICK - 8)
+                                ? Mth.clamp((TRACK_END_TICK - age + 1) / 9.0D, 0.25D, 1.0D)
+                                : 1.0D;
+                        double step = Math.min(dist, trackSpeed * ease);
+                        double nx = getX() + (dx / dist) * step;
+                        double nz = getZ() + (dz / dist) * step;
+                        double ny = findSafeGroundY(sl, nx, target.getY(), nz);
+                        setPos(nx, ny, nz);
+                    }
                 }
             }
         }
 
         if (age == TRACK_END_TICK) {
-            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 0.90F, 1.25F);
+            float vol = (leaderLanceUuid == null) ? 0.95F : 0.35F;
+            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, vol, 1.25F);
         } else if (age == PLUNGE_START_TICK) {
             sl.playSound(null, getX(), getY() + 8.0D, getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.15F, 0.85F);
         } else if (age == IMPACT_TICK) {
@@ -210,6 +240,7 @@ public class HydroSkyLanceEntity extends Entity {
         entityData.set(DATA_AGE, tag.getInt("LanceAge"));
         if (tag.hasUUID("Owner")) ownerUuid = tag.getUUID("Owner");
         if (tag.hasUUID("TargetUuid")) targetUuid = tag.getUUID("TargetUuid");
+        if (tag.hasUUID("LeaderLanceUuid")) leaderLanceUuid = tag.getUUID("LeaderLanceUuid");
         if (tag.contains("FormOffX")) formationOffX = tag.getDouble("FormOffX");
         if (tag.contains("FormOffZ")) formationOffZ = tag.getDouble("FormOffZ");
         if (tag.contains("TrackSpeed")) trackSpeed = tag.getDouble("TrackSpeed");
@@ -220,6 +251,7 @@ public class HydroSkyLanceEntity extends Entity {
         tag.putInt("LanceAge", getLanceAge());
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
         if (targetUuid != null) tag.putUUID("TargetUuid", targetUuid);
+        if (leaderLanceUuid != null) tag.putUUID("LeaderLanceUuid", leaderLanceUuid);
         tag.putDouble("FormOffX", formationOffX);
         tag.putDouble("FormOffZ", formationOffZ);
         tag.putDouble("TrackSpeed", trackSpeed);
