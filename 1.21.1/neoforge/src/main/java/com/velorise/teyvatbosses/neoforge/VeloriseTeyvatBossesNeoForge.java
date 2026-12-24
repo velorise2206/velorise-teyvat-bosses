@@ -219,7 +219,7 @@ public class VeloriseTeyvatBossesNeoForge {
                     .sized(0.45F, 0.45F).clientTrackingRange(12).build("anemo_companion"));
     public static final DeferredHolder<EntityType<?>, EntityType<PrimoGeovishapEntity>> PRIMO_GEOVISHAP =
             ENTITIES.register("primo_geovishap", () -> EntityType.Builder.of(PrimoGeovishapEntity::new, MobCategory.MONSTER)
-                    .sized(8.8F, 8.0F).clientTrackingRange(16).build("primo_geovishap"));
+                    .sized(7.04F, 6.40F).clientTrackingRange(16).build("primo_geovishap"));
     public static final DeferredHolder<EntityType<?>, EntityType<GeoDrillerEntity>> GEO_DRILLER =
             ENTITIES.register("geo_driller", () -> EntityType.Builder.of(GeoDrillerEntity::new, MobCategory.MISC)
                     .sized(2.4F, 2.1F).clientTrackingRange(14).build("geo_driller"));
@@ -262,7 +262,7 @@ public class VeloriseTeyvatBossesNeoForge {
             ENTITIES.register("hydro_bubble", () -> EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));
     public static final DeferredHolder<EntityType<?>, EntityType<PrimoGeovishapPartEntity>> PRIMO_GEOVISHAP_PART =
             ENTITIES.register("primo_geovishap_part", () -> EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC)
-                    .sized(4.8F, 4.4F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
+                    .sized(3.84F, 3.52F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
 
     // 6 3D Miniature Boss Trophy Blocks
     public static final DeferredHolder<Block, BossTrophyBlock> CRYO_REGISVINE_TROPHY =

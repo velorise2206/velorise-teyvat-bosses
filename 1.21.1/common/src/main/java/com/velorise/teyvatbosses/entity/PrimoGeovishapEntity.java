@@ -1856,6 +1856,8 @@ public class PrimoGeovishapEntity extends Monster {
             headY = 2.35D;
         }
 
+        headFwd *= 0.8D; headY *= 0.8D;
+        tailFwd *= 0.8D; tailY *= 0.8D;
         headPart.moveTo(getX() + fwdX * headFwd, getY() + headY, getZ() + fwdZ * headFwd, this.yBodyRot, 0.0F);
         tailPart.moveTo(getX() + fwdX * tailFwd, getY() + tailY, getZ() + fwdZ * tailFwd, this.yBodyRot, 0.0F);
     }

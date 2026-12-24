@@ -36,7 +36,7 @@ import java.util.WeakHashMap;
  * </ul>
  */
 public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity> {
-    public static final float BOSS_SCALE = 2.70F;
+    public static final float BOSS_SCALE = 2.16F;
 
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss_emissive.png");
@@ -74,7 +74,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         super(ctx);
         this.model = new PrimoGeovishapModel<>(ctx.bakeLayer(PrimoGeovishapModel.LAYER_LOCATION));
         this.emissiveModel = new PrimoGeovishapModel<>(ctx.bakeLayer(PrimoGeovishapModel.LAYER_LOCATION_EMISSIVE));
-        this.shadowRadius = 6.2F;
+        this.shadowRadius = 4.96F;
     }
 
     @Override
