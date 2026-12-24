@@ -115,17 +115,44 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(161, 1).addBox(-8.60F, -2.00F, -2.20F, 1.80F, 3.60F, 4.40F, new CubeDeformation(-0.025F))
             , PartPose.offset(0.00F, -26.00F, 0.00F));
         PartDefinition p_pelvis_codpiece = p_pelvis.addOrReplaceChild("pelvis_codpiece", CubeListBuilder.create()
-            .texOffs(175, 1).addBox(-3.80F, -1.30F, -1.40F, 7.60F, 1.60F, 1.80F)
-            .texOffs(209, 1).addBox(-2.00F, 0.20F, -0.50F, 4.00F, 3.20F, 1.00F)
-            .texOffs(220, 1).addBox(-1.20F, 3.30F, -1.20F, 2.40F, 1.60F, 1.40F)
-            .texOffs(229, 1).addBox(-1.50F, 4.40F, -0.80F, 3.00F, 1.20F, 1.60F)
+            // Layer 1: Pale-stone backing shield & upper open-slot arch bracket (row v=306)
+            .texOffs(2, 306).addBox(-3.00F, -3.55F, -0.15F, 6.00F, 0.90F, 0.95F)
+            .texOffs(20, 306).addBox(-2.80F, -2.75F, -0.15F, 0.95F, 1.85F, 0.95F)
+            .texOffs(26, 306).addBox(1.85F, -2.75F, -0.15F, 0.95F, 1.85F, 0.95F)
+            .texOffs(32, 306).addBox(-3.60F, -0.95F, -0.20F, 7.20F, 2.55F, 1.00F)
+            .texOffs(52, 306).addBox(-2.90F, 1.55F, -0.18F, 5.80F, 1.85F, 0.96F)
+            .texOffs(70, 306).addBox(-1.35F, 3.30F, -0.12F, 2.70F, 2.15F, 0.90F)
+            .texOffs(100, 306).addBox(-1.55F, 0.25F, -0.35F, 3.10F, 2.85F, 0.22F)
+            // Layer 2: Wide burnished amber-gold crossbar (row v=320)
+            .texOffs(2, 320).addBox(-4.20F, -1.35F, -1.65F, 8.40F, 1.75F, 1.40F)
             , PartPose.offset(0.00F, -1.00F, -4.70F));
+        p_pelvis_codpiece.addOrReplaceChild("back_barb_l", CubeListBuilder.create()
+            .texOffs(80, 306).addBox(-1.10F, -0.55F, -0.45F, 2.20F, 1.65F, 0.90F, new CubeDeformation(-0.020F))
+            , PartPose.offsetAndRotation(-2.25F, 2.95F, 0.28F, 0.0000F, 0.0000F, -0.5800F));
+        p_pelvis_codpiece.addOrReplaceChild("back_barb_r", CubeListBuilder.create()
+            .texOffs(90, 306).addBox(-1.10F, -0.55F, -0.45F, 2.20F, 1.65F, 0.90F, new CubeDeformation(-0.020F))
+            , PartPose.offsetAndRotation(2.25F, 2.95F, 0.28F, 0.0000F, 0.0000F, 0.5800F));
+        p_pelvis_codpiece.addOrReplaceChild("gold_crown_l", CubeListBuilder.create()
+            .texOffs(26, 320).addBox(-1.35F, -0.55F, -0.68F, 2.55F, 1.10F, 1.36F, new CubeDeformation(-0.040F))
+            , PartPose.offsetAndRotation(-1.05F, -1.55F, -0.95F, 0.0000F, 0.0000F, -0.2200F));
+        p_pelvis_codpiece.addOrReplaceChild("gold_crown_r", CubeListBuilder.create()
+            .texOffs(38, 320).addBox(-1.20F, -0.55F, -0.68F, 2.55F, 1.10F, 1.36F, new CubeDeformation(-0.030F))
+            , PartPose.offsetAndRotation(1.05F, -1.55F, -0.95F, 0.0000F, 0.0000F, 0.2200F));
         p_pelvis_codpiece.addOrReplaceChild("cod_arm_l", CubeListBuilder.create()
-            .texOffs(195, 1).addBox(-0.70F, 0.00F, -0.70F, 1.50F, 4.20F, 1.50F)
-            , PartPose.offsetAndRotation(-2.40F, 0.30F, -0.70F, 0.0000F, 0.0000F, -0.4400F));
+            .texOffs(50, 320).addBox(-0.72F, 0.00F, -0.72F, 1.44F, 2.65F, 1.44F, new CubeDeformation(-0.045F))
+            , PartPose.offsetAndRotation(-2.35F, 0.25F, -0.95F, 0.0000F, 0.0000F, -0.3000F));
         p_pelvis_codpiece.addOrReplaceChild("cod_arm_r", CubeListBuilder.create()
-            .texOffs(202, 1).addBox(-0.80F, 0.00F, -0.70F, 1.50F, 4.20F, 1.50F)
-            , PartPose.offsetAndRotation(2.40F, 0.30F, -0.70F, 0.0000F, 0.0000F, 0.4400F));
+            .texOffs(60, 320).addBox(-0.72F, 0.00F, -0.72F, 1.44F, 2.65F, 1.44F, new CubeDeformation(-0.045F))
+            , PartPose.offsetAndRotation(2.35F, 0.25F, -0.95F, 0.0000F, 0.0000F, 0.3000F));
+        p_pelvis_codpiece.addOrReplaceChild("cod_lower_l", CubeListBuilder.create()
+            .texOffs(70, 320).addBox(-0.68F, 0.00F, -0.70F, 1.36F, 2.60F, 1.40F, new CubeDeformation(-0.065F))
+            , PartPose.offsetAndRotation(-1.58F, 2.50F, -0.94F, 0.0000F, 0.0000F, -0.6450F));
+        p_pelvis_codpiece.addOrReplaceChild("cod_lower_r", CubeListBuilder.create()
+            .texOffs(80, 320).addBox(-0.68F, 0.00F, -0.70F, 1.36F, 2.60F, 1.40F, new CubeDeformation(-0.060F))
+            , PartPose.offsetAndRotation(1.58F, 2.50F, -0.94F, 0.0000F, 0.0000F, 0.6450F));
+        p_pelvis_codpiece.addOrReplaceChild("cod_apex", CubeListBuilder.create()
+            .texOffs(90, 320).addBox(-0.72F, -0.72F, -0.68F, 1.44F, 1.44F, 1.36F, new CubeDeformation(-0.025F))
+            , PartPose.offsetAndRotation(0.00F, 4.55F, -0.96F, 0.0000F, 0.0000F, 0.7854F));
         p_pelvis.addOrReplaceChild("pelvis_tailbone", CubeListBuilder.create()
             .texOffs(240, 1).addBox(-2.20F, -2.20F, 0.00F, 4.40F, 4.60F, 2.20F)
             .texOffs(255, 1).addBox(-1.50F, 2.20F, 0.20F, 3.00F, 2.80F, 1.60F)
