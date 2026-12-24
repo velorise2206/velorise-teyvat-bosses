@@ -21,8 +21,16 @@ import org.joml.Matrix4f;
  * 4 sleek corner anchor spires + 4 towering crackling Electro lightning walls + glowing square floor frame.
  */
 public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
-    private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar.png");
-    private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar_emissive.png");
+    private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar_0.png");
+    private static final int ANIM_FRAMES = 8;
+    private static final ResourceLocation[] TEX_FRAMES = new ResourceLocation[ANIM_FRAMES];
+    private static final ResourceLocation[] EM_FRAMES = new ResourceLocation[ANIM_FRAMES];
+    static {
+        for (int i = 0; i < ANIM_FRAMES; i++) {
+            TEX_FRAMES[i] = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar_" + i + ".png");
+            EM_FRAMES[i] = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar_emissive_" + i + ".png");
+        }
+    }
     private static final ResourceLocation BOLT = TeyvatBossesConstants.id("textures/entity/thunder_lightning_bolt.png");
     private final ThunderCagePillarModel<ThunderCageEntity> model;
 
@@ -41,8 +49,9 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         float[][] corners = {{-r, -r}, {r, -r}, {r, r}, {-r, r}};
         int bodyLight = LightTexture.pack(Math.max(12, LightTexture.block(packedLight)), Math.max(12, LightTexture.sky(packedLight)));
 
-        // Pass 1: 4 corner anchor spires (diffuse)
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
+        int frame = ((int) (age * 0.65F)) % ANIM_FRAMES;
+        // Pass 1: 4 corner anchor spires (8-frame crackling Electro flipbook diffuse)
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX_FRAMES[frame]));
         for (int i = 0; i < 4; i++) {
             poseStack.pushPose();
             poseStack.translate(corners[i][0], 0.0D, corners[i][1]);
@@ -53,8 +62,8 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
             poseStack.popPose();
         }
 
-        // Pass 2: 4 corner anchor spires (fullbright emissive)
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
+        // Pass 2: 4 corner anchor spires (8-frame crackling Electro flipbook emissive)
+        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM_FRAMES[frame], false));
         for (int i = 0; i < 4; i++) {
             poseStack.pushPose();
             poseStack.translate(corners[i][0], 0.0D, corners[i][1]);
@@ -89,7 +98,9 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
             bvc.vertex(mat, x1, h,     z1).color(245, 200, 255, alpha).uv(u1, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
         }
 
-        // Pass 4: Glowing Electro square floor frame
+        // Pass 4: Inazuma Electro Seal on cage floor + corner frame
+        ElementalSigilRenderer.renderElementalSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                r * 1.05F, 0.03F, age * 0.05F, 198, 92, 255, 0.72F, false);
         VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
         float rIn = r - 0.28F;
         for (int i = 0; i < 4; i++) {

@@ -35,34 +35,37 @@ public class ThunderStrikeProbeModel<T extends Entity> extends EntityModel<T> {
         PartDefinition rootDef = mesh.getRoot();
         PartDefinition root = rootDef.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
 
-        // Tall razor-tapered glowing Electro crystal needle (rotated 45 deg diamond profile)
+        // Grounded dark-obsidian stepped pedestal
+        root.addOrReplaceChild("probe_base", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 2.0F, 6.0F, new CubeDeformation(inflate))
+                .texOffs(0, 9).addBox(-2.0F, -4.5F, -2.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+
+        // Tall tapered obsidian-and-amethyst Electro conduit needle
         root.addOrReplaceChild("core_spire", CubeListBuilder.create()
-                .texOffs(2, 16).addBox(-1.4F, -8.0F, -1.4F, 2.8F, 7.0F, 2.8F, new CubeDeformation(inflate))
-                .texOffs(2, 8).addBox(-1.0F, -18.0F, -1.0F, 2.0F, 10.5F, 2.0F, new CubeDeformation(inflate))
-                .texOffs(2, 2).addBox(-0.6F, -26.0F, -0.6F, 1.2F, 8.5F, 1.2F, new CubeDeformation(inflate))
-                .texOffs(2, 0).addBox(-0.3F, -30.5F, -0.3F, 0.6F, 4.8F, 0.6F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, (float) (Math.PI / 4.0D), 0.0F));
+                .texOffs(26, 0).addBox(-1.5F, -12.5F, -1.5F, 3.0F, 9.0F, 3.0F, new CubeDeformation(inflate))
+                .texOffs(40, 0).addBox(-1.0F, -22.0F, -1.0F, 2.0F, 10.0F, 2.0F, new CubeDeformation(inflate))
+                .texOffs(50, 0).addBox(-0.5F, -28.5F, -0.5F, 1.0F, 7.0F, 1.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
 
-        // 4 slender royal-indigo armor fins flanking the lower spire
-        for (int i = 0; i < 4; i++) {
-            float ang = (float) (i * Math.PI * 0.5D + Math.PI * 0.25D);
-            float fx = (float) Math.cos(ang) * 2.0F;
-            float fz = (float) Math.sin(ang) * 2.0F;
-            root.addOrReplaceChild("fin_" + i, CubeListBuilder.create()
-                    .texOffs(34, 6).addBox(-0.5F, -11.5F, -1.3F, 1.0F, 10.0F, 2.6F, new CubeDeformation(inflate)),
-                    PartPose.offsetAndRotation(fx, -1.0F, fz, 0.14F, -ang, 0.0F));
-        }
+        // 4 royal-indigo armor fins flanking the lower spire
+        root.addOrReplaceChild("fin_0", CubeListBuilder.create().texOffs(18, 14).addBox(-0.5F, -11.0F, -1.5F, 1.0F, 10.0F, 3.0F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(1.697F, -1.2F, 1.697F, 0.0F, -0.7854F, 0.16F));
+        root.addOrReplaceChild("fin_1", CubeListBuilder.create().texOffs(18, 14).addBox(-0.5F, -11.0F, -1.5F, 1.0F, 10.0F, 3.0F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-1.697F, -1.2F, 1.697F, 0.0F, -2.3562F, 0.16F));
+        root.addOrReplaceChild("fin_2", CubeListBuilder.create().texOffs(18, 14).addBox(-0.5F, -11.0F, -1.5F, 1.0F, 10.0F, 3.0F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-1.697F, -1.2F, -1.697F, 0.0F, -3.9270F, 0.16F));
+        root.addOrReplaceChild("fin_3", CubeListBuilder.create().texOffs(18, 14).addBox(-0.5F, -11.0F, -1.5F, 1.0F, 10.0F, 3.0F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(1.697F, -1.2F, -1.697F, 0.0F, -5.4978F, 0.16F));
 
-        // 3 floating glowing amethyst shards orbiting the spire
-        for (int i = 0; i < 3; i++) {
-            float ang = (float) (i * Math.PI * 2.0D / 3.0D);
-            float sx = (float) Math.cos(ang) * 5.2F;
-            float sz = (float) Math.sin(ang) * 5.2F;
-            float sy = -7.0F - i * 3.0F;
-            root.addOrReplaceChild("shard_" + i, CubeListBuilder.create()
-                    .texOffs(4, 10).addBox(-0.6F, -2.2F, -0.6F, 1.2F, 4.4F, 1.2F, new CubeDeformation(inflate)),
-                    PartPose.offsetAndRotation(sx, sy, sz, 0.25F, ang, 0.18F));
-        }
+        // 3 orbiting diamond amethyst shards
+        root.addOrReplaceChild("shard_0", CubeListBuilder.create().texOffs(56, 0).addBox(-0.5F, -2.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(5.000F, -11.0F, 0.000F, 0.24F, 0.0000F, 0.16F));
+        root.addOrReplaceChild("shard_1", CubeListBuilder.create().texOffs(56, 0).addBox(-0.5F, -2.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-2.500F, -14.0F, 4.330F, 0.24F, 2.0944F, 0.16F));
+        root.addOrReplaceChild("shard_2", CubeListBuilder.create().texOffs(56, 0).addBox(-0.5F, -2.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(-2.500F, -17.0F, -4.330F, 0.24F, 4.1888F, 0.16F));
+
+        // Crossed 2D alpha-cutout Inazuma Electro sigil & crackle planes
+        root.addOrReplaceChild("field_plane_a", CubeListBuilder.create()
+                .texOffs(0, 30).addBox(-6.0F, -29.0F, 0.0F, 12.0F, 26.0F, 0.0F, new CubeDeformation(inflate, inflate, inflate + 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+        root.addOrReplaceChild("field_plane_b", CubeListBuilder.create()
+                .texOffs(0, 30).addBox(-6.0F, -29.0F, 0.0F, 12.0F, 26.0F, 0.0F, new CubeDeformation(inflate, inflate, inflate + 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, -0.7854F, 0.0F));
 
         return LayerDefinition.create(mesh, 64, 64);
     }

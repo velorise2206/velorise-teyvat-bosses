@@ -21,8 +21,16 @@ import org.joml.Matrix4f;
  * 2 expanding 3.8-block Electro warning waves + 2 blazing 3D sky-to-ground detonation pillars.
  */
 public class ThunderStrikeProbeRenderer extends EntityRenderer<ThunderStrikeProbeEntity> {
-    private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_strike_probe.png");
-    private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/thunder_strike_probe_emissive.png");
+    private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_strike_probe_0.png");
+    private static final int ANIM_FRAMES = 8;
+    private static final ResourceLocation[] TEX_FRAMES = new ResourceLocation[ANIM_FRAMES];
+    private static final ResourceLocation[] EM_FRAMES = new ResourceLocation[ANIM_FRAMES];
+    static {
+        for (int i = 0; i < ANIM_FRAMES; i++) {
+            TEX_FRAMES[i] = TeyvatBossesConstants.id("textures/entity/thunder_strike_probe_" + i + ".png");
+            EM_FRAMES[i] = TeyvatBossesConstants.id("textures/entity/thunder_strike_probe_emissive_" + i + ".png");
+        }
+    }
     private static final ResourceLocation PILLAR = TeyvatBossesConstants.id("textures/entity/thunder_strike_pillar.png");
     private final ThunderStrikeProbeModel<ThunderStrikeProbeEntity> model;
 
@@ -40,15 +48,21 @@ public class ThunderStrikeProbeRenderer extends EntityRenderer<ThunderStrikeProb
         float bob = Mth.sin(age * 0.14F) * 0.10F;
         int bodyLight = LightTexture.pack(Math.max(12, LightTexture.block(packedLight)), Math.max(12, LightTexture.sky(packedLight)));
 
-        // Pass 1 & 2: Persistent glowing crystal spire until final detonation
+        boolean charging = (age >= ThunderStrikeProbeEntity.WAVE1_CHARGE_START && age < ThunderStrikeProbeEntity.WAVE1_DETONATE)
+                || (age >= ThunderStrikeProbeEntity.WAVE2_CHARGE_START && age < ThunderStrikeProbeEntity.WAVE2_DETONATE);
+        int frame = ((int) (age * (charging ? 1.10F : 0.55F))) % ANIM_FRAMES;
+        ResourceLocation curTex = TEX_FRAMES[frame];
+        ResourceLocation curEm = EM_FRAMES[frame];
+
+        // Pass 1 & 2: Grounded crystal spire with true 8-frame crackling Electro texture animation
         if (age < ThunderStrikeProbeEntity.WAVE2_DETONATE) {
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.16D + bob, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(age * 4.5F));
             poseStack.scale(-1.0F, -1.0F, 1.0F);
             poseStack.translate(0.0D, -1.501D, 0.0D);
-            model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEX)), bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-            model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(curTex)), bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(curEm, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             poseStack.popPose();
         }
 
@@ -82,20 +96,24 @@ public class ThunderStrikeProbeRenderer extends EntityRenderer<ThunderStrikeProb
             }
         }
 
-        // Pass 4: Ground ring (ambient 1.2-block ring when idle; expanding 3.8-block warning circle during Wave 1 & Wave 2 charge!)
-        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
+        // Pass 4: Bespoke Inazuma Electro Mitsudomoe ground sigil & AoE telegraph
+        float timeSec = age * 0.05F;
         if (age >= ThunderStrikeProbeEntity.WAVE1_CHARGE_START && age < ThunderStrikeProbeEntity.WAVE1_DETONATE) {
             float p = (age - ThunderStrikeProbeEntity.WAVE1_CHARGE_START)
                     / (float) (ThunderStrikeProbeEntity.WAVE1_DETONATE - ThunderStrikeProbeEntity.WAVE1_CHARGE_START);
-            drawWarningCircle(poseStack, lvc, ThunderStrikeProbeEntity.BLAST_RADIUS, p, 1.0F);
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                    0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, p, timeSec, 205, 98, 255, 1.0F);
         } else if (age >= ThunderStrikeProbeEntity.WAVE2_CHARGE_START && age < ThunderStrikeProbeEntity.WAVE2_DETONATE) {
             float p = (age - ThunderStrikeProbeEntity.WAVE2_CHARGE_START)
                     / (float) (ThunderStrikeProbeEntity.WAVE2_DETONATE - ThunderStrikeProbeEntity.WAVE2_CHARGE_START);
-            drawWarningCircle(poseStack, lvc, ThunderStrikeProbeEntity.BLAST_RADIUS, p, 1.0F);
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                    0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, p, timeSec, 205, 98, 255, 1.0F);
         } else if (pillarFade > 0.03F) {
-            drawWarningCircle(poseStack, lvc, ThunderStrikeProbeEntity.BLAST_RADIUS, 1.0F, pillarFade);
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                    0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, 1.0F, timeSec, 225, 145, 255, pillarFade);
         } else if (age < ThunderStrikeProbeEntity.WAVE2_DETONATE) {
-            drawWarningCircle(poseStack, lvc, 1.25F, 0.25F, 0.75F);
+            ElementalSigilRenderer.renderElementalSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                    1.30F, 0.03F, timeSec, 195, 92, 255, 0.80F, true);
         }
 
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

@@ -691,18 +691,22 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
         if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && ticks <= 32.0F) {
             float prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
-            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 9.0F, prog, 255, 78, 28);
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
+                    ox, oy + 0.04D, oz, 9.0F, prog, clientSec, 255, 96, 28, 0.95F);
         } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && ticks <= 52.0F) {
             if (ticks <= 32.0F) {
                 float p1 = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
-                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.10D, oz, 4.8F, p1, 255, 210, 82);
+                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
+                        ox, oy + 0.08D, oz, 4.8F, p1, clientSec, 255, 210, 82, 0.95F);
             }
             if (ticks <= 42.0F) {
                 float p2 = Mth.clamp(ticks / 41.0F, 0.0F, 1.0F);
-                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.08D, oz, 9.0F, p2, 255, 92, 24);
+                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
+                        ox, oy + 0.06D, oz, 9.0F, p2, clientSec, 255, 112, 26, 0.92F);
             }
             float p3 = Mth.clamp(ticks / 51.0F, 0.0F, 1.0F);
-            drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 13.2F, p3, 255, 64, 20);
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
+                    ox, oy + 0.04D, oz, 13.2F, p3, clientSec, 255, 68, 22, 0.88F);
         } else if (st == GoldflameQucusaurEntity.STATE_BREATH_SWEEP && ticks <= 31.0F) {
             poseStack.pushPose();
             poseStack.translate(ox, oy, oz);
@@ -720,7 +724,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 drawTelegraphCone(poseStack, lvc, lockedYaw, 7.6F, 108.0F, Mth.clamp((ticks - 37.0F) / 16.0F, 0.0F, 1.0F));
                 poseStack.popPose();
             } else if (ticks >= 61.0F && ticks <= 76.0F) {
-                drawTelegraphCircle(poseStack, lvc, ox, oy + 0.06D, oz, 6.8F, Mth.clamp((ticks - 61.0F) / 15.0F, 0.0F, 1.0F), 255, 130, 24);
+                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
+                        ox, oy + 0.04D, oz, 6.8F, Mth.clamp((ticks - 61.0F) / 15.0F, 0.0F, 1.0F), clientSec, 255, 136, 28, 0.95F);
             }
         } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && ticks <= 27.0F) {
             poseStack.pushPose();
@@ -731,8 +736,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             Vec3 tgt = entity.getSyncedDiveTarget();
             float rad = entity.isFeatherBrokenThisCycle() ? 5.5F : 8.0F;
             float prog = Mth.clamp(ticks / 26.0F, 0.0F, 1.0F);
-            drawTelegraphCircle(poseStack, lvc, tgt.x - ex, tgt.y - ey + 0.08D, tgt.z - ez,
-                    rad, prog, 255, 56, 22);
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
+                    tgt.x - ex, tgt.y - ey + 0.06D, tgt.z - ez, rad, prog, clientSec, 255, 76, 24, 0.95F);
         }
     }
 

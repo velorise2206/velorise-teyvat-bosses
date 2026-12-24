@@ -35,32 +35,20 @@ public class ThunderFeatherPlumeModel<T extends Entity> extends EntityModel<T> {
         PartDefinition rootDef = mesh.getRoot();
         PartDefinition root = rootDef.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 16.0F, 0.0F));
 
-        // Central glowing Electro quill spine
+        // Slim faceted obsidian & Electro central quill spine
         root.addOrReplaceChild("quill", CubeListBuilder.create()
-                .texOffs(2, 2).addBox(-0.55F, -0.55F, -9.5F, 1.1F, 1.1F, 19.0F, new CubeDeformation(inflate))
-                .texOffs(2, 0).addBox(-0.35F, -0.35F, 9.2F, 0.7F, 0.7F, 4.5F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, (float) (Math.PI / 4.0D)));
+                .texOffs(0, 0).addBox(-0.5F, -0.5F, -9.0F, 1.0F, 1.0F, 18.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.7854F));
 
-        // Inner luminous lavender razor vanes (swept back)
-        root.addOrReplaceChild("vane_inner_l", CubeListBuilder.create()
-                .texOffs(4, 14).addBox(-3.4F, -0.22F, -4.0F, 3.4F, 0.44F, 10.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(-0.4F, 0.0F, 1.2F, 0.0F, -0.26F, 0.06F));
-        root.addOrReplaceChild("vane_inner_r", CubeListBuilder.create()
-                .texOffs(4, 14).addBox(0.0F, -0.22F, -4.0F, 3.4F, 0.44F, 10.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.4F, 0.0F, 1.2F, 0.0F, 0.26F, -0.06F));
+        // Razor-sharp notched Electro feather blade (horizontal alpha-cutout plane + subtle V-dihedral)
+        root.addOrReplaceChild("feather_blade_h", CubeListBuilder.create()
+                .texOffs(0, 24).addBox(-6.0F, -11.0F, 0.0F, 12.0F, 22.0F, 0.0F, new CubeDeformation(inflate, inflate, inflate + 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.5708F, 0.0F, 0.0F));
 
-        // Outer royal-indigo swept feather barbs
-        root.addOrReplaceChild("vane_outer_l", CubeListBuilder.create()
-                .texOffs(34, 8).addBox(-3.2F, -0.24F, -5.5F, 3.2F, 0.48F, 9.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(-1.4F, 0.0F, -2.0F, 0.0F, -0.40F, 0.10F));
-        root.addOrReplaceChild("vane_outer_r", CubeListBuilder.create()
-                .texOffs(34, 8).addBox(0.0F, -0.24F, -5.5F, 3.2F, 0.48F, 9.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(1.4F, 0.0F, -2.0F, 0.0F, 0.40F, -0.10F));
-
-        // Trailing tail plume
-        root.addOrReplaceChild("tail_vane", CubeListBuilder.create()
-                .texOffs(6, 24).addBox(-1.6F, -0.20F, -5.5F, 3.2F, 0.40F, 5.5F, new CubeDeformation(inflate)),
-                PartPose.offset(0.0F, 0.0F, -5.5F));
+        // Vertical stabilizing Electro energy fin along the quill (crossed X-blade profile)
+        root.addOrReplaceChild("feather_blade_v", CubeListBuilder.create()
+                .texOffs(0, 24).addBox(-6.0F, -11.0F, 0.0F, 12.0F, 22.0F, 0.0F, new CubeDeformation(inflate, inflate, inflate + 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 1.5708F, 0.0F, 1.5708F));
 
         return LayerDefinition.create(mesh, 64, 64);
     }

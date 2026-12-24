@@ -287,6 +287,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         }
         poseStack.scale(baseScale, baseScale, baseScale);
 
+        coreModel.setCorollaForm(entity.getCorollaPhase() != 0);
         coreModel.animate(time);
         coreEmissiveModel.copyPoseFrom(coreModel);
 

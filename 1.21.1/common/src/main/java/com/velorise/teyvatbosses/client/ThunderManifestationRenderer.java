@@ -314,8 +314,9 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
 
     private static void renderDormantDome(PoseStack poseStack, MultiBufferSource buffer, float clientSec, float chargeProg) {
         // Pulsing translucent Electro dome + glowing 5.5-block activation ring on the arena floor (Genshin 00:00)
+        ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                0.0D, 0.04D, 0.0D, 5.5F, 0.25F + 0.75F * chargeProg, clientSec, 200, 92, 255, 0.92F);
         VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
-        drawVioletCircle(poseStack, lvc, 0.0D, 0.06D, 0.0D, 5.5F, 0.25F + 0.75F * chargeProg);
         Matrix4f mat = poseStack.last().pose();
         float r = 2.4F * (1.0F - 0.35F * chargeProg) + 0.12F * Mth.sin(clientSec * 3.0F);
         int rings = 6;
@@ -463,10 +464,13 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         float lockedYaw = entity.getSyncedTelegraphYaw();
         VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
 
+        float tSec = (entity.tickCount + partialTicks) * 0.05F;
         if (st == ThunderManifestationEntity.STATE_LOCK_ON_ROAR && ticks <= 20.0F) {
-            drawVioletCircle(poseStack, lvc, ox, oy, oz, 9.0F, Mth.clamp(ticks / 20.0F, 0.0F, 1.0F));
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                    ox, oy, oz, 9.0F, Mth.clamp(ticks / 20.0F, 0.0F, 1.0F), tSec, 205, 95, 255, 0.95F);
         } else if (st == ThunderManifestationEntity.STATE_HOMING_CAGE_CAST && ticks <= 24.0F) {
-            drawVioletCircle(poseStack, lvc, ox, oy, oz, 2.8F, Mth.clamp(ticks / 24.0F, 0.0F, 1.0F));
+            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                    ox, oy, oz, 2.8F, Mth.clamp(ticks / 24.0F, 0.0F, 1.0F), tSec, 205, 95, 255, 0.95F);
         } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB
                 && (ticks <= 15.0F || (ticks >= 38.0F && ticks <= 53.0F))) {
             float prog = (ticks <= 15.0F) ? Mth.clamp(ticks / 14.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 38.0F) / 14.0F, 0.0F, 1.0F);
@@ -474,7 +478,8 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && ticks >= 10.0F && ticks <= 67.0F) {
             float local = (ticks - 10.0F) % 12.0F;
             if (local <= 8.5F) {
-                drawVioletCircle(poseStack, lvc, ox, oy, oz, 3.6F, Mth.clamp(local / 8.0F, 0.0F, 1.0F));
+                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
+                        ox, oy, oz, 3.6F, Mth.clamp(local / 8.0F, 0.0F, 1.0F), tSec, 215, 110, 255, 0.95F);
             }
         }
     }

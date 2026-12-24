@@ -22,9 +22,18 @@ import org.joml.Matrix4f;
  */
 public class FlamewindFeatherRenderer extends EntityRenderer<FlamewindFeatherEntity> {
     public static final ResourceLocation TEXTURE =
-            TeyvatBossesConstants.id("textures/entity/flamewind_feather_pillar.png");
+            TeyvatBossesConstants.id("textures/entity/flamewind_feather_pillar_0.png");
     public static final ResourceLocation EMISSIVE =
-            TeyvatBossesConstants.id("textures/entity/flamewind_feather_pillar_emissive.png");
+            TeyvatBossesConstants.id("textures/entity/flamewind_feather_pillar_emissive_0.png");
+    private static final int ANIM_FRAMES = 8;
+    private static final ResourceLocation[] TEXTURE_FRAMES = new ResourceLocation[ANIM_FRAMES];
+    private static final ResourceLocation[] EMISSIVE_FRAMES = new ResourceLocation[ANIM_FRAMES];
+    static {
+        for (int i = 0; i < ANIM_FRAMES; i++) {
+            TEXTURE_FRAMES[i] = TeyvatBossesConstants.id("textures/entity/flamewind_feather_pillar_" + i + ".png");
+            EMISSIVE_FRAMES[i] = TeyvatBossesConstants.id("textures/entity/flamewind_feather_pillar_emissive_" + i + ".png");
+        }
+    }
 
     public FlamewindFeatherRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -42,69 +51,56 @@ public class FlamewindFeatherRenderer extends EntityRenderer<FlamewindFeatherEnt
         float t = (entity.tickCount + partialTicks) / 20.0F;
         float shield = entity.getShieldProgress();
         float pulse = 0.88F + 0.12F * Mth.sin(t * 7.5F);
-        float bob = Mth.sin(t * 3.8F) * 0.08F;
+        // True 8-frame pixel-art flipbook texture animation (~12 fps, faster when shield is damaged)
+        int frame = ((int) ((entity.tickCount + partialTicks) * (0.60F + 0.25F * (1.0F - shield)))) % ANIM_FRAMES;
+        ResourceLocation curTex = TEXTURE_FRAMES[frame];
+        ResourceLocation curEm = EMISSIVE_FRAMES[frame];
 
-        // 1. Textured 3D Obsidian-Phlogiston Obelisk + 3 Sweeping Pyro Feather Vanes
+        // 1. Grounded Genshin Curved Golden Flamewind Feather + Base Flame/Ember Wisps (pure flipbook animation, zero wobble slop)
         poseStack.pushPose();
-        poseStack.translate(0.0F, 0.10F + bob, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(t * 48.0F));
-        renderPillarMesh(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE)), packedLight, 255);
-        renderPillarMesh(poseStack, buffer.getBuffer(RenderType.eyes(EMISSIVE)), LightTexture.FULL_BRIGHT, (int) (255 * pulse));
+        poseStack.translate(0.0F, 0.04F, 0.0F);
+        renderPillarMesh(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(curTex)), packedLight, 255);
+        renderPillarMesh(poseStack, buffer.getBuffer(RenderType.eyes(curEm)), LightTexture.FULL_BRIGHT, (int) (255 * pulse));
         poseStack.popPose();
 
-        // 2. Ground Heat-Sigil Rune Ring + Counter-Rotating Floating Phlogiston Solar Halo
-        VertexConsumer fx = buffer.getBuffer(RenderType.lightning());
-        poseStack.pushPose();
-        poseStack.translate(0.0F, 0.06F, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(-t * 62.0F));
-        drawRing(fx, poseStack.last().pose(), 0.78F, 1.04F, 255, 118, 28, (int) ((145 + 65 * shield) * pulse));
-        drawRing(fx, poseStack.last().pose(), 0.42F, 0.56F, 255, 224, 96, (int) ((160 + 70 * shield) * pulse));
-        poseStack.popPose();
-
-        poseStack.pushPose();
-        poseStack.translate(0.0F, 1.28F + bob * 1.4F, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(t * 115.0F));
-        poseStack.mulPose(Axis.XP.rotationDegrees(14.0F * Mth.sin(t * 2.6F)));
-        float haloR = 0.58F + 0.20F * shield;
-        drawRing(fx, poseStack.last().pose(), haloR - 0.10F, haloR, 255, 188, 52, (int) (210 * pulse));
-        poseStack.popPose();
+        // 2. Bespoke Pyro Natlan Solar Corona Ground Sigil + 3D Rising Flame Skirt
+        ElementalSigilRenderer.renderElementalSigil(
+                poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
+                1.18F, 0.04F, t, 255, 136, 32, (0.72F + 0.25F * shield) * pulse, true);
 
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
     private static void renderPillarMesh(PoseStack ps, VertexConsumer vc, int light, int tint) {
-        PoseStack.Pose last = ps.last();
-        Matrix4f mat = last.pose();
-
-        float rb = 0.34F;
-        float rt = 0.14F;
-        float y0 = 0.0F;
-        float y1 = 2.45F;
-        float[][] corners = {
-                {-1.0F, -1.0F}, {1.0F, -1.0F}, {1.0F, 1.0F}, {-1.0F, 1.0F}
-        };
-        for (int i = 0; i < 4; i++) {
-            float[] c0 = corners[i];
-            float[] c1 = corners[(i + 1) & 3];
-            float nx = (c0[0] + c1[0]) * 0.5F;
-            float nz = (c0[1] + c1[1]) * 0.5F;
-            putQuad(vc, last, mat,
-                    c0[0] * rb, y0, c0[1] * rb, 0.0F, 1.0F,
-                    c1[0] * rb, y0, c1[1] * rb, 0.5F, 1.0F,
-                    c1[0] * rt, y1, c1[1] * rt, 0.5F, 0.0F,
-                    c0[0] * rt, y1, c0[1] * rt, 0.0F, 0.0F,
-                    tint, light, nx, 0.15F, nz);
-        }
-
-        for (int k = 0; k < 3; k++) {
+        // Primary sleek curved golden Flamewind Feather (2 crossed planes at 0 & 90 deg, UV left half: u = 0.0 .. 0.5)
+        float hw = 0.68F;
+        float y0 = 0.02F;
+        float y1 = 2.38F;
+        for (int k = 0; k < 2; k++) {
             ps.pushPose();
-            ps.mulPose(Axis.YP.rotationDegrees(k * 120.0F));
+            ps.mulPose(Axis.YP.rotationDegrees(k * 90.0F));
             PoseStack.Pose vp = ps.last();
             putQuad(vc, vp, vp.pose(),
-                    0.18F, 0.22F, 0.0F, 0.50F, 1.0F,
-                    0.96F, 0.38F, 0.0F, 1.00F, 1.0F,
-                    0.82F, 2.55F, 0.0F, 1.00F, 0.0F,
-                    0.12F, 2.38F, 0.0F, 0.50F, 0.0F,
+                    -hw, y0, 0.0F, 0.00F, 1.0F,
+                     hw, y0, 0.0F, 0.50F, 1.0F,
+                     hw, y1, 0.0F, 0.50F, 0.0F,
+                    -hw, y1, 0.0F, 0.00F, 0.0F,
+                    tint, light, 0.0F, 0.0F, 1.0F);
+            ps.popPose();
+        }
+
+        // Swirling flame tongues + turquoise & scarlet Natlan ember wisps at 45 & 135 deg (UV right half: u = 0.5 .. 1.0)
+        float aw = 0.88F;
+        float ay1 = 1.98F;
+        for (int k = 0; k < 2; k++) {
+            ps.pushPose();
+            ps.mulPose(Axis.YP.rotationDegrees(45.0F + k * 90.0F));
+            PoseStack.Pose vp = ps.last();
+            putQuad(vc, vp, vp.pose(),
+                    -aw, 0.0F, 0.0F, 0.50F, 1.0F,
+                     aw, 0.0F, 0.0F, 1.00F, 1.0F,
+                     aw, ay1,  0.0F, 1.00F, 0.0F,
+                    -aw, ay1,  0.0F, 0.50F, 0.0F,
                     tint, light, 0.0F, 0.0F, 1.0F);
             ps.popPose();
         }

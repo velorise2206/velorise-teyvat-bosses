@@ -49,12 +49,11 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
         if (mode == CryoIceSpikeEntity.MODE_PILLAR && age < eruptTick + 6.0F) {
             float progress = Mth.clamp(age / (float) eruptTick, 0.0F, 1.0F);
             float fade = age <= eruptTick ? (0.45F + 0.55F * progress) : Math.max(0.0F, 1.0F - (age - eruptTick) / 6.0F);
-            VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
-            Matrix4f lm = poseStack.last().pose();
             float outerR = (1.65F * sc) * (1.08F - 0.08F * progress);
-            float innerR = outerR * (0.25F + 0.65F * progress);
-            drawGroundRing(lvc, lm, outerR - 0.12F, outerR, 24, 150, 238, 255, (int) (210 * fade));
-            drawGroundRing(lvc, lm, innerR - 0.07F, innerR, 20, 225, 252, 255, (int) (175 * fade));
+            ElementalSigilRenderer.renderTelegraphSigil(
+                    poseStack, bufferSource, ElementalSigilRenderer.SigilStyle.CRYO_FROST,
+                    0.0D, 0.02D, 0.0D, outerR, progress, age * 0.05F, 135, 228, 255, fade);
+            VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
 
             // Rotating 6-point snowflake star rays inside sigil
             poseStack.pushPose();
@@ -116,10 +115,9 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
         if (mode == CryoIceSpikeEntity.MODE_PILLAR && age > maxTicks && age < CryoIceSpikeEntity.PILLAR_PATCH_END_TICKS) {
             float rem = (CryoIceSpikeEntity.PILLAR_PATCH_END_TICKS - age) / 20.0F;
             float pFade = Mth.clamp(rem, 0.0F, 1.0F);
-            VertexConsumer pvc = bufferSource.getBuffer(RenderType.lightning());
-            Matrix4f pm = poseStack.last().pose();
-            drawGroundRing(pvc, pm, 0.10F, 2.15F, 20, 95, 210, 255, (int) (85 * pFade));
-            drawGroundRing(pvc, pm, 1.90F, 2.15F, 20, 195, 245, 255, (int) (165 * pFade));
+            ElementalSigilRenderer.renderElementalSigil(
+                    poseStack, bufferSource, ElementalSigilRenderer.SigilStyle.CRYO_FROST,
+                    2.15F, 0.03F, age * 0.05F, 125, 222, 255, 0.72F * pFade, false);
         }
 
         poseStack.popPose();

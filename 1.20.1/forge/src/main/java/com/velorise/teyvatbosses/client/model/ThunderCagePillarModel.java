@@ -35,15 +35,39 @@ public class ThunderCagePillarModel<T extends Entity> extends EntityModel<T> {
         PartDefinition rootDef = mesh.getRoot();
         PartDefinition root = rootDef.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
 
-        // Royal indigo-violet faceted base plinth + glowing slender Electro crystal spire
-        root.addOrReplaceChild("anchor_base", CubeListBuilder.create()
-                .texOffs(34, 8).addBox(-1.6F, -10.0F, -1.6F, 3.2F, 10.0F, 3.2F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, (float) (Math.PI / 4.0D), 0.0F));
+        // Grounded stepped obsidian-indigo anchor socket so the pillar plants firmly into terrain
+        root.addOrReplaceChild("anchor_socket", CubeListBuilder.create()
+                .texOffs(0, 0).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 2.0F, 6.0F, new CubeDeformation(inflate))
+                .texOffs(0, 9).addBox(-2.0F, -4.5F, -2.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
 
+        // 2 angled dark obsidian corner spurs gripping the base
+        root.addOrReplaceChild("anchor_spur_l", CubeListBuilder.create()
+                .texOffs(22, 18).addBox(-1.0F, -5.0F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(-2.7F, -0.4F, 0.0F, 0.0F, 0.0F, 0.28F));
+        root.addOrReplaceChild("anchor_spur_r", CubeListBuilder.create()
+                .texOffs(22, 18).addBox(-1.0F, -5.0F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(2.7F, -0.4F, 0.0F, 0.0F, 0.0F, -0.28F));
+
+        // Armored Electro conduit shaft + mid containment collar
+        root.addOrReplaceChild("anchor_base", CubeListBuilder.create()
+                .texOffs(26, 0).addBox(-1.5F, -13.5F, -1.5F, 3.0F, 10.0F, 3.0F, new CubeDeformation(inflate))
+                .texOffs(0, 18).addBox(-2.5F, -14.8F, -2.5F, 5.0F, 2.0F, 5.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+
+        // Faceted glowing Electro crystal crown spire
         root.addOrReplaceChild("anchor_tip", CubeListBuilder.create()
-                .texOffs(2, 6).addBox(-0.9F, -20.0F, -0.9F, 1.8F, 10.5F, 1.8F, new CubeDeformation(inflate))
-                .texOffs(2, 0).addBox(-0.45F, -25.0F, -0.45F, 0.9F, 5.2F, 0.9F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, (float) (Math.PI / 4.0D), 0.0F));
+                .texOffs(40, 0).addBox(-1.0F, -22.2F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(inflate))
+                .texOffs(50, 0).addBox(-0.5F, -26.8F, -0.5F, 1.0F, 5.0F, 1.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+
+        // Crossed 2D alpha-cutout Electro arc planes (crisp pixel-art lightning)
+        root.addOrReplaceChild("arc_plane_a", CubeListBuilder.create()
+                .texOffs(0, 28).addBox(-5.0F, -26.0F, 0.0F, 10.0F, 24.0F, 0.0F, new CubeDeformation(inflate, inflate, inflate + 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+        root.addOrReplaceChild("arc_plane_b", CubeListBuilder.create()
+                .texOffs(0, 28).addBox(-5.0F, -26.0F, 0.0F, 10.0F, 24.0F, 0.0F, new CubeDeformation(inflate, inflate, inflate + 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, -0.7854F, 0.0F));
 
         return LayerDefinition.create(mesh, 64, 64);
     }

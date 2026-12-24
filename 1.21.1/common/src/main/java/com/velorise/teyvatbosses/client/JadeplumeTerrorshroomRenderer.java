@@ -438,7 +438,8 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD) {
             if (ticks <= 114.0F) {
                 float prog = (ticks <= 96.0F) ? Mth.clamp(ticks / 96.0F, 0.0F, 1.0F) : 1.0F;
-                drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 8.8F, prog);
+                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.DENDRO_LOTUS,
+                        ox, oy + 0.06D, oz, 8.8F, prog, (entity.tickCount + partialTicks) * 0.05F, 118, 232, 82, 0.95F);
             }
             for (float blastTick : new float[]{96.0F, 104.0F, 112.0F}) {
                 if (ticks >= blastTick && ticks <= blastTick + 14.0F) {
@@ -450,12 +451,15 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
 
         // 3. Majestic Dance telegraphs + 3D tail/beak slash arcs + slam dual shockwave
         if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE) {
+            float tSec = (entity.tickCount + partialTicks) * 0.05F;
             if (ticks <= 18.0F) {
-                drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 6.2F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F));
+                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.DENDRO_LOTUS,
+                        ox, oy + 0.06D, oz, 6.2F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F), tSec, 118, 232, 82, 0.95F);
             } else if (ticks >= 28.0F && ticks <= 48.0F) {
                 drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 75.0F, Mth.clamp((ticks - 28.0F) / 20.0F, 0.0F, 1.0F));
             } else if (ticks >= 58.0F && ticks <= 90.0F) {
-                drawWarningCircle(poseStack, lvc, ox, oy + 0.12D, oz, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
+                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.DENDRO_LOTUS,
+                        ox, oy + 0.06D, oz, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F), tSec, 118, 232, 82, 0.95F);
             }
             if (ticks >= 15.0F && ticks <= 27.0F) {
                 float p = (ticks - 15.0F) / 12.0F;

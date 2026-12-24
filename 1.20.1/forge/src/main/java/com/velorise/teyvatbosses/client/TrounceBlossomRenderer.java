@@ -46,13 +46,11 @@ public class TrounceBlossomRenderer extends EntityRenderer<TrounceBlossomEntity>
                 ? Mth.clamp((entity.getBloomTicks() + partialTicks) / 22.0F, 0.0F, 1.0F)
                 : 0.0F;
 
-        // 1. Ground Ley Line sigil halo
-        VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
-        poseStack.pushPose();
-        Matrix4f m = poseStack.last().pose();
-        float rOuter = 1.25F + bloom * 0.65F;
-        drawRing(lvc, m, rOuter - 0.22F, rOuter, 24, 125, 225, 255, (int) (165 * emerge));
-        poseStack.popPose();
+        // 1. Teyvat Ley Line celestial compass ground sigil + 3D rising skirt
+        float rOuter = 1.35F + bloom * 0.65F;
+        ElementalSigilRenderer.renderElementalSigil(
+                poseStack, bufferSource, ElementalSigilRenderer.SigilStyle.ARCANE_LEYLINE,
+                rOuter, 0.03F, ageSec, 125, 225, 255, 0.85F * emerge, true);
 
         // 2. 3D Trounce Blossom model (Diffuse + Emissive)
         poseStack.pushPose();

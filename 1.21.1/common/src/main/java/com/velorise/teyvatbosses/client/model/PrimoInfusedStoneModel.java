@@ -42,59 +42,60 @@ public class PrimoInfusedStoneModel extends EntityModel<PrimoInfusedStoneEntity>
         MeshDefinition mesh = new MeshDefinition();
         PartDefinition root = mesh.getRoot();
 
-        // =====================================================================
-        // 1. SLEEK TAPERED HOLLOWED-OUT DARK-SLATE OBELISK SHELL
-        // =====================================================================
+        // 1. CHISELED HOLLOWED-OUT DARK-BASALT OBELISK SHELL (dedicated per-part UVs)
         PartDefinition shell = root.addOrReplaceChild("rock_shell", CubeListBuilder.create()
-                // Compact stepped basalt base
-                .texOffs(64, 0).addBox(-6.0F, -2.5F, -6.0F, 12.0F, 2.5F, 12.0F, new CubeDeformation(0.0F))
-                .texOffs(0, 0).addBox(-4.8F, -4.5F, -4.8F, 9.6F, 2.5F, 9.6F, new CubeDeformation(0.0F)),
+                .texOffs(0, 0).addBox(-6.0F, -2.5F, -6.0F, 12.0F, 3.0F, 12.0F, new CubeDeformation(0.0F))
+                .texOffs(0, 16).addBox(-5.0F, -5.0F, -5.0F, 10.0F, 3.0F, 10.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(0.0F, 24.0F, 0.0F));
 
-        // 4 sleek inward-tilted dark-slate obelisk blades framing a sharp hollowed-out pyramid cavity!
-        float[][] blades = {
-                {-3.8F, -3.8F,  0.16F,  0.16F},
-                { 3.8F, -3.8F,  0.16F, -0.16F},
-                {-3.8F,  3.8F, -0.16F,  0.16F},
-                { 3.8F,  3.8F, -0.16F, -0.16F}
-        };
-        for (int i = 0; i < 4; i++) {
-            float bx = blades[i][0], bz = blades[i][1];
-            float rx = blades[i][2], rz = blades[i][3];
-            shell.addOrReplaceChild("blade_" + i, CubeListBuilder.create()
-                    // Lower tapered dark-slate flank
-                    .texOffs(0, 0).addBox(-1.9F, -19.0F, -1.9F, 3.8F, 16.5F, 3.8F, new CubeDeformation(0.0F))
-                    // Mid converging obelisk shoulder
-                    .texOffs(0, 0).addBox(-1.45F, -29.0F, -1.45F, 2.9F, 11.0F, 2.9F, new CubeDeformation(0.0F))
-                    // Sharp pointed apex shard
-                    .texOffs(64, 0).addBox(-0.95F, -35.5F, -0.95F, 1.9F, 7.5F, 1.9F, new CubeDeformation(0.0F)),
-                    PartPose.offsetAndRotation(bx, -3.0F, bz, rx, 0.7854F, rz));
-        }
+        shell.addOrReplaceChild("blade_0", CubeListBuilder.create()
+                .texOffs(50, 0).addBox(-2.0F, -19.0F, -2.0F, 4.0F, 17.0F, 4.0F, new CubeDeformation(0.0F))
+                .texOffs(68, 0).addBox(-1.5F, -29.0F, -1.5F, 3.0F, 11.0F, 3.0F, new CubeDeformation(0.0F))
+                .texOffs(82, 0).addBox(-1.0F, -35.8F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.2F, -3.0F, -4.2F, 0.10F, 0.7854F, 0.10F));
+        shell.addOrReplaceChild("blade_1", CubeListBuilder.create()
+                .texOffs(50, 0).addBox(-2.0F, -19.0F, -2.0F, 4.0F, 17.0F, 4.0F, new CubeDeformation(0.0F))
+                .texOffs(68, 0).addBox(-1.5F, -29.0F, -1.5F, 3.0F, 11.0F, 3.0F, new CubeDeformation(0.0F))
+                .texOffs(82, 0).addBox(-1.0F, -35.8F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.2F, -3.0F, -4.2F, 0.10F, 0.7854F, -0.10F));
+        shell.addOrReplaceChild("blade_2", CubeListBuilder.create()
+                .texOffs(50, 0).addBox(-2.0F, -19.0F, -2.0F, 4.0F, 17.0F, 4.0F, new CubeDeformation(0.0F))
+                .texOffs(68, 0).addBox(-1.5F, -29.0F, -1.5F, 3.0F, 11.0F, 3.0F, new CubeDeformation(0.0F))
+                .texOffs(82, 0).addBox(-1.0F, -35.8F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(-4.2F, -3.0F, 4.2F, -0.10F, 0.7854F, 0.10F));
+        shell.addOrReplaceChild("blade_3", CubeListBuilder.create()
+                .texOffs(50, 0).addBox(-2.0F, -19.0F, -2.0F, 4.0F, 17.0F, 4.0F, new CubeDeformation(0.0F))
+                .texOffs(68, 0).addBox(-1.5F, -29.0F, -1.5F, 3.0F, 11.0F, 3.0F, new CubeDeformation(0.0F))
+                .texOffs(82, 0).addBox(-1.0F, -35.8F, -1.0F, 2.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)),
+                PartPose.offsetAndRotation(4.2F, -3.0F, 4.2F, -0.10F, 0.7854F, -0.10F));
 
-        // 3 compact angular ground shards burst around the obelisk foot
+        // 3 angular basalt ground spurs anchoring the obelisk into terrain
         shell.addOrReplaceChild("spur_0", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-1.5F, -7.5F, -1.5F, 3.0F, 8.0F, 3.0F),
+                .texOffs(92, 0).addBox(-1.5F, -7.5F, -1.5F, 3.0F, 8.0F, 3.0F),
                 PartPose.offsetAndRotation(-5.6F, -0.5F, 1.4F, 0.16F, 0.35F, -0.34F));
         shell.addOrReplaceChild("spur_1", CubeListBuilder.create()
-                .texOffs(64, 0).addBox(-1.4F, -6.8F, -1.4F, 2.8F, 7.2F, 2.8F),
+                .texOffs(92, 0).addBox(-1.5F, -7.0F, -1.5F, 3.0F, 8.0F, 3.0F),
                 PartPose.offsetAndRotation(5.4F, -0.5F, -2.0F, -0.18F, -0.45F, 0.32F));
         shell.addOrReplaceChild("spur_2", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-1.4F, -6.0F, -1.4F, 2.8F, 6.5F, 2.8F),
+                .texOffs(92, 0).addBox(-1.5F, -6.5F, -1.5F, 3.0F, 8.0F, 3.0F),
                 PartPose.offsetAndRotation(0.8F, -0.5F, 5.5F, 0.36F, 0.2F, 0.12F));
 
-        // =====================================================================
-        // 2. SUSPENDED POINTED ELEMENTAL CRYSTAL CORE (glows through the 4 hollow slits!)
-        // =====================================================================
+        // 2. SUSPENDED FACETED ELEMENTAL CRYSTAL CORE + CROSSED SPARK PLANES
         PartDefinition core = root.addOrReplaceChild("crystal_core", CubeListBuilder.create()
-                // Tall central glowing elemental core prism
-                .texOffs(0, 64).addBox(-2.2F, -10.5F, -2.2F, 4.4F, 21.0F, 4.4F, new CubeDeformation(0.0F))
-                // Sharp crystal spire tip extending cleanly up into the open obelisk crown
-                .texOffs(64, 64).addBox(-1.3F, -16.5F, -1.3F, 2.6F, 27.0F, 2.6F, new CubeDeformation(0.0F)),
+                .texOffs(0, 34).addBox(-2.0F, -10.5F, -2.0F, 4.0F, 21.0F, 4.0F, new CubeDeformation(0.0F))
+                .texOffs(20, 34).addBox(-1.5F, -16.5F, -1.5F, 3.0F, 27.0F, 3.0F, new CubeDeformation(0.0F)),
                 PartPose.offset(0.0F, 7.0F, 0.0F));
 
         core.addOrReplaceChild("core_facet", CubeListBuilder.create()
-                .texOffs(0, 64).addBox(-1.5F, -7.5F, -1.5F, 3.0F, 15.0F, 3.0F),
+                .texOffs(36, 34).addBox(-1.5F, -7.5F, -1.5F, 3.0F, 15.0F, 3.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+
+        core.addOrReplaceChild("core_spark_a", CubeListBuilder.create()
+                .texOffs(56, 34).addBox(-5.0F, -12.0F, 0.0F, 10.0F, 24.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+        core.addOrReplaceChild("core_spark_b", CubeListBuilder.create()
+                .texOffs(56, 34).addBox(-5.0F, -12.0F, 0.0F, 10.0F, 24.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.025F)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, -0.7854F, 0.0F));
 
         return LayerDefinition.create(mesh, 128, 128);
     }

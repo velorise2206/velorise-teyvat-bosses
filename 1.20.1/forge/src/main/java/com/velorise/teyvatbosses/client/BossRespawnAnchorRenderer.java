@@ -55,10 +55,18 @@ public class BossRespawnAnchorRenderer extends EntityRenderer<BossRespawnAnchorE
         renderSolid3DStar(poseStack, tvc, 0.92F, 0.66F, 0.25F, argb);
         poseStack.popPose();
 
-        VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
-        poseStack.pushPose();
-        drawRingDS(lvc, poseStack.last().pose(), 1.05F, 1.25F, 24, r, g, b, 155);
-        poseStack.popPose();
+        ElementalSigilRenderer.SigilStyle style = ElementalSigilRenderer.SigilStyle.ARCANE_LEYLINE;
+        if (kind == BossRespawnAnchorEntity.BOSS_CRYO_REGISVINE) {
+            style = ElementalSigilRenderer.SigilStyle.CRYO_FROST;
+        } else if (kind == BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM) {
+            style = ElementalSigilRenderer.SigilStyle.DENDRO_LOTUS;
+        } else if (kind == BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION) {
+            style = ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL;
+        } else if (kind == BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR) {
+            style = ElementalSigilRenderer.SigilStyle.PYRO_SOLAR;
+        }
+        ElementalSigilRenderer.renderElementalSigil(
+                poseStack, bufferSource, style, 1.38F, 0.03F, t * 0.05F, r, g, b, 0.84F, true);
 
         super.render(entity, yaw, partialTicks, poseStack, bufferSource, packedLight);
     }
