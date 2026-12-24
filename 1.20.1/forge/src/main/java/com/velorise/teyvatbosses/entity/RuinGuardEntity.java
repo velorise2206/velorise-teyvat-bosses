@@ -1900,4 +1900,10 @@ public class RuinGuardEntity extends Monster {
 
     @Override
     public boolean isPushedByFluid() { return false; }
+
+    @Override
+    public boolean displayFireAnimation() {
+        // Hide oversized vanilla fire overlay on large boss bodies while preserving internal burning & Pyro states.
+        return false;
+    }
 }

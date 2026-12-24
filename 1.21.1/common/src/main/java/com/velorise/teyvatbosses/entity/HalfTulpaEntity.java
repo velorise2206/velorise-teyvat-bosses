@@ -441,4 +441,10 @@ public class HalfTulpaEntity extends PathfinderMob {
         if (tag.hasUUID("ParentBoss")) parentBossUuid = tag.getUUID("ParentBoss");
         lifeTicks = tag.getInt("LifeTicks");
     }
+
+    @Override
+    public boolean displayFireAnimation() {
+        // Hide oversized vanilla fire overlay on large boss bodies while preserving internal burning & Pyro states.
+        return false;
+    }
 }

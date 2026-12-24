@@ -343,47 +343,47 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             .texOffs(130, 118).addBox(-4.40F, -4.40F, -0.40F, 8.80F, 8.80F, 1.00F)
             .texOffs(151, 118).addBox(-3.80F, -3.80F, 0.10F, 7.60F, 7.60F, 1.00F)
             .texOffs(170, 118).addBox(-2.30F, -2.30F, 0.50F, 4.60F, 4.60F, 1.00F)
-            , PartPose.offset(0.00F, -13.20F, 10.60F));
+            , PartPose.offset(0.00F, -13.20F, 10.85F));
         p_back_reactor.addOrReplaceChild("back_rim_0", CubeListBuilder.create()
-            .texOffs(183, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(4.43F, 1.84F, 0.90F, 0.0000F, 0.0000F, 0.3927F));
+            .texOffs(183, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(4.43F, 1.84F, 0.86F, 0.0000F, 0.0000F, 0.3927F));
         p_back_reactor.addOrReplaceChild("back_rim_1", CubeListBuilder.create()
-            .texOffs(189, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(1.84F, 4.43F, 0.90F, 0.0000F, 0.0000F, 1.1781F));
+            .texOffs(189, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(1.84F, 4.43F, 0.94F, 0.0000F, 0.0000F, 1.1781F));
         p_back_reactor.addOrReplaceChild("back_rim_2", CubeListBuilder.create()
-            .texOffs(195, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(-1.84F, 4.43F, 0.90F, 0.0000F, 0.0000F, 1.9635F));
+            .texOffs(195, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(-1.84F, 4.43F, 0.86F, 0.0000F, 0.0000F, 1.9635F));
         p_back_reactor.addOrReplaceChild("back_rim_3", CubeListBuilder.create()
-            .texOffs(201, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(-4.43F, 1.84F, 0.90F, 0.0000F, 0.0000F, 2.7489F));
+            .texOffs(201, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(-4.43F, 1.84F, 0.94F, 0.0000F, 0.0000F, 2.7489F));
         p_back_reactor.addOrReplaceChild("back_rim_4", CubeListBuilder.create()
-            .texOffs(207, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(-4.43F, -1.84F, 0.90F, 0.0000F, 0.0000F, 3.5343F));
+            .texOffs(207, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(-4.43F, -1.84F, 0.86F, 0.0000F, 0.0000F, 3.5343F));
         p_back_reactor.addOrReplaceChild("back_rim_5", CubeListBuilder.create()
-            .texOffs(213, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(-1.84F, -4.43F, 0.90F, 0.0000F, 0.0000F, 4.3197F));
+            .texOffs(213, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(-1.84F, -4.43F, 0.94F, 0.0000F, 0.0000F, 4.3197F));
         p_back_reactor.addOrReplaceChild("back_rim_6", CubeListBuilder.create()
-            .texOffs(219, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(1.84F, -4.43F, 0.90F, 0.0000F, 0.0000F, 5.1051F));
+            .texOffs(219, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(1.84F, -4.43F, 0.86F, 0.0000F, 0.0000F, 5.1051F));
         p_back_reactor.addOrReplaceChild("back_rim_7", CubeListBuilder.create()
-            .texOffs(225, 118).addBox(-0.60F, -2.20F, -0.55F, 1.20F, 4.40F, 1.10F)
-            , PartPose.offsetAndRotation(4.43F, -1.84F, 0.90F, 0.0000F, 0.0000F, 5.8905F));
+            .texOffs(225, 118).addBox(-0.60F, -1.925F, -0.55F, 1.20F, 3.85F, 1.10F)
+            , PartPose.offsetAndRotation(4.43F, -1.84F, 0.94F, 0.0000F, 0.0000F, 5.8905F));
         p_back_reactor.addOrReplaceChild("back_spoke_0", CubeListBuilder.create()
             .texOffs(231, 118).addBox(-0.55F, -5.00F, -0.30F, 1.10F, 2.70F, 1.00F)
             .texOffs(237, 118).addBox(-0.55F, 2.30F, -0.30F, 1.10F, 2.70F, 1.00F)
-            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.10F, 0.0000F, 0.0000F, 0.4000F));
+            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.12F, 0.0000F, 0.0000F, 0.4000F));
         p_back_reactor.addOrReplaceChild("back_spoke_1", CubeListBuilder.create()
             .texOffs(243, 118).addBox(-0.55F, -5.00F, -0.30F, 1.10F, 2.70F, 1.00F)
             .texOffs(249, 118).addBox(-0.55F, 2.30F, -0.30F, 1.10F, 2.70F, 1.00F)
-            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.10F, 0.0000F, 0.0000F, -0.4000F));
+            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.16F, 0.0000F, 0.0000F, -0.4000F));
         p_back_reactor.addOrReplaceChild("back_spoke_2", CubeListBuilder.create()
             .texOffs(255, 118).addBox(-0.55F, -5.00F, -0.30F, 1.10F, 2.70F, 1.00F)
             .texOffs(261, 118).addBox(-0.55F, 2.30F, -0.30F, 1.10F, 2.70F, 1.00F)
-            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.10F, 0.0000F, 0.0000F, 1.1700F));
+            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.20F, 0.0000F, 0.0000F, 1.1700F));
         p_back_reactor.addOrReplaceChild("back_spoke_3", CubeListBuilder.create()
             .texOffs(267, 118).addBox(-0.55F, -5.00F, -0.30F, 1.10F, 2.70F, 1.00F)
             .texOffs(273, 118).addBox(-0.55F, 2.30F, -0.30F, 1.10F, 2.70F, 1.00F)
-            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.10F, 0.0000F, 0.0000F, -1.1700F));
+            , PartPose.offsetAndRotation(0.00F, 0.00F, 1.24F, 0.0000F, 0.0000F, -1.1700F));
         PartDefinition p_missile_pod_r = p_torso.addOrReplaceChild("missile_pod_r", CubeListBuilder.create()
             .texOffs(279, 118).addBox(-3.00F, -0.80F, -3.00F, 6.00F, 1.30F, 6.00F)
             .texOffs(304, 118).addBox(-2.60F, -2.20F, -2.60F, 5.20F, 1.60F, 5.20F)

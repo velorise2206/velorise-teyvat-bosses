@@ -1065,4 +1065,10 @@ public class RuinNautilusEntity extends Mob {
     public AABB getBoundingBoxForCulling() {
         return super.getBoundingBoxForCulling().inflate(5.5D);
     }
+
+    @Override
+    public boolean displayFireAnimation() {
+        // Hide oversized vanilla fire overlay on large boss bodies while preserving internal burning & Pyro states.
+        return false;
+    }
 }

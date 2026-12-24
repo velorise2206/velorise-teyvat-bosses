@@ -606,37 +606,37 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create().texOffs(105, 225).addBox(-3.50F, -9.50F, -1.00F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -5.20F, 8.20F, -0.8600F, 0.0000F, 0.0000F));
         tail_4.addOrReplaceChild("t4_petal_u_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -1.00F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -0.92F, 4.0F, 6.02F, 1.84F, deform),
                 PartPose.offsetAndRotation(0.00F, -5.20F, 8.20F, -0.8600F, 0.0000F, 0.0000F));
         tail_4.addOrReplaceChild("t4_petal_ul_r_b",
                 CubeListBuilder.create().texOffs(105, 225).addBox(-3.50F, -9.50F, -1.00F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(2.77F, -3.60F, 8.20F, -0.8600F, 0.0000F, 1.0472F));
         tail_4.addOrReplaceChild("t4_petal_ul_r_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -1.00F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -0.92F, 4.0F, 6.02F, 1.84F, deform),
                 PartPose.offsetAndRotation(2.77F, -3.60F, 8.20F, -0.8600F, 0.0000F, 1.0472F));
         tail_4.addOrReplaceChild("t4_petal_dl_r_b",
                 CubeListBuilder.create().texOffs(105, 225).addBox(-3.50F, -9.50F, -1.00F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(2.77F, -0.40F, 8.20F, -0.8600F, 0.0000F, 2.0944F));
         tail_4.addOrReplaceChild("t4_petal_dl_r_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -1.00F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -0.92F, 4.0F, 6.02F, 1.84F, deform),
                 PartPose.offsetAndRotation(2.77F, -0.40F, 8.20F, -0.8600F, 0.0000F, 2.0944F));
         tail_4.addOrReplaceChild("t4_petal_d_b",
                 CubeListBuilder.create().texOffs(105, 225).addBox(-3.50F, -9.50F, -1.00F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.00F, 1.20F, 8.20F, -0.8600F, 0.0000F, 3.1416F));
         tail_4.addOrReplaceChild("t4_petal_d_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -1.00F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-2.00F, -15.50F, -0.92F, 4.0F, 6.02F, 1.84F, deform),
                 PartPose.offsetAndRotation(0.00F, 1.20F, 8.20F, -0.8600F, 0.0000F, 3.1416F));
         tail_4.addOrReplaceChild("t4_petal_dl_l_b",
                 CubeListBuilder.create().texOffs(105, 225).mirror(true).addBox(-3.50F, -9.50F, -1.00F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(-2.77F, -0.40F, 8.20F, -0.8600F, 0.0000F, -2.0944F));
         tail_4.addOrReplaceChild("t4_petal_dl_l_t",
-                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-2.00F, -15.50F, -1.00F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-2.00F, -15.50F, -0.92F, 4.0F, 6.02F, 1.84F, deform),
                 PartPose.offsetAndRotation(-2.77F, -0.40F, 8.20F, -0.8600F, 0.0000F, -2.0944F));
         tail_4.addOrReplaceChild("t4_petal_ul_l_b",
                 CubeListBuilder.create().texOffs(105, 225).mirror(true).addBox(-3.50F, -9.50F, -1.00F, 7.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(-2.77F, -3.60F, 8.20F, -0.8600F, 0.0000F, -1.0472F));
         tail_4.addOrReplaceChild("t4_petal_ul_l_t",
-                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-2.00F, -15.50F, -1.00F, 4.0F, 7.0F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-2.00F, -15.50F, -0.92F, 4.0F, 6.02F, 1.84F, deform),
                 PartPose.offsetAndRotation(-2.77F, -3.60F, 8.20F, -0.8600F, 0.0000F, -1.0472F));
 
         return LayerDefinition.create(mesh, 256, 256);

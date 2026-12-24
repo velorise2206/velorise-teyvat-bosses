@@ -56,7 +56,7 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
         float xRot = 0.2617994F;
-        float zRot = -0.2617994F;
+        float zRot = -0.4537856F;
         float yOff = -0.5F;
         float yRot = 0.0F;
         if (entity.isFallFlying()) {
@@ -67,10 +67,10 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
                 factor = 1.0F - (float) Math.pow(-norm.y, 1.5D);
             }
             xRot = factor * 0.34906584F + (1.0F - factor) * xRot;
-            zRot = factor * (-(float) Math.PI / 2.0F) + (1.0F - factor) * zRot;
+            zRot = factor * (-1.7802358F) + (1.0F - factor) * zRot;
         } else if (entity.isCrouching()) {
             xRot = 0.6981317F;
-            zRot = (-(float) Math.PI / 4.0F);
+            zRot = -0.9599311F;
             yOff = 2.5F;
             yRot = 0.08726646F;
         }
@@ -92,7 +92,7 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
         this.rightWing.yRot = -this.leftWing.yRot;
         this.rightWing.zRot = -this.leftWing.zRot;
         // 0.5x HD pixel-density scale boosted to 1.36x width & 1.12x span (larger than vanilla, razor-thin in Z!)
-        this.leftWing.xScale = 0.68F; this.leftWing.yScale = 0.56F; this.leftWing.zScale = 0.50F;
-        this.rightWing.xScale = 0.68F; this.rightWing.yScale = 0.56F; this.rightWing.zScale = 0.50F;
+        this.leftWing.xScale = 0.76F; this.leftWing.yScale = 0.62F; this.leftWing.zScale = 0.50F;
+        this.rightWing.xScale = 0.76F; this.rightWing.yScale = 0.62F; this.rightWing.zScale = 0.50F;
     }
 }

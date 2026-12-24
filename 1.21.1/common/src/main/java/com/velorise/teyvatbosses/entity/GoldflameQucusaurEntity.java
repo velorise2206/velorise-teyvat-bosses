@@ -2034,4 +2034,10 @@ public class GoldflameQucusaurEntity extends Monster {
 
     @Override
     public void knockback(double strength, double x, double z) {}
+
+    @Override
+    public boolean displayFireAnimation() {
+        // Hide oversized vanilla fire overlay on large boss bodies while preserving internal burning & Pyro states.
+        return false;
+    }
 }

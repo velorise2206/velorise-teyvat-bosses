@@ -1693,4 +1693,10 @@ public class CryoRegisvineEntity extends Monster {
 
     @Override
     public void push(double x, double y, double z) {}
+
+    @Override
+    public boolean displayFireAnimation() {
+        // Hide oversized vanilla fire overlay on large boss bodies while preserving internal burning & Pyro states.
+        return false;
+    }
 }

@@ -1158,4 +1158,10 @@ public class AnemoHypostasisEntity extends Monster {
 
     @Override
     protected void doPush(Entity entity) {}
+
+    @Override
+    public boolean displayFireAnimation() {
+        // Hide oversized vanilla fire overlay on large boss bodies while preserving internal burning & Pyro states.
+        return false;
+    }
 }

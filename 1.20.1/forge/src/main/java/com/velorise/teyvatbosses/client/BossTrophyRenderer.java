@@ -149,7 +149,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
                 cryoEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_CRYO_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             }
             case BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS -> {
-                poseStack.translate(0.0D, 0.28D, 0.0D);
+                poseStack.translate(0.0D, 0.14D, 0.0D);
                 poseStack.scale(-0.24F, -0.24F, 0.24F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 anemoModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_ANEMO)), packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
@@ -162,7 +162,9 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
                 ruinModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.eyes(TEX_RUIN_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 0.2196F, 0.1882F, 1.0F);
             }
             case BossRespawnAnchorEntity.BOSS_RUIN_NAUTILUS -> {
-                poseStack.translate(0.0D, 0.22D, 0.0D);
+                poseStack.translate(0.0D, 0.10D, 0.0D);
+                poseStack.mulPose(Axis.YP.rotationDegrees(28.0F));
+                poseStack.mulPose(Axis.XP.rotationDegrees(-10.0F));
                 poseStack.scale(-0.255F, -0.255F, 0.255F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 nautilusModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_NAUTILUS)), packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
@@ -170,7 +172,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
             }
             case BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR -> {
                 poseStack.translate(0.0D, 0.08D, 0.0D);
-                poseStack.scale(-0.095F, -0.095F, 0.095F);
+                poseStack.scale(-0.1425F, -0.1425F, 0.1425F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 goldflameModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_GOLDFLAME)), packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
                 goldflameEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_GOLDFLAME_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
@@ -188,7 +190,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
                 thunderEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_THUNDER_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
             }
             case BossRespawnAnchorEntity.BOSS_HYDRO_TULPA -> {
-                poseStack.scale(-0.155F, -0.155F, 0.155F);
+                poseStack.scale(-0.2635F, -0.2635F, 0.2635F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 hydroTulpaModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_HYDRO_TULPA)), packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
                 hydroTulpaEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_HYDRO_TULPA_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0.4863F, 0.9216F, 1.0F, 0.8784F);
