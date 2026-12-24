@@ -397,6 +397,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             poseStack.pushPose();
             applyBoneChain(poseStack, SPEAR_CHAIN);
             poseStack.scale(1.06F, 1.06F, 1.06F);
+            poseStack.translate(0.0D, 0.0D, -0.094D);
             spearModel.vortex_ring.zRot = clientSec * 9.5F;
             VertexConsumer spearVc = buffer.getBuffer(RenderType.entityCutoutNoCull(SPEAR_TEXTURE));
             spearModel.renderToBuffer(poseStack, spearVc, bodyLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
@@ -418,7 +419,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 poseStack.scale(-1.0F, -1.0F, 1.0F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
                 poseStack.scale(1.48F, 1.48F, 1.48F);
-                poseStack.translate(0.0D, 0.34D, 0.0D);
+                poseStack.translate(0.0D, 0.24D, 0.0D);
                 Minecraft.getInstance().getItemRenderer().renderStatic(
                         swordStack, ItemDisplayContext.NONE, bodyLight, OverlayTexture.NO_OVERLAY,
                         poseStack, buffer, entity.level(), entity.getId());
@@ -437,7 +438,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 poseStack.scale(-1.0F, -1.0F, 1.0F);
                 poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
                 poseStack.scale(1.68F, 1.68F, 1.68F);
-                poseStack.translate(0.0D, 0.36D, 0.0D);
+                poseStack.translate(0.0D, 0.125D, 0.0D);
                 Minecraft.getInstance().getItemRenderer().renderStatic(
                         hammerStack, ItemDisplayContext.NONE, bodyLight, OverlayTexture.NO_OVERLAY,
                         poseStack, buffer, entity.level(), entity.getId());
@@ -749,17 +750,17 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                     float p = (t - 34.0F) / 14.0F;
                     float sweep = 0.55F * p + 0.45F * GenshinVfxHelper.easeOutExpo(p);
                     float rad = enh ? 5.8F : 4.8F;
-                    // Exact FK sweep tracking: increasing mcYaw (-140 -> +170) trailing right behind the level hammer head
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 140.0F + sweep * 310.0F,
-                            3.25D, rad, 1.95F, 210.0F, 8.0F, 3.0F);
+                    // Exact FK sweep tracking: increasing mcYaw (-95 -> +160) trailing right behind the level hammer head
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 95.0F + sweep * 255.0F,
+                            2.35D, rad, 1.95F, 210.0F, 6.0F, 3.0F);
                 }
                 if (sw2) {
                     float p = (t - 56.0F) / 14.0F;
                     float sweep = 0.55F * p + 0.45F * GenshinVfxHelper.easeOutExpo(p);
                     float rad = enh ? 6.2F : 5.2F;
-                    // Exact FK sweep tracking: increasing mcYaw (-125 -> +190) trailing right behind the level hammer head
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 125.0F + sweep * 315.0F,
-                            3.15D, rad, 2.15F, 220.0F, 8.0F, 3.0F);
+                    // Exact FK sweep tracking: increasing mcYaw (-65 -> +200) trailing right behind the level hammer head
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 65.0F + sweep * 265.0F,
+                            2.45D, rad, 2.15F, 220.0F, 6.0F, 3.0F);
                 }
             }
         } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
@@ -770,16 +771,16 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 if (s1) {
                     float p = (t - 26.5F) / 14.0F;
                     float rad = enh ? 7.4F : 6.2F;
-                    // Exact FK sweep match: left-to-right chest-height cleave (+62 -> -50 mcYaw, y=2.65, +11 deg slight downward follow-through)
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 62.0F - GenshinVfxHelper.easeOutExpo(p) * 112.0F,
-                            2.65D, rad, 2.15F, 150.0F, 11.0F, 3.0F);
+                    // Exact FK sweep match: Ignis-style outward left-to-right horizontal cleave (+78 -> -56 mcYaw, y=3.35)
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 78.0F - GenshinVfxHelper.easeOutExpo(p) * 134.0F,
+                            3.35D, rad, 2.15F, 150.0F, 4.0F, 3.0F);
                 }
                 if (s2) {
                     float p = (t - 54.5F) / 16.0F;
                     float rad = enh ? 8.4F : 7.0F;
-                    // Exact FK diagonal match: overhead high-left (-X, y=7.8) to low-right (+X, y=0.0) requires POSITIVE +52 deg tiltDeg
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 24.0F - GenshinVfxHelper.easeOutExpo(p) * 78.0F,
-                            3.65D, rad, 2.55F, 175.0F, 52.0F, 8.0F);
+                    // Exact FK diagonal match: overhead high-left to low-right cleave (+12 -> -48 mcYaw, +64 deg tiltDeg)
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 12.0F - GenshinVfxHelper.easeOutExpo(p) * 60.0F,
+                            3.45D, rad, 2.55F, 175.0F, 64.0F, 8.0F);
                 }
             }
         }

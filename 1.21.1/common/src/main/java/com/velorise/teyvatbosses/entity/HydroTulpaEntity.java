@@ -802,17 +802,24 @@ public class HydroTulpaEntity extends PathfinderMob {
             Vec3 side = new Vec3(fwd.z, 0.0D, -fwd.x);
             // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) for seamless bone-to-projectile handoff
             Vec3 origin = position()
-                    .add(0.0D, 3.55D * enhScale, 0.0D)
-                    .add(fwd.scale(3.91D * enhScale))
-                    .add(side.scale(2.32D * enhScale));
+                    .add(0.0D, 3.01D * enhScale, 0.0D)
+                    .add(fwd.scale(3.71D * enhScale))
+                    .add(side.scale(-0.99D * enhScale));
             Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.9D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.9D, 0.0D);
-            Vec3 dir = aimPos.subtract(origin);
-            if (dir.lengthSqr() < 1.0E-4D) dir = fwd;
-            dir = dir.normalize();
+            double speed = enh ? 1.95D : 1.65D;
+            double gravity = 0.028D;
+            Vec3 toTarget = aimPos.subtract(origin);
+            double horizDist = Math.hypot(toTarget.x, toTarget.z);
+            double flightTicks = Mth.clamp(horizDist / speed, 1.0D, 45.0D);
+            double vx = horizDist > 1.0E-4D ? (toTarget.x / horizDist) * speed : fwd.x * speed;
+            double vz = horizDist > 1.0E-4D ? (toTarget.z / horizDist) * speed : fwd.z * speed;
+            double vy = (toTarget.y / flightTicks) + 0.5D * gravity * flightTicks;
 
             HydroSpearProjectileEntity spear = new HydroSpearProjectileEntity(TeyvatBossesEntities.hydroSpear(), sl, this, enh);
             spear.setPos(origin.x, origin.y, origin.z);
-            spear.setDeltaMovement(dir.scale(enh ? 1.85D : 1.55D));
+            spear.setDeltaMovement(vx, vy, vz);
+            spear.setYRot((float) (Mth.atan2(vx, vz) * Mth.RAD_TO_DEG));
+            spear.setXRot((float) (Mth.atan2(vy, Math.hypot(vx, vz)) * Mth.RAD_TO_DEG));
             sl.addFreshEntity(spear);
 
             sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 26, 0.7D, 0.7D, 0.7D, 0.22D);

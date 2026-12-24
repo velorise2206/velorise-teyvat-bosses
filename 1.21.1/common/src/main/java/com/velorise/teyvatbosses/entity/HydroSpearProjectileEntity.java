@@ -119,7 +119,7 @@ public class HydroSpearProjectileEntity extends Projectile {
         }
         Vec3 v = getDeltaMovement();
         setPos(getX() + v.x, getY() + v.y, getZ() + v.z);
-        setDeltaMovement(v.x, v.y - 0.015D, v.z);
+        setDeltaMovement(v.x, v.y - 0.028D, v.z);
         if (level().isClientSide()) {
             for (int i = 0; i < 2; i++) {
                 level().addParticle(ParticleTypes.SPLASH,
