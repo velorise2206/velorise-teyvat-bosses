@@ -172,12 +172,7 @@ public final class PrimoGeovishapAnimations {
         }
 
         boolean isLocomotion = "idle".equals(clipName) || "walk".equals(clipName);
-        if (isLocomotion) {
-            float walkAmt = Mth.clamp(proceduralWalkAmount, 0.0F, 1.0F);
-            if (walkAmt > 0.002F) {
-                applyHeavyQuadrupedGait(model, proceduralWalkPhase, walkAmt, continuousClientSeconds);
-            }
-        } else {
+        if (!isLocomotion) {
             applyCombatMicroMotion(model, clipName, clipSeconds, continuousClientSeconds);
         }
 
@@ -194,17 +189,25 @@ public final class PrimoGeovishapAnimations {
                     float yawRad = Mth.clamp(headLookYawDeg, -68.0F, 68.0F) * DEG;
                     float pitchRad = Mth.clamp(headLookPitchDeg, -24.0F, 42.0F) * DEG;
                     ModelPart body = model.getBone("body");
-                    ModelPart torso = model.getBone("torso");
+                    ModelPart pelvis = model.getBone("pelvis");
+                    ModelPart waist = model.getBone("waist");
+                    ModelPart chest = model.getBone("chest");
                     ModelPart neck = model.getBone("neck");
+                    ModelPart neckUpper = model.getBone("neck_upper");
                     ModelPart head = model.getBone("head");
-                    if (torso != null) torso.yRot += yawRad * 0.22F * aimEnv;
-                    if (neck != null) neck.yRot += yawRad * 0.38F * aimEnv;
-                    if (head != null) head.yRot += yawRad * 0.40F * aimEnv;
-                    // Compensate current body/torso pitch and v6.1 snout downward tilt (0.14 rad) so mouth axis == pitchRad
-                    float basePitch = (body != null ? body.xRot : 0.0F) + (torso != null ? torso.xRot : 0.0F);
+                    if (waist != null) waist.yRot += yawRad * 0.12F * aimEnv;
+                    if (chest != null) chest.yRot += yawRad * 0.16F * aimEnv;
+                    if (neck != null) neck.yRot += yawRad * 0.20F * aimEnv;
+                    if (neckUpper != null) neckUpper.yRot += yawRad * 0.20F * aimEnv;
+                    if (head != null) head.yRot += yawRad * 0.32F * aimEnv;
+                    float basePitch = (body != null ? body.xRot : 0.0F)
+                            + (pelvis != null ? pelvis.xRot : 0.0F)
+                            + (waist != null ? waist.xRot : 0.0F)
+                            + (chest != null ? chest.xRot : 0.0F);
                     float neededPitch = pitchRad - basePitch - 0.14F;
-                    if (neck != null) neck.xRot += neededPitch * 0.44F * aimEnv;
-                    if (head != null) head.xRot += neededPitch * 0.56F * aimEnv;
+                    if (neck != null) neck.xRot += neededPitch * 0.24F * aimEnv;
+                    if (neckUpper != null) neckUpper.xRot += neededPitch * 0.26F * aimEnv;
+                    if (head != null) head.xRot += neededPitch * 0.50F * aimEnv;
                 }
             } else {
                 // Full headLook during idle/walk; damped 28% tracking during melee/roar attacks for natural cohesion
@@ -214,14 +217,19 @@ public final class PrimoGeovishapAnimations {
                     float yawRad = Mth.clamp(headLookYawDeg, -42.0F, 42.0F) * DEG * lookWeight;
                     float pitchRad = Mth.clamp(headLookPitchDeg, -18.0F, 18.0F) * DEG * lookWeight;
                     ModelPart neck = model.getBone("neck");
+                    ModelPart neckUpper = model.getBone("neck_upper");
                     ModelPart head = model.getBone("head");
                     if (neck != null) {
-                        neck.yRot += yawRad * 0.35F;
-                        neck.xRot += pitchRad * 0.28F;
+                        neck.yRot += yawRad * 0.22F;
+                        neck.xRot += pitchRad * 0.18F;
+                    }
+                    if (neckUpper != null) {
+                        neckUpper.yRot += yawRad * 0.26F;
+                        neckUpper.xRot += pitchRad * 0.22F;
                     }
                     if (head != null) {
-                        head.yRot += yawRad * 0.55F;
-                        head.xRot += pitchRad * 0.48F;
+                        head.yRot += yawRad * 0.48F;
+                        head.xRot += pitchRad * 0.42F;
                     }
                 }
             }
@@ -439,38 +447,38 @@ public final class PrimoGeovishapAnimations {
         if (part.xRot != 0.0F) mat.rotateX(part.xRot);
     }
 
-    private static float sampleLimbLowestY(Matrix4f torsoMat, ModelPart upper, ModelPart lower, float soleX, float soleY, float toeZ) {
-        if (upper == null || lower == null) return 24.0F;
-        Matrix4f m = new Matrix4f(torsoMat);
+    private static float samplePawLowestY(Matrix4f parentMat, ModelPart upper, ModelPart lower, ModelPart paw,
+                                          float hX, float hY, float hZ, float tX, float tY, float tZ) {
+        if (upper == null || lower == null || paw == null) return 24.0F;
+        Matrix4f m = new Matrix4f(parentMat);
         mulBone(m, upper);
         mulBone(m, lower);
-        Vector4f v1 = new Vector4f(0.0F, soleY, -2.0F, 1.0F).mul(m);
-        Vector4f v2 = new Vector4f(soleX, soleY, toeZ, 1.0F).mul(m);
+        mulBone(m, paw);
+        Vector4f v1 = new Vector4f(hX, hY, hZ, 1.0F).mul(m);
+        Vector4f v2 = new Vector4f(tX, tY, tZ, 1.0F).mul(m);
         return Math.max(v1.y, v2.y);
     }
 
     private static void applyLivingMicroMotion(PrimoGeovishapModel<?> model, float clientSec) {
-        ModelPart torso = model.getBone("torso");
+        ModelPart waist = model.getBone("waist");
+        ModelPart chest = model.getBone("chest");
         ModelPart neck = model.getBone("neck");
+        ModelPart neckUpper = model.getBone("neck_upper");
         ModelPart jaw = model.getBone("jaw");
         ModelPart t1 = model.getBone("tail_1");
         ModelPart t2 = model.getBone("tail_2");
         ModelPart t3 = model.getBone("tail_3");
         ModelPart t4 = model.getBone("tail_4");
-        float breath = Mth.sin(clientSec * 2.4F);
-        if (torso != null) torso.xRot += breath * 0.022F;
-        if (neck != null) neck.xRot -= breath * 0.018F;
-        if (jaw != null) jaw.xRot += Math.max(0.0F, breath) * 0.025F;
-        if (t1 != null) t1.yRot += Mth.sin(clientSec * 1.9F - 0.4F) * 0.035F;
-        if (t2 != null) t2.yRot += Mth.sin(clientSec * 1.9F - 1.0F) * 0.045F;
-        if (t3 != null) t3.yRot += Mth.sin(clientSec * 1.9F - 1.6F) * 0.055F;
-        if (t4 != null) t4.yRot += Mth.sin(clientSec * 1.9F - 2.2F) * 0.065F;
-    }
-
-    private static float softExcess(float x, float k) {
-        if (x <= -6.0F * k) return 0.0F;
-        if (x >= 6.0F * k) return x;
-        return (float) (k * Math.log(1.0 + Math.exp(x / k)));
+        float breath = Mth.sin(clientSec * 2.2F);
+        if (waist != null) waist.xRot += breath * 0.008F;
+        if (chest != null) chest.xRot += breath * 0.014F;
+        if (neck != null) neck.xRot -= breath * 0.010F;
+        if (neckUpper != null) neckUpper.xRot -= breath * 0.008F;
+        if (jaw != null) jaw.xRot += Math.max(0.0F, breath) * 0.022F;
+        if (t1 != null) t1.yRot += Mth.sin(clientSec * 1.8F - 0.4F) * 0.028F;
+        if (t2 != null) t2.yRot += Mth.sin(clientSec * 1.8F - 1.0F) * 0.036F;
+        if (t3 != null) t3.yRot += Mth.sin(clientSec * 1.8F - 1.6F) * 0.044F;
+        if (t4 != null) t4.yRot += Mth.sin(clientSec * 1.8F - 2.2F) * 0.052F;
     }
 
     private static void enforceFloorContact(PrimoGeovishapModel<?> model, String clipName, BlendState state, float dt) {
@@ -483,8 +491,10 @@ public final class PrimoGeovishapAnimations {
         }
         ModelPart root = model.getBone("root");
         ModelPart body = model.getBone("body");
-        ModelPart torso = model.getBone("torso");
-        if (root == null || body == null || torso == null) return;
+        ModelPart pelvis = model.getBone("pelvis");
+        ModelPart waist = model.getBone("waist");
+        ModelPart chest = model.getBone("chest");
+        if (root == null || body == null || pelvis == null || waist == null || chest == null) return;
         if ("attack_vertical_tail_cleave".equals(clipName)) {
             float pitchDeg = Math.abs(Mth.wrapDegrees(body.xRot * Mth.RAD_TO_DEG));
             if (pitchDeg > 28.0F || body.y < -26.0F) {
@@ -492,29 +502,30 @@ public final class PrimoGeovishapAnimations {
             }
         }
 
-        Matrix4f torsoMat = new Matrix4f();
-        mulBone(torsoMat, root);
-        mulBone(torsoMat, body);
-        mulBone(torsoMat, torso);
+        Matrix4f pelvisMat = new Matrix4f();
+        mulBone(pelvisMat, root);
+        mulBone(pelvisMat, body);
+        mulBone(pelvisMat, pelvis);
 
-        float maxY = 0.0F;
-        // Calibrated to exact sculpted paw soles (forearm: 20.48/-11.08, hind shin: 12.98/-9.40)
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_left"), model.getBone("forearm_left"), 4.49F, 20.48F, -11.08F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_right"), model.getBone("forearm_right"), -4.49F, 20.48F, -11.08F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_left"), model.getBone("shin_left"), 4.95F, 12.98F, -9.40F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_right"), model.getBone("shin_right"), -4.95F, 12.98F, -9.40F));
+        Matrix4f chestMat = new Matrix4f(pelvisMat);
+        mulBone(chestMat, waist);
+        mulBone(chestMat, chest);
 
-        boolean isGroundedLoco = "idle".equals(clipName) || "walk".equals(clipName);
-        float targetLift = maxY >= 24.0F
-                ? softExcess(maxY - 24.0F, 0.9F)
-                : (isGroundedLoco && maxY < 23.85F ? (maxY - 23.95F) * 0.85F : 0.0F);
+        float yFL = samplePawLowestY(chestMat,  model.getBone("arm_left"),  model.getBone("forearm_left"),  model.getBone("paw_left"),   0.40F, 8.60F,  0.40F,  4.00F, 9.13F, -8.68F);
+        float yFR = samplePawLowestY(chestMat,  model.getBone("arm_right"), model.getBone("forearm_right"), model.getBone("paw_right"), -0.40F, 8.60F,  0.40F, -4.00F, 9.13F, -8.68F);
+        float yBL = samplePawLowestY(pelvisMat, model.getBone("leg_left"),  model.getBone("shin_left"),     model.getBone("foot_left"),  0.20F, 2.20F, -0.40F,  2.50F, 3.20F, -7.80F);
+        float yBR = samplePawLowestY(pelvisMat, model.getBone("leg_right"), model.getBone("shin_right"),    model.getBone("foot_right"),-0.20F, 2.20F, -0.40F, -2.50F, 3.20F, -7.80F);
+
+        float maxY = Math.max(Math.max(yFL, yFR), Math.max(yBL, yBR));
+        // Zero-bias ground clamp: never lifts resting paws off Y=24.0, only prevents genuine penetration
+        float targetLift = maxY > 24.05F ? Math.min(maxY - 24.0F, 3.5F) : 0.0F;
         float appliedLift = targetLift;
         if (state != null) {
             if (!state.hasFloorLift || dt <= 1e-5F) {
                 state.smoothedFloorLift = targetLift;
                 state.hasFloorLift = true;
             } else {
-                float alpha = (float) (1.0 - Math.exp(-dt * 14.0F));
+                float alpha = (float) (1.0 - Math.exp(-dt * 18.0F));
                 state.smoothedFloorLift += (targetLift - state.smoothedFloorLift) * alpha;
             }
             appliedLift = state.smoothedFloorLift;
@@ -562,38 +573,41 @@ public final class PrimoGeovishapAnimations {
      */
     private static void applyPredatoryBaseStance(PrimoGeovishapModel<?> model, String clipName) {
         if ("death".equals(clipName) || "dormant_sleep".equals(clipName)) return;
-        boolean isBurrow = "attack_burrow".equals(clipName);
-
-        ModelPart body = model.getBone("body");
-        if (body != null && !isBurrow) body.y += 0.16F;
 
         ModelPart armL = model.getBone("arm_left");
         ModelPart armR = model.getBone("arm_right");
         ModelPart foreL = model.getBone("forearm_left");
         ModelPart foreR = model.getBone("forearm_right");
-        if (armL != null) { armL.xRot -= 12.0F * DEG; armL.zRot += 12.0F * DEG; }
-        if (armR != null) { armR.xRot -= 12.0F * DEG; armR.zRot -= 12.0F * DEG; }
-        if (foreL != null) { foreL.xRot += 14.0F * DEG; foreL.zRot -= 10.0F * DEG; }
-        if (foreR != null) { foreR.xRot += 14.0F * DEG; foreR.zRot += 10.0F * DEG; }
+        ModelPart pawL = model.getBone("paw_left");
+        ModelPart pawR = model.getBone("paw_right");
+        if (armL != null) { armL.xRot -= 10.0F * DEG; armL.zRot += 10.0F * DEG; }
+        if (armR != null) { armR.xRot -= 10.0F * DEG; armR.zRot -= 10.0F * DEG; }
+        if (foreL != null) { foreL.xRot += 12.0F * DEG; foreL.zRot -= 8.0F * DEG; }
+        if (foreR != null) { foreR.xRot += 12.0F * DEG; foreR.zRot += 8.0F * DEG; }
+        if (pawL != null) { pawL.xRot -= 2.0F * DEG; pawL.zRot -= 2.0F * DEG; }
+        if (pawR != null) { pawR.xRot -= 2.0F * DEG; pawR.zRot += 2.0F * DEG; }
 
         ModelPart legL = model.getBone("leg_left");
         ModelPart legR = model.getBone("leg_right");
         ModelPart shinL = model.getBone("shin_left");
         ModelPart shinR = model.getBone("shin_right");
-        if (legL != null) { legL.xRot -= 12.0F * DEG; legL.zRot += 8.0F * DEG; }
-        if (legR != null) { legR.xRot -= 12.0F * DEG; legR.zRot -= 8.0F * DEG; }
-        if (shinL != null) { shinL.xRot += 14.0F * DEG; shinL.zRot -= 6.0F * DEG; }
-        if (shinR != null) { shinR.xRot += 14.0F * DEG; shinR.zRot += 6.0F * DEG; }
+        ModelPart footL = model.getBone("foot_left");
+        ModelPart footR = model.getBone("foot_right");
+        if (legL != null) { legL.xRot -= 10.0F * DEG; legL.zRot += 6.0F * DEG; }
+        if (legR != null) { legR.xRot -= 10.0F * DEG; legR.zRot -= 6.0F * DEG; }
+        if (shinL != null) { shinL.xRot += 12.0F * DEG; shinL.zRot -= 5.0F * DEG; }
+        if (shinR != null) { shinR.xRot += 12.0F * DEG; shinR.zRot += 5.0F * DEG; }
+        if (footL != null) { footL.xRot -= 2.0F * DEG; footL.zRot -= 1.0F * DEG; }
+        if (footR != null) { footR.xRot -= 2.0F * DEG; footR.zRot += 1.0F * DEG; }
 
-        // Low Komodo-dragon lotus tail skimming just above the grass (Y ~ 19..22px, zero underground clip)
         ModelPart t1 = model.getBone("tail_1");
         ModelPart t2 = model.getBone("tail_2");
         ModelPart t3 = model.getBone("tail_3");
         ModelPart t4 = model.getBone("tail_4");
-        if (t1 != null) t1.xRot -= 19.0F * DEG;
-        if (t2 != null) t2.xRot -= 10.0F * DEG;
-        if (t3 != null) t3.xRot += 12.0F * DEG;
-        if (t4 != null) t4.xRot += 16.0F * DEG;
+        if (t1 != null) t1.xRot -= 16.0F * DEG;
+        if (t2 != null) t2.xRot -= 8.0F * DEG;
+        if (t3 != null) t3.xRot += 10.0F * DEG;
+        if (t4 != null) t4.xRot += 14.0F * DEG;
     }
 
     /** Natural secondary-motion phase lag so neck, head, and 4-segment lotus tail follow torso inertia fluidly. */
@@ -605,8 +619,11 @@ public final class PrimoGeovishapAnimations {
         }
         float scale = ("idle".equals(clipName) || "walk".equals(clipName)) ? 0.50F : 0.85F;
         return switch (bone) {
-            case "neck" -> 0.030F * scale;
-            case "head", "jaw" -> 0.055F * scale;
+            case "waist" -> 0.012F * scale;
+            case "chest" -> 0.022F * scale;
+            case "neck" -> 0.032F * scale;
+            case "neck_upper" -> 0.045F * scale;
+            case "head", "jaw" -> 0.060F * scale;
             case "tail_1" -> 0.045F * scale;
             case "tail_2" -> 0.080F * scale;
             case "tail_3" -> 0.115F * scale;

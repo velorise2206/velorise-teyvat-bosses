@@ -167,6 +167,7 @@ public class PrimoGeovishapEntity extends Monster {
     private Vec3 burrowStart = Vec3.ZERO;
     private Vec3 burrowDest = Vec3.ZERO;
     private int destroyBlocksTick = 0;
+    private double walkStepAccum = 0.0D;
 
     /** Server-side delayed Elemental-Infused Stones & Pyro lava pools (canonical Genshin hazards). */
     private final List<InfusedStoneHazard> activeStones = new ArrayList<>();
@@ -946,11 +947,11 @@ public class PrimoGeovishapEntity extends Monster {
                 }
             }
 
-            // Responsive turn rate so boss locks on briskly without wasting seconds rotating
-            faceTargetSmooth(target, dist > 7.5D ? 10.5F : 8.5F);
+            // Weighty quadruped turn inertia (anti-flank Rear Tail Slam / Whirlwind cover the rear!)
+            faceTargetSmooth(target, dist > 7.5D ? 6.2F : 4.8F);
             if (attackCooldown > 0) attackCooldown--;
 
-            // Smooth hysteresis walk cadence (no walk<->idle jitter, weighty acceleration & coast-stop)
+            // Smooth hysteresis walk cadence with heavy mass inertia & stride-synced footsteps
             boolean shouldWalk = (anim == ANIM_WALK) ? (dist > 5.4D) : (dist > 6.6D);
             if (shouldWalk) {
                 if (anim != ANIM_WALK) {
@@ -966,13 +967,19 @@ public class PrimoGeovishapEntity extends Monster {
                 Vec3 dir = (getNavigation() instanceof BossGroundNavigation bnav)
                         ? bnav.getSteerDirection(target.position())
                         : new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ()).normalize();
-                double speed = dist > 15.0D ? 0.19D : 0.16D;
+                double speed = dist > 15.0D ? 0.185D : 0.155D;
                 double jumpY = (this.horizontalCollision && this.onGround()) ? 0.48D : getDeltaMovement().y;
-                setDeltaMovement(Mth.lerp(0.18D, getDeltaMovement().x, dir.x * speed),
-                        jumpY,
-                        Mth.lerp(0.18D, getDeltaMovement().z, dir.z * speed));
-                if (stateTick % 18 == 9) {
-                    sl.playSound(null, getX(), getY(), getZ(), sfx(TeyvatBossesSounds.primoStep(), SoundEvents.RAVAGER_STEP), SoundSource.HOSTILE, 1.35F, 0.95F);
+                double nvx = Mth.lerp(0.12D, getDeltaMovement().x, dir.x * speed);
+                double nvz = Mth.lerp(0.12D, getDeltaMovement().z, dir.z * speed);
+                setDeltaMovement(nvx, jumpY, nvz);
+                // Fire 1 heavy footstep SFX every 1.55 blocks (4 paw plants per 6.2-block stride, synced 1:1 with client walk!)
+                if (this.onGround()) {
+                    walkStepAccum += Math.hypot(nvx, nvz);
+                    if (walkStepAccum >= 1.55D) {
+                        walkStepAccum -= 1.55D;
+                        float pitch = 0.84F + random.nextFloat() * 0.14F;
+                        sl.playSound(null, getX(), getY(), getZ(), sfx(TeyvatBossesSounds.primoStep(), SoundEvents.RAVAGER_STEP), SoundSource.HOSTILE, 1.50F, pitch);
+                    }
                 }
             } else {
                 if (anim != ANIM_IDLE) {
@@ -980,9 +987,10 @@ public class PrimoGeovishapEntity extends Monster {
                     entityData.set(DATA_ANIM_TICK, 0);
                     stateTick = 0;
                 }
+                walkStepAccum = 0.0D;
                 Vec3 dm = getDeltaMovement();
-                double nx = Math.abs(dm.x) < 0.01D ? 0.0D : dm.x * 0.38D;
-                double nz = Math.abs(dm.z) < 0.01D ? 0.0D : dm.z * 0.38D;
+                double nx = Math.abs(dm.x) < 0.008D ? 0.0D : dm.x * 0.55D;
+                double nz = Math.abs(dm.z) < 0.008D ? 0.0D : dm.z * 0.55D;
                 setDeltaMovement(nx, dm.y, nz);
                 if (dist <= 6.2D && attackCooldown > 14) {
                     attackCooldown--;

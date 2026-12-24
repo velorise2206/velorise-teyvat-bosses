@@ -61,6 +61,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         float ikRoll = 0.0F;
         float lastGroundSec = -1.0F;
         int lastStaggerStartTick = -1;
+        int lastHeavyHitstopKey = -1;
         int lastStepQuarter = -1;
         final float[] tailLag = new float[4];
         float frozenClipSec = 0.0F;
@@ -102,12 +103,28 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
 
         float evalClipSec = clipSec;
         WalkStrideState ws = walkStates.computeIfAbsent(entity, k -> new WalkStrideState());
-        // Trigger impact hitstop on Shield-Reflect Counter Beam stagger
+        // Trigger impact hitstop on Shield-Reflect Counter Beam stagger + all heavy seismic strikes
         if (bossState == PrimoGeovishapEntity.STATE_STAGGER && animTick >= 1 && animTick <= 3) {
             int startTick = entity.tickCount - animTick;
             if (ws.lastStaggerStartTick != startTick) {
                 ws.lastStaggerStartTick = startTick;
                 BossCameraShake.triggerHitstop(entity.position().add(0.0D, 2.5D, 0.0D), 4, 0.68F, 48.0D);
+            }
+        } else if (bossState == PrimoGeovishapEntity.STATE_COMBAT) {
+            int hitstopTicks = 0;
+            float hitstopPower = 0.0F;
+            if (animId == PrimoGeovishapEntity.ANIM_COMBO_SLASH && animTick == 48) { hitstopTicks = 3; hitstopPower = 0.62F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_VERTICAL_TAIL_CLEAVE && animTick == 27) { hitstopTicks = 3; hitstopPower = 0.64F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_REAR_TAIL_SLAM && animTick == 12) { hitstopTicks = 2; hitstopPower = 0.48F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER && animTick == 47) { hitstopTicks = 4; hitstopPower = 0.80F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_PRIMEVAL_SPRING && animTick == 24) { hitstopTicks = 3; hitstopPower = 0.65F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_BURROW && animTick == 64) { hitstopTicks = 3; hitstopPower = 0.68F; }
+            if (hitstopTicks > 0) {
+                int hKey = (animId << 12) | (entity.tickCount - animTick);
+                if (ws.lastHeavyHitstopKey != hKey) {
+                    ws.lastHeavyHitstopKey = hKey;
+                    BossCameraShake.triggerHitstop(entity.position().add(0.0D, 1.8D, 0.0D), hitstopTicks, hitstopPower, 34.0D);
+                }
             }
         }
         boolean isLocomotion = (animId == PrimoGeovishapEntity.ANIM_IDLE || animId == PrimoGeovishapEntity.ANIM_WALK);
@@ -125,30 +142,35 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
                 double distMoved = Math.hypot(ex - ws.lastX, ez - ws.lastZ);
                 float yawDelta = Math.abs(Mth.wrapDegrees(bodyYaw - ws.lastBodyYaw));
                 float speedBlocksPerSec = (float) (distMoved / dtSec);
-                float turnStepDrive = Mth.clamp((yawDelta / dtSec) / 55.0F, 0.0F, 0.72F);
-                float targetWalkAmt = Mth.clamp(Math.max(speedBlocksPerSec / 3.4F, turnStepDrive), 0.0F, 1.0F);
+                float turnStepDrive = Mth.clamp((yawDelta / dtSec) / 70.0F, 0.0F, 0.65F);
+                float targetWalkAmt = Mth.clamp(Math.max(speedBlocksPerSec / 3.2F, turnStepDrive), 0.0F, 1.0F);
                 if (animId == PrimoGeovishapEntity.ANIM_WALK) {
-                    targetWalkAmt = Math.max(targetWalkAmt, 0.45F);
+                    targetWalkAmt = Math.max(targetWalkAmt, 0.35F);
                 }
-                float damp = 1.0F - (float) Math.exp(-dtSec * 8.5D);
+                float damp = 1.0F - (float) Math.exp(-dtSec * 7.5D);
                 ws.walkAmount = Mth.lerp(damp, ws.walkAmount, targetWalkAmt);
-                // Advance continuous gait phase strictly proportional to real ground distance + pivot turning
-                float phaseStep = (float) (distMoved * 1.95D) + (turnStepDrive * dtSec * 4.4F);
-                ws.walkPhase += phaseStep;
-                // Trigger weighty footstep camera thud on each of the 4 staggered paw plants
-                int stepQuarter = (int) Math.floor(ws.walkPhase / (Mth.HALF_PI));
-                if (stepQuarter != ws.lastStepQuarter && entity.onGround() && ws.walkAmount > 0.25F) {
+                // Heavy 6.2-block full dragon stride synced 1:1 to the 2.0s 26-bone "walk" keyframe clip
+                float walkSecStep = (float) (distMoved / 6.2D * 2.0D) + (turnStepDrive * dtSec * 0.85F);
+                ws.walkPhase += walkSecStep;
+                // Trigger weighty footstep camera thud on each of the 4 paw plants (0.0, 0.5, 1.0, 1.5s)
+                int stepQuarter = (int) Math.floor(ws.walkPhase / 0.50F);
+                if (stepQuarter != ws.lastStepQuarter && entity.onGround() && ws.walkAmount > 0.18F) {
                     ws.lastStepQuarter = stepQuarter;
-                    BossCameraShake.triggerAt(entity.position(), 0.13F * ws.walkAmount, 18.0D);
+                    BossCameraShake.triggerAt(entity.position(), 0.16F * ws.walkAmount, 22.0D);
                 }
                 ws.lastX = ex;
                 ws.lastZ = ez;
                 ws.lastBodyYaw = bodyYaw;
                 ws.lastClientSec = clientSec;
             }
-            // Seamless heavy quadruped locomotion: always use living "idle" base + continuous procedural gait blend
-            clip = "idle";
-            evalClipSec = clientSec;
+            // Drive the real 26-bone FK/IK-locked "walk" clip when moving/pivoting, cross-fading to "idle" when stopped
+            if (ws.walkAmount > 0.14F) {
+                clip = "walk";
+                evalClipSec = ws.walkPhase;
+            } else {
+                clip = "idle";
+                evalClipSec = clientSec;
+            }
         } else {
             ws.hasPos = false;
             ws.walkAmount = Mth.lerp(0.25F, ws.walkAmount, 0.0F);
@@ -342,10 +364,10 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
             double ex = Mth.lerp(partialTicks, entity.xo, entity.getX());
             double ey = Mth.lerp(partialTicks, entity.yo, entity.getY());
             double ez = Mth.lerp(partialTicks, entity.zo, entity.getZ());
-            tFL = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw, -2.28D,  1.45D, 0.48D, 1.35F, 1.25F);
-            tFR = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw,  2.28D,  1.45D, 0.48D, 1.35F, 1.25F);
-            tBL = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw, -1.75D, -1.35D, 0.48D, 1.35F, 1.25F);
-            tBR = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw,  1.75D, -1.35D, 0.48D, 1.35F, 1.25F);
+            tFL = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw, -2.70D,  1.55D, 0.52D, 1.35F, 1.25F);
+            tFR = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw,  2.70D,  1.55D, 0.52D, 1.35F, 1.25F);
+            tBL = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw, -1.82D, -1.25D, 0.52D, 1.35F, 1.25F);
+            tBR = BossFootIK.sampleFootFootprint(entity.level(), ex, ey, ez, bodyYaw,  1.82D, -1.25D, 0.52D, 1.35F, 1.25F);
         }
         ws.ikFL = stepPawHeight(ws.ikFL, tFL, dt);
         ws.ikFR = stepPawHeight(ws.ikFR, tFR, dt);
@@ -402,10 +424,10 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         float planeBR = ws.ikBodyDrop + ( 1.35F * sinP) + (-1.75F * sinR);
 
         float[] solve = new float[2];
-        applyGroundedLimbResidual("arm_left",  "forearm_left",  ws.ikFL - planeFL, pxPerBlock, 0.92F, 0.85F, solve);
-        applyGroundedLimbResidual("arm_right", "forearm_right", ws.ikFR - planeFR, pxPerBlock, 0.92F, 0.85F, solve);
-        applyGroundedLimbResidual("leg_left",  "shin_left",     ws.ikBL - planeBL, pxPerBlock, 0.84F, 0.78F, solve);
-        applyGroundedLimbResidual("leg_right", "shin_right",    ws.ikBR - planeBR, pxPerBlock, 0.84F, 0.78F, solve);
+        applyGroundedLimbResidual("arm_left",  "forearm_left",  "paw_left",   ws.ikFL - planeFL, 1.55F, 1.52F, solve);
+        applyGroundedLimbResidual("arm_right", "forearm_right", "paw_right",  ws.ikFR - planeFR, 1.55F, 1.52F, solve);
+        applyGroundedLimbResidual("leg_left",  "shin_left",     "foot_left",  ws.ikBL - planeBL, 1.15F, 1.32F, solve);
+        applyGroundedLimbResidual("leg_right", "shin_right",    "foot_right", ws.ikBR - planeBR, 1.15F, 1.32F, solve);
     }
 
     private static float stepPawHeight(float current, float target, float dt) {
@@ -416,18 +438,23 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         return current + Math.signum(delta) * maxStep;
     }
 
-    private void applyGroundedLimbResidual(String upperName, String lowerName, float residualBlocks, float pxPerBlock, float upperLen, float lowerLen, float[] solve) {
-        if (Math.abs(residualBlocks) <= 0.012F) return;
-        float clamped = Mth.clamp(residualBlocks, -0.55F, 0.85F);
+    /** Pure rotational 2-bone IK + wrist/ankle counter-leveling (never detaches shoulder/hip sockets). */
+    private void applyGroundedLimbResidual(String upperName, String lowerName, String pawName, float residualBlocks, float upperLen, float lowerLen, float[] solve) {
+        if (Math.abs(residualBlocks) <= 0.02F) return;
+        float clamped = Mth.clamp(residualBlocks, -0.45F, 0.80F);
         net.minecraft.client.model.geom.ModelPart upper = model.getBone(upperName);
         net.minecraft.client.model.geom.ModelPart lower = model.getBone(lowerName);
-        if (upper != null) {
-            upper.y += (-clamped) * pxPerBlock;
-        }
+        net.minecraft.client.model.geom.ModelPart paw = model.getBone(pawName);
         if (clamped > 0.02F) {
-            BossFootIK.solveTwoBoneLift(clamped * 0.55F, upperLen, lowerLen, solve);
+            BossFootIK.solveTwoBoneLift(clamped * 0.72F, upperLen, lowerLen, solve);
             if (upper != null) upper.xRot -= solve[0];
             if (lower != null) lower.xRot += solve[1];
+            if (paw != null) paw.xRot += (solve[0] - solve[1]);
+        } else if (clamped < -0.02F) {
+            float ext = Mth.clamp(-clamped * 0.28F, 0.0F, 0.22F);
+            if (upper != null) upper.xRot += ext * 0.55F;
+            if (lower != null) lower.xRot -= ext * 0.75F;
+            if (paw != null) paw.xRot += ext * 0.20F;
         }
     }
 
@@ -697,8 +724,11 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         m.translate(0.0F, -1.501F, 0.0F);
         mulModelPart(m, model.getBone("root"));
         mulModelPart(m, model.getBone("body"));
-        mulModelPart(m, model.getBone("torso"));
+        mulModelPart(m, model.getBone("pelvis"));
+        mulModelPart(m, model.getBone("waist"));
+        mulModelPart(m, model.getBone("chest"));
         mulModelPart(m, model.getBone("neck"));
+        mulModelPart(m, model.getBone("neck_upper"));
         mulModelPart(m, model.getBone("head"));
         // Dead-center between upper snout and open lower jaw on v6.1 model
         return new Vector4f(0.0F, 2.2F / 16.0F, -10.2F / 16.0F, 1.0F).mul(m);
