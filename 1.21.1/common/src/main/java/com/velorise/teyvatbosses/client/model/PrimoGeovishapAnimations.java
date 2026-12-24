@@ -175,10 +175,10 @@ public final class PrimoGeovishapAnimations {
         if (isLocomotion) {
             float walkAmt = Mth.clamp(proceduralWalkAmount, 0.0F, 1.0F);
             if (walkAmt > 0.002F) {
-                applyAlexCavesQuadrupedGait(model, proceduralWalkPhase, walkAmt, continuousClientSeconds);
+                applyHeavyQuadrupedGait(model, proceduralWalkPhase, walkAmt, continuousClientSeconds);
             }
         } else {
-            applyAlexCavesCombatMicroMotion(model, clipName, clipSeconds, continuousClientSeconds);
+            applyCombatMicroMotion(model, clipName, clipSeconds, continuousClientSeconds);
         }
 
         // Continuous additive breathing & subtle tail life across all living states
@@ -230,36 +230,36 @@ public final class PrimoGeovishapAnimations {
         enforceFloorContact(model, clipName, state, dt);
     }
 
-    /** Alex's Caves ACMath.walkValue equivalent. */
-    private static float acWalkValue(float swing, float amount, float speed, float offset, float degree, boolean inverse) {
+    /** Cosine gait wave helper. */
+    private static float gaitCos(float swing, float amount, float speed, float offset, float degree, boolean inverse) {
         return (float) (Math.cos(swing * speed + offset) * degree * amount) * (inverse ? -1.0F : 1.0F);
     }
 
-    /** Alex's Caves ACMath.smin smooth-min for seamless intensity envelopes. */
-    private static float acSmin(float a, float b, float k) {
+    /** Polynomial smooth-min for seamless intensity envelopes. */
+    private static float smoothMin(float a, float b, float k) {
         float h = Math.max(k - Math.abs(a - b), 0.0F) / k;
         return Math.min(a, b) - h * h * k * 0.25F;
     }
 
-    /** Smooth sine-bell intensity window [startSec, endSec] (Alex's Caves cullAnimationTick pattern). */
-    private static float acCullWindow(float sec, float startSec, float endSec, float amplitude) {
+    /** Smooth sine-bell intensity window [startSec, endSec]. */
+    private static float bellWindow(float sec, float startSec, float endSec, float amplitude) {
         if (sec <= startSec || sec >= endSec || endSec <= startSec) return 0.0F;
         float u = Mth.clamp((sec - startSec) / (endSec - startSec), 0.0F, 1.0F);
         float f = Mth.sin(u * Mth.PI) * amplitude;
-        return Mth.clamp(acSmin(f, 1.0F, 0.1F), 0.0F, 1.0F);
+        return Mth.clamp(smoothMin(f, 1.0F, 0.1F), 0.0F, 1.0F);
     }
 
     /**
-     * Alex's Caves Grottoceratops + SauropodBase hybrid procedural quadruped walk:
+     * Heavy grounded quadruped gait:
      * <ul>
      *   <li>Counter-compensated body roll ({@code torso.zRot}) and vertical {@code bodyBob} so planted paws
-     *       remain 100% locked flat to the floor while the 10-ton body heaves and shifts weight.</li>
-     *   <li>4-beat clamped-zero staggered paw lift (~65% grounded stance, ~35% crisp curved swing) with
-     *       phase-delayed forearm/shin flexion so limbs feel heavy and muscular rather than stiff.</li>
+     *       remain locked flat to the floor while the heavy armored body shifts weight.</li>
+     *   <li>4-beat clamped-zero staggered paw lift (~72% grounded stance, ~28% low heavy swing) with
+     *       phase-delayed forearm/shin flexion minimizing airborne hover.</li>
      *   <li>Progressive chain-wave undulation along {@code neck}, {@code head}, and {@code tail_1..tail_4}.</li>
      * </ul>
      */
-    private static void applyAlexCavesQuadrupedGait(PrimoGeovishapModel<?> model, float walkPhase, float walkAmount, float clientSec) {
+    private static void applyHeavyQuadrupedGait(PrimoGeovishapModel<?> model, float walkPhase, float walkAmount, float clientSec) {
         ModelPart body = model.getBone("body");
         ModelPart torso = model.getBone("torso");
         ModelPart neck = model.getBone("neck");
@@ -279,9 +279,9 @@ public final class PrimoGeovishapAnimations {
         if (body == null || torso == null) return;
 
         float speed = 1.0F;
-        // 1. Counter-compensated torso shoulder roll + lateral S-wave spine yaw (GrottoceratopsModel:374-379)
-        float bodyRoll = acWalkValue(walkPhase, walkAmount, speed, 1.0F, 0.085F, true);
-        float spineYaw = acWalkValue(walkPhase, walkAmount, speed, 0.0F, 0.115F, false);
+        // 1. Counter-compensated torso shoulder roll + lateral S-wave spine yaw
+        float bodyRoll = gaitCos(walkPhase, walkAmount, speed, 1.0F, 0.065F, true);
+        float spineYaw = gaitCos(walkPhase, walkAmount, speed, 0.0F, 0.090F, false);
         torso.zRot += bodyRoll;
         torso.yRot += spineYaw;
         if (armL != null) armL.zRot -= bodyRoll;
@@ -297,8 +297,8 @@ public final class PrimoGeovishapAnimations {
             head.yRot -= spineYaw * 0.35F;
         }
 
-        // 2. Counter-compensated double-frequency body heave (GrottoceratopsModel:383-398)
-        float bodyBob = acWalkValue(walkPhase, walkAmount, speed * 2.0F, 0.5F, 1.35F, true);
+        // 2. Counter-compensated double-frequency body heave
+        float bodyBob = gaitCos(walkPhase, walkAmount, speed * 2.0F, 0.5F, 0.85F, true);
         body.y += bodyBob;
         if (armL != null) armL.y -= bodyBob;
         if (armR != null) armR.y -= bodyBob;
@@ -306,28 +306,28 @@ public final class PrimoGeovishapAnimations {
         if (legR != null) legR.y -= bodyBob;
         if (neck != null) neck.y -= bodyBob * 0.30F;
 
-        // 3. 4-beat Sauropod/Grottoceratops staggered limb cycle (65% grounded stance, 35% clean swing lift)
+        // 3. 4-beat staggered limb cycle (72% grounded stance, 28% low heavy swing)
         applyProceduralLimb(armL, foreL, walkPhase, walkAmount, 0.00F, true,  true);
         applyProceduralLimb(legR, shinR, walkPhase, walkAmount, 0.45F, false, false);
         applyProceduralLimb(armR, foreR, walkPhase, walkAmount, 1.00F, true,  false);
         applyProceduralLimb(legL, shinL, walkPhase, walkAmount, 1.45F, false, true);
 
-        // 4. Staggered tail chain-swing + subtle chain-wave counterbalancing the hip stride
+        // 4. Staggered tail chain-swing counterbalancing the hip stride
         if (t1 != null) {
-            t1.yRot += acWalkValue(walkPhase, walkAmount, speed, -0.6F, 0.16F, false);
-            t1.xRot += acWalkValue(walkPhase, walkAmount, speed * 2.0F, 0.4F, 0.035F, false);
+            t1.yRot += gaitCos(walkPhase, walkAmount, speed, -0.6F, 0.14F, false);
+            t1.xRot += gaitCos(walkPhase, walkAmount, speed * 2.0F, 0.4F, 0.030F, false);
         }
         if (t2 != null) {
-            t2.yRot += acWalkValue(walkPhase, walkAmount, speed, -1.4F, 0.20F, false);
-            t2.xRot += acWalkValue(walkPhase, walkAmount, speed * 2.0F, -0.4F, 0.035F, false);
+            t2.yRot += gaitCos(walkPhase, walkAmount, speed, -1.4F, 0.18F, false);
+            t2.xRot += gaitCos(walkPhase, walkAmount, speed * 2.0F, -0.4F, 0.030F, false);
         }
         if (t3 != null) {
-            t3.yRot += acWalkValue(walkPhase, walkAmount, speed, -2.2F, 0.22F, false);
-            t3.xRot += acWalkValue(walkPhase, walkAmount, speed * 2.0F, -1.2F, 0.030F, false);
+            t3.yRot += gaitCos(walkPhase, walkAmount, speed, -2.2F, 0.20F, false);
+            t3.xRot += gaitCos(walkPhase, walkAmount, speed * 2.0F, -1.2F, 0.025F, false);
         }
         if (t4 != null) {
-            t4.yRot += acWalkValue(walkPhase, walkAmount, speed, -3.0F, 0.24F, false);
-            t4.xRot += acWalkValue(walkPhase, walkAmount, speed * 2.0F, -2.0F, 0.025F, false);
+            t4.yRot += gaitCos(walkPhase, walkAmount, speed, -3.0F, 0.22F, false);
+            t4.xRot += gaitCos(walkPhase, walkAmount, speed * 2.0F, -2.0F, 0.020F, false);
         }
         // Subtle predatory breathing pulse layered continuously
         float breath = Mth.sin(clientSec * 2.4F) * 0.018F * walkAmount;
@@ -342,27 +342,25 @@ public final class PrimoGeovishapAnimations {
     ) {
         if (upper == null || lower == null) return;
         float off = Mth.PI * phaseOffsetPi;
-        // Clamped-zero lift curve (SauropodBaseModel:460): stays 0.0 during 65% stance, dips to -1.0 during 35% swing!
-        float swingLift = Math.min(0.0F, acWalkValue(walkPhase, walkAmount, 1.0F, off + Mth.PI * 0.35F, 1.0F, true) + 0.45F) * 1.82F;
-        float swingFwd = acWalkValue(walkPhase, walkAmount, 1.0F, off, isFront ? 0.38F : 0.32F, false);
-        // Phase-delayed elbow/knee curl so paw folds gracefully on lift and extends cleanly before plant
-        float lowerCurl = acWalkValue(walkPhase, walkAmount, 1.0F, off - 1.35F, isFront ? 0.28F : 0.26F, false);
+        // Clamped-zero lift curve: stays 0.0 during 72% stance, dips to -1.0 during 28% low swing.
+        float swingLift = Math.min(0.0F, gaitCos(walkPhase, walkAmount, 1.0F, off + Mth.PI * 0.35F, 1.0F, true) + 0.62F) * 2.63F;
+        float swingFwd = gaitCos(walkPhase, walkAmount, 1.0F, off, isFront ? 0.30F : 0.26F, false);
+        // Phase-delayed elbow/knee curl so paw folds smoothly on lift and plants solidly flat
+        float lowerCurl = gaitCos(walkPhase, walkAmount, 1.0F, off - 1.35F, isFront ? 0.20F : 0.18F, false);
 
         upper.xRot -= swingFwd;
-        upper.y += swingLift * (isFront ? 3.8F : 3.2F);
-        upper.z += swingLift * (isFront ? 1.8F : 1.4F);
+        upper.y += swingLift * (isFront ? 2.4F : 2.0F);
+        upper.z += swingLift * (isFront ? 1.4F : 1.1F);
         if (isFront) {
-            // Subtle muscular shoulder flare during swing (SauropodBaseModel:468)
-            upper.zRot += (isLeft ? -1.0F : 1.0F) * swingLift * 0.14F;
+            upper.zRot += (isLeft ? -1.0F : 1.0F) * swingLift * 0.10F;
         }
-        lower.xRot += lowerCurl + Math.abs(swingLift) * (isFront ? 0.24F : -0.22F);
+        lower.xRot += lowerCurl + Math.abs(swingLift) * (isFront ? 0.18F : -0.16F);
     }
 
     /**
-     * Alex's Caves SauropodBaseModel.setupAnimForAnimation pattern:
-     * layers high-frequency procedural tremors/recoil on top of keyframe roars, charges, and breath attacks.
+     * Layers high-frequency procedural tremors/recoil on top of keyframe roars, charges, and breath attacks.
      */
-    private static void applyAlexCavesCombatMicroMotion(PrimoGeovishapModel<?> model, String clipName, float clipSec, float clientSec) {
+    private static void applyCombatMicroMotion(PrimoGeovishapModel<?> model, String clipName, float clipSec, float clientSec) {
         float ticks = clientSec * 20.0F;
         ModelPart torso = model.getBone("torso");
         ModelPart neck = model.getBone("neck");
@@ -373,62 +371,62 @@ public final class PrimoGeovishapAnimations {
 
         if ("attack_primordial_shower".equals(clipName)) {
             // 1. Subterranean energy charge tremble (0.55s..2.12s)
-            float chargeEnv = acCullWindow(clipSec, 0.55F, 2.15F, 2.2F);
+            float chargeEnv = bellWindow(clipSec, 0.55F, 2.15F, 2.2F);
             if (chargeEnv > 0.01F) {
                 float ramp = Mth.clamp((clipSec - 0.55F) / 1.55F, 0.25F, 1.0F);
                 float amp = chargeEnv * ramp;
-                if (torso != null) torso.zRot += acWalkValue(ticks, amp, 1.8F, 0.0F, 0.032F, false);
-                if (head != null) head.yRot += acWalkValue(ticks, amp, 2.2F, 0.5F, 0.045F, false);
-                if (jaw != null) jaw.xRot += acWalkValue(ticks, amp, 2.4F, 1.0F, 0.065F, false);
-                if (t1 != null) t1.yRot += acWalkValue(ticks, amp, 1.6F, 1.5F, 0.055F, false);
-                if (t2 != null) t2.yRot += acWalkValue(ticks, amp, 1.6F, 2.3F, 0.070F, false);
+                if (torso != null) torso.zRot += gaitCos(ticks, amp, 1.8F, 0.0F, 0.032F, false);
+                if (head != null) head.yRot += gaitCos(ticks, amp, 2.2F, 0.5F, 0.045F, false);
+                if (jaw != null) jaw.xRot += gaitCos(ticks, amp, 2.4F, 1.0F, 0.065F, false);
+                if (t1 != null) t1.yRot += gaitCos(ticks, amp, 1.6F, 1.5F, 0.055F, false);
+                if (t2 != null) t2.yRot += gaitCos(ticks, amp, 1.6F, 2.3F, 0.070F, false);
             }
-            // 2. Explosive sky-roar head/jaw/neck vibration (2.30s..3.30s, SauropodBaseModel.ANIMATION_ROAR)
-            float roarEnv = acCullWindow(clipSec, 2.32F, 3.35F, 2.5F);
+            // 2. Explosive sky-roar head/jaw/neck vibration (2.30s..3.30s)
+            float roarEnv = bellWindow(clipSec, 2.32F, 3.35F, 2.5F);
             if (roarEnv > 0.01F) {
-                if (head != null) head.yRot += acWalkValue(ticks, roarEnv, 1.1F, -1.0F, 0.095F, false);
-                if (jaw != null) jaw.xRot += acWalkValue(ticks, roarEnv, 2.1F, 1.0F, 0.110F, false);
-                if (neck != null) neck.zRot += acWalkValue(ticks, roarEnv, 0.65F, -2.5F, 0.075F, false);
+                if (head != null) head.yRot += gaitCos(ticks, roarEnv, 1.1F, -1.0F, 0.095F, false);
+                if (jaw != null) jaw.xRot += gaitCos(ticks, roarEnv, 2.1F, 1.0F, 0.110F, false);
+                if (neck != null) neck.zRot += gaitCos(ticks, roarEnv, 0.65F, -2.5F, 0.075F, false);
             }
         } else if ("attack_elemental_breath".equals(clipName)) {
-            // High-pressure elemental beam recoil quiver (1.10s..3.10s, SauropodBaseModel.ANIMATION_SPEW_FLAMES)
-            float beamEnv = acCullWindow(clipSec, 1.08F, 3.12F, 2.8F);
+            // High-pressure elemental beam recoil quiver (1.10s..3.10s)
+            float beamEnv = bellWindow(clipSec, 1.08F, 3.12F, 2.8F);
             if (beamEnv > 0.01F) {
                 if (head != null) {
-                    head.xRot += acWalkValue(ticks, beamEnv, 2.0F, 1.0F, 0.014F, false);
-                    head.yRot += acWalkValue(ticks, beamEnv, 2.0F, 2.2F, 0.014F, false);
+                    head.xRot += gaitCos(ticks, beamEnv, 2.0F, 1.0F, 0.014F, false);
+                    head.yRot += gaitCos(ticks, beamEnv, 2.0F, 2.2F, 0.014F, false);
                 }
-                if (jaw != null) jaw.xRot += acWalkValue(ticks, beamEnv, 2.4F, 0.4F, 0.072F, false);
-                if (neck != null) neck.zRot += acWalkValue(ticks, beamEnv, 1.2F, -2.0F, 0.028F, false);
+                if (jaw != null) jaw.xRot += gaitCos(ticks, beamEnv, 2.4F, 0.4F, 0.072F, false);
+                if (neck != null) neck.zRot += gaitCos(ticks, beamEnv, 1.2F, -2.0F, 0.028F, false);
             }
         } else if ("spawn_awaken".equals(clipName)) {
-            float roarEnv = acCullWindow(clipSec, 1.75F, 2.70F, 2.2F);
+            float roarEnv = bellWindow(clipSec, 1.75F, 2.70F, 2.2F);
             if (roarEnv > 0.01F) {
-                if (head != null) head.yRot += acWalkValue(ticks, roarEnv, 1.05F, -1.0F, 0.085F, false);
-                if (jaw != null) jaw.xRot += acWalkValue(ticks, roarEnv, 2.0F, 1.0F, 0.095F, false);
-                if (neck != null) neck.zRot += acWalkValue(ticks, roarEnv, 0.6F, -2.0F, 0.065F, false);
+                if (head != null) head.yRot += gaitCos(ticks, roarEnv, 1.05F, -1.0F, 0.085F, false);
+                if (jaw != null) jaw.xRot += gaitCos(ticks, roarEnv, 2.0F, 1.0F, 0.095F, false);
+                if (neck != null) neck.zRot += gaitCos(ticks, roarEnv, 0.6F, -2.0F, 0.065F, false);
             }
         } else if ("death".equals(clipName)) {
-            float agonyEnv = acCullWindow(clipSec, 0.65F, 1.65F, 2.0F);
+            float agonyEnv = bellWindow(clipSec, 0.65F, 1.65F, 2.0F);
             if (agonyEnv > 0.01F) {
-                if (head != null) head.yRot += acWalkValue(ticks, agonyEnv, 0.9F, -1.0F, 0.080F, false);
-                if (jaw != null) jaw.xRot += acWalkValue(ticks, agonyEnv, 1.6F, 1.0F, 0.085F, false);
-                if (neck != null) neck.zRot += acWalkValue(ticks, agonyEnv, 0.5F, -2.0F, 0.060F, false);
+                if (head != null) head.yRot += gaitCos(ticks, agonyEnv, 0.9F, -1.0F, 0.080F, false);
+                if (jaw != null) jaw.xRot += gaitCos(ticks, agonyEnv, 1.6F, 1.0F, 0.085F, false);
+                if (neck != null) neck.zRot += gaitCos(ticks, agonyEnv, 0.5F, -2.0F, 0.060F, false);
             }
         } else if ("countered_stagger".equals(clipName)) {
             // Heavy exhausted panting + periodic groggy head-shake spasms while collapsed
-            float dazeEnv = acCullWindow(clipSec, 0.95F, 3.85F, 2.4F);
+            float dazeEnv = bellWindow(clipSec, 0.95F, 3.85F, 2.4F);
             if (dazeEnv > 0.01F) {
-                if (torso != null) torso.xRot += acWalkValue(ticks, dazeEnv, 0.28F, 0.0F, 0.055F, false);
-                if (neck != null) neck.zRot += acWalkValue(ticks, dazeEnv, 0.24F, 0.6F, 0.065F, false);
-                if (head != null) head.yRot += acWalkValue(ticks, dazeEnv, 0.34F, 1.2F, 0.095F, false);
-                if (jaw != null) jaw.xRot += acWalkValue(ticks, dazeEnv, 0.28F, 0.8F, 0.115F, false);
+                if (torso != null) torso.xRot += gaitCos(ticks, dazeEnv, 0.28F, 0.0F, 0.055F, false);
+                if (neck != null) neck.zRot += gaitCos(ticks, dazeEnv, 0.24F, 0.6F, 0.065F, false);
+                if (head != null) head.yRot += gaitCos(ticks, dazeEnv, 0.34F, 1.2F, 0.095F, false);
+                if (jaw != null) jaw.xRot += gaitCos(ticks, dazeEnv, 0.28F, 0.8F, 0.115F, false);
             }
             // Recovery head-shake shudder as boss pushes itself back up (3.90s..4.75s)
-            float shakeEnv = acCullWindow(clipSec, 3.90F, 4.75F, 2.2F);
+            float shakeEnv = bellWindow(clipSec, 3.90F, 4.75F, 2.2F);
             if (shakeEnv > 0.01F) {
-                if (head != null) head.yRot += acWalkValue(ticks, shakeEnv, 1.15F, 0.0F, 0.14F, false);
-                if (neck != null) neck.zRot += acWalkValue(ticks, shakeEnv, 1.15F, 0.7F, 0.07F, false);
+                if (head != null) head.yRot += gaitCos(ticks, shakeEnv, 1.15F, 0.0F, 0.14F, false);
+                if (neck != null) neck.zRot += gaitCos(ticks, shakeEnv, 1.15F, 0.7F, 0.07F, false);
             }
         }
     }
@@ -441,13 +439,13 @@ public final class PrimoGeovishapAnimations {
         if (part.xRot != 0.0F) mat.rotateX(part.xRot);
     }
 
-    private static float sampleLimbLowestY(Matrix4f torsoMat, ModelPart upper, ModelPart lower, float soleY, float toeZ) {
+    private static float sampleLimbLowestY(Matrix4f torsoMat, ModelPart upper, ModelPart lower, float soleX, float soleY, float toeZ) {
         if (upper == null || lower == null) return 24.0F;
         Matrix4f m = new Matrix4f(torsoMat);
         mulBone(m, upper);
         mulBone(m, lower);
-        Vector4f v1 = new Vector4f(0.0F, soleY, 0.0F, 1.0F).mul(m);
-        Vector4f v2 = new Vector4f(0.0F, soleY, toeZ, 1.0F).mul(m);
+        Vector4f v1 = new Vector4f(0.0F, soleY, -2.0F, 1.0F).mul(m);
+        Vector4f v2 = new Vector4f(soleX, soleY, toeZ, 1.0F).mul(m);
         return Math.max(v1.y, v2.y);
     }
 
@@ -499,14 +497,17 @@ public final class PrimoGeovishapAnimations {
         mulBone(torsoMat, body);
         mulBone(torsoMat, torso);
 
-        float maxY = 24.0F;
-        // Calibrated to v6.1 Frostmaw gorilla knuckle-fists (soleY=16.0F) and planted hind feet (soleY=10.7F)
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_left"), model.getBone("forearm_left"), 16.0F, -3.6F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_right"), model.getBone("forearm_right"), 16.0F, -3.6F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_left"), model.getBone("shin_left"), 10.7F, -2.5F));
-        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_right"), model.getBone("shin_right"), 10.7F, -2.5F));
+        float maxY = 0.0F;
+        // Calibrated to exact sculpted paw soles (forearm: 20.48/-11.08, hind shin: 12.98/-9.40)
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_left"), model.getBone("forearm_left"), 4.49F, 20.48F, -11.08F));
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("arm_right"), model.getBone("forearm_right"), -4.49F, 20.48F, -11.08F));
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_left"), model.getBone("shin_left"), 4.95F, 12.98F, -9.40F));
+        maxY = Math.max(maxY, sampleLimbLowestY(torsoMat, model.getBone("leg_right"), model.getBone("shin_right"), -4.95F, 12.98F, -9.40F));
 
-        float targetLift = softExcess(maxY - 24.0F, 0.9F);
+        boolean isGroundedLoco = "idle".equals(clipName) || "walk".equals(clipName);
+        float targetLift = maxY >= 24.0F
+                ? softExcess(maxY - 24.0F, 0.9F)
+                : (isGroundedLoco && maxY < 23.85F ? (maxY - 23.95F) * 0.85F : 0.0F);
         float appliedLift = targetLift;
         if (state != null) {
             if (!state.hasFloorLift || dt <= 1e-5F) {
@@ -518,7 +519,7 @@ public final class PrimoGeovishapAnimations {
             }
             appliedLift = state.smoothedFloorLift;
         }
-        if (appliedLift > 1e-4F) {
+        if (Math.abs(appliedLift) > 1e-4F) {
             body.y -= appliedLift;
         }
     }
@@ -564,25 +565,25 @@ public final class PrimoGeovishapAnimations {
         boolean isBurrow = "attack_burrow".equals(clipName);
 
         ModelPart body = model.getBone("body");
-        if (body != null && !isBurrow) body.y += 1.25F;
+        if (body != null && !isBurrow) body.y += 0.16F;
 
         ModelPart armL = model.getBone("arm_left");
         ModelPart armR = model.getBone("arm_right");
         ModelPart foreL = model.getBone("forearm_left");
         ModelPart foreR = model.getBone("forearm_right");
-        if (armL != null) { armL.xRot -= 16.0F * DEG; armL.zRot += 20.0F * DEG; }
-        if (armR != null) { armR.xRot -= 16.0F * DEG; armR.zRot -= 20.0F * DEG; }
-        if (foreL != null) { foreL.xRot += 18.0F * DEG; foreL.zRot -= 18.0F * DEG; }
-        if (foreR != null) { foreR.xRot += 18.0F * DEG; foreR.zRot += 18.0F * DEG; }
+        if (armL != null) { armL.xRot -= 12.0F * DEG; armL.zRot += 12.0F * DEG; }
+        if (armR != null) { armR.xRot -= 12.0F * DEG; armR.zRot -= 12.0F * DEG; }
+        if (foreL != null) { foreL.xRot += 14.0F * DEG; foreL.zRot -= 10.0F * DEG; }
+        if (foreR != null) { foreR.xRot += 14.0F * DEG; foreR.zRot += 10.0F * DEG; }
 
         ModelPart legL = model.getBone("leg_left");
         ModelPart legR = model.getBone("leg_right");
         ModelPart shinL = model.getBone("shin_left");
         ModelPart shinR = model.getBone("shin_right");
-        if (legL != null) { legL.xRot -= 16.0F * DEG; legL.zRot += 10.0F * DEG; }
-        if (legR != null) { legR.xRot -= 16.0F * DEG; legR.zRot -= 10.0F * DEG; }
-        if (shinL != null) { shinL.xRot += 18.0F * DEG; shinL.zRot -= 8.0F * DEG; }
-        if (shinR != null) { shinR.xRot += 18.0F * DEG; shinR.zRot += 8.0F * DEG; }
+        if (legL != null) { legL.xRot -= 12.0F * DEG; legL.zRot += 8.0F * DEG; }
+        if (legR != null) { legR.xRot -= 12.0F * DEG; legR.zRot -= 8.0F * DEG; }
+        if (shinL != null) { shinL.xRot += 14.0F * DEG; shinL.zRot -= 6.0F * DEG; }
+        if (shinR != null) { shinR.xRot += 14.0F * DEG; shinR.zRot += 6.0F * DEG; }
 
         // Low Komodo-dragon lotus tail skimming just above the grass (Y ~ 19..22px, zero underground clip)
         ModelPart t1 = model.getBone("tail_1");
