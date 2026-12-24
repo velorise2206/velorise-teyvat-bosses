@@ -1127,8 +1127,7 @@ public class GeoDrillerEntity extends Mob {
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (e == this || e == pilot || !e.isAlive()) continue;
             if (e.hurt(sl.damageSources().mobAttack(this), damage)) {
-                e.setDeltaMovement(fwd.x * knockback, 0.36D, fwd.z * knockback);
-                e.hurtMarked = true;
+                BossPhysicsHelper.applyKnockbackImpulse(e, fwd.x * knockback, 0.36D, fwd.z * knockback, false);
                 sl.playSound(null, e.getX(), e.getY() + 0.8D, e.getZ(), SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.PLAYERS, 0.70F, 0.68F);
                 sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + 0.8D, e.getZ(), 10, 0.35D, 0.35D, 0.35D, 0.12D);
             }

@@ -488,8 +488,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
 
     /** RMB Tap: Short high-speed piercing forward Flame Dash along the rider's aim direction. */
     private void tryForwardFlameDash(ServerPlayer player) {
-        if (dashCooldown > 0 || getPhlogiston() < 22.0F || getActionState() == ACTION_DIVE) return;
-        setPhlogiston(getPhlogiston() - 22.0F);
+        if (dashCooldown > 0 || getPhlogiston() < 44.0F || getActionState() == ACTION_DIVE) return;
+        setPhlogiston(getPhlogiston() - 44.0F);
         dashCooldown = 16;
         setAction(ACTION_DASH);
         Vec3 look = player.getLookAngle().normalize();
@@ -505,7 +505,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
 
     /** RMB Hold: Continuous Golden Drill Dive rocketing straight along the rider's live crosshair until impact or release. */
     private void startAimedDrillDive(ServerPlayer player) {
-        if (!isFlying() || diveCooldown > 0 || getPhlogiston() < 15.0F) return;
+        if (!isFlying() || diveCooldown > 0 || getPhlogiston() < 30.0F) return;
         inputAimDive = true;
         setNoGravity(true);
         setAction(ACTION_DIVE);
@@ -805,7 +805,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
             }
         } else if (act == ACTION_DIVE) {
             if (getControllingPassenger() instanceof Player rp) {
-                setPhlogiston(getPhlogiston() - 1.6F);
+                setPhlogiston(getPhlogiston() - 3.2F);
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.0D, getZ(), 14, 1.0D, 0.6D, 1.0D, 0.12D);
                 sl.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, getX(), getY() + 1.0D, getZ(), 4, 0.7D, 0.4D, 0.7D, 0.06D);
                 AABB hitBox = getBoundingBox().inflate(2.4D, 1.6D, 2.4D);

@@ -129,8 +129,7 @@ public class AnemoMissileProjectile extends Entity {
             for (LivingEntity target : hits) {
                 // Uses Velorise's Staves ANEMO elemental damage (+Swirl) when installed, or vanilla fallback otherwise
                 StavesElementBridge.dealElementalDamage(target, owner, "ANEMO", damage, 1.0F, false, petMode ? 0.20F : 0.30F);
-                target.setDeltaMovement(target.getDeltaMovement().add(pushDir.x * kbScale, kbUp, pushDir.z * kbScale));
-                target.hurtMarked = true;
+                BossPhysicsHelper.applyKnockbackImpulse(target, pushDir.x * kbScale, kbUp, pushDir.z * kbScale, true);
                 if (petMode) break; // Single-cube direct impact
             }
             impacted = true;

@@ -26,7 +26,7 @@ public class AnemoTornadoRenderer extends EntityRenderer<AnemoTornadoEntity> {
     public void render(AnemoTornadoEntity entity, float yaw, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight) {
         float t = entity.tickCount + partialTicks;
         float grow = Mth.clamp(t / 16.0F, 0.0F, 1.0F);
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         Matrix4f m = poseStack.last().pose();
 
         int rings = 9;

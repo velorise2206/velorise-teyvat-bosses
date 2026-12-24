@@ -146,7 +146,7 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
                 poseStack.scale(-0.165F, -0.165F, 0.165F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 cryoModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutout(TEX_CRYO)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-                cryoEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_CRYO_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                cryoEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_CRYO_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             }
             case BossRespawnAnchorEntity.BOSS_ANEMO_HYPOSTASIS -> {
                 poseStack.translate(0.0D, 0.28D, 0.0D);
@@ -173,31 +173,31 @@ public class BossTrophyRenderer implements BlockEntityRenderer<BossTrophyBlockEn
                 poseStack.scale(-0.095F, -0.095F, 0.095F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 goldflameModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_GOLDFLAME)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-                goldflameEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_GOLDFLAME_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                goldflameEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_GOLDFLAME_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             }
             case BossRespawnAnchorEntity.BOSS_JADEPLUME_TERRORSHROOM -> {
                 poseStack.scale(-0.195F, -0.195F, 0.195F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 jadeplumeModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_JADEPLUME)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-                jadeplumeEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_JADEPLUME_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                jadeplumeEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_JADEPLUME_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             }
             case BossRespawnAnchorEntity.BOSS_THUNDER_MANIFESTATION -> {
                 poseStack.scale(-0.165F, -0.165F, 0.165F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 thunderModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_THUNDER)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-                thunderEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_THUNDER_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+                thunderEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_THUNDER_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             }
             case BossRespawnAnchorEntity.BOSS_HYDRO_TULPA -> {
                 poseStack.scale(-0.155F, -0.155F, 0.155F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 hydroTulpaModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutoutNoCull(TEX_HYDRO_TULPA)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-                hydroTulpaEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_HYDRO_TULPA_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xE07CEBFF);
+                hydroTulpaEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_HYDRO_TULPA_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xE07CEBFF);
             }
             default -> {
                 poseStack.scale(-0.195F, -0.195F, 0.195F);
                 poseStack.translate(0.0D, -1.501D, 0.0D);
                 primoModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutout(TEX_PRIMO)), packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-                primoEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_PRIMO_EM, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFBA2E);
+                primoEmissiveModel.renderToBuffer(poseStack, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_PRIMO_EM)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFBA2E);
             }
         }
         poseStack.popPose();

@@ -244,7 +244,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(GoldflameQucusaurRenderer.TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GoldflameQucusaurRenderer.EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GoldflameQucusaurRenderer.EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xD8FFFFFF);
 
         poseStack.popPose();
@@ -291,7 +291,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             LivingEntity rider = entity.getControllingPassenger();
             float beamYaw = (rider != null) ? Mth.rotLerp(partialTicks, rider.yRotO, rider.getYRot()) : bodyYaw;
             float beamPitch = (rider != null) ? Mth.lerp(partialTicks, rider.xRotO, rider.getXRot()) : smoothPitch;
-            VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
+            VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             if (liveMouth != null) {
                 poseStack.pushPose();
                 poseStack.translate(liveMouth.x, liveMouth.y, liveMouth.z);

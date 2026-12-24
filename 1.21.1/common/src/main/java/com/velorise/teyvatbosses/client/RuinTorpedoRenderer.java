@@ -57,7 +57,7 @@ public class RuinTorpedoRenderer extends EntityRenderer<RuinTorpedoProjectile> {
 
         // Subtle additive Hydro plasma wake behind spinning tail propeller
         Matrix4f m = poseStack.last().pose();
-        VertexConsumer lvc = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         float r = 0.08F + 0.02F * Mth.sin(age * 0.9F);
         lvc.addVertex(m, -r, 0, -0.55F).setColor(90, 245, 255, 160);
         lvc.addVertex(m,  r, 0, -0.55F).setColor(90, 245, 255, 160);

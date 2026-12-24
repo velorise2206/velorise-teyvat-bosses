@@ -59,7 +59,7 @@ public class AnemoMissileRenderer extends EntityRenderer<AnemoMissileProjectile>
             return;
         }
 
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entity.getYRot()));
 

@@ -266,7 +266,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                     : 0.80F + 0.14F * Mth.sin(clientSec * 4.0F);
             int alpha = Mth.clamp((int) (pulse * 255.0F), 175, 255);
             int rgb = entity.isEnraged() ? 0xF5B5FF : 0xEAD0FF;
-            VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+            VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
             emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (alpha << 24) | rgb);
             poseStack.popPose();
         } else {
@@ -279,7 +279,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             float fade = 1.0F - Mth.clamp((wakeTicks - 10.0F) / 13.0F, 0.0F, 1.0F);
             int a = Mth.clamp((int) (fade * 255.0F), 0, 255);
             if (a > 8) {
-                VertexConsumer pvc = buffer.getBuffer(RenderType.entityTranslucentEmissive(STRIKE_PILLAR_TEXTURE, false));
+                VertexConsumer pvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(STRIKE_PILLAR_TEXTURE));
                 float hw = 3.4F * (0.85F + 0.35F * (1.0F - fade));
                 float hh = 16.0F;
                 for (int p = 0; p < 2; p++) {
@@ -291,11 +291,6 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                     pvc.addVertex(mat,  hw, 0.0F,  0.003F).setColor(255, 232, 255, a).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
                     pvc.addVertex(mat,  hw, hh,    0.003F).setColor(255, 232, 255, a).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
                     pvc.addVertex(mat, -hw, hh,    0.003F).setColor(255, 232, 255, a).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
-
-                    pvc.addVertex(mat,  hw, 0.0F, -0.003F).setColor(255, 232, 255, a).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-                    pvc.addVertex(mat, -hw, 0.0F, -0.003F).setColor(255, 232, 255, a).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-                    pvc.addVertex(mat, -hw, hh,   -0.003F).setColor(255, 232, 255, a).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-                    pvc.addVertex(mat,  hw, hh,   -0.003F).setColor(255, 232, 255, a).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
                     poseStack.popPose();
                 }
             }
@@ -316,7 +311,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         // Pulsing translucent Electro dome + glowing 5.5-block activation ring on the arena floor (Genshin 00:00)
         ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
                 0.0D, 0.04D, 0.0D, 5.5F, 0.25F + 0.75F * chargeProg, clientSec, 200, 92, 255, 0.92F);
-        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         Matrix4f mat = poseStack.last().pose();
         float r = 2.4F * (1.0F - 0.35F * chargeProg) + 0.12F * Mth.sin(clientSec * 3.0F);
         int rings = 6;
@@ -349,7 +344,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             int a2 = Mth.clamp((int) (alphaF * 205.0F), 0, 255);
             // Boss model uses scale(-s, -s, s), so positive body.yRot (+360 -> +1080) spins CW (-Axis.YP) in entity space
             float spinDeg = -(stateSec - 1.58F) * 1150.0F;
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(SLASH_ARC_TEXTURE, false));
+            VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(SLASH_ARC_TEXTURE));
             drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.70F, 0.0F, -26.0F, spinDeg, 7.2F, a1, false);
             drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 4.10F, 0.0F, -26.0F, spinDeg - 175.0F, 6.2F, a2, false);
         } else if ((st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT || st == ThunderManifestationEntity.STATE_WINGSLASH_RIGHT)
@@ -360,12 +355,12 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             // Left slash: CW (Left +190 -> Front +90 -> Right -10); Right slash: CCW (Right -10 -> Front +90 -> Left +190)
             float spinDeg = isLeft ? (190.0F - p * 200.0F) : (-10.0F + p * 200.0F);
             float tiltZ = isLeft ? -16.0F : 16.0F;
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(SLASH_ARC_TEXTURE, false));
+            VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(SLASH_ARC_TEXTURE));
             drawSlashDisc(poseStack, vc, bodyYaw, 0.0F, 3.8F, -0.70F, tiltZ, spinDeg, 7.6F, a, !isLeft);
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && stateSec >= 0.45F && stateSec <= 3.25F) {
             float pulse = 0.65F + 0.35F * Math.abs(Mth.sin((stateSec - 0.45F) * (float) Math.PI / 0.55F));
             int a = Mth.clamp((int) (pulse * 230.0F), 0, 255);
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(ELEC_BURST_TEXTURE, false));
+            VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(ELEC_BURST_TEXTURE));
             poseStack.pushPose();
             poseStack.translate(0.0D, 6.2D, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
@@ -378,11 +373,6 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             vc.addVertex(mat,  s,  s,  0.003F).setColor(255, 225, 255, a).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
             vc.addVertex(mat,  s, -s,  0.003F).setColor(255, 225, 255, a).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
             vc.addVertex(mat, -s, -s,  0.003F).setColor(255, 225, 255, a).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
-
-            vc.addVertex(mat,  s,  s, -0.003F).setColor(255, 225, 255, a).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-            vc.addVertex(mat, -s,  s, -0.003F).setColor(255, 225, 255, a).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-            vc.addVertex(mat, -s, -s, -0.003F).setColor(255, 225, 255, a).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-            vc.addVertex(mat,  s, -s, -0.003F).setColor(255, 225, 255, a).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
             poseStack.popPose();
         }
     }
@@ -403,11 +393,6 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         vc.addVertex(mat,  r,  0.003F, -r).setColor(255, 220, 255, alpha).setUv(1.0F, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
         vc.addVertex(mat,  r,  0.003F,  r).setColor(255, 220, 255, alpha).setUv(1.0F, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
         vc.addVertex(mat, -r,  0.003F,  r).setColor(255, 220, 255, alpha).setUv(0.0F, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
-
-        vc.addVertex(mat,  r, -0.003F, -r).setColor(255, 220, 255, alpha).setUv(1.0F, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vc.addVertex(mat, -r, -0.003F, -r).setColor(255, 220, 255, alpha).setUv(0.0F, v0).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vc.addVertex(mat, -r, -0.003F,  r).setColor(255, 220, 255, alpha).setUv(0.0F, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vc.addVertex(mat,  r, -0.003F,  r).setColor(255, 220, 255, alpha).setUv(1.0F, v1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
         poseStack.popPose();
     }
 
@@ -428,7 +413,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         Vec3 tele = entity.getSyncedTelegraphPos();
         poseStack.pushPose();
         poseStack.translate(tele.x - ex, tele.y - ey, tele.z - ez);
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(STRIKE_PILLAR_TEXTURE, false));
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(STRIKE_PILLAR_TEXTURE));
         float halfW = 2.6F * (0.85F + 0.35F * (1.0F - fade));
         float h = 14.0F;
         for (int p = 0; p < 2; p++) {
@@ -440,11 +425,6 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             vc.addVertex(mat,  halfW, 0.0F, 0.0F).setColor(255, 230, 255, alpha).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
             vc.addVertex(mat,  halfW, h,    0.0F).setColor(255, 230, 255, alpha).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
             vc.addVertex(mat, -halfW, h,    0.0F).setColor(255, 230, 255, alpha).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
-
-            vc.addVertex(mat,  halfW, 0.0F, 0.0F).setColor(255, 230, 255, alpha).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-            vc.addVertex(mat, -halfW, 0.0F, 0.0F).setColor(255, 230, 255, alpha).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-            vc.addVertex(mat, -halfW, h,    0.0F).setColor(255, 230, 255, alpha).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-            vc.addVertex(mat,  halfW, h,    0.0F).setColor(255, 230, 255, alpha).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
             poseStack.popPose();
         }
         poseStack.popPose();

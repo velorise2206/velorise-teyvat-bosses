@@ -63,7 +63,7 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         }
 
         // Pass 2: 4 corner anchor spires (8-frame crackling Electro flipbook emissive)
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM_FRAMES[frame], false));
+        VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM_FRAMES[frame]));
         for (int i = 0; i < 4; i++) {
             poseStack.pushPose();
             poseStack.translate(corners[i][0], 0.0D, corners[i][1]);
@@ -75,7 +75,7 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         }
 
         // Pass 3: 4 towering crackling jagged Electro lightning walls (double-sided)
-        VertexConsumer bvc = buffer.getBuffer(RenderType.entityTranslucentEmissive(BOLT, false));
+        VertexConsumer bvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(BOLT));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
         float h = 4.6F;
@@ -101,7 +101,7 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         // Pass 4: Inazuma Electro Seal on cage floor + corner frame
         ElementalSigilRenderer.renderElementalSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
                 r * 1.05F, 0.03F, age * 0.05F, 198, 92, 255, 0.72F, false);
-        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         float rIn = r - 0.28F;
         for (int i = 0; i < 4; i++) {
             float x0 = corners[i][0], z0 = corners[i][1];

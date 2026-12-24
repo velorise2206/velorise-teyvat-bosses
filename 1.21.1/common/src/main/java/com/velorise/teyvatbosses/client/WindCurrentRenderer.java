@@ -31,7 +31,7 @@ public class WindCurrentRenderer extends EntityRenderer<WindCurrentEntity> {
         int maxLife = entity.getMaxLife();
         float fade = t < 15.0F ? t / 15.0F : (t > maxLife - 20.0F ? Math.max(0.0F, (maxLife - t) / 20.0F) : 1.0F);
 
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         Matrix4f m = poseStack.last().pose();
 
         // 1. Ground updraft base ring

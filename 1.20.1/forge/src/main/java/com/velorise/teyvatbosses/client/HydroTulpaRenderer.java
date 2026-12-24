@@ -334,7 +334,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 : 0.78F + 0.14F * Mth.sin(clientSec * 3.5F);
         int alpha = Mth.clamp((int) (pulse * 255.0F), 170, 255);
         int rgb = entity.isEnhanced() ? 0xCCF9FF : 0x7CEBFF;
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ((((alpha << 24) | rgb) >> 16) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >> 8) & 0xFF) / 255.0F, (((alpha << 24) | rgb) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >>> 24) & 0xFF) / 255.0F);
         renderRealBossWeapons(entity, poseStack, buffer, bodyLight, overlay, clientSec, alpha, rgb);
         poseStack.popPose();
@@ -342,7 +342,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         // 3D Eye Glint Star telegraph before major strikes (Ruin Guard style)
         float glint = computeEyeGlintIntensity(animState, stateTicks);
         if (glint > 0.02F && !hiddenInDive) {
-            VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
             Vec3 eyeFwd = Vec3.directionFromRotation(0.0F, bodyYaw).scale(1.05D * renderScale);
             GenshinVfxHelper.drawBillboardFlare(
                     poseStack, flareVc, eyeFwd.x, 2.55D * renderScale, eyeFwd.z,
@@ -404,7 +404,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             spearModel.vortex_ring.zRot = clientSec * 9.5F;
             VertexConsumer spearVc = buffer.getBuffer(RenderType.entityCutoutNoCull(SPEAR_TEXTURE));
             spearModel.renderToBuffer(poseStack, spearVc, bodyLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
-            VertexConsumer spearEmVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(SPEAR_EMISSIVE_TEXTURE, false));
+            VertexConsumer spearEmVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(SPEAR_EMISSIVE_TEXTURE));
             int emArgb = (alpha << 24) | rgb;
             spearModel.renderToBuffer(poseStack, spearEmVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     ((emArgb >> 16) & 0xFF) / 255.0F, ((emArgb >> 8) & 0xFF) / 255.0F, (emArgb & 0xFF) / 255.0F, ((emArgb >>> 24) & 0xFF) / 255.0F);
@@ -777,7 +777,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             boolean sw1 = (t >= 34.0F && t <= 48.0F);
             boolean sw2 = (t >= 56.0F && t <= 70.0F);
             if (sw1 || sw2) {
-                VertexConsumer slashVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SLASH_EROSION_TEX, false));
+                VertexConsumer slashVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
                 if (sw1) {
                     float p = (t - 34.0F) / 14.0F;
                     float sweep = 0.55F * p + 0.45F * GenshinVfxHelper.easeOutExpo(p);
@@ -799,7 +799,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             boolean s1 = (t >= 26.5F && t <= 40.5F);
             boolean s2 = (t >= 54.5F && t <= 70.5F);
             if (s1 || s2) {
-                VertexConsumer slashVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SLASH_EROSION_TEX, false));
+                VertexConsumer slashVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
                 if (s1) {
                     float p = (t - 26.5F) / 14.0F;
                     float rad = enh ? 7.4F : 6.2F;
@@ -833,7 +833,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 || (st == HydroTulpaEntity.STATE_ABSORB_INTERRUPTED && t >= 0.0F && t <= 16.0F);
 
         if (needsSkirt) {
-            VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
+            VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
             if (st == HydroTulpaEntity.STATE_DORMANT) {
                 float wave = (clientSec * 0.65F) % 1.0F;
                 float r = 0.9F + wave * 2.5F;
@@ -906,7 +906,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                         Mth.lerp(partialTicks, half.zo, half.getZ())
                 );
                 Vec3 relTarget = halfPos.subtract(entityPos);
-                VertexConsumer beamVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.BEAM_FLOW_TEX, false));
+                VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.BEAM_FLOW_TEX));
                 float w = 0.34F + 0.07F * Mth.sin(clientSec * 18.0F);
                 GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, new Vec3(0.0D, 4.4D, 0.0D), relTarget, w, -clientSec * 2.2F, 70, 215, 255, 225);
                 GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, new Vec3(0.0D, 4.4D, 0.0D), relTarget, w * 0.45F, -clientSec * 3.4F, 225, 252, 255, 250);
@@ -921,7 +921,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
             float fp = (st == HydroTulpaEntity.STATE_FIST_STRIKE) ? (t - 26.0F) / 7.0F : (t - 86.0F) / 8.0F;
             float sz = (st == HydroTulpaEntity.STATE_FIST_STRIKE) ? 2.4F : (enh ? 3.8F : 3.0F);
-            VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
             GenshinVfxHelper.drawBillboardFlare(
                     poseStack, flareVc, rel.x, 0.85D, rel.z,
                     sz * (1.0F - fp * 0.4F), fp * 85.0F,

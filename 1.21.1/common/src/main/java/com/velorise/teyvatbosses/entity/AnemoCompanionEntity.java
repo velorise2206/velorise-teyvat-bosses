@@ -52,7 +52,7 @@ import java.util.UUID;
  */
 public class AnemoCompanionEntity extends Mob {
     public static final int MAX_CUBES = 8;
-    private static final int FIRE_INTERVAL_TICKS = 11;
+    private static final int FIRE_INTERVAL_TICKS = 22;
     private static final int RECHARGE_PER_CUBE_TICKS = 22;
     private static final double ENGAGE_DETECT_RANGE = 20.0D;
     private static final double TELEPORT_DIST = 32.0D;
@@ -447,7 +447,7 @@ public class AnemoCompanionEntity extends Mob {
                 sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.55D, getZ(), 4, 0.28D, 0.28D, 0.28D, 0.03D);
                 if (nextShells >= MAX_CUBES) {
                     entityData.set(DATA_RECHARGING, false);
-                    fireCooldown = 6;
+                    fireCooldown = 12;
                 }
             }
             return;

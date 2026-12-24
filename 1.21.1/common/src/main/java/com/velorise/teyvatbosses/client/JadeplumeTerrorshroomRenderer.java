@@ -294,7 +294,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             default -> 0xFFFFFF;
         };
         int emissiveColor = (alpha << 24) | rgb;
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
         poseStack.popPose();
 
@@ -429,7 +429,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         // 1. Spawn Roar expanding Dendro pulse
         if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && ticks >= 22.0F && ticks <= 38.0F) {
             float p = (ticks - 22.0F) / 16.0F;
-            drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), 0.0D, 0.14D, 0.0D, 1.2F + p * 6.5F, 0.55F, vr, vg, vb, (int) ((1.0F - p) * 220));
+            drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), 0.0D, 0.14D, 0.0D, 1.2F + p * 6.5F, 0.55F, vr, vg, vb, (int) ((1.0F - p) * 220));
         }
 
         // 2. Volatile Spore Cloud unified RED telegraph + triple expanding detonation shockwaves
@@ -441,7 +441,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             for (float blastTick : new float[]{96.0F, 104.0F, 112.0F}) {
                 if (ticks >= blastTick && ticks <= blastTick + 14.0F) {
                     float p = (ticks - blastTick) / 14.0F;
-                    drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), ox, oy + 0.16D, oz, 1.4F + p * 8.4F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                    drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), ox, oy + 0.16D, oz, 1.4F + p * 8.4F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 235));
                 }
             }
         }
@@ -457,15 +457,15 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             }
             if (ticks >= 15.0F && ticks <= 27.0F) {
                 float p = (ticks - 15.0F) / 12.0F;
-                drawDendroSlashArc(poseStack, buffer.getBuffer(RenderType.lightning()), bodyYaw + p * 260.0F, 5.4F, 1.35F, 190.0F, vr, vg, vb, (int) ((1.0F - p) * 225));
+                drawDendroSlashArc(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), bodyYaw + p * 260.0F, 5.4F, 1.35F, 190.0F, vr, vg, vb, (int) ((1.0F - p) * 225));
             }
             if (ticks >= 45.0F && ticks <= 57.0F) {
                 float p = (ticks - 45.0F) / 12.0F;
-                drawDendroSlashArc(poseStack, buffer.getBuffer(RenderType.lightning()), lockedYaw - 65.0F + p * 130.0F, 5.6F, 1.55F, 150.0F, vr, vg, vb, (int) ((1.0F - p) * 230));
+                drawDendroSlashArc(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), lockedYaw - 65.0F + p * 130.0F, 5.6F, 1.55F, 150.0F, vr, vg, vb, (int) ((1.0F - p) * 230));
             }
             if (ticks >= 90.0F && ticks <= 106.0F) {
                 float p = (ticks - 90.0F) / 16.0F;
-                drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), ox, oy + 0.15D, oz, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
+                drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), ox, oy + 0.15D, oz, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
             }
         }
 
@@ -478,7 +478,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             for (float launchTick : new float[]{24.0F, 90.0F}) {
                 if (ticks >= launchTick && ticks <= launchTick + 10.0F) {
                     float p = (ticks - launchTick) / 10.0F;
-                    drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), 0.0D, 0.14D, 0.0D, 1.0F + p * 3.8F, 0.42F, vr, vg, vb, (int) ((1.0F - p) * 200));
+                    drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), 0.0D, 0.14D, 0.0D, 1.0F + p * 3.8F, 0.42F, vr, vg, vb, (int) ((1.0F - p) * 200));
                 }
             }
         }
@@ -505,7 +505,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                     float p = (ticks - pt) / 9.0F;
                     float dir = (i % 2 == 0) ? 1.0F : -1.0F;
                     float r = (i == 3) ? 6.2F : 5.2F;
-                    drawDendroSlashArc(poseStack, buffer.getBuffer(RenderType.lightning()), lockedYaw - dir * 55.0F + dir * p * 110.0F, r, 1.45F, 130.0F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                    drawDendroSlashArc(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), lockedYaw - dir * 55.0F + dir * p * 110.0F, r, 1.45F, 130.0F, vr, vg, vb, (int) ((1.0F - p) * 235));
                 }
             }
         }
@@ -513,7 +513,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         // 6. Proliferating Spores scorched burst ring
         if (st == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && ticks >= 1.0F && ticks <= 18.0F) {
             float p = (ticks - 1.0F) / 17.0F;
-            drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), 0.0D, 0.14D, 0.0D, 1.0F + p * 5.0F, 0.48F, 255, 145, 55, (int) ((1.0F - p) * 225));
+            drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), 0.0D, 0.14D, 0.0D, 1.0F + p * 5.0F, 0.48F, 255, 145, 55, (int) ((1.0F - p) * 225));
         }
     }
 

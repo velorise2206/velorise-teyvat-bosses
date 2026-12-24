@@ -52,14 +52,14 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
         // 2. Synchronized textured conical Hydro slam burst right when the lance impales the ground
         if (age >= impactTick && age <= impactTick + 18.0F) {
             float p = (age - impactTick) / 18.0F;
-            VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
+            VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
             GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.4F, 4.8F, p);
         }
 
         // 3. Impact star flare right at slam hit-frame
         if (age >= impactTick && age <= impactTick + 8.0F) {
             float fp = (age - impactTick) / 8.0F;
-            VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
             GenshinVfxHelper.drawBillboardFlare(
                     poseStack, flareVc, 0.0D, 1.4D, 0.0D,
                     3.2F * (1.0F - fp * 0.4F), fp * 90.0F,
@@ -110,9 +110,9 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
         poseStack.translate(0.0D, dropY, 0.0D);
         poseStack.scale(-scale, -scale, scale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
-        VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? RenderType.entityTranslucent(TEX) : RenderType.entityCutoutNoCull(TEX));
+        VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? TeyvatVfxRenderTypes.vfxTranslucentNoDepth(TEX) : RenderType.entityCutoutNoCull(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, bodyArgb);
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
+        VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM));
         model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emArgb);
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

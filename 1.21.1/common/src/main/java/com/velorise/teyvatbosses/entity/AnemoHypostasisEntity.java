@@ -256,17 +256,19 @@ public class AnemoHypostasisEntity extends Monster {
             return false;
         }
         if (returnHelper.isHardReset()) return false;
-        if (!level().isClientSide() && returnHelper.isActive() && source.getEntity() instanceof LivingEntity attacker && isValidCombatTarget(attacker)) {
-            returnHelper.reset();
-            setTarget(attacker);
-        }
-        if (st == STATE_DORMANT && !level().isClientSide()) {
-            if (source.getEntity() instanceof LivingEntity attacker && isValidCombatTarget(attacker)) {
+        if (!level().isClientSide()) {
+            LivingEntity attacker = BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
+            if (attacker != null) {
+                if (returnHelper.isActive()) {
+                    returnHelper.reset();
+                }
                 setLastHurtByMob(attacker);
                 setTarget(attacker);
             }
-            awaken((ServerLevel) level());
-            return false;
+            if (st == STATE_DORMANT) {
+                awaken((ServerLevel) level());
+                return false;
+            }
         }
         // Canon Hypostasis mechanic: Invulnerable while protected by the 8 outer shell cubes!
         if (st != STATE_VULNERABLE && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
@@ -900,4 +902,16 @@ public class AnemoHypostasisEntity extends Monster {
     public AABB getBoundingBoxForCulling() {
         return super.getBoundingBoxForCulling().inflate(8.5D);
     }
+
+    @Override
+    public boolean isPushedByFluid() { return false; }
+
+    @Override
+    public void push(Entity entity) {}
+
+    @Override
+    public void push(double x, double y, double z) {}
+
+    @Override
+    protected void doPush(Entity entity) {}
 }

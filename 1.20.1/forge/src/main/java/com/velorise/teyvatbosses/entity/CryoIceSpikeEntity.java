@@ -181,7 +181,7 @@ public class CryoIceSpikeEntity extends Entity {
             double dz = e.getZ() - getZ();
             if (dx * dx + dz * dz <= hitR * hitR) {
                 StavesElementBridge.dealElementalDamage(e, owner, "CRYO", damage, 1.0F, false, 0.28F);
-                if (mode == MODE_PILLAR) {
+                if (mode == MODE_PILLAR && !BossPhysicsHelper.isBossEntity(e)) {
                     e.setDeltaMovement(e.getDeltaMovement().x * 0.4D, 0.44D, e.getDeltaMovement().z * 0.4D);
                     e.hurtMarked = true;
                 }

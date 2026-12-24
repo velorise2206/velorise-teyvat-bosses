@@ -62,7 +62,7 @@ public class ThunderStrikeProbeRenderer extends EntityRenderer<ThunderStrikeProb
             poseStack.scale(-1.0F, -1.0F, 1.0F);
             poseStack.translate(0.0D, -1.501D, 0.0D);
             model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityCutoutNoCull(curTex)), bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-            model.renderToBuffer(poseStack, buffer.getBuffer(RenderType.entityTranslucentEmissive(curEm, false)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+            model.renderToBuffer(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(curEm)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             poseStack.popPose();
         }
 
@@ -75,7 +75,7 @@ public class ThunderStrikeProbeRenderer extends EntityRenderer<ThunderStrikeProb
         }
         if (pillarFade > 0.03F) {
             int alpha = Mth.clamp((int) (pillarFade * 255.0F), 0, 255);
-            VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(PILLAR, false));
+            VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(PILLAR));
             float halfW = 2.5F * (0.85F + 0.35F * (1.0F - pillarFade));
             float h = 13.5F;
             for (int p = 0; p < 2; p++) {
@@ -87,11 +87,6 @@ public class ThunderStrikeProbeRenderer extends EntityRenderer<ThunderStrikeProb
                 vc.addVertex(mat,  halfW, 0.0F, 0.0F).setColor(255, 232, 255, alpha).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
                 vc.addVertex(mat,  halfW, h,    0.0F).setColor(255, 232, 255, alpha).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
                 vc.addVertex(mat, -halfW, h,    0.0F).setColor(255, 232, 255, alpha).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, 1.0F);
-
-                vc.addVertex(mat,  halfW, 0.0F, 0.0F).setColor(255, 232, 255, alpha).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-                vc.addVertex(mat, -halfW, 0.0F, 0.0F).setColor(255, 232, 255, alpha).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-                vc.addVertex(mat, -halfW, h,    0.0F).setColor(255, 232, 255, alpha).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
-                vc.addVertex(mat,  halfW, h,    0.0F).setColor(255, 232, 255, alpha).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 0.0F, -1.0F);
                 poseStack.popPose();
             }
         }

@@ -107,6 +107,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private float yawAngularVel = 0.0F;
     private boolean spawnYawSaved = false;
     private boolean awakened = false;
+    private static final int SUBDUED_DESPAWN_TICKS = 6000;
+    private int subduedTicks = 0;
     private int attackCooldown = 30;
     private int lastAttackState = -1;
     private int furyGauge = 0; // 0..100 -> triggers Activated Fury at 100
@@ -339,6 +341,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         LivingEntity attacker = resolveAttacker(source);
         if (attacker != null && !DeviceEnergyHelper.isIncapacitatedNonThreat(attacker)) {
             returnHelper.reset();
+            setLastHurtByMob(attacker);
             setTarget(attacker);
         }
 
@@ -362,6 +365,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     private void enterSubduedState() {
         setHealth(1.0F);
+        subduedTicks = 0;
         setAnimState(STATE_SUBDUED);
         setElementalState(ELEMENTAL_NORMAL);
         furyGauge = 0;
@@ -448,10 +452,19 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
 
         if (getAnimState() == STATE_SUBDUED) {
+            getNavigation().stop();
             setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
             BossReturnHomeHelper.clearBossBar(bossEvent);
             entityData.set(DATA_HAS_TARGET, false);
             entityData.set(DATA_STATE_TICKS, getStateTicks() + 1);
+            subduedTicks++;
+            if (subduedTicks >= SUBDUED_DESPAWN_TICKS) {
+                sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.NEUTRAL, 1.1F, 0.85F);
+                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 1.2D, getZ(), 24, 1.3D, 0.7D, 1.3D, 0.05D);
+                sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.4D, getZ(), 20, 1.2D, 0.7D, 1.2D, 0.04D);
+                discard();
+                return;
+            }
             if (tickCount % 25 == 0) {
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.0D, getZ(), 2, 0.8D, 0.4D, 0.8D, 0.02D);
             }
@@ -587,8 +600,15 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             }
         } else {
             getNavigation().stop();
+            Vec3 dm = getDeltaMovement();
+            double nx = Math.abs(dm.x) < 0.01D ? 0.0D : dm.x * 0.32D;
+            double nz = Math.abs(dm.z) < 0.01D ? 0.0D : dm.z * 0.32D;
+            setDeltaMovement(nx, dm.y, nz);
         }
 
+        if (dist <= 5.6D && attackCooldown > 14) {
+            attackCooldown--;
+        }
         if (attackCooldown > 0) {
             attackCooldown--;
             return;
@@ -923,6 +943,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     private void tickExhaustedStun(ServerLevel sl, int ticks) {
+        getNavigation().stop();
+        setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
         setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
         if (ticks % 16 == 0) {
             sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.2D, getZ(), 4, 0.7D, 0.3D, 0.7D, 0.02D);
@@ -1043,16 +1065,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     @Nullable
     private LivingEntity resolveAttacker(DamageSource source) {
-        Entity direct = source.getEntity();
-        if (direct instanceof LivingEntity le) {
-            if (isValidCombatTarget(le)) return le;
-            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
-        }
-        Entity immediate = source.getDirectEntity();
-        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
-            return le;
-        }
-        return null;
+        return BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
     }
 
     @Nullable
@@ -1163,6 +1176,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean("Subdued", getAnimState() == STATE_SUBDUED);
+        tag.putInt("SubduedTicks", subduedTicks);
         tag.putBoolean("BlossomSpawned", blossomSpawned);
         super.addAdditionalSaveData(tag);
         if (arenaHome != null) {
@@ -1178,6 +1192,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         blossomSpawned = tag.getBoolean("BlossomSpawned");
+        subduedTicks = tag.getInt("SubduedTicks");
         if (tag.getBoolean("Subdued")) {
             entityData.set(DATA_ANIM_STATE, STATE_SUBDUED);
             bossEvent.setVisible(false);
@@ -1190,4 +1205,19 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         furyGauge = tag.getInt("FuryGauge");
         setElementalState(tag.getInt("ElementalState"));
     }
+
+    @Override
+    public boolean isPushedByFluid() { return false; }
+
+    @Override
+    public void push(Entity entity) {}
+
+    @Override
+    public void push(double x, double y, double z) {}
+
+    @Override
+    protected void doPush(Entity entity) {}
+
+    @Override
+    public void knockback(double strength, double x, double z) {}
 }

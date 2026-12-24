@@ -1038,8 +1038,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                     if (e.hurt(src, 36.0F)) hitAny = true;
                     Vec3 push = new Vec3(dx, 0.0D, dz);
                     if (push.lengthSqr() > 1e-4D) push = push.normalize().scale(0.85D);
-                    e.setDeltaMovement(push.x, 0.96D, push.z);
-                    e.hurtMarked = true;
+                    BossPhysicsHelper.applyKnockbackImpulse(e, push.x, 0.96D, push.z, false);
                 }
                 if (hitAny) rechargeMissileAmmo(sl, 2);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1.8F, 0.54F);

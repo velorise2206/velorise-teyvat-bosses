@@ -255,7 +255,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
         model.renderToBuffer(poseStack, vc, packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
         emissiveModel.copyPoseFrom(model);
-        VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
 
         // Emissive Cryo Weakpoint Core Aura (Root Core vs Corolla Core)
@@ -318,7 +318,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         poseStack.translate(corePos.x, barY, corePos.z);
         poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
         Matrix4f mat = poseStack.last().pose();
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(CORE_BAR_TEX, false));
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(CORE_BAR_TEX));
 
         float halfW = 0.72F;
         float halfH = 0.058F;
@@ -383,7 +383,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         // Opaque solid 3D faceted crystal core + emissive glow overlay
         VertexConsumer solidVc = bufferSource.getBuffer(RenderType.entityCutout(CORE_TEXTURE));
         coreModel.renderToBuffer(poseStack, solidVc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
-        VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(CORE_EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(CORE_EMISSIVE_TEXTURE));
         coreEmissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         poseStack.popPose();
     }
@@ -437,9 +437,9 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             Matrix4f pm = poseStack.last().pose();
             int aBase = Mth.clamp((int) (145 * fade), 0, 255);
             int aEm = Mth.clamp((int) (115 * fade * pulse), 0, 255);
-            VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(FROST_PATCH_TEX));
+            VertexConsumer baseVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxTranslucentNoDepth(FROST_PATCH_TEX));
             emitFrostGroundQuad(baseVc, pm, outerR, 0.0F, 225, 246, 255, aBase);
-            VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FROST_PATCH_TEX, false));
+            VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FROST_PATCH_TEX));
             emitFrostGroundQuad(emVc, pm, outerR * 0.96F, 0.015F, 175, 236, 255, aEm);
             poseStack.popPose();
             renderFloatingRingSnowflakes(poseStack, bufferSource, 3.0F, outerR * 0.92F, 0.0F, Mth.TWO_PI, 16, liveTime, fade, 73);
@@ -475,7 +475,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             float fade = prog < 0.15F ? prog / 0.15F : (prog > 0.78F ? (1.0F - prog) / 0.22F : 1.0F);
             float leadDeg = yaw + 48.0F - prog * 410.0F; // EXACTLY follows stem_1.yRot!
             // Trail trails BEHIND decreasing leadDeg -> trailSign = +1.0F
-            drawSweepingCrescent(poseStack, bufferSource.getBuffer(RenderType.lightning()),
+            drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()),
                     leadDeg, 140.0F, 1.0F, 5.0F, 8.6F, 1.05F, fade);
         } else if (anim == CryoRegisvineEntity.ANIM_HALF_FLAIL_COMBO) {
             // Strike 1 (t=13..22): stem_1.yRot sweeps +98 -> -106 (DECREASING yaw!)
@@ -483,7 +483,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
                 float prog = Mth.clamp((t - 13.0F) / 9.0F, 0.0F, 1.0F);
                 float fade = 1.0F - Math.abs(prog - 0.5F) * 1.6F;
                 float leadDeg = yaw + 95.0F - prog * 195.0F;
-                drawSweepingCrescent(poseStack, bufferSource.getBuffer(RenderType.lightning()),
+                drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()),
                         leadDeg, 105.0F, 1.0F, 4.8F, 8.4F, 1.15F, Mth.clamp(fade, 0.0F, 1.0F));
             }
             // Strike 2 (t=29..38): stem_1.yRot sweeps -98 -> +102 (INCREASING yaw!)
@@ -491,7 +491,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
                 float prog = Mth.clamp((t - 29.0F) / 9.0F, 0.0F, 1.0F);
                 float fade = 1.0F - Math.abs(prog - 0.5F) * 1.6F;
                 float leadDeg = yaw - 95.0F + prog * 195.0F;
-                drawSweepingCrescent(poseStack, bufferSource.getBuffer(RenderType.lightning()),
+                drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()),
                         leadDeg, 105.0F, -1.0F, 4.8F, 8.4F, 1.15F, Mth.clamp(fade, 0.0F, 1.0F));
             }
         }
@@ -573,7 +573,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
 
             if (t >= 6.0F && t < 16.0F) {
                 float charge = (t - 6.0F) / 10.0F;
-                VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+                VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FLARE_TEXTURE));
                 drawTexturedFlare(flareVc, identity, rayR[0], 0.35F + 0.85F * charge, t * 0.25F, 240);
                 drawTexturedFlare(flareVc, identity, rayL[0], 0.35F + 0.85F * charge, -t * 0.25F, 240);
             } else if (t >= 16.0F && t <= 33.0F) {
@@ -582,7 +582,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
                 drawTexturedGroundedBeam(bufferSource, identity, rayL[0], rayL[1], 16.5D, 0.22F * fade, 0.56F * fade, -t);
             } else if (t > 33.0F && t < 38.0F) {
                 float charge = (t - 33.0F) / 5.0F;
-                VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+                VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FLARE_TEXTURE));
                 drawTexturedFlare(flareVc, identity, rayR[0], 0.45F + 0.65F * charge, t * 0.32F, 245);
                 drawTexturedFlare(flareVc, identity, rayL[0], 0.45F + 0.65F * charge, -t * 0.32F, 245);
             } else if (t >= 38.0F && t <= 55.0F) {
@@ -594,7 +594,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             Vec3[] ray = sampleBoneRay(model, poseStack, CHAIN_ROTARY);
             if (t >= 6.0F && t < 16.0F) {
                 float charge = (t - 6.0F) / 10.0F;
-                VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+                VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FLARE_TEXTURE));
                 drawTexturedFlare(flareVc, identity, ray[0], 0.55F + 1.25F * charge, t * 0.28F, 250);
             } else if (t >= 16.0F && t <= 86.0F) {
                 float fade = (t < 19.0F) ? (t - 16.0F) / 3.0F : (t > 81.0F ? Math.max(0.0F, (86.0F - t) / 5.0F) : 1.0F);
@@ -621,13 +621,13 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         float pulse = 1.0F + 0.10F * Mth.sin(time * 0.85F);
 
         // Acquire BEAM buffer ONLY, finish all beam layers before switching RenderType!
-        VertexConsumer beamVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(BEAM_TEXTURE, false));
+        VertexConsumer beamVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(BEAM_TEXTURE));
         drawTexturedBeamTube(beamVc, mat, origin, end, right, up, coreR * pulse, 6, time * 0.16F, -time * 0.22F, vTiles, 245, 253, 255, 255);
         drawTexturedBeamTube(beamVc, mat, origin, end, right, up, sheathR * (0.94F + 0.08F * Mth.cos(time * 0.65F)), 8, -time * 0.11F, -time * 0.14F, vTiles * 0.75F, 125, 228, 255, 195);
         drawTexturedBeamCross(beamVc, mat, origin, end, right, up, sheathR * 1.48F, time * 0.09F, -time * 0.18F, vTiles * 0.9F, 175, 244, 255, 175);
 
         // Now safely switch to FLARE buffer for muzzle & ground impact starbursts!
-        VertexConsumer flareVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FLARE_TEXTURE, false));
+        VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FLARE_TEXTURE));
         drawTexturedFlare(flareVc, mat, origin, sheathR * 1.9F, time * 0.24F, 240);
         drawTexturedFlare(flareVc, mat, end, sheathR * 2.5F, -time * 0.30F, 255);
     }
@@ -739,10 +739,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             v(vc, mat, c0 * rOut, 0.0F, s0 * rOut, r, g, bl, al);
             v(vc, mat, c1 * rOut, 0.0F, s1 * rOut, r, g, bl, al);
             v(vc, mat, c1 * rIn, 0.0F, s1 * rIn, r, g, bl, al);
-            v(vc, mat, c1 * rIn, 0.0F, s1 * rIn, r, g, bl, al);
-            v(vc, mat, c1 * rOut, 0.0F, s1 * rOut, r, g, bl, al);
-            v(vc, mat, c0 * rOut, 0.0F, s0 * rOut, r, g, bl, al);
-            v(vc, mat, c0 * rIn, 0.0F, s0 * rIn, r, g, bl, al);
         }
     }
 
@@ -752,10 +748,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         tv(vc, mat, -r, y,  r, 0.0F, 1.0F, cr, cg, cb, alpha);
         tv(vc, mat,  r, y,  r, 1.0F, 1.0F, cr, cg, cb, alpha);
         tv(vc, mat,  r, y, -r, 1.0F, 0.0F, cr, cg, cb, alpha);
-        tv(vc, mat,  r, y, -r, 1.0F, 0.0F, cr, cg, cb, alpha);
-        tv(vc, mat,  r, y,  r, 1.0F, 1.0F, cr, cg, cb, alpha);
-        tv(vc, mat, -r, y,  r, 0.0F, 1.0F, cr, cg, cb, alpha);
-        tv(vc, mat, -r, y, -r, 0.0F, 0.0F, cr, cg, cb, alpha);
     }
 
     private static void renderTexturedFrostRingArc(PoseStack poseStack, MultiBufferSource bufferSource,
@@ -766,9 +758,9 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         Matrix4f mat = poseStack.last().pose();
         int aBase = Mth.clamp((int) (210 * fade), 0, 255);
         int aEm = Mth.clamp((int) (155 * fade * pulse), 0, 255);
-        VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(FROST_RING_TEX));
+        VertexConsumer baseVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxTranslucentNoDepth(FROST_RING_TEX));
         emitFrostRingStrip(baseVc, mat, rIn, rOut, startRad, arcRad, uTiles, segs, 0.0F, 222, 246, 255, aBase);
-        VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FROST_RING_TEX, false));
+        VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FROST_RING_TEX));
         emitFrostRingStrip(emVc, mat, rIn, rOut, startRad, arcRad, uTiles, segs, 0.016F, 168, 234, 255, aEm);
         poseStack.popPose();
     }
@@ -790,10 +782,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             tv(vc, mat, dx0 * rOut, y, dz0 * rOut, u0, 1.0F, cr, cg, cb, alpha);
             tv(vc, mat, dx1 * rOut, y, dz1 * rOut, u1, 1.0F, cr, cg, cb, alpha);
             tv(vc, mat, dx1 * rIn,  y, dz1 * rIn,  u1, 0.0F, cr, cg, cb, alpha);
-            tv(vc, mat, dx1 * rIn,  y, dz1 * rIn,  u1, 0.0F, cr, cg, cb, alpha);
-            tv(vc, mat, dx1 * rOut, y, dz1 * rOut, u1, 1.0F, cr, cg, cb, alpha);
-            tv(vc, mat, dx0 * rOut, y, dz0 * rOut, u0, 1.0F, cr, cg, cb, alpha);
-            tv(vc, mat, dx0 * rIn,  y, dz0 * rIn,  u0, 0.0F, cr, cg, cb, alpha);
         }
     }
 
@@ -801,7 +789,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
                                               float rIn, float rOut, float startRad, float arcRad,
                                               int count, float liveTime, float fade, int seed) {
         if (fade <= 0.04F || count <= 0) return;
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(SNOWFLAKE_GLINT_TEX, false));
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(SNOWFLAKE_GLINT_TEX));
         var cam = this.entityRenderDispatcher.cameraOrientation();
         for (int i = 0; i < count; i++) {
             float h = ((i * 73 + seed * 19) % 97) / 97.0F;

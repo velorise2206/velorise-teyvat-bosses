@@ -511,24 +511,24 @@ public class RuinGuardEntity extends Monster {
         int st = getBossState();
         if (st == STATE_DEATH) return false;
         if (returnHelper.isHardReset()) return false;
-        if (!level().isClientSide() && returnHelper.isActive() && source.getEntity() instanceof LivingEntity attacker && isValidCombatTarget(attacker)) {
-            returnHelper.reset();
-            setTarget(attacker);
-        }
-        if (st == STATE_AWAKEN) {
-            if (!level().isClientSide() && source.getEntity() instanceof LivingEntity attacker && isValidCombatTarget(attacker)) {
+        if (!level().isClientSide()) {
+            LivingEntity attacker = BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
+            if (attacker != null) {
+                if (returnHelper.isActive()) {
+                    returnHelper.reset();
+                }
                 setLastHurtByMob(attacker);
-                setTarget(attacker);
+                if (st == STATE_AWAKEN || st == STATE_DORMANT || !isValidCombatTarget(getTarget())) {
+                    setTarget(attacker);
+                }
             }
-            return false;
-        }
-        if (st == STATE_DORMANT && !level().isClientSide()) {
-            if (source.getEntity() instanceof LivingEntity attacker && isValidCombatTarget(attacker)) {
-                setLastHurtByMob(attacker);
-                setTarget(attacker);
+            if (st == STATE_AWAKEN) {
+                return false;
             }
-            awaken((ServerLevel) level());
-            return false;
+            if (st == STATE_DORMANT) {
+                awaken((ServerLevel) level());
+                return false;
+            }
         }
 
         // Exact 3D Eye & Back-Reactor Weakpoint Detection:
@@ -1096,6 +1096,9 @@ public class RuinGuardEntity extends Monster {
                 setDeltaMovement(cur.x * 0.35D, cur.y, cur.z * 0.35D);
             }
 
+            if (!shouldWalk && dist <= 5.2D && attackCooldown > 16) {
+                attackCooldown--;
+            }
             if (--attackCooldown <= 0) {
                 chooseNextAttack(sl, target, dist);
             }
@@ -1578,8 +1581,7 @@ public class RuinGuardEntity extends Monster {
                 e.hurt(sl.damageSources().mobAttack(this), TeyvatBossesConfig.scaleDamage("ruin_guard", dmg));
                 Vec3 push = new Vec3(dx, 0.0D, dz);
                 if (push.lengthSqr() > 1e-4D) push = push.normalize().scale(underground ? 0.55D : 1.15D);
-                e.setDeltaMovement(push.x, underground ? 1.02D : 0.78D, push.z);
-                e.hurtMarked = true;
+                BossPhysicsHelper.applyKnockbackImpulse(e, push.x, underground ? 1.02D : 0.78D, push.z, false);
             }
 
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.85F, 0.54F);
@@ -1774,33 +1776,41 @@ public class RuinGuardEntity extends Monster {
         }
     }
 
+    private static double horizDistToAABB(double ox, double oz, AABB bb) {
+        double cx = Mth.clamp(ox, bb.minX, bb.maxX);
+        double cz = Mth.clamp(oz, bb.minZ, bb.maxZ);
+        return Math.hypot(ox - cx, oz - cz);
+    }
+
     private void dealArcDamage(ServerLevel sl, double radius, float arcDeg, float dmg, double knockback) {
         Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
         double cosHalf = Math.cos(Math.toRadians(arcDeg * 0.5D));
-        AABB box = new AABB(getX() - radius, getY() - 0.5D, getZ() - radius,
-                getX() + radius, getY() + 4.2D, getZ() + radius);
+        double fx = getX() + forward.x * 1.65D;
+        double fz = getZ() + forward.z * 1.65D;
+        AABB box = new AABB(getX() - radius, getY() - 1.5D, getZ() - radius,
+                getX() + radius, getY() + 4.4D, getZ() + radius);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, this::isValidCombatTarget)) {
             Vec3 toE = new Vec3(e.getX() - getX(), 0.0D, e.getZ() - getZ());
             double d = toE.length();
-            if (d <= radius && (d < 1.2D || toE.normalize().dot(forward) >= cosHalf)) {
+            double edgeDist = horizDistToAABB(getX(), getZ(), e.getBoundingBox());
+            double frontEdgeDist = horizDistToAABB(fx, fz, e.getBoundingBox());
+            if (edgeDist <= radius && (edgeDist <= 2.65D || frontEdgeDist <= 2.25D || (d > 1.0E-4D && toE.normalize().dot(forward) >= cosHalf))) {
                 StavesElementBridge.dealElementalDamage(e, this, "PHYSICAL", dmg, 0.0F, true, 0.18F);
                 Vec3 push = d > 0.05D ? toE.normalize().scale(knockback) : forward.scale(knockback);
-                e.setDeltaMovement(push.x, 0.42D, push.z);
-                e.hurtMarked = true;
+                BossPhysicsHelper.applyKnockbackImpulse(e, push.x, 0.42D, push.z, false);
             }
         }
     }
 
     private void dealRadialDamage(ServerLevel sl, double radius, float dmg, double knockback, double lift) {
-        AABB box = new AABB(getX() - radius, getY() - 0.5D, getZ() - radius,
+        AABB box = new AABB(getX() - radius, getY() - 1.5D, getZ() - radius,
                 getX() + radius, getY() + 4.8D, getZ() + radius);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, this::isValidCombatTarget)) {
             Vec3 toE = new Vec3(e.getX() - getX(), 0.0D, e.getZ() - getZ());
-            if (toE.length() <= radius) {
+            if (horizDistToAABB(getX(), getZ(), e.getBoundingBox()) <= radius) {
                 StavesElementBridge.dealElementalDamage(e, this, "PHYSICAL", dmg, 0.0F, true, 0.20F);
                 Vec3 push = toE.lengthSqr() > 0.01D ? toE.normalize().scale(knockback) : new Vec3(0.0D, 0.0D, knockback);
-                e.setDeltaMovement(push.x, lift, push.z);
-                e.hurtMarked = true;
+                BossPhysicsHelper.applyKnockbackImpulse(e, push.x, lift, push.z, false);
             }
         }
     }
@@ -1887,4 +1897,7 @@ public class RuinGuardEntity extends Monster {
     public AABB getBoundingBoxForCulling() {
         return super.getBoundingBoxForCulling().inflate(5.0D);
     }
+
+    @Override
+    public boolean isPushedByFluid() { return false; }
 }

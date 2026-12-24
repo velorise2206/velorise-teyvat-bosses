@@ -57,7 +57,7 @@ public class ThunderElytraLayer<T extends LivingEntity, M extends EntityModel<T>
         // Pass 2: 0.11F inflated translucent emissive glow pass
         this.getParentModel().copyPropertiesTo(this.emissiveModel);
         this.emissiveModel.setupAnim(entity, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch);
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE, false));
+        VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE));
         this.emissiveModel.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         poseStack.popPose();
     }

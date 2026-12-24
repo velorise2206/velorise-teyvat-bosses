@@ -58,12 +58,12 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
                 );
                 Vec3 rel = entity.getImpactPos().subtract(lerpedEntityPos);
 
-                VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
+                VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
                 GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, rel.y, rel.z, burstRad, burstH, burstProg);
 
                 if (burstProg < 0.45F) {
                     float fp = burstProg / 0.45F;
-                    VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
+                    VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
                     GenshinVfxHelper.drawBillboardFlare(
                             poseStack, flareVc, rel.x, rel.y + 0.65D, rel.z,
                             (enh ? 2.4F : 1.7F) * (1.0F - fp * 0.45F), fp * 75.0F,
@@ -116,9 +116,9 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
         // Model tip points along -Z; rotate 180 deg around Y so the spearhead flies tip-first along +velocity
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.scale(-s, -s, s);
-        VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? RenderType.entityTranslucent(TEX) : RenderType.entityCutoutNoCull(TEX));
+        VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? TeyvatVfxRenderTypes.vfxTranslucentNoDepth(TEX) : RenderType.entityCutoutNoCull(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, bodyArgb);
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
+        VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM));
         model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emArgb);
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

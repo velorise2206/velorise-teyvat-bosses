@@ -43,7 +43,7 @@ public class RuinMissileRenderer extends EntityRenderer<RuinMissileProjectile> {
         drawBox(vc, poseStack.last(), -0.14F, -0.14F, -0.45F, 0.14F, 0.14F, 0.35F, packedLight);
 
         // Glowing amber thruster plume & nose core
-        VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         float r = 0.22F;
         float[][] pts = {{r, 0}, {0, r}, {-r, 0}, {0, -r}};
         for (int i = 0; i < 4; i++) {

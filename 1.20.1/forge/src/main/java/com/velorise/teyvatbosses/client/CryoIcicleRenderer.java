@@ -77,7 +77,7 @@ public class CryoIcicleRenderer extends EntityRenderer<CryoIcicleProjectile> {
         }
 
         // 2. Glowing emissive core + 2 crossing frost blade fins + trailing energy ring
-        VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         float cr = 0.095F;
         float[][] coreRing = { {0, cr}, {cr, 0}, {0, -cr}, {-cr, 0} };
         for (int i = 0; i < 4; i++) {

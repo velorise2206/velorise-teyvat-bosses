@@ -129,12 +129,6 @@ public final class GenshinVfxHelper {
             vfxVertex(vc, mat, s1 * rIn1,   yIn1,  c1 * rIn1,   u1, vMax, r, g, b, al1);
             vfxVertex(vc, mat, s1 * radius, yOut1, c1 * radius, u1, vMin, r, g, b, al1);
             vfxVertex(vc, mat, s0 * radius, yOut0, c0 * radius, u0, vMin, r, g, b, al0);
-
-            // Bottom face (double-sided)
-            vfxVertex(vc, mat, s0 * radius, yOut0, c0 * radius, u0, vMin, r, g, b, al0);
-            vfxVertex(vc, mat, s1 * radius, yOut1, c1 * radius, u1, vMin, r, g, b, al1);
-            vfxVertex(vc, mat, s1 * rIn1,   yIn1,  c1 * rIn1,   u1, vMax, r, g, b, al1);
-            vfxVertex(vc, mat, s0 * rIn0,   yIn0,  c0 * rIn0,   u0, vMax, r, g, b, al0);
         }
         poseStack.popPose();
     }
@@ -195,12 +189,6 @@ public final class GenshinVfxHelper {
             vfxVertex(vc, mat, c1 * rBottom, 0.0F,   s1 * rBottom, u1, 1.0F, r, g, b, alphaBottom);
             vfxVertex(vc, mat, c1 * rTop,    height, s1 * rTop,    u1, 0.0F, r, g, b, alphaTop);
             vfxVertex(vc, mat, c0 * rTop,    height, s0 * rTop,    u0, 0.0F, r, g, b, alphaTop);
-
-            // Inner face (double-sided)
-            vfxVertex(vc, mat, c0 * rTop,    height, s0 * rTop,    u0, 0.0F, r, g, b, alphaTop);
-            vfxVertex(vc, mat, c1 * rTop,    height, s1 * rTop,    u1, 0.0F, r, g, b, alphaTop);
-            vfxVertex(vc, mat, c1 * rBottom, 0.0F,   s1 * rBottom, u1, 1.0F, r, g, b, alphaBottom);
-            vfxVertex(vc, mat, c0 * rBottom, 0.0F,   s0 * rBottom, u0, 1.0F, r, g, b, alphaBottom);
         }
         poseStack.popPose();
     }
@@ -307,11 +295,6 @@ public final class GenshinVfxHelper {
         vfxVertex(vc, mat, ax1, ay1, az1, 1.0F, v0, r, g, bl, alpha);
         vfxVertex(vc, mat, bx1, by1, bz1, 1.0F, v1, r, g, bl, alpha);
         vfxVertex(vc, mat, bx0, by0, bz0, 0.0F, v1, r, g, bl, alpha);
-        // Back (double-sided)
-        vfxVertex(vc, mat, bx0, by0, bz0, 0.0F, v1, r, g, bl, alpha);
-        vfxVertex(vc, mat, bx1, by1, bz1, 1.0F, v1, r, g, bl, alpha);
-        vfxVertex(vc, mat, ax1, ay1, az1, 1.0F, v0, r, g, bl, alpha);
-        vfxVertex(vc, mat, ax0, ay0, az0, 0.0F, v0, r, g, bl, alpha);
     }
 
     /**
@@ -332,7 +315,7 @@ public final class GenshinVfxHelper {
     ) {
         float aScale = Mth.clamp(alphaScale, 0.0F, 1.0F);
         if (aScale <= 0.02F || radius <= 0.08F) return;
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxTelegraphColor());
         poseStack.pushPose();
         poseStack.translate(x, y + 0.09D, z);
         Matrix4f mat = poseStack.last().pose();
@@ -372,7 +355,7 @@ public final class GenshinVfxHelper {
             double x, double y, double z, float yawDeg, float radius, float halfAngleDeg, float progress
     ) {
         if (radius <= 0.08F) return;
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxTelegraphColor());
         poseStack.pushPose();
         poseStack.translate(x, y + 0.09D, z);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
@@ -421,7 +404,7 @@ public final class GenshinVfxHelper {
             double x, double y, double z, float yawDeg, float halfWidth, float length, float progress
     ) {
         if (halfWidth <= 0.05F || length <= 0.1F) return;
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxTelegraphColor());
         poseStack.pushPose();
         poseStack.translate(x, y + 0.09D, z);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
@@ -464,9 +447,5 @@ public final class GenshinVfxHelper {
         vc.vertex(mat, x1, y, z1).color(r, g, b, a).endVertex();
         vc.vertex(mat, x2, y, z2).color(r, g, b, a).endVertex();
         vc.vertex(mat, x3, y, z3).color(r, g, b, a).endVertex();
-        vc.vertex(mat, x3, y, z3).color(r, g, b, a).endVertex();
-        vc.vertex(mat, x2, y, z2).color(r, g, b, a).endVertex();
-        vc.vertex(mat, x1, y, z1).color(r, g, b, a).endVertex();
-        vc.vertex(mat, x0, y, z0).color(r, g, b, a).endVertex();
     }
 }

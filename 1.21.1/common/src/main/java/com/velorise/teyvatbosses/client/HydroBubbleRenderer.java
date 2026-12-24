@@ -41,9 +41,9 @@ public class HydroBubbleRenderer extends EntityRenderer<HydroBubbleProjectileEnt
         poseStack.pushPose();
         poseStack.translate(0.0D, 0.18D, 0.0D);
         poseStack.scale(-wobble, -wobble, wobble);
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucent(TEX));
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxTranslucentNoDepth(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xDCFFFFFF);
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
+        VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM));
         model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xD898F4FF);
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

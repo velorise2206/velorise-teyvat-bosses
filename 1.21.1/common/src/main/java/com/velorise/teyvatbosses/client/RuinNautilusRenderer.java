@@ -222,7 +222,7 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
                 default -> 0.5F;
             };
             float fillR = Math.max(0.20F, teleR * prog);
-            VertexConsumer tvc = buffers.getBuffer(RenderType.lightning());
+            VertexConsumer tvc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.65D, 0.0D);
             Matrix4f tm = poseStack.last().pose();
@@ -253,7 +253,7 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
         poseStack.mulPose(Axis.XP.rotationDegrees(pitchDeg));
         Matrix4f m = poseStack.last().pose();
-        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         float pulse = 0.06F + 0.04F * Mth.sin(t * 0.9F);
         int alpha = t > 26.0F ? 235 : 155;
         drawRibbon(vc, m, pulse, zStart, len, 255, 70, 90, alpha);
@@ -269,7 +269,7 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         poseStack.mulPose(Axis.XP.rotationDegrees(pitchDeg));
         poseStack.mulPose(Axis.ZP.rotationDegrees(liveTick * 18.0F));
         Matrix4f m = poseStack.last().pose();
-        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
         // Inner blazing white-cyan core (4 crossed planes for full 360-deg thickness)
         float coreR = outerRadius * 0.45F;
@@ -337,7 +337,7 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
 
     private static void renderSonarRings3D(PoseStack poseStack, MultiBufferSource buffers, float t) {
         int[] starts = {18, 26, 34};
-        VertexConsumer vc = buffers.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         for (int st : starts) {
             if (t < st || t > st + 12.0F) continue;
             float p = (t - st) / 12.0F;

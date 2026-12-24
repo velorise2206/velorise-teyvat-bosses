@@ -296,7 +296,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                     : 0.65F + 0.20F * Mth.sin(clientSec * 3.5F));
         int alpha = Mth.clamp((int) (pulse * 255.0F), 90, 255);
         int emissiveColor = (alpha << 24) | 0x00FFFFFF;
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ((emissiveColor >> 16) & 0xFF) / 255.0F, ((emissiveColor >> 8) & 0xFF) / 255.0F, (emissiveColor & 0xFF) / 255.0F, ((emissiveColor >>> 24) & 0xFF) / 255.0F);
         poseStack.popPose();
 
@@ -726,7 +726,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                                         float clientSec, PoseStack poseStack, MultiBufferSource buffer) {
         int st = entity.getAnimState();
         float t = entity.getStateTicks() + partialTicks;
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
         // 1. Golden Flame Form rotating solar aura halo (strictly during airborne Golden Flame states)
         if (entity.isGoldenFlameActive() && entity.isAirborneState()) {

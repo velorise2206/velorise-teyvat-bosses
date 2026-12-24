@@ -470,7 +470,7 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         float teleR = entity.getTelegraphRadius();
         if (teleR > 0.5F) {
             Vec3 telePos = entity.getTelegraphPos();

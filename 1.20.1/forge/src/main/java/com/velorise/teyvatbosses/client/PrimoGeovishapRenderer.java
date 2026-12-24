@@ -145,7 +145,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
                 ws.lastBodyYaw = bodyYaw;
                 ws.lastClientSec = clientSec;
             }
-            // Seamless Alex's Caves locomotion: always use living "idle" base + continuous procedural gait blend
+            // Seamless heavy quadruped locomotion: always use living "idle" base + continuous procedural gait blend
             clip = "idle";
             evalClipSec = clientSec;
         } else {
@@ -228,7 +228,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         // =====================================================================
         // AAA 3D GENSHIN-FAITHFUL COMBAT VFX PASS
         // =====================================================================
-        VertexConsumer lvc = buf.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
         // 1. Golden Geo Crescent Slash Arcs (Left/Right Claw, Combo Slash 1 & 2, Whirlwind 360°)
         renderGoldenSlashVfx(poseStack, lvc, animId, animTick, partialTicks, bodyYaw);
@@ -320,7 +320,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
     }
 
     /**
-     * 4-Limb Quadruped Terrain Pitch/Roll + 2-Bone Residual Foot IK (Alex's Caves style):
+     * 4-Limb Quadruped Terrain Pitch/Roll + 2-Bone Residual Foot IK:
      * Tilts the entire torso smoothly to hug 1–2 block hills and side-slopes, counter-levels the neck
      * slightly so the gaze stays natural, and solves residual 2-bone limb flexion per paw.
      */
@@ -395,7 +395,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
     }
 
     /**
-     * Alex's Caves Sauropod-style cascading multi-segment inertial yaw chain:
+     * Cascading multi-segment inertial yaw chain:
      * each tail segment follows the previous segment with progressive damping so turning sends a
      * fluid traveling S-wave down tail_1 -> tail_2 -> tail_3 -> tail_4.
      */

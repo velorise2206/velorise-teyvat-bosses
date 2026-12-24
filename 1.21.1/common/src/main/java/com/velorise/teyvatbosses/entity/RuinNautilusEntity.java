@@ -149,7 +149,7 @@ public class RuinNautilusEntity extends Mob {
                 .add(Attributes.MAX_HEALTH, 200.0D)
                 .add(Attributes.ARMOR, 6.0D)
                 .add(Attributes.ARMOR_TOUGHNESS, 2.0D)
-                .add(Attributes.KNOCKBACK_RESISTANCE, 0.75D)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0D)
                 .add(Attributes.MOVEMENT_SPEED, 0.32D)
                 .add(Attributes.FOLLOW_RANGE, 42.0D);
     }
@@ -341,6 +341,7 @@ public class RuinNautilusEntity extends Mob {
             if (returnHelper.isActive()) {
                 returnHelper.reset();
             }
+            setLastHurtByMob(attacker);
             setTarget(attacker);
         }
         if (st == STATE_DORMANT) {
@@ -740,8 +741,7 @@ public class RuinNautilusEntity extends Mob {
                 Vec3 pull = position().add(0.0D, 1.6D, 0.0D).subtract(target.position());
                 double d = pull.length();
                 if (d > 4.5D && d < 32.0D) {
-                    target.setDeltaMovement(target.getDeltaMovement().add(pull.normalize().scale(0.18D)));
-                    target.hurtMarked = true;
+                    BossPhysicsHelper.applyKnockbackImpulse(target, pull.normalize().x * 0.18D, pull.normalize().y * 0.18D, pull.normalize().z * 0.18D, true);
                 }
                 if (t == 22) {
                     StavesElementBridge.dealElementalDamage(target, this, "HYDRO", 6.0F, 1.0F, false, 0.15F);
@@ -978,16 +978,7 @@ public class RuinNautilusEntity extends Mob {
 
     @Nullable
     private LivingEntity resolveAttacker(DamageSource source) {
-        Entity direct = source.getEntity();
-        if (direct instanceof LivingEntity le) {
-            if (isValidCombatTarget(le, 42.0D)) return le;
-            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh, 42.0D)) return veh;
-        }
-        Entity immediate = source.getDirectEntity();
-        if (immediate instanceof LivingEntity le && isValidCombatTarget(le, 42.0D)) {
-            return le;
-        }
-        return null;
+        return BossPhysicsHelper.resolveCombatAttacker(source, le -> isValidCombatTarget(le, 42.0D));
     }
 
     @Nullable

@@ -215,7 +215,7 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         int anim = entity.getAnimId();
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
 

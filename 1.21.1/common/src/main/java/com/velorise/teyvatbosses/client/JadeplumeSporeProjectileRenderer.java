@@ -68,7 +68,7 @@ public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSp
         float pulse = 0.78F + 0.22F * Mth.sin(ageTicks * (scorched ? 0.55F : 0.35F));
         int alpha = Mth.clamp((int) (pulse * 255.0F), 150, 255);
         int emColor = (alpha << 24) | 0xFFFFFF;
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         model.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emColor);
 
         poseStack.popPose();

@@ -130,6 +130,8 @@ public class GoldflameQucusaurEntity extends Monster {
     private Vec3 attackDir = new Vec3(0.0D, 0.0D, 1.0D);
     private Vec3 diveTarget;
     private int animEpochCounter = 0;
+    private static final int SUBDUED_DESPAWN_TICKS = 6000;
+    private int subduedTicks = 0;
     private int attackCooldown = 40;
     private int lastGroundAttack = -1;
     private int lastAerialAttack = -1;
@@ -397,6 +399,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
         LivingEntity attacker = resolveAttacker(source);
         if (!level().isClientSide() && attacker != null && !DeviceEnergyHelper.isIncapacitatedNonThreat(attacker)) {
+            setLastHurtByMob(attacker);
             setTarget(attacker);
             if (st == STATE_DORMANT) {
                 triggerWakeUp((ServerLevel) level());
@@ -463,6 +466,7 @@ public class GoldflameQucusaurEntity extends Monster {
 
     private void enterSubduedState() {
         setHealth(1.0F);
+        subduedTicks = 0;
         setState(STATE_SUBDUED);
         clearGoldenFlameShield();
         setNoGravity(false);
@@ -583,10 +587,19 @@ public class GoldflameQucusaurEntity extends Monster {
         entityData.set(DATA_STATE_TICKS, ticks);
 
         if (st == STATE_SUBDUED) {
+            getNavigation().stop();
             setNoGravity(false);
             setDeltaMovement(0.0D, onGround() ? 0.0D : -0.35D, 0.0D);
             if (getHealth() < 1.0F) setHealth(1.0F);
             BossReturnHomeHelper.clearBossBar(bossEvent);
+            subduedTicks++;
+            if (subduedTicks >= SUBDUED_DESPAWN_TICKS) {
+                sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.NEUTRAL, 1.0F, 0.9F);
+                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 1.4D, getZ(), 24, 1.4D, 0.8D, 1.4D, 0.05D);
+                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.4D, getZ(), 18, 1.3D, 0.8D, 1.3D, 0.05D);
+                discard();
+                return;
+            }
             if (tickCount % 16 == 0) {
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.2D, getZ(), 2, 1.1D, 0.5D, 1.1D, 0.02D);
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.0D, getZ(), 4, 1.2D, 0.4D, 1.2D, 0.03D);
@@ -623,6 +636,8 @@ public class GoldflameQucusaurEntity extends Monster {
         entityData.set(DATA_HAS_TARGET, target != null);
 
         if (st == STATE_DORMANT) {
+            getNavigation().stop();
+            setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
             tickDormant(sl, target);
             return;
         }
@@ -726,16 +741,7 @@ public class GoldflameQucusaurEntity extends Monster {
 
     @Nullable
     private LivingEntity resolveAttacker(DamageSource source) {
-        Entity direct = source.getEntity();
-        if (direct instanceof LivingEntity le) {
-            if (isValidCombatTarget(le)) return le;
-            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
-        }
-        Entity immediate = source.getDirectEntity();
-        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
-            return le;
-        }
-        return null;
+        return BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
     }
 
     @Nullable
@@ -1548,8 +1554,10 @@ public class GoldflameQucusaurEntity extends Monster {
                     double horizLen = Math.hypot(dir.x, dir.z);
                     double hx = horizLen > 1e-3D ? (dir.x / horizLen) * 0.10D : 0.0D;
                     double hz = horizLen > 1e-3D ? (dir.z / horizLen) * 0.10D : 0.0D;
-                    e.setDeltaMovement(dm.x * 0.65D + hx, Math.min(dm.y, 0.10D), dm.z * 0.65D + hz);
-                    e.hurtMarked = true;
+                    if (!BossPhysicsHelper.isBossEntity(e)) {
+                        e.setDeltaMovement(dm.x * 0.65D + hx, Math.min(dm.y, 0.10D), dm.z * 0.65D + hz);
+                        e.hurtMarked = true;
+                    }
                 }
             }
         }
@@ -1572,7 +1580,7 @@ public class GoldflameQucusaurEntity extends Monster {
                     push = push.normalize().scale(kb);
                     e.push(push.x, 0.32D, push.z);
                     Vec3 dm = e.getDeltaMovement();
-                    if (dm.y > 0.48D) {
+                    if (dm.y > 0.48D && !BossPhysicsHelper.isBossEntity(e)) {
                         e.setDeltaMovement(dm.x, 0.48D, dm.z);
                     }
                 }
@@ -1613,6 +1621,7 @@ public class GoldflameQucusaurEntity extends Monster {
         tag.putFloat("PyroShield", getPyroShield());
         tag.putBoolean("Dormant", getAnimState() == STATE_DORMANT);
         tag.putBoolean("Subdued", getAnimState() == STATE_SUBDUED);
+        tag.putInt("SubduedTicks", subduedTicks);
         tag.putBoolean("BlossomSpawned", blossomSpawned);
     }
 
@@ -1625,6 +1634,7 @@ public class GoldflameQucusaurEntity extends Monster {
         aerialPhaseCount = tag.getInt("AerialPhaseCount");
         entityData.set(DATA_PYRO_SHIELD, tag.getFloat("PyroShield"));
         blossomSpawned = tag.getBoolean("BlossomSpawned");
+        subduedTicks = tag.getInt("SubduedTicks");
         if (tag.getBoolean("Subdued")) {
             entityData.set(DATA_STATE, STATE_SUBDUED);
             entityData.set(DATA_PYRO_SHIELD, 0.0F);
@@ -1810,4 +1820,19 @@ public class GoldflameQucusaurEntity extends Monster {
             }
         }
     }
+
+    @Override
+    public boolean isPushedByFluid() { return false; }
+
+    @Override
+    public void push(Entity entity) {}
+
+    @Override
+    public void push(double x, double y, double z) {}
+
+    @Override
+    protected void doPush(Entity entity) {}
+
+    @Override
+    public void knockback(double strength, double x, double z) {}
 }

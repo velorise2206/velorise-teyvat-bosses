@@ -89,7 +89,7 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
             }
 
             // Inner glowing emissive cyan-white frost core
-            VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
+            VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             renderGlowCore(poseStack.last().pose(), lvc, mainR * 0.46F, mainH * 0.88F);
         }
 
@@ -104,14 +104,14 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
             poseStack.pushPose();
             poseStack.mulPose(Axis.YP.rotationDegrees(entity.getSpinYaw()));
             Matrix4f pm = poseStack.last().pose();
-            VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(FROST_PATCH_TEX));
+            VertexConsumer baseVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxTranslucentNoDepth(FROST_PATCH_TEX));
             emitFrostQuad(baseVc, pm, patchR, 0.040F, 224, 246, 255, Mth.clamp((int) (210 * pFade), 0, 255));
-            VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FROST_PATCH_TEX, false));
+            VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FROST_PATCH_TEX));
             emitFrostQuad(emVc, pm, patchR * 0.96F, 0.055F, 175, 236, 255, Mth.clamp((int) (165 * pFade * pulse), 0, 255));
             poseStack.popPose();
 
             // 6 drifting glowing snowflake crystal particles above the frozen patch
-            VertexConsumer sfVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(SNOWFLAKE_GLINT_TEX, false));
+            VertexConsumer sfVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(SNOWFLAKE_GLINT_TEX));
             var cam = this.entityRenderDispatcher.cameraOrientation();
             for (int i = 0; i < 6; i++) {
                 float cycle = ((age * (0.022F + (i % 3) * 0.006F)) + i * 0.27F) % 1.0F;
@@ -202,10 +202,6 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
             vc.vertex(mat, c0 * rOut, 0.07F, s0 * rOut).color(r, g, b, a).endVertex();
             vc.vertex(mat, c1 * rOut, 0.07F, s1 * rOut).color(r, g, b, a).endVertex();
             vc.vertex(mat, c1 * rIn, 0.07F, s1 * rIn).color(r, g, b, a).endVertex();
-            vc.vertex(mat, c1 * rIn, 0.07F, s1 * rIn).color(r, g, b, a).endVertex();
-            vc.vertex(mat, c1 * rOut, 0.07F, s1 * rOut).color(r, g, b, a).endVertex();
-            vc.vertex(mat, c0 * rOut, 0.07F, s0 * rOut).color(r, g, b, a).endVertex();
-            vc.vertex(mat, c0 * rIn, 0.07F, s0 * rIn).color(r, g, b, a).endVertex();
         }
     }
 
@@ -224,10 +220,6 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
         emitFrostVert(vc, m, -r, y,  r, 0.0F, 1.0F, red, g, b, a);
         emitFrostVert(vc, m,  r, y,  r, 1.0F, 1.0F, red, g, b, a);
         emitFrostVert(vc, m,  r, y, -r, 1.0F, 0.0F, red, g, b, a);
-        emitFrostVert(vc, m,  r, y, -r, 1.0F, 0.0F, red, g, b, a);
-        emitFrostVert(vc, m,  r, y,  r, 1.0F, 1.0F, red, g, b, a);
-        emitFrostVert(vc, m, -r, y,  r, 0.0F, 1.0F, red, g, b, a);
-        emitFrostVert(vc, m, -r, y, -r, 0.0F, 0.0F, red, g, b, a);
     }
 
     @Override

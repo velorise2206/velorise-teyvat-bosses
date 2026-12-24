@@ -56,21 +56,21 @@ public final class ElementalSigilRenderer {
         ps.pushPose();
         ps.translate(0.0F, y, 0.0F);
         ps.mulPose(Axis.YP.rotationDegrees(timeSec * 22.0F));
-        drawGroundQuad(buf.getBuffer(RenderType.entityTranslucentEmissive(style.outerTex)),
+        drawGroundQuad(buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(style.outerTex)),
                 ps.last(), radius, r, g, b, aOuter);
         ps.popPose();
 
         ps.pushPose();
-        ps.translate(0.0F, y + 0.008F, 0.0F);
+        ps.translate(0.0F, y + 0.014F, 0.0F);
         ps.mulPose(Axis.YP.rotationDegrees(-timeSec * 36.0F));
-        drawGroundQuad(buf.getBuffer(RenderType.entityTranslucentEmissive(style.innerTex)),
+        drawGroundQuad(buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(style.innerTex)),
                 ps.last(), radius * 0.78F, br, bg, bb, aInner);
         ps.popPose();
 
         if (withEnergySkirt && alpha > 0.08F) {
             float skirtH = Mth.clamp(radius * 0.30F, 0.24F, 0.52F);
             int aSkirt = Mth.clamp((int) (135.0F * alpha), 0, 255);
-            drawEnergySkirt(ps, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_ENERGY_SKIRT)),
+            drawEnergySkirt(ps, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_ENERGY_SKIRT)),
                     radius * 0.86F, radius * 0.98F, y, skirtH, 16, timeSec, r, g, b, aSkirt);
         }
     }
@@ -94,23 +94,23 @@ public final class ElementalSigilRenderer {
         ps.translate(ox, oy, oz);
 
         ps.pushPose();
-        ps.translate(0.0F, 0.015F, 0.0F);
+        ps.translate(0.0F, 0.016F, 0.0F);
         ps.mulPose(Axis.YP.rotationDegrees(timeSec * 16.0F));
-        drawGroundQuad(buf.getBuffer(RenderType.entityTranslucentEmissive(style.outerTex)),
+        drawGroundQuad(buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(style.outerTex)),
                 ps.last(), radius, cr, cg, cb, Mth.clamp((int) ((195.0F + 50.0F * prog) * aScale), 0, 255));
         ps.popPose();
 
         ps.pushPose();
-        ps.translate(0.0F, 0.022F, 0.0F);
+        ps.translate(0.0F, 0.028F, 0.0F);
         ps.mulPose(Axis.YP.rotationDegrees(-timeSec * 24.0F));
-        drawGroundQuad(buf.getBuffer(RenderType.entityTranslucentEmissive(style.innerTex)),
+        drawGroundQuad(buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(style.innerTex)),
                 ps.last(), radius * 0.80F, r, g, b, Mth.clamp((int) ((80.0F + 52.0F * prog) * aScale), 0, 255));
         ps.popPose();
 
         float fillR = Math.max(0.18F, radius * Mth.lerp(prog, 0.10F, 1.00F));
         ps.pushPose();
-        ps.translate(0.0F, 0.032F, 0.0F);
-        drawGroundQuad(buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_TELEGRAPH_FILL)),
+        ps.translate(0.0F, 0.040F, 0.0F);
+        drawGroundQuad(buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_TELEGRAPH_FILL)),
                 ps.last(), fillR, cr, cg, cb, Mth.clamp((int) ((115.0F + 125.0F * prog) * aScale), 0, 255));
         ps.popPose();
 
@@ -118,7 +118,7 @@ public final class ElementalSigilRenderer {
             float skirtFade = Mth.clamp((prog - 0.30F) / 0.70F, 0.0F, 1.0F) * aScale;
             float skirtH = Mth.clamp(radius * 0.10F, 0.22F, 0.48F);
             int segs = radius > 5.0F ? 24 : 16;
-            drawEnergySkirt(ps, buf.getBuffer(RenderType.entityTranslucentEmissive(TEX_ENERGY_SKIRT)),
+            drawEnergySkirt(ps, buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEX_ENERGY_SKIRT)),
                     radius * 0.95F, radius * 1.03F, 0.015F, skirtH, segs, timeSec * 1.4F,
                     cr, cg, cb, Mth.clamp((int) (125.0F * skirtFade), 0, 255));
         }
@@ -140,7 +140,7 @@ public final class ElementalSigilRenderer {
         ps.translate(0.0F, yCenter, 0.0F);
         ps.mulPose(Axis.XP.rotationDegrees(tiltXDeg));
         ps.mulPose(Axis.YP.rotationDegrees(spinDeg));
-        drawGroundQuad(buf.getBuffer(RenderType.entityTranslucentEmissive(style.outerTex)),
+        drawGroundQuad(buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(style.outerTex)),
                 ps.last(), radius, r, g, b, a);
         ps.popPose();
     }
@@ -151,10 +151,6 @@ public final class ElementalSigilRenderer {
         vc.addVertex(mat, -r, 0.0F,  r).setColor(red, green, blue, alpha).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
         vc.addVertex(mat,  r, 0.0F,  r).setColor(red, green, blue, alpha).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
         vc.addVertex(mat,  r, 0.0F, -r).setColor(red, green, blue, alpha).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, 1.0F, 0.0F);
-        vc.addVertex(mat,  r, 0.0F, -r).setColor(red, green, blue, alpha).setUv(1.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vc.addVertex(mat,  r, 0.0F,  r).setColor(red, green, blue, alpha).setUv(1.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vc.addVertex(mat, -r, 0.0F,  r).setColor(red, green, blue, alpha).setUv(0.0F, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
-        vc.addVertex(mat, -r, 0.0F, -r).setColor(red, green, blue, alpha).setUv(0.0F, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 0.0F, -1.0F, 0.0F);
     }
 
     private static void drawEnergySkirt(
@@ -179,11 +175,6 @@ public final class ElementalSigilRenderer {
             vc.addVertex(mat, c1 * rBot, y0, s1 * rBot).setColor(red, green, blue, alpha).setUv(u1, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, c1, 0.2F, s1);
             vc.addVertex(mat, c1 * rTop, y1, s1 * rTop).setColor(red, green, blue, 0).setUv(u1, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, c1, 0.2F, s1);
             vc.addVertex(mat, c0 * rTop, y1, s0 * rTop).setColor(red, green, blue, 0).setUv(u0, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, c0, 0.2F, s0);
-
-            vc.addVertex(mat, c0 * rTop, y1, s0 * rTop).setColor(red, green, blue, 0).setUv(u0, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, -c0, 0.2F, -s0);
-            vc.addVertex(mat, c1 * rTop, y1, s1 * rTop).setColor(red, green, blue, 0).setUv(u1, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, -c1, 0.2F, -s1);
-            vc.addVertex(mat, c1 * rBot, y0, s1 * rBot).setColor(red, green, blue, alpha).setUv(u1, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, -c1, 0.2F, -s1);
-            vc.addVertex(mat, c0 * rBot, y0, s0 * rBot).setColor(red, green, blue, alpha).setUv(u0, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, -c0, 0.2F, -s0);
         }
     }
 }

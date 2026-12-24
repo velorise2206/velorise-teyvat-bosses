@@ -259,8 +259,7 @@ public class RuinMissileProjectile extends Entity {
                         && !(ent instanceof Player p && (p.isCreative() || p.isSpectator())))) {
             StavesElementBridge.dealElementalDamage(e, owner, "PYRO", damage, 0.5F, false, 0.20F);
             Vec3 push = e.position().subtract(position()).normalize().scale(0.55D);
-            e.setDeltaMovement(e.getDeltaMovement().add(push.x, 0.32D, push.z));
-            e.hurtMarked = true;
+            BossPhysicsHelper.applyKnockbackImpulse(e, push.x, 0.32D, push.z, true);
         }
     }
 

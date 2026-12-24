@@ -29,7 +29,7 @@ public class GoldflameFireballRenderer extends EntityRenderer<GoldflameFireballE
     public void render(GoldflameFireballEntity entity, float entityYaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         poseStack.pushPose();
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         Matrix4f mat = poseStack.last().pose();
         drawShell(vc, mat, 0.42F, 255, 86, 22, 165);
         drawShell(vc, mat, 0.24F, 255, 236, 128, 240);

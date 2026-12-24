@@ -117,7 +117,7 @@ public class HalfTulpaRenderer extends EntityRenderer<HalfTulpaEntity> {
         int bodyLight = LightTexture.pack(Math.max(11, LightTexture.block(packedLight)), Math.max(11, LightTexture.sky(packedLight)));
         VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, bodyLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0.4863F, 0.9216F, 1.0F, 0.8471F);
         poseStack.popPose();
 

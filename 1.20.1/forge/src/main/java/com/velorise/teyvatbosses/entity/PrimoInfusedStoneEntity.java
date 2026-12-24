@@ -253,8 +253,7 @@ public class PrimoInfusedStoneEntity extends Entity {
             }
             Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
             if (push.lengthSqr() > 1.0E-4D) push = push.normalize().scale(kb);
-            e.setDeltaMovement(push.x, lift, push.z);
-            e.hurtMarked = true;
+            BossPhysicsHelper.applyKnockbackImpulse(e, push.x, lift, push.z, false);
         }
     }
 

@@ -47,7 +47,7 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
             float fade = 1.0F - Mth.clamp((age - ThunderWallEntity.COLLIDE_TICK) / 8.0F, 0.0F, 1.0F);
             int alpha = Mth.clamp((int) (fade * 255.0F), 0, 255);
             if (alpha > 8) {
-                VertexConsumer vc = buffer.getBuffer(RenderType.entityTranslucentEmissive(PILLAR, false));
+                VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(PILLAR));
                 float halfW = 2.9F * (0.85F + 0.35F * (1.0F - fade));
                 float h = 13.5F;
                 for (int p = 0; p < 2; p++) {
@@ -90,7 +90,7 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
         }
 
         // Pass 2: Twin sleek anchor spires (fullbright emissive)
-        VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
+        VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM));
         for (double zOff : new double[]{-halfLen, halfLen}) {
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.0D, zOff);
@@ -101,7 +101,7 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
         }
 
         // Pass 3: Multi-layered blooming jagged Electro lightning curtain (double-sided)
-        VertexConsumer bvc = buffer.getBuffer(RenderType.entityTranslucentEmissive(BOLT, false));
+        VertexConsumer bvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(BOLT));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
         float u0 = ((int) (age * 0.75F) % 4) * 0.25F;
@@ -120,7 +120,7 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
         }
 
         // Pass 4: Crisp danger crimson ground warning strip during windup, Electro violet while sliding
-        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         boolean windup = age < ThunderWallEntity.MOVE_START_TICK;
         float railHalfW = windup ? 0.60F : 0.30F;
         int wr = windup ? 235 : 215, wg = windup ? 35 : 115, wb = windup ? 42 : 255, wa = windup ? 220 : 205;

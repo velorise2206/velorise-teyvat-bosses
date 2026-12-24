@@ -30,7 +30,7 @@ public class AnemoWindOrbRenderer extends EntityRenderer<AnemoWindOrbEntity> {
         boolean revival = entity.isRevivalCrystal();
         float scale = (revival ? 1.15F : 0.85F) * (1.0F + 0.08F * Mth.sin(t * 0.25F));
 
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         poseStack.pushPose();
         poseStack.translate(0.0D, Mth.sin(t * 0.14F) * 0.18D, 0.0D);
 
@@ -60,7 +60,7 @@ public class AnemoWindOrbRenderer extends EntityRenderer<AnemoWindOrbEntity> {
         for (int i = 0; i < 4; i++) {
             float[] a = pts[i];
             float[] b = pts[(i + 1) % 4];
-            // Upper pyramid face (RenderType.lightning() uses QUADS, so emit 1 quad per triangle)
+            // Upper pyramid face (TeyvatVfxRenderTypes.vfxAdditiveColor() uses QUADS, so emit 1 quad per triangle)
             vc.addVertex(mat, 0.0F, tipY, 0.0F).setColor(cr, cg, cb, ca);
             vc.addVertex(mat, a[0], 0.0F, a[1]).setColor(cr, cg, cb, ca);
             vc.addVertex(mat, b[0], 0.0F, b[1]).setColor(cr, cg, cb, ca);

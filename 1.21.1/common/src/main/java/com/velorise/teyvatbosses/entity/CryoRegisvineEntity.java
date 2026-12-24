@@ -402,19 +402,16 @@ public class CryoRegisvineEntity extends Monster {
         }
         int st = getBossState();
         if (st == STATE_DEATH || st == STATE_AWAKEN) return false;
-        if (!level().isClientSide() && source.getEntity() instanceof LivingEntity attacker
-                && attacker != this && !(attacker instanceof CryoRegisvineEntity)
-                && !(attacker instanceof Player p && (p.isCreative() || p.isSpectator()))) {
-            setTarget(attacker);
-        }
-        if (st == STATE_DORMANT && !level().isClientSide()) {
-            if (source.getEntity() instanceof LivingEntity attacker && attacker != this
-                    && !(attacker instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+        if (!level().isClientSide()) {
+            LivingEntity attacker = BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
+            if (attacker != null) {
                 setLastHurtByMob(attacker);
                 setTarget(attacker);
             }
-            awaken((ServerLevel) level());
-            return false;
+            if (st == STATE_DORMANT) {
+                awaken((ServerLevel) level());
+                return false;
+            }
         }
         String imbuedSwordElem = null;
         if (st == STATE_STUNNED) {
@@ -1607,4 +1604,24 @@ public class CryoRegisvineEntity extends Monster {
             }
         }
     }
+
+    private boolean isValidCombatTarget(LivingEntity le) {
+        if (le == null || !le.isAlive() || le == this || le instanceof CryoRegisvineEntity
+                || DeviceEnergyHelper.isIncapacitatedNonThreat(le)) {
+            return false;
+        }
+        if (le instanceof Player p && (p.isCreative() || p.isSpectator())) {
+            return false;
+        }
+        return le.distanceToSqr(this) <= 34.0D * 34.0D;
+    }
+
+    @Override
+    public boolean isPushedByFluid() { return false; }
+
+    @Override
+    public void push(Entity entity) {}
+
+    @Override
+    public void push(double x, double y, double z) {}
 }

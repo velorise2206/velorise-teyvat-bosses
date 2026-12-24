@@ -95,7 +95,7 @@ public class PrimoInfusedStoneRenderer extends EntityRenderer<PrimoInfusedStoneE
             VertexConsumer dvc = buf.getBuffer(RenderType.entityTranslucent(blastZoneFor(entity.getInfusion())));
             drawTerrainConformingBlastZone(entity, dvc, pose, radius, 0.045F, rotQuarter, 255, 255, 255, 242, packedLight);
             // Pass 2: Clipped emissive elemental crack glow pulse per supported ground block
-            VertexConsumer evc = buf.getBuffer(RenderType.entityTranslucentEmissive(blastZoneEmissiveFor(entity.getInfusion())));
+            VertexConsumer evc = buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(blastZoneEmissiveFor(entity.getInfusion())));
             int ea = Mth.clamp((int) (235 * glowPulse), 0, 255);
             drawTerrainConformingBlastZone(entity, evc, pose, radius, 0.058F, rotQuarter, 255, 255, 255, ea, LightTexture.FULL_BRIGHT);
             super.render(entity, entityYaw, partialTicks, poseStack, buf, packedLight);
@@ -115,7 +115,7 @@ public class PrimoInfusedStoneRenderer extends EntityRenderer<PrimoInfusedStoneE
         GenshinVfxHelper.drawTelegraphCircle(poseStack, buf, 0.0D, 0.02D, 0.0D, blastRadius, urgency);
         poseStack.pushPose();
         Matrix4f mat = poseStack.last().pose();
-        VertexConsumer lvc = buf.getBuffer(RenderType.lightning());
+        VertexConsumer lvc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         drawStarRune(lvc, mat, 1.35F, clientSec * (1.2F + urgency * 3.0F), rgb[0], rgb[1], rgb[2], (int) (195 * pulse));
         poseStack.popPose();
 

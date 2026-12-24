@@ -240,6 +240,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ok && !level().isClientSide() && level() instanceof ServerLevel sl) {
             LivingEntity attacker = resolveAttacker(source);
             if (attacker != null) {
+                setLastHurtByMob(attacker);
                 setTarget(attacker);
                 if (getAnimState() == STATE_DORMANT) {
                     setAnimState(STATE_WAKE_UP);
@@ -787,16 +788,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
 
     @Nullable
     private LivingEntity resolveAttacker(DamageSource source) {
-        Entity direct = source.getEntity();
-        if (direct instanceof LivingEntity le) {
-            if (isValidCombatTarget(le)) return le;
-            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
-        }
-        Entity immediate = source.getDirectEntity();
-        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
-            return le;
-        }
-        return null;
+        return BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
     }
 
     @Nullable
@@ -858,4 +850,19 @@ public class ThunderManifestationEntity extends PathfinderMob {
             bossEvent.setColor(BossEvent.BossBarColor.RED);
         }
     }
+
+    @Override
+    public boolean isPushedByFluid() { return false; }
+
+    @Override
+    public void push(Entity entity) {}
+
+    @Override
+    public void push(double x, double y, double z) {}
+
+    @Override
+    protected void doPush(Entity entity) {}
+
+    @Override
+    public void knockback(double strength, double x, double z) {}
 }

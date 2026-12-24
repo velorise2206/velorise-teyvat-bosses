@@ -403,16 +403,7 @@ public class PrimoGeovishapEntity extends Monster {
     }
 
     private LivingEntity resolveAttacker(DamageSource source) {
-        Entity direct = source.getEntity();
-        if (direct instanceof LivingEntity le) {
-            if (isValidCombatTarget(le)) return le;
-            if (le.getVehicle() instanceof LivingEntity veh && isValidCombatTarget(veh)) return veh;
-        }
-        Entity immediate = source.getDirectEntity();
-        if (immediate instanceof LivingEntity le && isValidCombatTarget(le)) {
-            return le;
-        }
-        return null;
+        return BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
     }
 
     @Override
@@ -989,7 +980,13 @@ public class PrimoGeovishapEntity extends Monster {
                     entityData.set(DATA_ANIM_TICK, 0);
                     stateTick = 0;
                 }
-                setDeltaMovement(getDeltaMovement().x * 0.78D, getDeltaMovement().y, getDeltaMovement().z * 0.78D);
+                Vec3 dm = getDeltaMovement();
+                double nx = Math.abs(dm.x) < 0.01D ? 0.0D : dm.x * 0.38D;
+                double nz = Math.abs(dm.z) < 0.01D ? 0.0D : dm.z * 0.38D;
+                setDeltaMovement(nx, dm.y, nz);
+                if (dist <= 6.2D && attackCooldown > 14) {
+                    attackCooldown--;
+                }
             }
 
             if (attackCooldown <= 0) {
@@ -1553,8 +1550,7 @@ public class PrimoGeovishapEntity extends Monster {
                 applyElementalOrPhysicalHit(sl, e, 34.0F, true);
                 Vec3 push = e.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
                 if (push.lengthSqr() > 1.0E-4D) push = push.normalize().scale(1.75D);
-                e.setDeltaMovement(push.x, 0.70D, push.z);
-                e.hurtMarked = true;
+                BossPhysicsHelper.applyKnockbackImpulse(e, push.x, 0.70D, push.z, false);
             }
             if (counterSource != null && !showerCountered) {
                 showerCountered = true;
@@ -1615,8 +1611,7 @@ public class PrimoGeovishapEntity extends Monster {
             applyElementalOrPhysicalHit(sl, e, dmg, elemental);
             Vec3 push = e.position().subtract(center).multiply(1.0D, 0.0D, 1.0D);
             if (push.lengthSqr() > 1.0E-4D) push = push.normalize().scale(kb);
-            e.setDeltaMovement(push.x, lift, push.z);
-            e.hurtMarked = true;
+            BossPhysicsHelper.applyKnockbackImpulse(e, push.x, lift, push.z, false);
         }
     }
 
@@ -1631,8 +1626,7 @@ public class PrimoGeovishapEntity extends Monster {
             if (d > range || d < 0.01D) continue;
             if (to.scale(1.0D / d).dot(fwd) < minDot) continue;
             applyElementalOrPhysicalHit(sl, e, dmg, elemental);
-            e.setDeltaMovement(to.scale(kb / d).x, 0.44D, to.scale(kb / d).z);
-            e.hurtMarked = true;
+            BossPhysicsHelper.applyKnockbackImpulse(e, to.scale(kb / d).x, 0.44D, to.scale(kb / d).z, false);
         }
     }
 
@@ -1943,4 +1937,10 @@ public class PrimoGeovishapEntity extends Monster {
     public AABB getBoundingBoxForCulling() {
         return super.getBoundingBoxForCulling().inflate(6.0D);
     }
+
+    @Override
+    public boolean isPushedByFluid() { return false; }
+
+    @Override
+    protected void doPush(Entity entity) {}
 }

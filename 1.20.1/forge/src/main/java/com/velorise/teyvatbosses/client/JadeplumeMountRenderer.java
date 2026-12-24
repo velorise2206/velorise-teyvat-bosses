@@ -218,7 +218,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                 : 0.65F + 0.18F * Mth.sin(clientSec * 3.5F);
         int alpha = Mth.clamp((int) (pulse * 255.0F), 140, 255);
         int rgb = overdrive ? 0xD87AFF : 0x7CFF8A;
-        VertexConsumer emVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(JadeplumeTerrorshroomRenderer.EMISSIVE_TEXTURE, false));
+        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(JadeplumeTerrorshroomRenderer.EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, ((((alpha << 24) | rgb) >> 16) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >> 8) & 0xFF) / 255.0F, (((alpha << 24) | rgb) & 0xFF) / 255.0F, ((((alpha << 24) | rgb) >>> 24) & 0xFF) / 255.0F);
         poseStack.popPose();
 
@@ -265,7 +265,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         int gCore = od ? 186 : 255;
         int bCore = od ? 255 : 178;
 
-        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
         if (act == JadeplumeMountEntity.ACTION_PECK) {
             float hitStart = JadeplumeMountEntity.PECK_HIT_TICK - 0.5F;

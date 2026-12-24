@@ -395,7 +395,7 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             // Anchor at exact v15 back_reactor center: (0, -13.2/16, +10.6/16)
             poseStack.translate(0.0D, -13.2D / 16.0D, 10.6D / 16.0D);
             boolean eternal = entity.isRechargingEternal();
-            VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
+            VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
             // 1. Swirling air/energy vortex ribbons pulling from the spinning orb into the sealed back_reactor
             if (vortexAlpha > 0.02F) {
