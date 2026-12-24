@@ -1,4 +1,4 @@
-// PrimoGeovishapModel (sculpted legs, smooth sloped torso, 60-deg lotus tail, clean mouth, 256x256 Box-UV w/ 512x512 HD textures)
+// PrimoGeovishapModel (sculpted legs, smooth torso, 60-deg lotus tail, clean mouth, 256x256 Box-UV w/ 512x512 HD textures)
 package com.velorise.teyvatbosses.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -91,49 +91,49 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 PartPose.offset(0.0F, -1.5F, -1.0F));
         torso.addOrReplaceChild("chest_core",
                 CubeListBuilder.create().texOffs(0, 0).addBox(-12.00F, -7.50F, -9.50F, 24.0F, 15.0F, 19.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -6.20F, -7.00F, 0.4400F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, -6.40F, -6.00F, -0.4200F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("chest_sternum",
                 CubeListBuilder.create().texOffs(0, 107).addBox(-10.00F, -5.50F, -3.50F, 20.0F, 11.0F, 7.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -4.20F, -14.00F, 0.4200F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, -5.50F, -15.00F, 0.3400F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("waist_abdomen",
                 CubeListBuilder.create().texOffs(91, 0).addBox(-9.00F, -5.50F, -8.50F, 18.0F, 11.0F, 17.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -1.40F, 1.40F, 0.4000F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, -1.60F, 1.50F, -0.4200F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("pelvis_core",
                 CubeListBuilder.create().texOffs(162, 0).addBox(-8.50F, -5.00F, -7.50F, 17.0F, 10.0F, 15.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 1.80F, 10.00F, 0.3000F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, 1.80F, 10.00F, -0.3400F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("belly_keel_fwd",
                 CubeListBuilder.create().texOffs(62, 204).addBox(-8.00F, -2.00F, -7.00F, 16.0F, 4.0F, 14.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 1.20F, -5.80F, 0.4400F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, 1.10F, -5.40F, -0.4400F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("belly_keel_aft",
                 CubeListBuilder.create().texOffs(123, 204).addBox(-7.00F, -2.00F, -6.50F, 14.0F, 4.0F, 13.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 4.40F, 4.40F, 0.3600F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, 4.10F, 4.40F, -0.3800F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("flank_rib_r",
                 CubeListBuilder.create().texOffs(0, 61).addBox(-2.50F, -4.50F, -7.00F, 5.0F, 9.0F, 14.0F, deform),
-                PartPose.offsetAndRotation(11.00F, -3.20F, -1.40F, 0.4400F, 0.1400F, 0.2200F));
+                PartPose.offsetAndRotation(11.20F, -3.00F, -1.00F, -0.4200F, 0.1400F, 0.2200F));
         torso.addOrReplaceChild("flank_rib_l",
                 CubeListBuilder.create().texOffs(0, 61).mirror(true).addBox(-2.50F, -4.50F, -7.00F, 5.0F, 9.0F, 14.0F, deform),
-                PartPose.offsetAndRotation(-11.00F, -3.20F, -1.40F, 0.4400F, -0.1400F, -0.2200F));
+                PartPose.offsetAndRotation(-11.20F, -3.00F, -1.00F, -0.4200F, -0.1400F, -0.2200F));
         torso.addOrReplaceChild("hip_drape_r",
                 CubeListBuilder.create().texOffs(84, 85).addBox(-2.00F, -4.00F, -6.50F, 4.0F, 8.0F, 13.0F, deform),
-                PartPose.offsetAndRotation(8.60F, 0.20F, 9.40F, 0.4000F, 0.1800F, 0.3000F));
+                PartPose.offsetAndRotation(8.80F, 0.40F, 9.40F, -0.3600F, 0.1800F, 0.2800F));
         torso.addOrReplaceChild("hip_drape_l",
                 CubeListBuilder.create().texOffs(84, 85).mirror(true).addBox(-2.00F, -4.00F, -6.50F, 4.0F, 8.0F, 13.0F, deform),
-                PartPose.offsetAndRotation(-8.60F, 0.20F, 9.40F, 0.4000F, -0.1800F, -0.3000F));
+                PartPose.offsetAndRotation(-8.80F, 0.40F, 9.40F, -0.3600F, -0.1800F, -0.2800F));
         torso.addOrReplaceChild("carapace_front",
                 CubeListBuilder.create().texOffs(0, 36).addBox(-14.00F, -4.00F, -8.00F, 28.0F, 8.0F, 16.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -13.60F, -8.00F, 0.4600F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, -11.60F, -6.80F, -0.4400F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("carapace_mid",
                 CubeListBuilder.create().texOffs(121, 61).addBox(-12.00F, -3.50F, -7.00F, 24.0F, 7.0F, 14.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -8.80F, 1.80F, 0.4400F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, -7.40F, 2.00F, -0.4200F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("carapace_rear",
                 CubeListBuilder.create().texOffs(96, 107).addBox(-9.50F, -3.00F, -6.00F, 19.0F, 6.0F, 12.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -3.60F, 10.60F, 0.4000F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, -3.40F, 10.40F, -0.3600F, 0.0000F, 0.0000F));
         torso.addOrReplaceChild("shld_cowl_r",
                 CubeListBuilder.create().texOffs(198, 61).addBox(-5.00F, -4.00F, -6.50F, 10.0F, 8.0F, 13.0F, deform),
-                PartPose.offsetAndRotation(13.40F, -12.00F, -9.40F, 0.2800F, 0.1600F, 0.3400F));
+                PartPose.offsetAndRotation(13.20F, -10.80F, -8.80F, -0.3200F, 0.1600F, 0.3400F));
         torso.addOrReplaceChild("shld_cowl_l",
                 CubeListBuilder.create().texOffs(198, 61).mirror(true).addBox(-5.00F, -4.00F, -6.50F, 10.0F, 8.0F, 13.0F, deform),
-                PartPose.offsetAndRotation(-13.40F, -12.00F, -9.40F, 0.2800F, -0.1600F, -0.3400F));
+                PartPose.offsetAndRotation(-13.20F, -10.80F, -8.80F, -0.3200F, -0.1600F, -0.3400F));
         torso.addOrReplaceChild("fin_c1_b",
                 CubeListBuilder.create().texOffs(186, 85).addBox(-2.50F, -10.00F, -4.50F, 5.0F, 11.0F, 9.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -15.60F, -4.00F, -0.5600F, 0.0000F, 0.0000F));
@@ -221,7 +221,7 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 PartPose.offsetAndRotation(0.00F, -0.40F, -1.00F, -0.1000F, 0.0000F, 0.0000F));
         neck.addOrReplaceChild("neck_hood",
                 CubeListBuilder.create().texOffs(119, 85).addBox(-10.00F, -3.50F, -6.50F, 20.0F, 7.0F, 13.0F, deform),
-                PartPose.offsetAndRotation(0.00F, -6.00F, -0.20F, 0.2800F, 0.0000F, 0.0000F));
+                PartPose.offsetAndRotation(0.00F, -5.80F, -0.20F, -0.1800F, 0.0000F, 0.0000F));
         neck.addOrReplaceChild("mane_crown_b_r",
                 CubeListBuilder.create().texOffs(91, 127).addBox(-2.00F, -9.00F, -3.50F, 4.0F, 10.0F, 7.0F, deform),
                 PartPose.offsetAndRotation(5.40F, -6.20F, -1.20F, -0.5400F, 0.2200F, 0.3400F));
