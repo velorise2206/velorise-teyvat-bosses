@@ -807,8 +807,8 @@ public class HydroTulpaEntity extends PathfinderMob {
             // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) for seamless bone-to-projectile handoff
             Vec3 origin = position()
                     .add(0.0D, 3.01D * enhScale, 0.0D)
-                    .add(fwd.scale(3.71D * enhScale))
-                    .add(side.scale(-0.99D * enhScale));
+                    .add(fwd.scale(3.69D * enhScale))
+                    .add(side.scale(-0.94D * enhScale));
             Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.9D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.9D, 0.0D);
             double speed = enh ? 1.95D : 1.65D;
             double gravity = 0.028D;

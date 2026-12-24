@@ -507,118 +507,96 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
     }
 
     private void applyCombatFingerAnimation(HydroTulpaEntity entity, int animState, float t, float clientSec) {
-        // Default: Cataclysm-style closed armored FIST with subtle breathing clench
-        float lCurl = 0.90F;
-        float rCurl = 0.90F;
+        // Default: Ruin-Guard-style crisp closed armored FIST (zero continuous idle finger wiggle)
+        float lCurl = 0.92F;
+        float rCurl = 0.92F;
         float lSplay = -0.02F;
         float rSplay = -0.02F;
-        float lWave = 0.035F;
-        float rWave = 0.035F;
-        float waveSpeed = 2.4F;
+        float lWave = 0.0F;
+        float rWave = 0.0F;
+        float waveSpeed = 0.0F;
 
         switch (animState) {
             case HydroTulpaEntity.STATE_SWORD_COMBO -> {
-                // Left hand locks tight around Tidebreaker sword hilt; right off-hand splays on windups & clenches on strike
-                lCurl = 0.96F;
+                // Left hand locks tight around Tidebreaker sword hilt; right off-hand opens cleanly on windups & clenches on strike
+                lCurl = 0.98F;
                 lSplay = -0.04F;
-                lWave = 0.015F;
                 boolean windup = (t < 26.0F) || (t >= 38.0F && t < 54.0F);
-                rCurl = windup ? 0.10F : 0.78F;
-                rSplay = windup ? 0.22F : 0.02F;
-                rWave = windup ? 0.10F : 0.03F;
-                waveSpeed = 5.5F;
+                rCurl = windup ? 0.14F : 0.86F;
+                rSplay = windup ? 0.18F : 0.00F;
             }
             case HydroTulpaEntity.STATE_HAMMER_WHIRL -> {
-                // Right hand crushes Tidebreaker hammer shaft; left balance hand spreads wide then braces into a fist on slam
+                // Right hand crushes Tidebreaker hammer shaft; left balance hand spreads cleanly then braces into a fist on slam
                 rCurl = 0.98F;
-                rSplay = -0.05F;
-                rWave = 0.015F;
+                rSplay = -0.04F;
                 boolean slam = (t >= 76.0F && t <= 104.0F);
-                lCurl = slam ? 0.88F : 0.14F;
-                lSplay = slam ? 0.00F : 0.24F;
-                lWave = slam ? 0.03F : 0.09F;
-                waveSpeed = 6.2F;
+                lCurl = slam ? 0.90F : 0.16F;
+                lSplay = slam ? 0.00F : 0.20F;
             }
             case HydroTulpaEntity.STATE_SPEAR_TOSS -> {
                 // Right hand grips Hydro Spear tightly on windup, then snaps wide open on throw release (t >= 36)
                 if (t < 36.0F) {
-                    rCurl = 0.92F;
+                    rCurl = 0.94F;
                     rSplay = -0.03F;
-                    rWave = 0.02F;
                 } else if (t <= 54.0F) {
                     float rel = Mth.clamp((t - 36.0F) / 5.0F, 0.0F, 1.0F);
-                    rCurl = Mth.lerp(rel, 0.92F, -0.14F);
-                    rSplay = Mth.lerp(rel, -0.03F, 0.28F);
-                    rWave = 0.05F;
+                    rCurl = Mth.lerp(rel, 0.94F, -0.10F);
+                    rSplay = Mth.lerp(rel, -0.03F, 0.24F);
                 } else {
                     float rec = Mth.clamp((t - 54.0F) / 14.0F, 0.0F, 1.0F);
-                    rCurl = Mth.lerp(rec, -0.14F, 0.30F);
-                    rSplay = Mth.lerp(rec, 0.28F, 0.06F);
+                    rCurl = Mth.lerp(rec, -0.10F, 0.45F);
+                    rSplay = Mth.lerp(rec, 0.24F, 0.04F);
                 }
-                // Left hand aims open with dramatic claw spread
-                lCurl = 0.08F;
-                lSplay = 0.22F;
-                lWave = 0.08F;
-                waveSpeed = 5.0F;
+                // Left hand aims open cleanly
+                lCurl = 0.10F;
+                lSplay = 0.18F;
             }
             case HydroTulpaEntity.STATE_FIST_STRIKE -> {
-                // Right hand opens into menacing Ignis claw spread during windup, then snaps into a crushed iron fist for impact
+                // Right hand opens during windup, then snaps into a crushed iron fist for impact
                 if (t < 19.0F) {
-                    rCurl = 0.04F;
-                    rSplay = 0.26F;
-                    rWave = 0.09F;
+                    rCurl = 0.08F;
+                    rSplay = 0.22F;
                 } else if (t <= 44.0F) {
                     float clench = Mth.clamp((t - 19.0F) / 4.5F, 0.0F, 1.0F);
-                    rCurl = Mth.lerp(clench, 0.04F, 1.05F);
-                    rSplay = Mth.lerp(clench, 0.26F, -0.05F);
-                    rWave = 0.015F;
+                    rCurl = Mth.lerp(clench, 0.08F, 1.05F);
+                    rSplay = Mth.lerp(clench, 0.22F, -0.04F);
                 } else {
                     float relax = Mth.clamp((t - 44.0F) / 12.0F, 0.0F, 1.0F);
-                    rCurl = Mth.lerp(relax, 1.05F, 0.32F);
-                    rSplay = Mth.lerp(relax, -0.05F, 0.06F);
+                    rCurl = Mth.lerp(relax, 1.05F, 0.55F);
+                    rSplay = Mth.lerp(relax, -0.04F, 0.02F);
                 }
-                lCurl = 0.65F;
-                lSplay = 0.04F;
-                lWave = 0.04F;
-                waveSpeed = 5.5F;
+                lCurl = 0.80F;
+                lSplay = 0.00F;
             }
             case HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE -> {
-                // Right hand holds Hydro Spear; left hand channels Hydro energy with rhythmic Ignis finger wave
+                // Right hand holds Hydro Spear; both hands hold steady firm poses (no sloppy waving)
                 rCurl = 0.94F;
                 rSplay = -0.03F;
-                rWave = 0.02F;
-                lCurl = 0.22F;
-                lSplay = 0.24F;
-                lWave = 0.20F;
-                waveSpeed = 6.8F;
+                lCurl = 0.24F;
+                lSplay = 0.18F;
             }
             case HydroTulpaEntity.STATE_ABSORB_HALF_TULPA -> {
-                // Both hands spread wide and ripple rhythmically while channeling Hydro absorption
+                // Both hands open wide with subtle channeling ripple while absorbing Half-Tulpa
                 lCurl = 0.18F;
                 rCurl = 0.18F;
-                lSplay = 0.28F;
-                rSplay = 0.28F;
-                lWave = 0.22F;
-                rWave = 0.22F;
-                waveSpeed = 7.2F;
+                lSplay = 0.24F;
+                rSplay = 0.24F;
+                lWave = 0.08F;
+                rWave = 0.08F;
+                waveSpeed = 5.2F;
             }
             case HydroTulpaEntity.STATE_DEFEATED, HydroTulpaEntity.STATE_ABSORB_INTERRUPTED -> {
-                lCurl = 0.15F;
-                rCurl = 0.15F;
-                lSplay = 0.10F;
-                rSplay = 0.10F;
-                lWave = 0.02F;
-                rWave = 0.02F;
+                lCurl = 0.18F;
+                rCurl = 0.18F;
+                lSplay = 0.08F;
+                rSplay = 0.08F;
             }
             default -> {
                 if (entity.isEnhanced()) {
-                    lCurl = 0.96F;
-                    rCurl = 0.96F;
+                    lCurl = 0.98F;
+                    rCurl = 0.98F;
                     lSplay = -0.04F;
                     rSplay = -0.04F;
-                    lWave = 0.04F;
-                    rWave = 0.04F;
-                    waveSpeed = 3.6F;
                 }
             }
         }
@@ -628,36 +606,37 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
     }
 
     private void applyHandFingers(String side, float sideSign, float curl, float splay, float waveAmp, float phase) {
-        // sideSign = +1.0 for Left Hand (+X is radial/index/thumb), -1.0 for Right Hand (-X is radial/index/thumb)
+        // sideSign = +1.0 for Left Hand (palm +X inward, curl via -zRot), -1.0 for Right Hand (palm -X inward, curl via +zRot)
         final float[] splayWeights = { -1.15F, -0.35F, 0.45F, 1.25F };
-        final float[] staggerCurl = { 0.00F, 0.03F, 0.07F, 0.12F };
+        final float[] staggerCurl = { 0.00F, 0.03F, 0.06F, 0.10F };
         for (int i = 0; i < 4; i++) {
             int idx = i + 1;
             ModelPart prox = bodyModel.getBone("finger_" + side + "_" + idx);
             ModelPart dist = bodyModel.getBone("finger_" + side + "_" + idx + "_tip");
-            float wave = Mth.sin(phase - i * 0.58F) * waveAmp;
+            float wave = waveAmp > 0.0F ? Mth.sin(phase - i * 0.58F) * waveAmp : 0.0F;
             float fCurl = Mth.clamp(curl + staggerCurl[i] + wave, -0.25F, 1.12F);
             if (prox != null) {
-                // Negative xRot curls finger inward toward palmar -Z side
-                prox.xRot = -(0.08F + fCurl * 0.95F);
-                prox.zRot = sideSign * (splayWeights[i] * (0.07F + splay * 0.55F));
+                prox.zRot = -sideSign * (0.08F + fCurl * 0.95F);
+                prox.xRot = splayWeights[i] * (0.04F + splay * 0.42F);
             }
             if (dist != null) {
-                dist.xRot = -(0.12F + fCurl * 1.12F);
+                dist.zRot = -sideSign * (0.12F + fCurl * 1.12F);
+                dist.xRot = 0.0F;
             }
         }
 
         ModelPart thumb = bodyModel.getBone("thumb_" + side);
         ModelPart thumbTip = bodyModel.getBone("thumb_" + side + "_tip");
-        float tCurl = Mth.clamp(curl + Mth.sin(phase + 0.45F) * waveAmp * 0.6F, -0.20F, 1.10F);
+        float tWave = waveAmp > 0.0F ? Mth.sin(phase + 0.45F) * waveAmp * 0.6F : 0.0F;
+        float tCurl = Mth.clamp(curl + tWave, -0.20F, 1.10F);
         if (thumb != null) {
-            thumb.xRot = -(0.12F + tCurl * 0.58F);
-            thumb.yRot = sideSign * (0.42F + tCurl * 0.34F);
-            thumb.zRot = sideSign * (-0.54F + tCurl * 0.88F - splay * 0.35F);
+            thumb.xRot = 0.14F + tCurl * 0.44F - splay * 0.25F;
+            thumb.yRot = sideSign * (0.18F + tCurl * 0.22F);
+            thumb.zRot = -sideSign * (0.12F + tCurl * 0.56F);
         }
         if (thumbTip != null) {
-            thumbTip.xRot = -(0.10F + tCurl * 0.62F);
-            thumbTip.zRot = sideSign * (0.14F + tCurl * 0.52F);
+            thumbTip.xRot = 0.10F + tCurl * 0.42F;
+            thumbTip.zRot = -sideSign * (0.12F + tCurl * 0.48F);
         }
     }
 
@@ -769,16 +748,16 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 if (s1) {
                     float p = (t - 26.5F) / 14.0F;
                     float rad = enh ? 7.4F : 6.2F;
-                    // Exact FK sweep match: Ignis-style outward left-to-right horizontal cleave (+78 -> -56 mcYaw, y=3.35)
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 78.0F - GenshinVfxHelper.easeOutExpo(p) * 134.0F,
-                            3.35D, rad, 2.15F, 150.0F, 4.0F, 3.0F);
+                    // Exact FK sweep match: Ignis-style outward left-to-right horizontal cleave (+135 -> +20 mcYaw, y=4.65)
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 135.0F - GenshinVfxHelper.easeOutExpo(p) * 115.0F,
+                            4.65D, rad, 2.15F, 150.0F, 10.0F, 3.0F);
                 }
                 if (s2) {
                     float p = (t - 54.5F) / 16.0F;
                     float rad = enh ? 8.4F : 7.0F;
-                    // Exact FK diagonal match: overhead high-left to low-right cleave (+12 -> -48 mcYaw, +64 deg tiltDeg)
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 12.0F - GenshinVfxHelper.easeOutExpo(p) * 60.0F,
-                            3.45D, rad, 2.55F, 175.0F, 64.0F, 8.0F);
+                    // Exact FK diagonal match: overhead high-left to low-right cleave (+18 -> -46 mcYaw, y=3.85, +62 deg tiltDeg)
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 18.0F - GenshinVfxHelper.easeOutExpo(p) * 64.0F,
+                            3.85D, rad, 2.55F, 175.0F, 62.0F, 8.0F);
                 }
             }
         }
