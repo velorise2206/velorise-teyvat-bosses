@@ -1340,26 +1340,33 @@ public final class PrimoGeovishapAnimations {
     private static Clip build_dormant_sleep() {
         Clip c = new Clip("dormant_sleep", 4.40F, true);
         float[] t = f(0.0F, 1.10F, 2.20F, 3.30F, 4.40F);
-        c.pos("body", t, f(0, 0, 0, 0, 0), f(-9.2F, -8.5F, -8.1F, -8.8F, -9.2F), f(0, 0, 0, 0, 0));
-        c.rot("torso", t, f(-8.0F, -6.5F, -5.5F, -7.2F, -8.0F), f(6.0F, 6.0F, 6.0F, 6.0F, 6.0F), f(2.0F, 2.0F, 2.0F, 2.0F, 2.0F));
-        c.rot("neck", t, f(-14.0F, -12.5F, -11.5F, -13.0F, -14.0F), f(14.0F, 14.0F, 14.0F, 14.0F, 14.0F), f(4.0F, 4.0F, 4.0F, 4.0F, 4.0F));
-        c.rot("head", t, f(-8.0F, -7.0F, -6.5F, -7.5F, -8.0F), f(16.0F, 16.0F, 16.0F, 16.0F, 16.0F), f(8.0F, 8.0F, 8.0F, 8.0F, 8.0F));
-        c.rot("jaw", t, f(1.0F, 3.5F, 5.0F, 2.5F, 1.0F), f(0,0,0,0,0), f(0,0,0,0,0));
-        // Forelimbs folded forward & resting flat on stone floor (Y ~ 22-24)
-        c.rot("arm_left", t, f(36.0F, 35.0F, 34.0F, 35.0F, 36.0F), f(-18.0F, -18.0F, -18.0F, -18.0F, -18.0F), f(24.0F, 24.0F, 24.0F, 24.0F, 24.0F));
-        c.rot("forearm_left", t, f(16.0F, 15.0F, 14.0F, 15.0F, 16.0F), f(0,0,0,0,0), f(-22.0F, -22.0F, -22.0F, -22.0F, -22.0F));
-        c.rot("arm_right", t, f(36.0F, 35.0F, 34.0F, 35.0F, 36.0F), f(18.0F, 18.0F, 18.0F, 18.0F, 18.0F), f(-24.0F, -24.0F, -24.0F, -24.0F, -24.0F));
-        c.rot("forearm_right", t, f(16.0F, 15.0F, 14.0F, 15.0F, 16.0F), f(0,0,0,0,0), f(22.0F, 22.0F, 22.0F, 22.0F, 22.0F));
-        // Hind legs tucked tightly beside flanks right on stone floor (Y ~ 22-24, zero underground clipping!)
-        c.rot("leg_left", t, f(72.0F, 71.0F, 70.0F, 71.0F, 72.0F), f(0,0,0,0,0), f(36.0F, 36.0F, 36.0F, 36.0F, 36.0F));
-        c.rot("shin_left", t, f(-78.0F, -77.0F, -76.0F, -77.0F, -78.0F), f(0,0,0,0,0), f(-24.0F, -24.0F, -24.0F, -24.0F, -24.0F));
-        c.rot("leg_right", t, f(72.0F, 71.0F, 70.0F, 71.0F, 72.0F), f(0,0,0,0,0), f(-36.0F, -36.0F, -36.0F, -36.0F, -36.0F));
-        c.rot("shin_right", t, f(-78.0F, -77.0F, -76.0F, -77.0F, -78.0F), f(0,0,0,0,0), f(24.0F, 24.0F, 24.0F, 24.0F, 24.0F));
-        // Heavy lotus tail curled smoothly on the stone floor
-        c.rot("tail_1", t, f(4.0F, 5.0F, 5.5F, 4.5F, 4.0F), f(-20.0F, -20.0F, -20.0F, -20.0F, -20.0F), f(0,0,0,0,0));
-        c.rot("tail_2", t, f(2.0F, 2.5F, 3.0F, 2.5F, 2.0F), f(-26.0F, -25.0F, -24.0F, -25.0F, -26.0F), f(0,0,0,0,0));
-        c.rot("tail_3", t, f(0.0F, 0.5F, 1.0F, 0.5F, 0.0F), f(-30.0F, -29.0F, -28.0F, -29.0F, -30.0F), f(0,0,0,0,0));
-        c.rot("tail_4", t, f(-2.0F, -1.0F, -0.5F, -1.5F, -2.0F), f(-32.0F, -30.0F, -29.0F, -31.0F, -32.0F), f(0,0,0,0,0));
+        c.pos("body", t, f(0, 0, 0, 0, 0), f(-11.6F, -11.6F, -11.6F, -11.6F, -11.6F), f(0, 0, 0, 0, 0));
+        c.rot("pelvis", t, f(-4.0F, -4.0F, -4.0F, -4.0F, -4.0F), f(0, 0, 0, 0, 0), f(0, 0, 0, 0, 0));
+        c.rot("waist", t, f(-2.0F, -1.2F, -2.0F, -2.8F, -2.0F), f(2.0F, 2.0F, 2.0F, 2.0F, 2.0F), f(0, 0, 0, 0, 0));
+        c.rot("chest", t, f(-2.0F, -0.9F, -2.0F, -3.1F, -2.0F), f(3.0F, 3.0F, 3.0F, 3.0F, 3.0F), f(0, 0, 0, 0, 0));
+        c.rot("neck", t, f(-14.0F, -14.8F, -14.0F, -13.2F, -14.0F), f(12.0F, 12.0F, 12.0F, 12.0F, 12.0F), f(-2.0F, -2.0F, -2.0F, -2.0F, -2.0F));
+        c.rot("neck_upper", t, f(-14.0F, -14.4F, -14.0F, -13.6F, -14.0F), f(14.0F, 14.0F, 14.0F, 14.0F, 14.0F), f(-2.0F, -2.0F, -2.0F, -2.0F, -2.0F));
+        c.rot("head", t, f(-10.0F, -10.2F, -10.0F, -9.8F, -10.0F), f(12.0F, 12.0F, 12.0F, 12.0F, 12.0F), f(-3.0F, -3.0F, -3.0F, -3.0F, -3.0F));
+        c.rot("jaw", t, f(1.5F, 3.7F, 1.5F, 1.5F, 1.5F), f(0, 0, 0, 0, 0), f(0, 0, 0, 0, 0));
+        // Forelimbs folded forward & resting flat on stone floor (symmetric, counter-compensated for breathing)
+        c.rot("arm_left", t, f(52.0F, 50.2F, 52.0F, 53.8F, 52.0F), f(-14.0F, -14.0F, -14.0F, -14.0F, -14.0F), f(26.0F, 26.0F, 26.0F, 26.0F, 26.0F));
+        c.rot("forearm_left", t, f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F), f(0, 0, 0, 0, 0), f(-20.0F, -20.0F, -20.0F, -20.0F, -20.0F));
+        c.rot("paw_left", t, f(-58.0F, -58.0F, -58.0F, -58.0F, -58.0F), f(0, 0, 0, 0, 0), f(-6.0F, -6.0F, -6.0F, -6.0F, -6.0F));
+        c.rot("arm_right", t, f(52.0F, 50.2F, 52.0F, 53.8F, 52.0F), f(14.0F, 14.0F, 14.0F, 14.0F, 14.0F), f(-26.0F, -26.0F, -26.0F, -26.0F, -26.0F));
+        c.rot("forearm_right", t, f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F), f(0, 0, 0, 0, 0), f(20.0F, 20.0F, 20.0F, 20.0F, 20.0F));
+        c.rot("paw_right", t, f(-58.0F, -58.0F, -58.0F, -58.0F, -58.0F), f(0, 0, 0, 0, 0), f(6.0F, 6.0F, 6.0F, 6.0F, 6.0F));
+        // Hind legs 100% static, tucked cleanly beside flanks right on stone floor (Y ~ 22.9)
+        c.rot("leg_left", t, f(94.0F, 94.0F, 94.0F, 94.0F, 94.0F), f(0, 0, 0, 0, 0), f(32.0F, 32.0F, 32.0F, 32.0F, 32.0F));
+        c.rot("shin_left", t, f(-52.0F, -52.0F, -52.0F, -52.0F, -52.0F), f(0, 0, 0, 0, 0), f(-22.0F, -22.0F, -22.0F, -22.0F, -22.0F));
+        c.rot("foot_left", t, f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F), f(0, 0, 0, 0, 0), f(-10.0F, -10.0F, -10.0F, -10.0F, -10.0F));
+        c.rot("leg_right", t, f(94.0F, 94.0F, 94.0F, 94.0F, 94.0F), f(0, 0, 0, 0, 0), f(-32.0F, -32.0F, -32.0F, -32.0F, -32.0F));
+        c.rot("shin_right", t, f(-52.0F, -52.0F, -52.0F, -52.0F, -52.0F), f(0, 0, 0, 0, 0), f(22.0F, 22.0F, 22.0F, 22.0F, 22.0F));
+        c.rot("foot_right", t, f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F), f(0, 0, 0, 0, 0), f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F));
+        // Heavy lotus tail curving smoothly DOWN onto the stone floor (positive vx bends +Z tail down to +Y)
+        c.rot("tail_1", t, f(19.0F, 19.0F, 19.0F, 19.0F, 19.0F), f(-22.0F, -22.0F, -22.0F, -22.0F, -22.0F), f(0, 0, 0, 0, 0));
+        c.rot("tail_2", t, f(6.0F, 6.0F, 6.0F, 6.0F, 6.0F), f(-26.0F, -26.0F, -26.0F, -26.0F, -26.0F), f(0, 0, 0, 0, 0));
+        c.rot("tail_3", t, f(4.0F, 4.0F, 4.0F, 4.0F, 4.0F), f(-28.0F, -28.0F, -28.0F, -28.0F, -28.0F), f(0, 0, 0, 0, 0));
+        c.rot("tail_4", t, f(-10.15F, -10.15F, -10.15F, -10.15F, -10.15F), f(-28.0F, -28.0F, -28.0F, -28.0F, -28.0F), f(0, 0, 0, 0, 0));
         return c;
     }
 

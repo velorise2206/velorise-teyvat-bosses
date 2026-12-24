@@ -372,9 +372,18 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
         PartDefinition arm_right = chest.addOrReplaceChild("arm_right",
                 CubeListBuilder.create(),
                 PartPose.offset(17.50F, -2.50F, -5.00F));
-        arm_right.addOrReplaceChild("shld_glow_core_r",
-                CubeListBuilder.create().texOffs(204, 107).addBox(-4.50F, -4.50F, -4.50F, 9.0F, 9.0F, 9.0F, deform),
-                PartPose.offsetAndRotation(-0.60F, 0.60F, 0.20F, -0.1400F, 0.0000F, 0.1200F));
+        arm_right.addOrReplaceChild("shld_joint_r",
+                CubeListBuilder.create().texOffs(204, 107).addBox(-4.00F, -4.00F, -4.00F, 8.0F, 8.0F, 8.0F, deform),
+                PartPose.offsetAndRotation(-0.80F, 0.70F, 0.30F, -0.1400F, 0.0000F, 0.1200F));
+        arm_right.addOrReplaceChild("shld_crystal_main_r",
+                CubeListBuilder.create().texOffs(71, 190).addBox(-2.00F, -2.50F, -2.00F, 4.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(0.80F, -3.10F, -1.20F, -0.3400F, 0.2400F, 0.4800F));
+        arm_right.addOrReplaceChild("shld_crystal_tip_r",
+                CubeListBuilder.create().texOffs(195, 225).addBox(-1.00F, -5.00F, -1.50F, 2.0F, 6.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(1.60F, -4.80F, -0.80F, -0.4400F, 0.2600F, 0.5600F));
+        arm_right.addOrReplaceChild("shld_crystal_side_r",
+                CubeListBuilder.create().texOffs(221, 225).addBox(-1.00F, -4.00F, -1.50F, 2.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(3.30F, -1.40F, -2.10F, -0.1800F, 0.4200F, 0.8800F));
         arm_right.addOrReplaceChild("shld_armor_cap_r",
                 CubeListBuilder.create().texOffs(25, 127).addBox(-3.50F, -3.50F, -5.00F, 7.0F, 7.0F, 10.0F, deform),
                 PartPose.offsetAndRotation(2.60F, 2.40F, 0.40F, -0.1600F, 0.1000F, 0.2200F));
@@ -404,9 +413,15 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
         PartDefinition paw_right = forearm_right.addOrReplaceChild("paw_right",
                 CubeListBuilder.create(),
                 PartPose.offset(0.40F, 11.35F, -2.40F));
-        paw_right.addOrReplaceChild("wrist_glow_r",
-                CubeListBuilder.create().texOffs(216, 146).addBox(-4.50F, -2.00F, -4.50F, 9.0F, 4.0F, 9.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 0.00F, 0.00F, 0.1400F, -0.0600F, -0.0400F));
+        paw_right.addOrReplaceChild("wrist_joint_r",
+                CubeListBuilder.create().texOffs(216, 146).addBox(-4.00F, -2.00F, -4.00F, 8.0F, 4.0F, 8.0F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.15F, -0.10F, 0.1400F, -0.0600F, -0.0400F));
+        paw_right.addOrReplaceChild("wrist_shard_out_r",
+                CubeListBuilder.create().texOffs(221, 225).addBox(-1.00F, -4.20F, -1.50F, 2.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(4.50F, 0.70F, -0.80F, -0.3600F, -0.2800F, 0.8200F));
+        paw_right.addOrReplaceChild("wrist_shard_back_r",
+                CubeListBuilder.create().texOffs(221, 225).addBox(-1.00F, -3.80F, -1.50F, 2.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(3.00F, -0.40F, 2.40F, -0.6800F, -0.1600F, 0.4800F));
         paw_right.addOrReplaceChild("wrist_cuff_r",
                 CubeListBuilder.create().texOffs(37, 163).addBox(-4.50F, -2.50F, -4.00F, 9.0F, 5.0F, 8.0F, deform),
                 PartPose.offsetAndRotation(2.20F, 0.60F, -1.00F, 0.2000F, -0.1400F, 0.1600F));
@@ -444,9 +459,18 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
         PartDefinition arm_left = chest.addOrReplaceChild("arm_left",
                 CubeListBuilder.create(),
                 PartPose.offset(-17.50F, -2.50F, -5.00F));
-        arm_left.addOrReplaceChild("shld_glow_core_l",
-                CubeListBuilder.create().texOffs(204, 107).mirror(true).addBox(-4.50F, -4.50F, -4.50F, 9.0F, 9.0F, 9.0F, deform),
-                PartPose.offsetAndRotation(0.60F, 0.60F, 0.20F, -0.1400F, -0.0000F, -0.1200F));
+        arm_left.addOrReplaceChild("shld_joint_l",
+                CubeListBuilder.create().texOffs(204, 107).mirror(true).addBox(-4.00F, -4.00F, -4.00F, 8.0F, 8.0F, 8.0F, deform),
+                PartPose.offsetAndRotation(0.80F, 0.70F, 0.30F, -0.1400F, 0.0000F, -0.1200F));
+        arm_left.addOrReplaceChild("shld_crystal_main_l",
+                CubeListBuilder.create().texOffs(71, 190).mirror(true).addBox(-2.00F, -2.50F, -2.00F, 4.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(-0.80F, -3.10F, -1.20F, -0.3400F, -0.2400F, -0.4800F));
+        arm_left.addOrReplaceChild("shld_crystal_tip_l",
+                CubeListBuilder.create().texOffs(195, 225).mirror(true).addBox(-1.00F, -5.00F, -1.50F, 2.0F, 6.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(-1.60F, -4.80F, -0.80F, -0.4400F, -0.2600F, -0.5600F));
+        arm_left.addOrReplaceChild("shld_crystal_side_l",
+                CubeListBuilder.create().texOffs(221, 225).mirror(true).addBox(-1.00F, -4.00F, -1.50F, 2.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(-3.30F, -1.40F, -2.10F, -0.1800F, -0.4200F, -0.8800F));
         arm_left.addOrReplaceChild("shld_armor_cap_l",
                 CubeListBuilder.create().texOffs(25, 127).mirror(true).addBox(-3.50F, -3.50F, -5.00F, 7.0F, 7.0F, 10.0F, deform),
                 PartPose.offsetAndRotation(-2.60F, 2.40F, 0.40F, -0.1600F, -0.1000F, -0.2200F));
@@ -476,9 +500,15 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
         PartDefinition paw_left = forearm_left.addOrReplaceChild("paw_left",
                 CubeListBuilder.create(),
                 PartPose.offset(-0.40F, 11.35F, -2.40F));
-        paw_left.addOrReplaceChild("wrist_glow_l",
-                CubeListBuilder.create().texOffs(216, 146).mirror(true).addBox(-4.50F, -2.00F, -4.50F, 9.0F, 4.0F, 9.0F, deform),
-                PartPose.offsetAndRotation(0.00F, 0.00F, 0.00F, 0.1400F, 0.0600F, 0.0400F));
+        paw_left.addOrReplaceChild("wrist_joint_l",
+                CubeListBuilder.create().texOffs(216, 146).mirror(true).addBox(-4.00F, -2.00F, -4.00F, 8.0F, 4.0F, 8.0F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.15F, -0.10F, 0.1400F, 0.0600F, 0.0400F));
+        paw_left.addOrReplaceChild("wrist_shard_out_l",
+                CubeListBuilder.create().texOffs(221, 225).mirror(true).addBox(-1.00F, -4.20F, -1.50F, 2.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(-4.50F, 0.70F, -0.80F, -0.3600F, 0.2800F, -0.8200F));
+        paw_left.addOrReplaceChild("wrist_shard_back_l",
+                CubeListBuilder.create().texOffs(221, 225).mirror(true).addBox(-1.00F, -3.80F, -1.50F, 2.0F, 5.0F, 4.0F, deform),
+                PartPose.offsetAndRotation(-3.00F, -0.40F, 2.40F, -0.6800F, 0.1600F, -0.4800F));
         paw_left.addOrReplaceChild("wrist_cuff_l",
                 CubeListBuilder.create().texOffs(37, 163).mirror(true).addBox(-4.50F, -2.50F, -4.00F, 9.0F, 5.0F, 8.0F, deform),
                 PartPose.offsetAndRotation(-2.20F, 0.60F, -1.00F, 0.2000F, 0.1400F, -0.1600F));
