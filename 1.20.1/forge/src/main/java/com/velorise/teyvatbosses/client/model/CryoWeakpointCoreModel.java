@@ -58,15 +58,28 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
     }
 
     public void animate(float timeTicks) {
-        // Roots phase crystal rotation
-        this.coreHeart.yRot = timeTicks * 0.045F;
-        this.coreHeart.xRot = Mth.sin(timeTicks * 0.04F) * 0.06F;
-        this.ringInner.yRot = -timeTicks * 0.065F;
-        this.ringInner.xRot = 0.14F;
+        // Roots phase: ONE cohesive, tight Cryo crystal bud with subtle living pulse (no detached spinning shards)
+        float rootPulse = 1.0F + 0.045F * Mth.sin(timeTicks * 0.16F);
+        float sway = Mth.sin(timeTicks * 0.055F) * 0.04F;
+        this.coreHeart.yRot = sway;
+        this.coreHeart.xRot = Mth.cos(timeTicks * 0.05F) * 0.03F;
+        this.coreHeart.xScale = rootPulse;
+        this.coreHeart.yScale = rootPulse;
+        this.coreHeart.zScale = rootPulse;
+
+        this.ringInner.yRot = sway * 0.85F;
+        this.ringInner.xRot = 0.0F;
         this.ringInner.zRot = 0.0F;
-        this.ringOuter.yRot = timeTicks * 0.035F;
+        this.ringInner.xScale = rootPulse;
+        this.ringInner.yScale = rootPulse;
+        this.ringInner.zScale = rootPulse;
+
+        this.ringOuter.yRot = sway * 0.65F;
         this.ringOuter.xRot = 0.0F;
         this.ringOuter.zRot = 0.0F;
+        this.ringOuter.xScale = 1.0F + 0.025F * Mth.sin(timeTicks * 0.16F - 0.5F);
+        this.ringOuter.yScale = this.ringOuter.xScale;
+        this.ringOuter.zScale = this.ringOuter.xScale;
 
         // Corolla phase organic lotus breathing & shimmering
         this.corollaBlossom.zRot = Mth.sin(timeTicks * 0.035F) * 0.06F;
@@ -102,6 +115,9 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
         this.ringInner.visible = other.ringInner.visible;
         this.ringOuter.copyFrom(other.ringOuter);
         this.ringOuter.visible = other.ringOuter.visible;
+        this.coreHeart.xScale = other.coreHeart.xScale; this.coreHeart.yScale = other.coreHeart.yScale; this.coreHeart.zScale = other.coreHeart.zScale;
+        this.ringInner.xScale = other.ringInner.xScale; this.ringInner.yScale = other.ringInner.yScale; this.ringInner.zScale = other.ringInner.zScale;
+        this.ringOuter.xScale = other.ringOuter.xScale; this.ringOuter.yScale = other.ringOuter.yScale; this.ringOuter.zScale = other.ringOuter.zScale;
 
         this.corollaBlossom.copyFrom(other.corollaBlossom);
         this.corollaBlossom.visible = other.corollaBlossom.visible;
@@ -139,41 +155,43 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
 
     private static PartDefinition build_core_heart(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("core_heart", CubeListBuilder.create(), PartPose.ZERO);
-        // Compact faceted Cryo diamond crystal core (6x8x6 + sharp top/bottom tips)
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(0, 0).addBox(-3.0F, -4.0F, -3.0F, 6.0F, 8.0F, 6.0F, new CubeDeformation(inflate)),
+        // Cohesive Genshin-style faceted Cryo crystal cluster (strict integer Box-UV dims, zero UV overlap)
+        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(0, 0).addBox(-2.5F, -3.0F, -2.5F, 5.0F, 6.0F, 5.0F, new CubeDeformation(inflate)),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
-        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(26, 0).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, -4.6F, 0.0F, 0.0F, 0.7854F, 0.0F));
-        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(26, 0).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, 4.6F, 0.0F, 3.1416F, 0.7854F, 0.0F));
+        part.addOrReplaceChild("c_belt", CubeListBuilder.create().texOffs(44, 0).addBox(-3.0F, -2.0F, -3.0F, 6.0F, 4.0F, 6.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F));
+        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(24, 0).addBox(-2.0F, -1.5F, -2.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, -3.0F, 0.0F, 0.0F, 0.7854F, 0.0F));
+        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(24, 0).addBox(-2.0F, -1.5F, -2.0F, 4.0F, 3.0F, 4.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 3.0F, 0.0F, 3.1416F, 0.7854F, 0.0F));
         return part;
     }
 
     private static PartDefinition build_ring_inner(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("ring_inner", CubeListBuilder.create(), PartPose.ZERO);
-        // 4 compact frost crystal shards hugging the core tightly
+        // 4 interlocking crystal facets fused tightly onto the core equator (strict integer 2x5x2 Box-UV)
         part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(0, 16).addBox(-1.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 5.2F, -0.35F, 0.0F, 0.0F));
+                PartPose.offsetAndRotation(0.0F, -0.3F, 2.25F, -0.42F, 0.0F, 0.0F));
         part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(0, 16).addBox(-1.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(5.2F, 0.0F, 0.0F, -0.35F, 1.5708F, 0.0F));
+                PartPose.offsetAndRotation(2.25F, -0.3F, 0.0F, -0.42F, 1.5708F, 0.0F));
         part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(0, 16).addBox(-1.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(0.0F, 0.0F, -5.2F, -0.35F, 3.1416F, 0.0F));
+                PartPose.offsetAndRotation(0.0F, -0.3F, -2.25F, -0.42F, 3.1416F, 0.0F));
         part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(0, 16).addBox(-1.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(-5.2F, 0.0F, 0.0F, -0.35F, 4.7124F, 0.0F));
+                PartPose.offsetAndRotation(-2.25F, -0.3F, 0.0F, -0.42F, 4.7124F, 0.0F));
         return part;
     }
 
     private static PartDefinition build_ring_outer(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("ring_outer", CubeListBuilder.create(), PartPose.ZERO);
-        // Root-phase frost crystal collar (4 angled base spikes)
+        // 4 compact lower frost-crystal prongs cradling the cluster base (strict integer 2x4x2 Box-UV)
         part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(12, 16).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(4.65F, 2.0F, 4.65F, -0.62F, 0.7854F, 0.0F));
+                PartPose.offsetAndRotation(1.75F, 1.15F, 1.75F, -0.68F, 0.7854F, 0.0F));
         part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(12, 16).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(4.65F, 2.0F, -4.65F, -0.62F, 2.3562F, 0.0F));
+                PartPose.offsetAndRotation(1.75F, 1.15F, -1.75F, -0.68F, 2.3562F, 0.0F));
         part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(12, 16).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(-4.65F, 2.0F, -4.65F, -0.62F, 3.9270F, 0.0F));
+                PartPose.offsetAndRotation(-1.75F, 1.15F, -1.75F, -0.68F, 3.9270F, 0.0F));
         part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(12, 16).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(inflate)),
-                PartPose.offsetAndRotation(-4.65F, 2.0F, 4.65F, -0.62F, 5.4978F, 0.0F));
+                PartPose.offsetAndRotation(-1.75F, 1.15F, 1.75F, -0.68F, 5.4978F, 0.0F));
         return part;
     }
 

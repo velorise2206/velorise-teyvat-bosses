@@ -179,7 +179,7 @@ public class CryoRegisvineModel<T extends Entity> extends EntityModel<T> {
 
     private static PartDefinition build_root_core(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("root_core", CubeListBuilder.create()
-                , PartPose.offset(0.000F, -7.000F, -10.000F));
+                , PartPose.offset(0.000F, -6.800F, -7.800F));
         part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(312, 2).addBox(-3.000F, -3.000F, -1.500F, 6.000F, 6.000F, 3.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(0.000F, -0.600F, 0.800F, 0.2793F, 0.0000F, -0.7854F));
         part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(332, 2).addBox(-2.000F, -2.000F, -1.500F, 4.000F, 4.000F, 3.000F, new CubeDeformation(inflate + 0.018F)), PartPose.offsetAndRotation(0.000F, -0.600F, 0.000F, 0.2793F, 0.0000F, -0.7854F));
         part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(348, 2).addBox(-1.000F, -1.000F, -1.000F, 2.000F, 2.000F, 2.000F, new CubeDeformation(inflate + 0.036F)), PartPose.offsetAndRotation(0.000F, -0.600F, -0.600F, 0.2793F, 0.0000F, -0.7854F));

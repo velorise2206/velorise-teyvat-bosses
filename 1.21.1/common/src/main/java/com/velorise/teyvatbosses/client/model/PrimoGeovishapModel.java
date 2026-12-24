@@ -640,49 +640,49 @@ public class PrimoGeovishapModel<T extends Entity> extends EntityModel<T> {
                 CubeListBuilder.create().texOffs(96, 177).mirror(true).addBox(-1.50F, -2.00F, -2.50F, 3.0F, 4.0F, 6.0F, deform),
                 PartPose.offsetAndRotation(-3.00F, -0.55F, 5.80F, 0.1800F, -0.2400F, -0.1500F));
         tail_4.addOrReplaceChild("t4_cheek_u",
-                CubeListBuilder.create().texOffs(96, 177).addBox(-2.00F, -1.50F, -2.50F, 4.0F, 3.0F, 6.0F, deform),
+                CubeListBuilder.create().texOffs(116, 177).addBox(-2.00F, -1.50F, -2.50F, 4.0F, 3.0F, 6.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -3.20F, 5.40F, 0.3400F, 0.0000F, 0.0000F));
         tail_4.addOrReplaceChild("t4_pinecone",
-                CubeListBuilder.create().texOffs(118, 146).addBox(-3.20F, -3.20F, -4.00F, 6.4F, 6.4F, 10.0F, deform),
+                CubeListBuilder.create().texOffs(100, 240).addBox(-3.00F, -3.00F, -4.00F, 6.0F, 6.0F, 10.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -1.85F, 13.80F, 0.1600F, 0.0000F, 0.7854F));
         tail_4.addOrReplaceChild("t4_pinecone_tip",
-                CubeListBuilder.create().texOffs(116, 177).addBox(-1.75F, -1.75F, -2.00F, 3.5F, 3.5F, 4.0F, deform),
+                CubeListBuilder.create().texOffs(134, 240).addBox(-2.00F, -2.00F, -2.00F, 4.0F, 4.0F, 4.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -2.72F, 19.30F, 0.1600F, 0.0000F, 0.7854F));
         tail_4.addOrReplaceChild("t4_petal_u_b",
-                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -8.50F, -1.00F, 6.0F, 9.5F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -9.00F, -1.00F, 6.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -3.15F, 8.70F, -0.8200F, 0.0000F, 0.0000F));
         tail_4.addOrReplaceChild("t4_petal_u_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.20F, -0.80F, 3.0F, 6.4F, 1.6F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.50F, -1.00F, 3.0F, 6.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.00F, -3.15F, 8.70F, -0.8200F, 0.0000F, 0.0000F));
         tail_4.addOrReplaceChild("t4_petal_ul_r_b",
-                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -8.50F, -1.00F, 6.0F, 9.5F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -9.00F, -1.00F, 6.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(1.85F, -2.10F, 8.85F, -0.8200F, 0.0000F, 1.0472F));
         tail_4.addOrReplaceChild("t4_petal_ul_r_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.20F, -0.80F, 3.0F, 6.4F, 1.6F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.50F, -1.00F, 3.0F, 6.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(1.85F, -2.10F, 8.85F, -0.8200F, 0.0000F, 1.0472F));
         tail_4.addOrReplaceChild("t4_petal_dl_r_b",
-                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -8.50F, -1.00F, 6.0F, 9.5F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -9.00F, -1.00F, 6.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(1.85F, -0.00F, 9.15F, -0.8200F, 0.0000F, 2.0944F));
         tail_4.addOrReplaceChild("t4_petal_dl_r_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.20F, -0.80F, 3.0F, 6.4F, 1.6F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.50F, -1.00F, 3.0F, 6.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(1.85F, -0.00F, 9.15F, -0.8200F, 0.0000F, 2.0944F));
         tail_4.addOrReplaceChild("t4_petal_d_b",
-                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -8.50F, -1.00F, 6.0F, 9.5F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(105, 225).addBox(-3.00F, -9.00F, -1.00F, 6.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.00F, 1.05F, 9.35F, -0.8200F, 0.0000F, 3.1416F));
         tail_4.addOrReplaceChild("t4_petal_d_t",
-                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.20F, -0.80F, 3.0F, 6.4F, 1.6F, deform),
+                CubeListBuilder.create().texOffs(208, 225).addBox(-1.50F, -13.50F, -1.00F, 3.0F, 6.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(0.00F, 1.05F, 9.35F, -0.8200F, 0.0000F, 3.1416F));
         tail_4.addOrReplaceChild("t4_petal_dl_l_b",
-                CubeListBuilder.create().texOffs(105, 225).mirror(true).addBox(-3.00F, -8.50F, -1.00F, 6.0F, 9.5F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(105, 225).mirror(true).addBox(-3.00F, -9.00F, -1.00F, 6.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(-1.85F, -0.00F, 9.15F, -0.8200F, 0.0000F, -2.0944F));
         tail_4.addOrReplaceChild("t4_petal_dl_l_t",
-                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-1.50F, -13.20F, -0.80F, 3.0F, 6.4F, 1.6F, deform),
+                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-1.50F, -13.50F, -1.00F, 3.0F, 6.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(-1.85F, -0.00F, 9.15F, -0.8200F, 0.0000F, -2.0944F));
         tail_4.addOrReplaceChild("t4_petal_ul_l_b",
-                CubeListBuilder.create().texOffs(105, 225).mirror(true).addBox(-3.00F, -8.50F, -1.00F, 6.0F, 9.5F, 2.0F, deform),
+                CubeListBuilder.create().texOffs(105, 225).mirror(true).addBox(-3.00F, -9.00F, -1.00F, 6.0F, 10.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(-1.85F, -2.10F, 8.85F, -0.8200F, 0.0000F, -1.0472F));
         tail_4.addOrReplaceChild("t4_petal_ul_l_t",
-                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-1.50F, -13.20F, -0.80F, 3.0F, 6.4F, 1.6F, deform),
+                CubeListBuilder.create().texOffs(208, 225).mirror(true).addBox(-1.50F, -13.50F, -1.00F, 3.0F, 6.0F, 2.0F, deform),
                 PartPose.offsetAndRotation(-1.85F, -2.10F, 8.85F, -0.8200F, 0.0000F, -1.0472F));
 
         PartDefinition fx_anchor = body.addOrReplaceChild("fx_anchor",
