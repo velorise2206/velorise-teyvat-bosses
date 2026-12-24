@@ -26,9 +26,9 @@ public abstract class CameraMixin {
     )
     private void velorise$syncMountCamera(BlockGetter level, Entity entity, boolean detached,
                                           boolean thirdPersonReverse, float partialTick, CallbackInfo ci) {
-        Vec3 off = MountCameraSyncHelper.computeRiderCameraOffset(entity, partialTick);
-        if (off.lengthSqr() > 1.0E-8D) {
-            this.setPosition(this.position.x + off.x, this.position.y + off.y, this.position.z + off.z);
+        Vec3 worldPos = MountCameraSyncHelper.computeRiderCameraWorldPos(entity, partialTick);
+        if (worldPos != null) {
+            this.setPosition(worldPos.x, worldPos.y, worldPos.z);
         }
     }
 }

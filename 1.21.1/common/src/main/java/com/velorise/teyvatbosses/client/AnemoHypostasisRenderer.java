@@ -239,7 +239,6 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
-        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         int anim = entity.getAnimId();
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
 
@@ -253,6 +252,7 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             poseStack.translate(0.0D, 0.0D, -0.78D);
             poseStack.mulPose(Axis.ZP.rotationDegrees(liveTick * 3.0F));
             Matrix4f m = poseStack.last().pose();
+            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             drawVerticalRing(vc, m, 1.85F, 2.08F, 28, 120, 252, 224, (int) (185 * fade));
             drawVerticalRing(vc, m, 1.15F, 1.30F, 24, 210, 255, 246, (int) (165 * fade));
             poseStack.popPose();
@@ -338,6 +338,7 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         // 2d. Cyclone Drill Wind-Tunnel Rings & Brake Nova Skirt
         if (anim == AnemoHypostasisEntity.ANIM_CYCLONE_DRILL) {
             if (animTick >= 24.0F && animTick <= 46.0F) {
+                VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
                 for (int rIdx = 0; rIdx < 3; rIdx++) {
                     float stream = ((liveTick * 0.16F) + rIdx / 3.0F) % 1.0F;
                     float zOff = 2.8F - stream * 5.8F;
@@ -363,6 +364,7 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
 
         // 3. Vacuum Pull Vortex Rings on arena floor
         if (anim == AnemoHypostasisEntity.ANIM_VACUUM_IMPLOSION && animTick >= 8.0F && animTick <= 76.0F) {
+            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.14D, 0.0D);
             Matrix4f m = poseStack.last().pose();
@@ -376,6 +378,7 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
 
         // 4. Exposed Core DPS Halo on floor
         if (entity.isCoreExposed()) {
+            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.12D, 0.0D);
             Matrix4f m = poseStack.last().pose();

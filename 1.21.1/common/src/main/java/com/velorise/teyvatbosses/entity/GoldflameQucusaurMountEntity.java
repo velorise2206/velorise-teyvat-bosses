@@ -145,20 +145,30 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     public float getPrevFlightPitch() { return prevFlightPitch; }
     public boolean isBreathing() { return getActionState() == ACTION_BREATH; }
 
-    // Live client-side forward-kinematics saddle animation offset (updated every frame by GoldflameQucusaurMountRenderer)
-    private float clientSaddleDx = 0.0F;
-    private float clientSaddleDy = 0.0F;
-    private float clientSaddleDz = 0.0F;
+    // Live client-side forward-kinematics saddle seat state (updated every frame by GoldflameQucusaurMountRenderer)
+    private float clientSeatX = 0.0F;
+    private float clientSeatY = 3.855F;
+    private float clientSeatZ = -0.306F;
+    private float clientCoSeatX = 0.0F;
+    private float clientCoSeatY = 3.68F;
+    private float clientCoSeatZ = 1.92F;
     private float clientSaddlePitchDeg = 0.0F;
     private float clientSaddleRollDeg = 0.0F;
+    private float clientSaddleBodyYaw = 0.0F;
     private long lastClientSaddleSyncMs = 0L;
 
-    public void setClientSaddleSync(float dx, float dy, float dz, float pitchDeg, float rollDeg) {
-        this.clientSaddleDx = dx;
-        this.clientSaddleDy = dy;
-        this.clientSaddleDz = dz;
+    public void setClientSaddleState(float sx, float sy, float sz,
+                                     float coX, float coY, float coZ,
+                                     float pitchDeg, float rollDeg, float bodyYaw) {
+        this.clientSeatX = sx;
+        this.clientSeatY = sy;
+        this.clientSeatZ = sz;
+        this.clientCoSeatX = coX;
+        this.clientCoSeatY = coY;
+        this.clientCoSeatZ = coZ;
         this.clientSaddlePitchDeg = pitchDeg;
         this.clientSaddleRollDeg = rollDeg;
+        this.clientSaddleBodyYaw = bodyYaw;
         this.lastClientSaddleSyncMs = System.currentTimeMillis();
     }
 
@@ -166,11 +176,15 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         return (System.currentTimeMillis() - this.lastClientSaddleSyncMs) <= 120L;
     }
 
-    public float getClientSaddleDx() { return clientSaddleDx; }
-    public float getClientSaddleDy() { return clientSaddleDy; }
-    public float getClientSaddleDz() { return clientSaddleDz; }
+    public float getClientSeatX() { return clientSeatX; }
+    public float getClientSeatY() { return clientSeatY; }
+    public float getClientSeatZ() { return clientSeatZ; }
+    public float getClientCoSeatX() { return clientCoSeatX; }
+    public float getClientCoSeatY() { return clientCoSeatY; }
+    public float getClientCoSeatZ() { return clientCoSeatZ; }
     public float getClientSaddlePitchDeg() { return clientSaddlePitchDeg; }
     public float getClientSaddleRollDeg() { return clientSaddleRollDeg; }
+    public float getClientSaddleBodyYaw() { return clientSaddleBodyYaw; }
 
     /** Syncs live client flight keys so client-side travel() ascends, descends, and boosts immediately. */
     public void setClientFlightInputs(boolean ascend, boolean descend, boolean boost) {
@@ -258,6 +272,14 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     @Override
     protected Vec3 getPassengerAttachmentPoint(Entity entity, net.minecraft.world.entity.EntityDimensions dims, float scale) {
         return new Vec3(0.0D, 3.855D, -0.306D);
+    }
+
+    @Override
+    protected float tickHeadTurn(float yRot, float animStep) {
+        if (getControllingPassenger() != null) {
+            return 0.0F;
+        }
+        return super.tickHeadTurn(yRot, animStep);
     }
 
     @Override

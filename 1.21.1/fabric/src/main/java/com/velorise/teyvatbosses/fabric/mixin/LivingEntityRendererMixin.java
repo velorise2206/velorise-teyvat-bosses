@@ -2,8 +2,7 @@ package com.velorise.teyvatbosses.fabric.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
-import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
-import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
+import com.velorise.teyvatbosses.client.MountCameraSyncHelper;
 import com.velorise.teyvatbosses.entity.RuinMechEntity;
 import com.velorise.teyvatbosses.entity.RuinSubmersibleEntity;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,8 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Locks the entire rider model (head, torso, limbs, armor, and held items) 1:1 to
- * {@link GoldflameQucusaurMountEntity}'s live animated saddle bone position, pitch,
- * and aerodynamic bank roll across ground walking, hovering, boosting, and diving.
+ * custom boss mounts' live animated saddle bone position, pitch, roll, and body yaw,
+ * and hides the pilot inside the enclosed {@link RuinMechEntity} cockpit.
  */
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin<T extends LivingEntity> {
@@ -32,8 +31,16 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity> {
         }
     }
 
+    @Inject(require = 0, method = "setupRotations", at = @At("HEAD"))
+    private void velorise$anchorMountRider(
+            T entity, PoseStack poseStack, float bob, float yBodyRot,
+            float partialTick, float scale, CallbackInfo ci
+    ) {
+        MountCameraSyncHelper.applyRiderModelTransform(entity, poseStack, partialTick);
+    }
+
     @Inject(require = 0, method = "setupRotations", at = @At("TAIL"))
-    private void velorise$tiltDragonRider(
+    private void velorise$tiltSubRider(
             T entity, PoseStack poseStack, float bob, float yBodyRot,
             float partialTick, float scale, CallbackInfo ci
     ) {
@@ -45,30 +52,6 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity> {
             poseStack.mulPose(Axis.ZP.rotationDegrees(hullRoll));
             poseStack.mulPose(Axis.XP.rotationDegrees(-hullPitch));
             poseStack.translate(0.0D, -0.50D, 0.0D);
-            return;
         }
-        if (entity.getVehicle() instanceof JadeplumeMountEntity bird) {
-            // Exact live FK offset & combined bank/climb/torso orientation computed in JadeplumeMountRenderer
-            poseStack.translate(bird.getClientSaddleDx(), bird.getClientSaddleDy(), bird.getClientSaddleDz());
-            poseStack.translate(0.0D, 0.50D, 0.0D);
-            poseStack.mulPose(Axis.ZP.rotationDegrees(bird.getClientSaddleRollDeg() * 0.90F));
-            poseStack.mulPose(Axis.XP.rotationDegrees(bird.getClientSaddlePitchDeg() * 0.90F));
-            poseStack.translate(0.0D, -0.50D, 0.0D);
-            return;
-        }
-        if (!(entity.getVehicle() instanceof GoldflameQucusaurMountEntity dragon)) {
-            return;
-        }
-
-        // Exact live FK offset & combined flight pitch/bank/wingbeat orientation computed in GoldflameQucusaurMountRenderer
-        poseStack.translate(
-                dragon.getClientSaddleDx(),
-                dragon.getClientSaddleDy(),
-                dragon.getClientSaddleDz()
-        );
-        poseStack.translate(0.0D, 0.50D, 0.0D);
-        poseStack.mulPose(Axis.ZP.rotationDegrees(dragon.getClientSaddleRollDeg() * 0.90F));
-        poseStack.mulPose(Axis.XP.rotationDegrees(dragon.getClientSaddlePitchDeg() * 0.90F));
-        poseStack.translate(0.0D, -0.50D, 0.0D);
     }
 }

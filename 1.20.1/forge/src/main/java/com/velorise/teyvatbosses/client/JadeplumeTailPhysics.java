@@ -94,15 +94,15 @@ public final class JadeplumeTailPhysics {
         }
         st.prevVerticalVel = vSpeed;
 
-        float runFactor = Mth.clamp(st.smoothHSpeed / 0.42F, 0.0F, 1.35F);
+        float runFactor = Mth.clamp(st.smoothHSpeed / 0.36F, 0.0F, 1.15F);
 
         float windDragTarget = -0.26F * runFactor
                 - Mth.clamp(vSpeed * 0.72F, -0.34F, 0.34F)
                 + st.landBounceImpulse * 0.55F
                 - climbFrac * 0.24F;
-        float pRoot = st.pitchRoot.update(windDragTarget, 10.5F, safeDt);
-        float pMid  = st.pitchMid.update(pRoot * 1.18F, 7.6F, safeDt);
-        float pTip  = st.pitchTip.update(pMid * 1.22F, 5.4F, safeDt);
+        float pRoot = st.pitchRoot.update(windDragTarget, 8.5F, safeDt);
+        float pMid  = st.pitchMid.update(pRoot * 1.18F, 6.4F, safeDt);
+        float pTip  = st.pitchTip.update(pMid * 1.22F, 4.8F, safeDt);
 
         float turnTarget = Mth.clamp(-yawRate * 0.11F - bankRollDeg * Mth.DEG_TO_RAD * 0.48F, -0.45F, 0.45F);
         float tRoot = st.turnRoot.update(turnTarget, 9.8F, safeDt);
@@ -120,8 +120,8 @@ public final class JadeplumeTailPhysics {
         float w = st.smoothWeight;
         if (w <= 0.002F) return;
 
-        float flutterFreq = (energized ? 8.2F : 3.2F) + runFactor * 5.2F;
-        float flutterAmp  = (energized ? 0.048F : 0.022F) + runFactor * 0.042F;
+        float flutterFreq = (energized ? 4.4F : 2.2F) + runFactor * 2.1F;
+        float flutterAmp  = (energized ? 0.026F : 0.014F) + runFactor * 0.018F;
 
         ModelPart tailRoot = model.getBone("tail_fan_root");
         if (tailRoot != null) {
@@ -146,7 +146,7 @@ public final class JadeplumeTailPhysics {
 
             ModelPart fMid = model.getBone(fName + "_mid");
             if (fMid != null) {
-                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.72F) * flutterAmp * 1.15F;
+                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.72F) * flutterAmp * 0.95F;
                 fMid.xRot += (pMid * 0.52F * outerBoost + fl1) * w;
                 fMid.yRot += (tMid * 0.48F) * w;
                 fMid.zRot += (tuck * side * 0.25F + tMid * 0.34F + fl1 * 0.32F * side) * w;
@@ -154,7 +154,7 @@ public final class JadeplumeTailPhysics {
 
             ModelPart fTip = model.getBone(fName + "_tip");
             if (fTip != null) {
-                float fl2 = Mth.sin(clientSec * flutterFreq - ph - 1.48F) * flutterAmp * 1.75F;
+                float fl2 = Mth.sin(clientSec * flutterFreq - ph - 1.48F) * flutterAmp * 1.25F;
                 fTip.xRot += (pTip * 0.68F * outerBoost + fl2) * w;
                 fTip.yRot += (tTip * 0.55F) * w;
                 fTip.zRot += (tTip * 0.44F + fl2 * 0.45F * side) * w;
@@ -177,15 +177,15 @@ public final class JadeplumeTailPhysics {
 
             ModelPart wTip = model.getBone(wName + "_tip");
             if (wTip != null) {
-                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.78F) * flutterAmp * 1.10F;
+                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.78F) * flutterAmp * 0.90F;
                 wTip.xRot += (pMid * 0.50F * outerBoost + fl1) * w;
                 wTip.yRot += (tMid * 0.44F) * w;
                 wTip.zRot += (tuck * side * 0.22F + tMid * 0.30F) * w;
             }
         }
 
-        float whFl0 = Mth.sin(clientSec * (flutterFreq * 1.05F) - 0.3F) * flutterAmp * 0.9F;
-        float whFl1 = Mth.sin(clientSec * (flutterFreq * 1.05F) - 1.1F) * flutterAmp * 1.5F;
+        float whFl0 = Mth.sin(clientSec * (flutterFreq * 0.90F) - 0.3F) * flutterAmp * 0.75F;
+        float whFl1 = Mth.sin(clientSec * (flutterFreq * 0.90F) - 1.1F) * flutterAmp * 1.15F;
         ModelPart whL = model.getBone("whisker_l");
         ModelPart whR = model.getBone("whisker_r");
         ModelPart whLT = model.getBone("whisker_l_tip");
@@ -209,7 +209,7 @@ public final class JadeplumeTailPhysics {
 
         ModelPart antL = model.getBone("antenna_l");
         ModelPart antR = model.getBone("antenna_r");
-        float antFl = Mth.sin(clientSec * (flutterFreq * 1.35F)) * flutterAmp * 1.35F;
+        float antFl = Mth.sin(clientSec * (flutterFreq * 1.05F)) * flutterAmp * 1.00F;
         if (antL != null) {
             antL.xRot += (tnPitch * 0.65F + antFl) * w;
             antL.zRot += (tnSway * 0.45F + antFl * 0.4F) * w;

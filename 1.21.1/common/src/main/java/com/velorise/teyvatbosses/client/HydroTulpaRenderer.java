@@ -417,7 +417,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 poseStack.last().pose().getNormalizedRotation(qCur);
                 org.joml.Quaternionf qDst = new org.joml.Quaternionf();
                 targetWorld.getNormalizedRotation(qDst);
-                org.joml.Quaternionf qBlend = qCur.slerp(qDst, align);
+                org.joml.Quaternionf qBlend = new org.joml.Quaternionf(qCur).slerp(qDst, align);
                 org.joml.Quaternionf qDelta = new org.joml.Quaternionf(qCur).conjugate().mul(qBlend);
                 poseStack.mulPose(qDelta);
             }

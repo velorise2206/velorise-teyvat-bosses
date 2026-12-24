@@ -51,6 +51,12 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         int lastBarrageCycle = 0;
         int lastShakeAction = -1;
         int lastShakeTick = -1;
+        int lastEvalTick = -1;
+        float lastEvalPartial = -1.0F;
+        float lastBodyYaw = 0.0F;
+        float lastSmoothBank = 0.0F;
+        float lastSmoothClimbPitch = 0.0F;
+        float lastClimbFrac = 0.0F;
         final JadeplumeTailPhysics.State tailPhysics = new JadeplumeTailPhysics.State();
     }
 
@@ -70,9 +76,12 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         return JadeplumeTerrorshroomRenderer.TEXTURE;
     }
 
-    @Override
-    public void render(JadeplumeMountEntity entity, float entityYaw, float partialTicks,
-                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+    /**
+     * Evaluates the animated pose, tail spring physics, and live FK saddle seat coordinates at most once
+     * per {@code (tickCount, partialTicks)} so {@code CameraMixin} and {@code LivingEntityRendererMixin}
+     * always read exact same-frame bone transforms regardless of entity render order.
+     */
+    public void ensurePoseEvaluated(JadeplumeMountEntity entity, float partialTicks) {
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
         float clientSec = (entity.tickCount + partialTicks) / 20.0F;
         int act = entity.getActionState();
@@ -88,6 +97,12 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
             b.lastActionTicks = serverActTicks;
             return b;
         });
+
+        if (st.lastEvalTick == entity.tickCount && Math.abs(st.lastEvalPartial - partialTicks) < 1.0E-5F) {
+            return;
+        }
+        st.lastEvalTick = entity.tickCount;
+        st.lastEvalPartial = partialTicks;
 
         float dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
         st.lastClientSec = clientSec;
@@ -135,8 +150,8 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
             double strafeDot = dx * rightX + dz * rightZ;
 
             boolean reversing = "walk".equals(targetClipName) && !entity.isWallClimbing() && fwdDot < -0.015D;
-            float mult = "walk".equals(targetClipName) ? 4.8F : 4.2F;
-            float pace = Mth.clamp((float) (moveSpeed * mult), 0.75F, 2.35F);
+            float mult = "walk".equals(targetClipName) ? 3.2F : 2.9F;
+            float pace = Mth.clamp((float) (moveSpeed * mult), 0.65F, 1.45F);
             if (reversing) {
                 st.strideAnimSec -= dt * pace * 0.80F;
                 if (st.strideAnimSec < 0.0F) {
@@ -154,8 +169,6 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
             }
         }
         st.smoothStrafeYaw = Mth.lerp(1.0F - (float) Math.exp(-Math.max(0.001F, dt) * 10.0F), st.smoothStrafeYaw, targetStrafeYaw);
-
-        triggerMountCameraShake(entity, st);
 
         boolean barrageWrapped = false;
         if (act == JadeplumeMountEntity.ACTION_BARRAGE && "barrage".equals(st.curClip)) {
@@ -246,7 +259,26 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         );
 
         emissiveModel.copyPoseFrom(bodyModel);
-        syncRiderToAnimatedSaddle(entity, bodyModel, smoothBank, smoothClimbPitch, climbFrac);
+        syncRiderToAnimatedSaddle(entity, bodyModel, bodyYaw, smoothBank, smoothClimbPitch, climbFrac);
+
+        st.lastBodyYaw = bodyYaw;
+        st.lastSmoothBank = smoothBank;
+        st.lastSmoothClimbPitch = smoothClimbPitch;
+        st.lastClimbFrac = climbFrac;
+    }
+
+    @Override
+    public void render(JadeplumeMountEntity entity, float entityYaw, float partialTicks,
+                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        ensurePoseEvaluated(entity, partialTicks);
+        BlendState st = blendStates.get(entity);
+        float bodyYaw = st.lastBodyYaw;
+        float clientSec = st.lastClientSec;
+        float smoothBank = st.lastSmoothBank;
+        float smoothClimbPitch = st.lastSmoothClimbPitch;
+        float climbFrac = st.lastClimbFrac;
+
+        triggerMountCameraShake(entity, st);
 
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
@@ -319,8 +351,6 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         int gCore = od ? 186 : 255;
         int bCore = od ? 255 : 178;
 
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-
         if (act == JadeplumeMountEntity.ACTION_PECK) {
             float hitStart = JadeplumeMountEntity.PECK_HIT_TICK - 1.0F;
             float age = actTicks - hitStart;
@@ -339,6 +369,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                         4.25F, 0.68F, 120.0F, 18.0F, 0.0F,
                         1, 1, p * 0.65F, rCore, gCore, bCore, (int) (240 * fade)
                 );
+                VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
                 drawImpactCone(poseStack, vc, bodyYaw, 0.14F, Mth.lerp(p, 1.2F, 4.3F), 62.0F,
                         rMain, gMain, bMain, (int) (135 * fade),
                         rCore, gCore, bCore, (int) (175 * fade));
@@ -362,11 +393,13 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                         rad * 0.78F, rad, 1.15F * fade,
                         5.0F, p * 0.5F, rMain, gMain, bMain, (int) (185 * fade), 0
                 );
+                VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
                 drawShockwaveRing(poseStack, vc, 0.16F, rad * 0.94F, 0.48F,
                         rMain, gMain, bMain, (int) (140 * fade),
                         rCore, gCore, bCore, (int) (180 * fade));
             }
         } else if (act == JadeplumeMountEntity.ACTION_CHARGE) {
+            VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             if (actTicks >= JadeplumeMountEntity.CHARGE_WINDUP_TICKS) {
                 float pulse = 0.75F + 0.25F * Mth.sin(actTicks * 1.4F);
                 drawChargeChevron(poseStack, vc, bodyYaw, 0.85F, 2.3F, 2.8F,
@@ -382,6 +415,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                 // Expanding charge-up circle on ground before the 3 synchronized shockwaves
                 float prog = Mth.clamp(actTicks / (float) JadeplumeMountEntity.NOVA_WAVE_1_TICK, 0.0F, 1.0F);
                 float curR = Mth.lerp(prog, 1.0F, 7.6F);
+                VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
                 drawShockwaveRing(poseStack, vc, 0.14F, curR, 0.45F,
                         rMain, gMain, bMain, (int) (130 + 85 * prog),
                         rCore, gCore, bCore, (int) (155 + 85 * prog));
@@ -389,13 +423,13 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                         rMain, gMain, bMain, 95, rCore, gCore, bCore, 120);
             }
             // Render expanding shockwave ring for each of the 3 burst waves
-            renderNovaWaveRing(poseStack, buffer, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_1_TICK, 5.4F, rMain, gMain, bMain, rCore, gCore, bCore);
-            renderNovaWaveRing(poseStack, buffer, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_2_TICK, 6.6F, rMain, gMain, bMain, rCore, gCore, bCore);
-            renderNovaWaveRing(poseStack, buffer, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_3_TICK, 7.8F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, buffer, actTicks, JadeplumeMountEntity.NOVA_WAVE_1_TICK, 5.4F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, buffer, actTicks, JadeplumeMountEntity.NOVA_WAVE_2_TICK, 6.6F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, buffer, actTicks, JadeplumeMountEntity.NOVA_WAVE_3_TICK, 7.8F, rMain, gMain, bMain, rCore, gCore, bCore);
         }
     }
 
-    private static void renderNovaWaveRing(PoseStack poseStack, MultiBufferSource buffer, VertexConsumer vc, float actTicks,
+    private static void renderNovaWaveRing(PoseStack poseStack, MultiBufferSource buffer, float actTicks,
                                            int waveTick, float maxRadius,
                                            int rM, int gM, int bM, int rC, int gC, int bC) {
         float age = actTicks - waveTick;
@@ -410,6 +444,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                 6.0F, p * 0.60F,
                 rM, gM, bM, (int) (220 * fade), (int) (80 * fade)
         );
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         drawShockwaveRing(poseStack, vc, 0.22F, rad, 0.82F,
                 rM, gM, bM, (int) (185 * fade),
                 rC, gC, bC, (int) (235 * fade));
@@ -495,6 +530,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
     private static void syncRiderToAnimatedSaddle(
             JadeplumeMountEntity entity,
             JadeplumeTerrorshroomModel<JadeplumeMountEntity> model,
+            float bodyYaw,
             float smoothBank,
             float smoothClimbPitch,
             float climbFrac
@@ -520,24 +556,25 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         torso.translateAndRotate(fk);
 
         var mat = fk.last().pose();
-        // Top-back seat reference on torso (c_3 top is at y=-11.4px, z=-0.5px in torso-local pixels)
-        Vector3f seatPos = mat.transformPosition(new Vector3f(0.0F, -11.4F / 16.0F, -0.5F / 16.0F));
-        Vector3f seatUp  = mat.transformPosition(new Vector3f(0.0F, -27.4F / 16.0F, -0.5F / 16.0F));
+        // Exact v6.2 t_saddle top seat coordinates in torso-local blocks
+        Vector3f seatPos   = mat.transformPosition(new Vector3f(0.0F, -8.4F / 16.0F, -0.5F / 16.0F));
+        Vector3f coSeatPos = mat.transformPosition(new Vector3f(0.0F, -7.4F / 16.0F, 6.2F / 16.0F));
+        Vector3f seatUp    = mat.transformPosition(new Vector3f(0.0F, -24.4F / 16.0F, -0.5F / 16.0F));
         Vector3f upDir = seatUp.sub(seatPos).normalize();
 
-        // Delta from yaw-only bind-pose reference at 1.5x scale: (0, 3.50625, +0.09375) used by positionRider()
-        float dx = seatPos.x;
-        float dy = seatPos.y - 3.50625F;
-        float dz = seatPos.z - 0.09375F;
         float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
         float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
 
-        entity.setClientSaddleSync(
-                Mth.clamp(dx, -5.5F, 5.5F),
-                Mth.clamp(dy, -5.5F, 5.5F),
-                Mth.clamp(dz, -5.5F, 5.5F),
+        entity.setClientSaddleState(
+                Mth.clamp(seatPos.x, -12.0F, 12.0F),
+                Mth.clamp(seatPos.y, -12.0F, 12.0F),
+                Mth.clamp(seatPos.z, -12.0F, 12.0F),
+                Mth.clamp(coSeatPos.x, -12.0F, 12.0F),
+                Mth.clamp(coSeatPos.y, -12.0F, 12.0F),
+                Mth.clamp(coSeatPos.z, -12.0F, 12.0F),
                 Mth.clamp(pitchDeg, -82.0F, 82.0F),
-                Mth.clamp(rollDeg, -55.0F, 55.0F)
+                Mth.clamp(rollDeg, -55.0F, 55.0F),
+                bodyYaw
         );
     }
 }

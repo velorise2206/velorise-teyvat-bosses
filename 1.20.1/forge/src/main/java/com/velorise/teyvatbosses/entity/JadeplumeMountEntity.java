@@ -131,12 +131,16 @@ public class JadeplumeMountEntity extends PathfinderMob {
     private float prevClimbPitch = 0.0F;
     private boolean localWallClimbing = false;
 
-    // Live client-side FK saddle offset updated every frame by JadeplumeMountRenderer
-    private float clientSaddleDx = 0.0F;
-    private float clientSaddleDy = 0.0F;
-    private float clientSaddleDz = 0.0F;
+    // Live client-side FK saddle seat state updated every frame by JadeplumeMountRenderer
+    private float clientSeatX = 0.0F;
+    private float clientSeatY = 3.142F;
+    private float clientSeatZ = 0.09375F;
+    private float clientCoSeatX = 0.0F;
+    private float clientCoSeatY = 3.048F;
+    private float clientCoSeatZ = 0.722F;
     private float clientSaddlePitchDeg = 0.0F;
     private float clientSaddleRollDeg = 0.0F;
+    private float clientSaddleBodyYaw = 0.0F;
     private long lastClientSaddleSyncMs = 0L;
 
     public JadeplumeMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -148,7 +152,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 300.0D)
-                .add(Attributes.MOVEMENT_SPEED, 0.42D)
+                .add(Attributes.MOVEMENT_SPEED, 0.30D)
                 .add(Attributes.ARMOR, 8.0D)
                 .add(Attributes.KNOCKBACK_RESISTANCE, 0.75D);
     }
@@ -191,12 +195,18 @@ public class JadeplumeMountEntity extends PathfinderMob {
         return p != null && (ownerUuid == null || ownerUuid.equals(p.getUUID()));
     }
 
-    public void setClientSaddleSync(float dx, float dy, float dz, float pitchDeg, float rollDeg) {
-        this.clientSaddleDx = dx;
-        this.clientSaddleDy = dy;
-        this.clientSaddleDz = dz;
+    public void setClientSaddleState(float sx, float sy, float sz,
+                                     float coX, float coY, float coZ,
+                                     float pitchDeg, float rollDeg, float bodyYaw) {
+        this.clientSeatX = sx;
+        this.clientSeatY = sy;
+        this.clientSeatZ = sz;
+        this.clientCoSeatX = coX;
+        this.clientCoSeatY = coY;
+        this.clientCoSeatZ = coZ;
         this.clientSaddlePitchDeg = pitchDeg;
         this.clientSaddleRollDeg = rollDeg;
+        this.clientSaddleBodyYaw = bodyYaw;
         this.lastClientSaddleSyncMs = System.currentTimeMillis();
     }
 
@@ -204,11 +214,15 @@ public class JadeplumeMountEntity extends PathfinderMob {
         return (System.currentTimeMillis() - this.lastClientSaddleSyncMs) <= 120L;
     }
 
-    public float getClientSaddleDx() { return clientSaddleDx; }
-    public float getClientSaddleDy() { return clientSaddleDy; }
-    public float getClientSaddleDz() { return clientSaddleDz; }
+    public float getClientSeatX() { return clientSeatX; }
+    public float getClientSeatY() { return clientSeatY; }
+    public float getClientSeatZ() { return clientSeatZ; }
+    public float getClientCoSeatX() { return clientCoSeatX; }
+    public float getClientCoSeatY() { return clientCoSeatY; }
+    public float getClientCoSeatZ() { return clientCoSeatZ; }
     public float getClientSaddlePitchDeg() { return clientSaddlePitchDeg; }
     public float getClientSaddleRollDeg() { return clientSaddleRollDeg; }
+    public float getClientSaddleBodyYaw() { return clientSaddleBodyYaw; }
 
     public void setClientSprint(boolean sprint) {
         this.inputSprint = sprint;
@@ -230,7 +244,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         }
         double hSpeed = Math.hypot(getX() - xo, getZ() - zo);
         double motionH = Math.max(hSpeed, getDeltaMovement().horizontalDistance());
-        if (motionH > 0.28D || (motionH > 0.14D && (isSprintingMount() || isOverdriveActive()))) {
+        if (motionH > 0.24D || (motionH > 0.13D && (isSprintingMount() || isOverdriveActive()))) {
             return "furious_charge";
         }
         if (motionH > 0.045D) {
@@ -263,18 +277,26 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
     @Override
     public double getPassengersRidingOffset() {
-        return 3.50625D;
+        return 3.142D;
+    }
+
+    @Override
+    protected float tickHeadTurn(float yRot, float animStep) {
+        if (getControllingPassenger() != null) {
+            return 0.0F;
+        }
+        return super.tickHeadTurn(yRot, animStep);
     }
 
     @Override
     protected void positionRider(Entity passenger, MoveFunction callback) {
         if (!hasPassenger(passenger)) return;
-        // Keep positionRider strictly in yaw-only base space matching bind-pose reference (0, 3.50625, +0.09375).
-        // Exact per-frame bank roll, wall-climb pitch, and FK torso motion are applied ONCE in LivingEntityRendererMixin.
+        // Keep positionRider strictly in yaw-only base space matching v6.2 t_saddle reference.
+        // Exact per-frame bank roll, wall-climb pitch, and world-space FK torso motion are applied in LivingEntityRendererMixin.
         int seatIdx = getPassengers().indexOf(passenger);
         boolean isCoPassenger = seatIdx > 0;
-        double seatH = isCoPassenger ? 3.36D : 3.50625D;
-        double baseZ = isCoPassenger ? 1.46D : 0.09375D;
+        double seatH = isCoPassenger ? 3.048D : 3.142D;
+        double baseZ = isCoPassenger ? 0.722D : 0.09375D;
 
         float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
         double cosY = Mth.cos(yawRad);
@@ -713,7 +735,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 // keep server heading aligned and only move server-side if no player is riding.
                 chargeDir = Vec3.directionFromRotation(0.0F, yBodyRot);
                 if (!(rider instanceof ServerPlayer)) {
-                    double spd = isOverdriveActive() ? 1.45D : 1.18D;
+                    double spd = isOverdriveActive() ? 1.12D : 0.92D;
                     setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
                     move(MoverType.SELF, getDeltaMovement());
                 }
@@ -811,8 +833,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
             }
             float mCurve = runMomentum * runMomentum * (3.0F - 2.0F * runMomentum);
 
-            double baseSpd = isOverdriveActive() ? 0.56D : 0.42D;
-            double targetSpd = (!inSkillSlow && inputSprint && getStamina() > 2.0F) ? baseSpd * 1.42D : baseSpd;
+            double baseSpd = isOverdriveActive() ? 0.39D : 0.30D;
+            double targetSpd = (!inSkillSlow && inputSprint && getStamina() > 2.0F) ? baseSpd * 1.32D : baseSpd;
             double speed = targetSpd * (0.28D + 0.72D * mCurve);
             if (inHeavySkill) {
                 speed = baseSpd * 0.10D;
@@ -856,7 +878,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                     this.yBodyRot = steerYaw;
                     this.yHeadRot = steerYaw;
                     Vec3 dashDir = Vec3.directionFromRotation(0.0F, steerYaw);
-                    double spd = isOverdriveActive() ? 1.45D : 1.18D;
+                    double spd = isOverdriveActive() ? 1.12D : 0.92D;
                     double curVy = getDeltaMovement().y;
                     double nextVy = onGround() ? Math.min(curVy, -0.04D) : Math.max(curVy - 0.08D, -1.6D);
                     setDeltaMovement(dashDir.x * spd, nextVy, dashDir.z * spd);
@@ -883,7 +905,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 localWallClimbing = true;
                 Vec3 forwardDir = Vec3.directionFromRotation(0.0F, this.yBodyRot);
                 Vec3 rightDir = new Vec3(-forwardDir.z, 0.0D, forwardDir.x);
-                double climbVy = (inputSprint && getStamina() > 2.0F) ? 0.42D : 0.30D;
+                double climbVy = (inputSprint && getStamina() > 2.0F) ? 0.32D : 0.24D;
                 if (isOverdriveActive()) climbVy *= 1.20D;
                 // Cresting top ledge: only lower wall block remains -> boost up & forward onto the ledge
                 if (!tallWallAhead) {

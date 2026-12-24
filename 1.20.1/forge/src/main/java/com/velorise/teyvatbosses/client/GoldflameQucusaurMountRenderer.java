@@ -45,6 +45,11 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         float lastAnimSec;
         float walkAnimSec;
         float breathAimBlend;
+        int lastEvalTick = -1;
+        float lastEvalPartial = -1.0F;
+        float lastBodyYaw = 0.0F;
+        float lastSmoothBank = 0.0F;
+        float lastSmoothPitch = 0.0F;
     }
 
     private final Map<GoldflameQucusaurMountEntity, BlendState> blendStates = new WeakHashMap<>();
@@ -63,9 +68,12 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         return GoldflameQucusaurRenderer.TEXTURE;
     }
 
-    @Override
-    public void render(GoldflameQucusaurMountEntity entity, float entityYaw, float partialTicks,
-                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+    /**
+     * Evaluates the animated dragon pose and live FK saddle seat coordinates at most once per
+     * {@code (tickCount, partialTicks)} so {@code CameraMixin} and {@code LivingEntityRendererMixin}
+     * always read exact same-frame bone transforms regardless of entity render order.
+     */
+    public void ensurePoseEvaluated(GoldflameQucusaurMountEntity entity, float partialTicks) {
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
         float clientSec = (entity.tickCount + partialTicks) / 20.0F;
         int act = entity.getActionState();
@@ -85,6 +93,12 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             b.lastClientSec = clientSec;
             return b;
         });
+
+        if (st.lastEvalTick == entity.tickCount && Math.abs(st.lastEvalPartial - partialTicks) < 1.0E-5F) {
+            return;
+        }
+        st.lastEvalTick = entity.tickCount;
+        st.lastEvalPartial = partialTicks;
 
         float dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
         st.lastClientSec = clientSec;
@@ -229,7 +243,22 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             }
         }
         emissiveModel.copyPoseFrom(bodyModel);
-        syncRiderToAnimatedSaddle(entity, bodyModel, smoothBank, smoothPitch);
+        syncRiderToAnimatedSaddle(entity, bodyModel, bodyYaw, smoothBank, smoothPitch);
+
+        st.lastBodyYaw = bodyYaw;
+        st.lastSmoothBank = smoothBank;
+        st.lastSmoothPitch = smoothPitch;
+    }
+
+    @Override
+    public void render(GoldflameQucusaurMountEntity entity, float entityYaw, float partialTicks,
+                       PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
+        ensurePoseEvaluated(entity, partialTicks);
+        BlendState st = blendStates.get(entity);
+        float bodyYaw = st.lastBodyYaw;
+        float clientSec = st.lastClientSec;
+        float smoothBank = st.lastSmoothBank;
+        float smoothPitch = st.lastSmoothPitch;
 
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
@@ -313,6 +342,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
     private static void syncRiderToAnimatedSaddle(
             GoldflameQucusaurMountEntity entity,
             GoldflameQucusaurModel<GoldflameQucusaurMountEntity> model,
+            float bodyYaw,
             float smoothBank,
             float smoothPitch
     ) {
@@ -336,24 +366,25 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         saddle.translateAndRotate(fk);
 
         var mat = fk.last().pose();
-        // Exact saddle cushion top center in saddle-local blocks (-3.8px Y, +0.3px Z)
-        Vector3f seatPos = mat.transformPosition(new Vector3f(0.0F, -3.8F / 16.0F, 0.3F / 16.0F));
-        Vector3f seatUp  = mat.transformPosition(new Vector3f(0.0F, -19.8F / 16.0F, 0.3F / 16.0F));
+        // Exact saddle cushion & co-passenger spine seat coordinates in saddle-local blocks
+        Vector3f seatPos   = mat.transformPosition(new Vector3f(0.0F, -3.8F / 16.0F, 0.3F / 16.0F));
+        Vector3f coSeatPos = mat.transformPosition(new Vector3f(0.0F, -2.0F / 16.0F, 22.8F / 16.0F));
+        Vector3f seatUp    = mat.transformPosition(new Vector3f(0.0F, -19.8F / 16.0F, 0.3F / 16.0F));
         Vector3f upDir = seatUp.sub(seatPos).normalize();
 
-        // Delta from yaw-only bind-pose base seat (0.0, 3.855, -0.306) used by positionRider()
-        float dx = seatPos.x;
-        float dy = seatPos.y - 3.855F;
-        float dz = seatPos.z - (-0.306F);
         float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
         float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
 
-        entity.setClientSaddleSync(
-                Mth.clamp(dx, -5.5F, 5.5F),
-                Mth.clamp(dy, -5.5F, 5.5F),
-                Mth.clamp(dz, -5.5F, 5.5F),
+        entity.setClientSaddleState(
+                Mth.clamp(seatPos.x, -12.0F, 12.0F),
+                Mth.clamp(seatPos.y, -12.0F, 12.0F),
+                Mth.clamp(seatPos.z, -12.0F, 12.0F),
+                Mth.clamp(coSeatPos.x, -12.0F, 12.0F),
+                Mth.clamp(coSeatPos.y, -12.0F, 12.0F),
+                Mth.clamp(coSeatPos.z, -12.0F, 12.0F),
                 Mth.clamp(pitchDeg, -75.0F, 75.0F),
-                Mth.clamp(rollDeg, -55.0F, 55.0F)
+                Mth.clamp(rollDeg, -55.0F, 55.0F),
+                bodyYaw
         );
     }
 }
