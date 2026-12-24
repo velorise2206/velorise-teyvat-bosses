@@ -98,6 +98,8 @@ public class HydroTulpaEntity extends PathfinderMob {
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Integer> DATA_ANIM_EPOCH =
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Float> DATA_SPEAR_AIM_PITCH =
+            SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
 
     private final ServerBossEvent bossEvent;
     private final BossDamageCap damageCap = new BossDamageCap();
@@ -165,6 +167,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         this.entityData.define(DATA_ABSORB_TARGET_ID, -1);
         this.entityData.define(DATA_BODY_YAW, 0.0F);
         this.entityData.define(DATA_ANIM_EPOCH, 0);
+        this.entityData.define(DATA_SPEAR_AIM_PITCH, 0.0F);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
@@ -174,6 +177,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     public int getAbsorbTargetEntityId() { return entityData.get(DATA_ABSORB_TARGET_ID); }
     public float getSyncedBodyYaw() { return entityData.get(DATA_BODY_YAW); }
     public int getAnimEpoch() { return entityData.get(DATA_ANIM_EPOCH); }
+    public float getSyncedSpearAimPitch() { return entityData.get(DATA_SPEAR_AIM_PITCH); }
     public Vec3 getSyncedTelegraphPos() { return new Vec3(entityData.get(DATA_TELE_X), entityData.get(DATA_TELE_Y), entityData.get(DATA_TELE_Z)); }
 
     private void lockTelegraph(Vec3 pos) {
@@ -188,6 +192,9 @@ public class HydroTulpaEntity extends PathfinderMob {
         entityData.set(DATA_ANIM_EPOCH, entityData.get(DATA_ANIM_EPOCH) + 1);
         if (state != STATE_ABSORB_HALF_TULPA) {
             entityData.set(DATA_ABSORB_TARGET_ID, -1);
+        }
+        if (state != STATE_SPEAR_TOSS) {
+            entityData.set(DATA_SPEAR_AIM_PITCH, 0.0F);
         }
     }
 
@@ -789,29 +796,58 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
     }
 
+    private Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg) {
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
+        Vec3 side = new Vec3(fwd.z, 0.0D, -fwd.x);
+        // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) with the sculpted hand rig,
+        // fitted to the effective torso/arm pivot (up=2.00, fwd=0.20, side=-0.92) with 0.50 pitch factor
+        // so handoff drift stays <= 0.06 blocks across the full -45..+45 deg aiming arc.
+        double relFwd = 3.69D - 0.20D;
+        double relUp = 3.07D - 2.00D;
+        double deltaRad = Math.toRadians(pitchDeg + 4.5F) * 0.50D;
+        double cos = Math.cos(deltaRad);
+        double sin = Math.sin(deltaRad);
+        double up = 2.00D + (relFwd * sin + relUp * cos);
+        double forward = 0.20D + (relFwd * cos - relUp * sin);
+        return position()
+                .add(0.0D, up * enhScale, 0.0D)
+                .add(fwd.scale(forward * enhScale))
+                .add(side.scale(-0.92D * enhScale));
+    }
+
+    private float solveSpearAimPitchDeg(Vec3 origin, Vec3 aimPos, double speed, double gravity) {
+        Vec3 toTarget = aimPos.subtract(origin);
+        double horizDist = Math.hypot(toTarget.x, toTarget.z);
+        double flightTicks = Mth.clamp(horizDist / speed, 1.0D, 45.0D);
+        double vy = (toTarget.y / flightTicks) + 0.5D * gravity * flightTicks;
+        return Mth.clamp((float) (Mth.atan2(vy, Math.max(1.0E-4D, speed)) * Mth.RAD_TO_DEG), -50.0F, 50.0F);
+    }
+
     // Animation #5: spear_toss (3.3s = 66 ticks; release at t=37 matching exact weapon_spear handoff!)
     private void tickSpearToss(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
-        if (ticks < 35 && target != null) {
-            facePos(target.position(), 18.0F);
-            lockTelegraph(target.position());
+        boolean enh = isEnhanced();
+        double enhScale = enh ? 1.35D : 1.0D;
+        double speed = enh ? 1.95D : 1.65D;
+        double gravity = 0.028D;
+        if (ticks < 37 && target != null) {
+            if (ticks < 35) {
+                facePos(target.position(), 18.0F);
+                lockTelegraph(target.position());
+            }
+            Vec3 aimPos = target.position().add(0.0D, 0.9D, 0.0D);
+            Vec3 baseOrigin = computeSpearReleaseOrigin(enhScale, -4.5F);
+            float aimPitch = solveSpearAimPitchDeg(baseOrigin, aimPos, speed, gravity);
+            entityData.set(DATA_SPEAR_AIM_PITCH, aimPitch);
         }
         if (ticks == 12) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.1F, 1.25F);
         }
         if (ticks == 37) {
-            boolean enh = isEnhanced();
-            double enhScale = enh ? 1.35D : 1.0D;
+            float aimPitch = getSyncedSpearAimPitch();
             Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
-            Vec3 side = new Vec3(fwd.z, 0.0D, -fwd.x);
-            // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) for seamless bone-to-projectile handoff
-            Vec3 origin = position()
-                    .add(0.0D, 3.01D * enhScale, 0.0D)
-                    .add(fwd.scale(3.69D * enhScale))
-                    .add(side.scale(-0.94D * enhScale));
+            Vec3 origin = computeSpearReleaseOrigin(enhScale, aimPitch);
             Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.9D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.9D, 0.0D);
-            double speed = enh ? 1.95D : 1.65D;
-            double gravity = 0.028D;
             Vec3 toTarget = aimPos.subtract(origin);
             double horizDist = Math.hypot(toTarget.x, toTarget.z);
             double flightTicks = Mth.clamp(horizDist / speed, 1.0D, 45.0D);
@@ -834,6 +870,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             setEnhanced(false);
         }
         if (ticks >= 66) {
+            entityData.set(DATA_SPEAR_AIM_PITCH, 0.0F);
             if (enhancedConsumedThisAttack) setEnhanced(false);
             attackCooldown = 18;
             setAnimState(STATE_IDLE);

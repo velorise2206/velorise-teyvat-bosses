@@ -202,28 +202,29 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         arm_l_upper.addOrReplaceChild("au_l_shaft", CubeListBuilder.create().texOffs(1, 82).addBox(-3.000F, -2.000F, -3.000F, 6.000F, 15.000F, 6.000F, deform), PartPose.ZERO);
 
         PartDefinition arm_l_fore = arm_l_upper.addOrReplaceChild("arm_l_fore", CubeListBuilder.create(), PartPose.offsetAndRotation(0.000F, 12.200F, 0.000F, -0.220F, 0.000F, -0.2618F));
-        arm_l_fore.addOrReplaceChild("af_l_shaft", CubeListBuilder.create().texOffs(107, 82).addBox(-2.900F, -1.800F, -2.900F, 5.800F, 13.500F, 5.800F, deform), PartPose.ZERO);
-        arm_l_fore.addOrReplaceChild("af_l_gauntlet", CubeListBuilder.create().texOffs(120, 150).addBox(-3.700F, 5.000F, -3.700F, 7.400F, 7.200F, 7.400F, deform), PartPose.ZERO);
-        arm_l_fore.addOrReplaceChild("af_l_bracer", CubeListBuilder.create().texOffs(56, 108).addBox(-1.200F, 0.000F, -2.200F, 2.400F, 10.800F, 4.400F, deform), PartPose.offset(-2.900F, 0.000F, 0.000F));
+        arm_l_fore.addOrReplaceChild("af_l_shaft", CubeListBuilder.create().texOffs(107, 82).addBox(-2.700F, -1.800F, -2.700F, 5.400F, 12.200F, 5.400F, deform), PartPose.ZERO);
+        arm_l_fore.addOrReplaceChild("af_l_gauntlet", CubeListBuilder.create().texOffs(120, 150).addBox(-3.500F, 4.400F, -3.500F, 7.000F, 6.200F, 7.000F, deform), PartPose.ZERO);
+        arm_l_fore.addOrReplaceChild("af_l_bracer", CubeListBuilder.create().texOffs(208, 82).addBox(-1.100F, 0.400F, -2.100F, 2.200F, 9.600F, 4.200F, deform), PartPose.offset(-2.900F, 0.000F, 0.000F));
 
         PartDefinition arm_l_hand = arm_l_fore.addOrReplaceChild("arm_l_hand", CubeListBuilder.create(), PartPose.offset(0.000F, 11.800F, 0.000F));
-        arm_l_hand.addOrReplaceChild("ah_l_fist_core", CubeListBuilder.create().texOffs(42, 150).addBox(-3.200F, -0.800F, -3.800F, 6.400F, 6.600F, 7.600F, deform), PartPose.ZERO);
-        arm_l_hand.addOrReplaceChild("ah_l_knuckle_plate", CubeListBuilder.create().texOffs(20, 215).addBox(-4.200F, 0.400F, -4.000F, 2.000F, 4.800F, 8.000F, deform), PartPose.ZERO);
+        arm_l_hand.addOrReplaceChild("ah_l_wrist_cuff", CubeListBuilder.create().texOffs(224, 82).addBox(-1.900F, -0.400F, -2.200F, 3.800F, 1.800F, 4.400F, deform), PartPose.ZERO);
+        arm_l_hand.addOrReplaceChild("ah_l_palm", CubeListBuilder.create().texOffs(188, 32).addBox(-1.600F, 1.200F, -3.200F, 3.200F, 4.600F, 6.400F, deform), PartPose.offset(0.150F, 0.000F, 0.000F));
+        arm_l_hand.addOrReplaceChild("ah_l_knuckle_plate", CubeListBuilder.create().texOffs(210, 32).addBox(-2.350F, 1.600F, -3.300F, 1.200F, 3.800F, 6.600F, deform), PartPose.ZERO);
 
-        // Ruin-Guard-style inward-facing palm (+X inward toward torso, knuckles -X outward, thumb forward -Z)
+        // Separate sculpted human / Ruin-Mech hand (palm +X inward, knuckles -X outward, thumb -Z forward, distinct fingers)
         PartDefinition hand_l_rig = arm_l_hand.addOrReplaceChild("hand_l_rig", CubeListBuilder.create(), PartPose.ZERO);
-        PartDefinition finger_l_1 = hand_l_rig.addOrReplaceChild("finger_l_1", CubeListBuilder.create().texOffs(124, 215).addBox(-1.150F, 0.000F, -0.950F, 2.300F, 3.200F, 1.900F, deform), PartPose.offsetAndRotation(-1.400F, 5.400F, -2.700F, 0.000F, 0.000F, -0.950F));
-        finger_l_1.addOrReplaceChild("finger_l_1_tip", CubeListBuilder.create().texOffs(20, 215).addBox(-1.050F, 0.000F, -0.880F, 2.100F, 2.850F, 1.760F, deform), PartPose.offsetAndRotation(0.000F, 2.900F, 0.000F, 0.000F, 0.000F, -1.100F));
-        PartDefinition finger_l_2 = hand_l_rig.addOrReplaceChild("finger_l_2", CubeListBuilder.create().texOffs(124, 215).addBox(-1.150F, 0.000F, -0.950F, 2.300F, 3.200F, 1.900F, deform), PartPose.offsetAndRotation(-1.400F, 5.400F, -0.900F, 0.000F, 0.000F, -0.950F));
-        finger_l_2.addOrReplaceChild("finger_l_2_tip", CubeListBuilder.create().texOffs(20, 215).addBox(-1.050F, 0.000F, -0.880F, 2.100F, 2.850F, 1.760F, deform), PartPose.offsetAndRotation(0.000F, 2.900F, 0.000F, 0.000F, 0.000F, -1.100F));
-        PartDefinition finger_l_3 = hand_l_rig.addOrReplaceChild("finger_l_3", CubeListBuilder.create().texOffs(124, 215).addBox(-1.150F, 0.000F, -0.950F, 2.300F, 3.200F, 1.900F, deform), PartPose.offsetAndRotation(-1.400F, 5.400F, 0.900F, 0.000F, 0.000F, -0.950F));
-        finger_l_3.addOrReplaceChild("finger_l_3_tip", CubeListBuilder.create().texOffs(20, 215).addBox(-1.050F, 0.000F, -0.880F, 2.100F, 2.850F, 1.760F, deform), PartPose.offsetAndRotation(0.000F, 2.900F, 0.000F, 0.000F, 0.000F, -1.100F));
-        PartDefinition finger_l_4 = hand_l_rig.addOrReplaceChild("finger_l_4", CubeListBuilder.create().texOffs(124, 215).addBox(-1.100F, 0.000F, -0.900F, 2.200F, 2.900F, 1.800F, deform), PartPose.offsetAndRotation(-1.400F, 5.200F, 2.700F, 0.000F, 0.000F, -0.950F));
-        finger_l_4.addOrReplaceChild("finger_l_4_tip", CubeListBuilder.create().texOffs(20, 215).addBox(-1.000F, 0.000F, -0.840F, 2.000F, 2.600F, 1.680F, deform), PartPose.offsetAndRotation(0.000F, 2.650F, 0.000F, 0.000F, 0.000F, -1.100F));
-        PartDefinition thumb_l = hand_l_rig.addOrReplaceChild("thumb_l", CubeListBuilder.create().texOffs(124, 215).addBox(-1.150F, 0.000F, -1.150F, 2.300F, 3.100F, 2.300F, deform), PartPose.offsetAndRotation(1.650F, 2.400F, -3.350F, 0.550F, 0.350F, -0.620F));
-        thumb_l.addOrReplaceChild("thumb_l_tip", CubeListBuilder.create().texOffs(20, 215).addBox(-1.050F, 0.000F, -1.050F, 2.100F, 2.750F, 2.100F, deform), PartPose.offsetAndRotation(0.000F, 2.800F, 0.000F, 0.480F, 0.000F, -0.550F));
+        PartDefinition finger_l_1 = hand_l_rig.addOrReplaceChild("finger_l_1", CubeListBuilder.create().texOffs(230, 32).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 3.000F, 1.300F, deform), PartPose.offsetAndRotation(-1.050F, 5.550F, -2.550F, 0.000F, 0.000F, -0.880F));
+        finger_l_1.addOrReplaceChild("finger_l_1_tip", CubeListBuilder.create().texOffs(238, 32).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.500F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 2.750F, 0.000F, 0.000F, 0.000F, -1.050F));
+        PartDefinition finger_l_2 = hand_l_rig.addOrReplaceChild("finger_l_2", CubeListBuilder.create().texOffs(230, 32).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 3.400F, 1.300F, deform), PartPose.offsetAndRotation(-1.050F, 5.550F, -0.850F, 0.000F, 0.000F, -0.880F));
+        finger_l_2.addOrReplaceChild("finger_l_2_tip", CubeListBuilder.create().texOffs(238, 32).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.800F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 3.150F, 0.000F, 0.000F, 0.000F, -1.050F));
+        PartDefinition finger_l_3 = hand_l_rig.addOrReplaceChild("finger_l_3", CubeListBuilder.create().texOffs(230, 32).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 3.100F, 1.300F, deform), PartPose.offsetAndRotation(-1.050F, 5.550F, 0.850F, 0.000F, 0.000F, -0.880F));
+        finger_l_3.addOrReplaceChild("finger_l_3_tip", CubeListBuilder.create().texOffs(238, 32).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.500F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 2.850F, 0.000F, 0.000F, 0.000F, -1.050F));
+        PartDefinition finger_l_4 = hand_l_rig.addOrReplaceChild("finger_l_4", CubeListBuilder.create().texOffs(230, 32).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 2.600F, 1.300F, deform), PartPose.offsetAndRotation(-1.050F, 5.350F, 2.550F, 0.000F, 0.000F, -0.880F));
+        finger_l_4.addOrReplaceChild("finger_l_4_tip", CubeListBuilder.create().texOffs(238, 32).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.100F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 2.350F, 0.000F, 0.000F, 0.000F, -1.050F));
+        PartDefinition thumb_l = hand_l_rig.addOrReplaceChild("thumb_l", CubeListBuilder.create().texOffs(230, 40).addBox(-0.825F, 0.000F, -0.825F, 1.650F, 2.800F, 1.650F, deform), PartPose.offsetAndRotation(1.250F, 2.100F, -3.150F, 0.500F, 0.350F, -0.580F));
+        thumb_l.addOrReplaceChild("thumb_l_tip", CubeListBuilder.create().texOffs(240, 40).addBox(-0.725F, 0.000F, -0.725F, 1.450F, 2.300F, 1.450F, deform), PartPose.offsetAndRotation(0.000F, 2.550F, 0.000F, 0.450F, 0.000F, -0.520F));
 
-        PartDefinition weapon_sword = arm_l_hand.addOrReplaceChild("weapon_sword", CubeListBuilder.create(), PartPose.offset(0.400F, 3.600F, -0.200F));
+        PartDefinition weapon_sword = arm_l_hand.addOrReplaceChild("weapon_sword", CubeListBuilder.create(), PartPose.offset(0.550F, 4.100F, -0.200F));
         weapon_sword.addOrReplaceChild("ws_blade", CubeListBuilder.create().texOffs(175, 1).addBox(-1.300F, -2.200F, -28.000F, 2.600F, 4.400F, 24.000F, deform), PartPose.ZERO);
         weapon_sword.addOrReplaceChild("ws_guard", CubeListBuilder.create().texOffs(1, 215).addBox(-2.200F, -3.200F, -5.000F, 4.400F, 6.400F, 3.500F, deform), PartPose.ZERO);
         weapon_sword.addOrReplaceChild("ws_hilt", CubeListBuilder.create().texOffs(148, 202).addBox(-1.100F, -1.100F, -2.000F, 2.200F, 2.200F, 8.500F, deform), PartPose.ZERO);
@@ -232,33 +233,34 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         arm_r_upper.addOrReplaceChild("au_r_shaft", CubeListBuilder.create().texOffs(1, 82).mirror(true).addBox(-3.000F, -2.000F, -3.000F, 6.000F, 15.000F, 6.000F, deform), PartPose.ZERO);
 
         PartDefinition arm_r_fore = arm_r_upper.addOrReplaceChild("arm_r_fore", CubeListBuilder.create(), PartPose.offsetAndRotation(0.000F, 12.200F, 0.000F, -0.220F, 0.000F, 0.2618F));
-        arm_r_fore.addOrReplaceChild("af_r_shaft", CubeListBuilder.create().texOffs(107, 82).mirror(true).addBox(-2.900F, -1.800F, -2.900F, 5.800F, 13.500F, 5.800F, deform), PartPose.ZERO);
-        arm_r_fore.addOrReplaceChild("af_r_gauntlet", CubeListBuilder.create().texOffs(120, 150).mirror(true).addBox(-3.700F, 5.000F, -3.700F, 7.400F, 7.200F, 7.400F, deform), PartPose.ZERO);
-        arm_r_fore.addOrReplaceChild("af_r_bracer", CubeListBuilder.create().texOffs(56, 108).mirror(true).addBox(-1.200F, 0.000F, -2.200F, 2.400F, 10.800F, 4.400F, deform), PartPose.offset(2.900F, 0.000F, 0.000F));
+        arm_r_fore.addOrReplaceChild("af_r_shaft", CubeListBuilder.create().texOffs(107, 82).mirror(true).addBox(-2.700F, -1.800F, -2.700F, 5.400F, 12.200F, 5.400F, deform), PartPose.ZERO);
+        arm_r_fore.addOrReplaceChild("af_r_gauntlet", CubeListBuilder.create().texOffs(120, 150).mirror(true).addBox(-3.500F, 4.400F, -3.500F, 7.000F, 6.200F, 7.000F, deform), PartPose.ZERO);
+        arm_r_fore.addOrReplaceChild("af_r_bracer", CubeListBuilder.create().texOffs(208, 82).mirror(true).addBox(-1.100F, 0.400F, -2.100F, 2.200F, 9.600F, 4.200F, deform), PartPose.offset(2.900F, 0.000F, 0.000F));
 
         PartDefinition arm_r_hand = arm_r_fore.addOrReplaceChild("arm_r_hand", CubeListBuilder.create(), PartPose.offset(0.000F, 11.800F, 0.000F));
-        arm_r_hand.addOrReplaceChild("ah_r_fist_core", CubeListBuilder.create().texOffs(42, 150).mirror(true).addBox(-3.200F, -0.800F, -3.800F, 6.400F, 6.600F, 7.600F, deform), PartPose.ZERO);
-        arm_r_hand.addOrReplaceChild("ah_r_knuckle_plate", CubeListBuilder.create().texOffs(20, 215).mirror(true).addBox(2.200F, 0.400F, -4.000F, 2.000F, 4.800F, 8.000F, deform), PartPose.ZERO);
+        arm_r_hand.addOrReplaceChild("ah_r_wrist_cuff", CubeListBuilder.create().texOffs(224, 82).mirror(true).addBox(-1.900F, -0.400F, -2.200F, 3.800F, 1.800F, 4.400F, deform), PartPose.ZERO);
+        arm_r_hand.addOrReplaceChild("ah_r_palm", CubeListBuilder.create().texOffs(188, 32).mirror(true).addBox(-1.600F, 1.200F, -3.200F, 3.200F, 4.600F, 6.400F, deform), PartPose.offset(-0.150F, 0.000F, 0.000F));
+        arm_r_hand.addOrReplaceChild("ah_r_knuckle_plate", CubeListBuilder.create().texOffs(210, 32).mirror(true).addBox(1.150F, 1.600F, -3.300F, 1.200F, 3.800F, 6.600F, deform), PartPose.ZERO);
 
-        // Ruin-Guard-style inward-facing palm (-X inward toward torso, knuckles +X outward, thumb forward -Z)
+        // Separate sculpted human / Ruin-Mech hand (palm -X inward, knuckles +X outward, thumb -Z forward, distinct fingers)
         PartDefinition hand_r_rig = arm_r_hand.addOrReplaceChild("hand_r_rig", CubeListBuilder.create(), PartPose.ZERO);
-        PartDefinition finger_r_1 = hand_r_rig.addOrReplaceChild("finger_r_1", CubeListBuilder.create().texOffs(124, 215).mirror(true).addBox(-1.150F, 0.000F, -0.950F, 2.300F, 3.200F, 1.900F, deform), PartPose.offsetAndRotation(1.400F, 5.400F, -2.700F, 0.000F, 0.000F, 0.950F));
-        finger_r_1.addOrReplaceChild("finger_r_1_tip", CubeListBuilder.create().texOffs(20, 215).mirror(true).addBox(-1.050F, 0.000F, -0.880F, 2.100F, 2.850F, 1.760F, deform), PartPose.offsetAndRotation(0.000F, 2.900F, 0.000F, 0.000F, 0.000F, 1.100F));
-        PartDefinition finger_r_2 = hand_r_rig.addOrReplaceChild("finger_r_2", CubeListBuilder.create().texOffs(124, 215).mirror(true).addBox(-1.150F, 0.000F, -0.950F, 2.300F, 3.200F, 1.900F, deform), PartPose.offsetAndRotation(1.400F, 5.400F, -0.900F, 0.000F, 0.000F, 0.950F));
-        finger_r_2.addOrReplaceChild("finger_r_2_tip", CubeListBuilder.create().texOffs(20, 215).mirror(true).addBox(-1.050F, 0.000F, -0.880F, 2.100F, 2.850F, 1.760F, deform), PartPose.offsetAndRotation(0.000F, 2.900F, 0.000F, 0.000F, 0.000F, 1.100F));
-        PartDefinition finger_r_3 = hand_r_rig.addOrReplaceChild("finger_r_3", CubeListBuilder.create().texOffs(124, 215).mirror(true).addBox(-1.150F, 0.000F, -0.950F, 2.300F, 3.200F, 1.900F, deform), PartPose.offsetAndRotation(1.400F, 5.400F, 0.900F, 0.000F, 0.000F, 0.950F));
-        finger_r_3.addOrReplaceChild("finger_r_3_tip", CubeListBuilder.create().texOffs(20, 215).mirror(true).addBox(-1.050F, 0.000F, -0.880F, 2.100F, 2.850F, 1.760F, deform), PartPose.offsetAndRotation(0.000F, 2.900F, 0.000F, 0.000F, 0.000F, 1.100F));
-        PartDefinition finger_r_4 = hand_r_rig.addOrReplaceChild("finger_r_4", CubeListBuilder.create().texOffs(124, 215).mirror(true).addBox(-1.100F, 0.000F, -0.900F, 2.200F, 2.900F, 1.800F, deform), PartPose.offsetAndRotation(1.400F, 5.200F, 2.700F, 0.000F, 0.000F, 0.950F));
-        finger_r_4.addOrReplaceChild("finger_r_4_tip", CubeListBuilder.create().texOffs(20, 215).mirror(true).addBox(-1.000F, 0.000F, -0.840F, 2.000F, 2.600F, 1.680F, deform), PartPose.offsetAndRotation(0.000F, 2.650F, 0.000F, 0.000F, 0.000F, 1.100F));
-        PartDefinition thumb_r = hand_r_rig.addOrReplaceChild("thumb_r", CubeListBuilder.create().texOffs(124, 215).mirror(true).addBox(-1.150F, 0.000F, -1.150F, 2.300F, 3.100F, 2.300F, deform), PartPose.offsetAndRotation(-1.650F, 2.400F, -3.350F, 0.550F, -0.350F, 0.620F));
-        thumb_r.addOrReplaceChild("thumb_r_tip", CubeListBuilder.create().texOffs(20, 215).mirror(true).addBox(-1.050F, 0.000F, -1.050F, 2.100F, 2.750F, 2.100F, deform), PartPose.offsetAndRotation(0.000F, 2.800F, 0.000F, 0.480F, 0.000F, 0.550F));
+        PartDefinition finger_r_1 = hand_r_rig.addOrReplaceChild("finger_r_1", CubeListBuilder.create().texOffs(230, 32).mirror(true).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 3.000F, 1.300F, deform), PartPose.offsetAndRotation(1.050F, 5.550F, -2.550F, 0.000F, 0.000F, 0.880F));
+        finger_r_1.addOrReplaceChild("finger_r_1_tip", CubeListBuilder.create().texOffs(238, 32).mirror(true).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.500F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 2.750F, 0.000F, 0.000F, 0.000F, 1.050F));
+        PartDefinition finger_r_2 = hand_r_rig.addOrReplaceChild("finger_r_2", CubeListBuilder.create().texOffs(230, 32).mirror(true).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 3.400F, 1.300F, deform), PartPose.offsetAndRotation(1.050F, 5.550F, -0.850F, 0.000F, 0.000F, 0.880F));
+        finger_r_2.addOrReplaceChild("finger_r_2_tip", CubeListBuilder.create().texOffs(238, 32).mirror(true).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.800F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 3.150F, 0.000F, 0.000F, 0.000F, 1.050F));
+        PartDefinition finger_r_3 = hand_r_rig.addOrReplaceChild("finger_r_3", CubeListBuilder.create().texOffs(230, 32).mirror(true).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 3.100F, 1.300F, deform), PartPose.offsetAndRotation(1.050F, 5.550F, 0.850F, 0.000F, 0.000F, 0.880F));
+        finger_r_3.addOrReplaceChild("finger_r_3_tip", CubeListBuilder.create().texOffs(238, 32).mirror(true).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.500F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 2.850F, 0.000F, 0.000F, 0.000F, 1.050F));
+        PartDefinition finger_r_4 = hand_r_rig.addOrReplaceChild("finger_r_4", CubeListBuilder.create().texOffs(230, 32).mirror(true).addBox(-0.725F, 0.000F, -0.650F, 1.450F, 2.600F, 1.300F, deform), PartPose.offsetAndRotation(1.050F, 5.350F, 2.550F, 0.000F, 0.000F, 0.880F));
+        finger_r_4.addOrReplaceChild("finger_r_4_tip", CubeListBuilder.create().texOffs(238, 32).mirror(true).addBox(-0.650F, 0.000F, -0.600F, 1.300F, 2.100F, 1.200F, deform), PartPose.offsetAndRotation(0.000F, 2.350F, 0.000F, 0.000F, 0.000F, 1.050F));
+        PartDefinition thumb_r = hand_r_rig.addOrReplaceChild("thumb_r", CubeListBuilder.create().texOffs(230, 40).mirror(true).addBox(-0.825F, 0.000F, -0.825F, 1.650F, 2.800F, 1.650F, deform), PartPose.offsetAndRotation(-1.250F, 2.100F, -3.150F, 0.500F, -0.350F, 0.580F));
+        thumb_r.addOrReplaceChild("thumb_r_tip", CubeListBuilder.create().texOffs(240, 40).mirror(true).addBox(-0.725F, 0.000F, -0.725F, 1.450F, 2.300F, 1.450F, deform), PartPose.offsetAndRotation(0.000F, 2.550F, 0.000F, 0.450F, 0.000F, 0.520F));
 
-        PartDefinition weapon_spear = arm_r_hand.addOrReplaceChild("weapon_spear", CubeListBuilder.create(), PartPose.offset(-0.400F, 3.600F, -0.200F));
+        PartDefinition weapon_spear = arm_r_hand.addOrReplaceChild("weapon_spear", CubeListBuilder.create(), PartPose.offset(-0.550F, 4.100F, -0.200F));
         weapon_spear.addOrReplaceChild("wsp_shaft", CubeListBuilder.create().texOffs(1, 1).addBox(-1.100F, -1.100F, -38.000F, 2.200F, 2.200F, 48.000F, deform), PartPose.ZERO);
         weapon_spear.addOrReplaceChild("wsp_head", CubeListBuilder.create().texOffs(1, 130).addBox(-2.600F, -1.400F, -52.000F, 5.200F, 2.800F, 16.000F, deform), PartPose.ZERO);
         weapon_spear.addOrReplaceChild("wsp_guard", CubeListBuilder.create().texOffs(1, 227).addBox(-3.400F, -2.800F, -38.000F, 6.800F, 5.600F, 3.000F, deform), PartPose.ZERO);
 
-        PartDefinition weapon_hammer = arm_r_hand.addOrReplaceChild("weapon_hammer", CubeListBuilder.create(), PartPose.offset(-0.400F, 3.600F, -0.200F));
+        PartDefinition weapon_hammer = arm_r_hand.addOrReplaceChild("weapon_hammer", CubeListBuilder.create(), PartPose.offset(-0.550F, 4.100F, -0.200F));
         weapon_hammer.addOrReplaceChild("wh_shaft", CubeListBuilder.create().texOffs(104, 1).addBox(-1.400F, -1.400F, -24.000F, 2.800F, 2.800F, 32.000F, deform), PartPose.ZERO);
         weapon_hammer.addOrReplaceChild("wh_head", CubeListBuilder.create().texOffs(79, 108).addBox(-5.800F, -4.600F, -30.000F, 11.600F, 9.200F, 10.000F, deform), PartPose.ZERO);
         weapon_hammer.addOrReplaceChild("wh_core", CubeListBuilder.create().texOffs(150, 187).addBox(-4.800F, 4.400F, -29.000F, 9.600F, 4.200F, 8.000F, deform), PartPose.ZERO);

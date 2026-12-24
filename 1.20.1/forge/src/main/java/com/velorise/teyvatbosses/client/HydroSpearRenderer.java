@@ -37,7 +37,8 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         boolean enh = entity.isEnhanced();
-        float s = (enh ? 1.35F : 1.0F) * 2.475F;
+        // Exact 1:1 scale parity with held spear in HydroTulpaRenderer (renderScale 2.0 * 1.06)
+        float s = (enh ? 1.35F : 1.0F) * 2.12F;
         float alpha = 1.0F;
         int stuckTicks = entity.getStuckTicks();
 
@@ -77,9 +78,10 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
             return;
         }
 
-        model.vortex_ring.zRot = (stuckTicks > 0) ? 0.0F : (entity.tickCount + partialTicks) * 0.48F;
+        model.vortex_ring.zRot = (stuckTicks > 0) ? 0.0F : (entity.tickCount + partialTicks) * 0.475F;
         int bodyArgb = (Mth.clamp((int) (alpha * 255.0F), 0, 255) << 24) | 0xFFFFFF;
-        int emArgb = (Mth.clamp((int) (alpha * 232.0F), 0, 255) << 24) | 0x90F4FF;
+        int emRgb = enh ? 0xCCF9FF : 0x7CEBFF;
+        int emArgb = (Mth.clamp((int) (alpha * 232.0F), 0, 255) << 24) | emRgb;
 
         poseStack.pushPose();
         if (stuckTicks > 0) {
@@ -87,16 +89,22 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
             poseStack.mulPose(Axis.XP.rotationDegrees(-entity.getStuckPitch()));
         } else {
             Vec3 v = entity.getDeltaMovement();
+            float yDeg;
+            float pDeg;
             if (v.lengthSqr() > 1.0E-4D) {
-                float yDeg = (float) Math.toDegrees(Math.atan2(v.x, v.z));
-                float pDeg = (float) Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)));
-                poseStack.mulPose(Axis.YP.rotationDegrees(yDeg));
-                poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
+                yDeg = (float) Math.toDegrees(Math.atan2(v.x, v.z));
+                pDeg = (float) Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z)));
+            } else {
+                yDeg = entity.getYRot();
+                pDeg = entity.getXRot();
             }
+            poseStack.mulPose(Axis.YP.rotationDegrees(yDeg));
+            poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
         }
         // Model tip points along -Z; rotate 180 deg around Y so the spearhead flies tip-first along +velocity
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.scale(-s, -s, s);
+        poseStack.translate(0.0D, 0.0D, -0.094D);
         VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? RenderType.entityTranslucent(TEX) : RenderType.entityCutoutNoCull(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, ((bodyArgb >> 16) & 0xFF) / 255.0F, ((bodyArgb >> 8) & 0xFF) / 255.0F, (bodyArgb & 0xFF) / 255.0F, ((bodyArgb >>> 24) & 0xFF) / 255.0F);
         VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));
