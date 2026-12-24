@@ -148,6 +148,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                         && entity.getAnimState() != GoldflameQucusaurEntity.STATE_SUBDUED);
 
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+        float smoothBank = Mth.lerp(partialTicks, entity.getPrevFlightBank(), entity.getFlightBank());
+        float smoothPitch = Mth.lerp(partialTicks, entity.getPrevFlightPitch(), entity.getFlightPitch());
         float liveTick = entity.tickCount + partialTicks;
         float clientSec = liveTick / 20.0F;
         int animState = entity.getAnimState();
@@ -245,8 +247,20 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         }
         sm.hasLastPose = true;
 
+        // Additive aerodynamic wing/tail bank flex while curving in flight
+        if (entity.isAirborneState() && Math.abs(smoothBank) > 0.5F
+                && animState != GoldflameQucusaurEntity.STATE_DIVE_BOMB
+                && animState != GoldflameQucusaurEntity.STATE_TAKEOFF_ROAR) {
+            float bankWeight = Mth.clamp(Math.abs(smoothBank) / 22.0F, 0.0F, 1.0F) * 0.55F;
+            String bankClipName = smoothBank > 0.0F ? "mount_bank_left" : "mount_bank_right";
+            BedrockAnimationLoader.Clip bankClip = BedrockAnimationLoader.getClip("goldflame_qucusaur", bankClipName);
+            if (bankClip != null) {
+                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, bankClip, 0.35F, bankWeight, false);
+            }
+        }
+
         // Procedural secondary motion (head/neck player tracking, hurt flinch, glide wing flutter)
-        applyProceduralSecondaryMotion(entity, animState, targetClipName, bodyYaw, partialTicks, clientSec);
+        applyProceduralSecondaryMotion(entity, animState, targetClipName, bodyYaw, smoothPitch, partialTicks, clientSec);
 
         emissiveModel.copyPoseFrom(bodyModel);
 
@@ -257,6 +271,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         if (entity.isAlive() && animState != GoldflameQucusaurEntity.STATE_DORMANT) {
             PoseStack mouthStack = new PoseStack();
             mouthStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+            if (Math.abs(smoothBank) > 0.05F) mouthStack.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+            if (Math.abs(smoothPitch) > 0.05F) mouthStack.mulPose(Axis.XP.rotationDegrees(-smoothPitch));
             mouthStack.scale(-modelScale, -modelScale, modelScale);
             mouthStack.translate(0.0D, -1.501D, 0.0D);
             for (String bName : new String[]{"root", "pelvis", "torso", "chest", "neck_1", "neck_2", "neck_3", "neck_4", "head"}) {
@@ -280,6 +296,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.pushPose();
         poseStack.translate(shudderX, 0.0D, shudderZ);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+        if (Math.abs(smoothBank) > 0.05F) poseStack.mulPose(Axis.ZP.rotationDegrees(smoothBank));
+        if (Math.abs(smoothPitch) > 0.05F) poseStack.mulPose(Axis.XP.rotationDegrees(-smoothPitch));
         poseStack.scale(-modelScale, -modelScale, modelScale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
@@ -309,7 +327,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
     }
 
     private void applyProceduralSecondaryMotion(GoldflameQucusaurEntity entity, int animState,
-                                                String targetClip, float bodyYaw, float partialTicks, float clientSec) {
+                                                String targetClip, float bodyYaw, float smoothPitch, float partialTicks, float clientSec) {
         ModelPart torso = bodyModel.getBone("torso");
         ModelPart neck2 = bodyModel.getBone("neck_2");
         ModelPart neck4 = bodyModel.getBone("neck_4");
@@ -364,7 +382,8 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 float smoothW = breathWeight * breathWeight * (3.0F - 2.0F * breathWeight);
                 float targetPitchRad = Mth.clamp(entity.getSyncedBreathPitch(), -55.0F, 55.0F) * Mth.DEG_TO_RAD;
                 float targetYawRad = targetRelYawDeg * Mth.DEG_TO_RAD;
-                float bodyPitchRad = 0.0F;
+                float bodyPitchRad = (animState == GoldflameQucusaurEntity.STATE_AERIAL_SWOOP_BREATH)
+                        ? (smoothPitch * Mth.DEG_TO_RAD) : 0.0F;
                 float bodyYawRad = 0.0F;
                 for (String bodyBone : new String[]{"root", "pelvis", "torso", "chest"}) {
                     ModelPart bp = bodyModel.getBone(bodyBone);
