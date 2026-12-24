@@ -70,6 +70,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public static final int STATE_EXHAUSTED_STUN       = 9;
     public static final int STATE_DEFEATED             = 10;
     public static final int STATE_SUBDUED              = 11;
+    public static final int STATE_ACTIVATED_ROAR       = 12;
 
     public static final int ELEMENTAL_NORMAL    = 0;
     public static final int ELEMENTAL_ACTIVATED = 1;
@@ -195,6 +196,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         if (furyGauge >= 100) {
             furyGauge = 100;
             setElementalState(ELEMENTAL_ACTIVATED);
+            if (getAnimState() == STATE_IDLE) {
+                setAnimState(STATE_ACTIVATED_ROAR);
+            }
             playRoarSound(sl);
             sl.playSound(null, getX(), getY() + 2.0D, getZ(),
                     SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 0.75F, 1.75F);
@@ -239,6 +243,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             case STATE_PROLIFERATING_SPORES -> "proliferating_spores";
             case STATE_EXHAUSTED_STUN, STATE_SUBDUED -> "exhausted_stun";
             case STATE_DEFEATED             -> "defeated";
+            case STATE_ACTIVATED_ROAR       -> "activated_roar";
             default                         -> "idle";
         };
     }
@@ -558,6 +563,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         switch (st) {
             case STATE_IDLE -> tickIdle(sl, target);
             case STATE_SPAWN_ROAR -> tickSpawnRoar(sl, target, ticks);
+            case STATE_ACTIVATED_ROAR -> tickActivatedRoar(sl, target, ticks);
             case STATE_MAJESTIC_DANCE -> tickMajesticDance(sl, target, ticks);
             case STATE_BARRAGE -> tickBarrage(sl, target, ticks);
             case STATE_VOLATILE_SPORE_CLOUD -> tickVolatileSporeCloud(sl, target, ticks);
@@ -596,7 +602,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 moveToward(target.position(), 0.20D * alignScale);
             }
             if (tickCount % 12 == 0) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 0.65F, 1.15F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.15F, 0.85F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.42F, 0.90F);
             }
         } else {
             getNavigation().stop();
@@ -694,6 +701,17 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
+    private void tickActivatedRoar(ServerLevel sl, LivingEntity target, int ticks) {
+        faceTarget(target, 16.0F);
+        if (ticks == 10) {
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.4D, getZ(), 24, 1.5D, 1.2D, 1.5D, 0.22D);
+        }
+        if (ticks >= 40) {
+            setAnimState(STATE_IDLE);
+            attackCooldown = 14;
+        }
+    }
+
     // 3-hit combo synced to majestic_dance.bbmodel (6.20s / 124t): Tail Whip 360 (t=18) -> Head Slam (t=48) -> High Leap (t=72) & Stomp (t=90)
     private void tickMajesticDance(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 14 || (ticks >= 28 && ticks < 44)) {
@@ -731,7 +749,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             dealCircleDamage(sl, position(), 6.2D, 12.0F, 1.2D, false);
             spawnDendroShockwaveRing(sl, 5.5D, 22);
         } else if (ticks == 48) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.25F, 1.25F);
+            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.35F, 1.32F);
+            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PHANTOM_BITE, SoundSource.HOSTILE, 1.15F, 0.78F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.2F, 0.85F);
             dealConeDamage(sl, 5.8D, 75.0D, 13.5F, 0.9D);
             Vec3 f = Vec3.directionFromRotation(0.0F, lockedAttackYaw).scale(3.0D);
@@ -876,7 +895,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 if (rebound.lengthSqr() > 0.01D) chargeDir = rebound.normalize();
             }
             if (ticks % 5 == 0) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.HOSTILE, 1.15F, 1.25F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.35F, 0.92F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.65F, 0.95F);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.3D, getZ(), 3, 0.5D, 0.1D, 0.5D, 0.02D);
                 sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4D, getZ(), 4, 0.6D, 0.15D, 0.6D, 0.04D);
             }
@@ -907,7 +927,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             lockTelegraph(position(), getYRot());
         }
         if (ticks == 31 || ticks == 55 || ticks == 80 || ticks == 105) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ATTACK, SoundSource.HOSTILE, 1.25F, 1.35F);
+            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.30F, 1.38F);
+            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PHANTOM_BITE, SoundSource.HOSTILE, 1.15F, 0.82F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.2F, 0.85F);
             dealConeDamage(sl, 5.8D, 95.0D, 13.0F, 0.9D);
             Vec3 f = Vec3.directionFromRotation(0.0F, getYRot()).scale(2.8D);
@@ -937,7 +958,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         furyGauge = 0;
         setElementalState(ELEMENTAL_NORMAL);
         setAnimState(STATE_EXHAUSTED_STUN);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STUNNED, SoundSource.HOSTILE, 1.2F, 1.15F);
+        sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PHANTOM_HURT, SoundSource.HOSTILE, 1.25F, 0.72F);
+        sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.30F, 0.75F);
         sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.0D, getZ(), 24, 1.6D, 0.6D, 1.6D, 0.04D);
         notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.jadeplume_terrorshroom.exhausted", ChatFormatting.GREEN);
     }
@@ -1105,9 +1127,11 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     // Layered vanilla Minecraft 1.21.1 SoundEvents
     private void playRoarSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.4F, 1.35F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.PHANTOM_AMBIENT, SoundSource.HOSTILE, 1.1F, 0.72F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 1.15F);
+        // Layered avian-fungal shriek + tail-fan snap + Dendro crystalline chime
+        sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.PHANTOM_AMBIENT, SoundSource.HOSTILE, 1.45F, 1.42F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.10F, 1.62F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.35F, 0.92F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.35F, 1.35F);
     }
 
     private void playTailWhipSound(ServerLevel sl) {
@@ -1123,7 +1147,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     private void playBarrageSound(ServerLevel sl) {
         sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.25F, 1.15F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 1.0F, 1.30F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 1.05F, 1.42F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 0.85F, 1.45F);
+        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.95F, 1.55F);
     }
 
     private void playSporeBurstSound(ServerLevel sl) {
@@ -1138,7 +1164,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     private void playDeathSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.RAVAGER_DEATH, SoundSource.HOSTILE, 1.4F, 1.25F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.PHANTOM_DEATH, SoundSource.HOSTILE, 1.45F, 0.78F);
+        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.35F, 0.70F);
         sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.3F, 0.75F);
     }
 
@@ -1168,10 +1195,10 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     @Override
-    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.RAVAGER_HURT; }
+    protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PHANTOM_HURT; }
 
     @Override
-    protected SoundEvent getDeathSound() { return SoundEvents.RAVAGER_DEATH; }
+    protected SoundEvent getDeathSound() { return SoundEvents.PHANTOM_DEATH; }
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {

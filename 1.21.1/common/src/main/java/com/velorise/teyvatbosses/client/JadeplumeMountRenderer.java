@@ -44,12 +44,14 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         float lastClientSec;
         float lastAnimSec;
         float strideAnimSec;
+        float smoothStrafeYaw = 0.0F;
         float actionTimeSec;
         int lastAction = -1;
         int lastActionTicks = -1;
         int lastBarrageCycle = 0;
         int lastShakeAction = -1;
         int lastShakeTick = -1;
+        final JadeplumeTailPhysics.State tailPhysics = new JadeplumeTailPhysics.State();
     }
 
     private final Map<JadeplumeMountEntity, BlendState> blendStates = new WeakHashMap<>();
@@ -115,15 +117,43 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
             default -> clientSec;
         };
 
+        float targetStrafeYaw = 0.0F;
         if ("walk".equals(targetClipName) || "furious_charge".equals(targetClipName)) {
-            double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+            double dx = entity.getX() - entity.xo;
+            double dz = entity.getZ() - entity.zo;
+            double hSpeed = Math.hypot(dx, dz);
             double vSpeed = entity.isWallClimbing() ? Math.abs(entity.getY() - entity.yo) : 0.0D;
             double moveSpeed = Math.max(hSpeed, vSpeed * 1.15D);
+
+            // Project horizontal motion onto mount forward & right vectors for reverse-walk & strafe leg yaw
+            float yawRad = bodyYaw * Mth.DEG_TO_RAD;
+            double fwdX = -Mth.sin(yawRad);
+            double fwdZ = Mth.cos(yawRad);
+            double rightX = -fwdZ;
+            double rightZ = fwdX;
+            double fwdDot = dx * fwdX + dz * fwdZ;
+            double strafeDot = dx * rightX + dz * rightZ;
+
+            boolean reversing = "walk".equals(targetClipName) && !entity.isWallClimbing() && fwdDot < -0.015D;
             float mult = "walk".equals(targetClipName) ? 4.8F : 4.2F;
             float pace = Mth.clamp((float) (moveSpeed * mult), 0.75F, 2.35F);
-            st.strideAnimSec += dt * pace;
+            if (reversing) {
+                st.strideAnimSec -= dt * pace * 0.80F;
+                if (st.strideAnimSec < 0.0F) {
+                    st.strideAnimSec = (st.strideAnimSec % 1.12F) + 1.12F;
+                }
+            } else {
+                st.strideAnimSec += dt * pace;
+            }
             curAnimSec = st.strideAnimSec;
+
+            if (hSpeed > 0.025D && !entity.isWallClimbing()) {
+                float rawAngle = (float) Math.atan2(strafeDot, Math.max(0.04D, Math.abs(fwdDot)));
+                if (reversing) rawAngle = -rawAngle;
+                targetStrafeYaw = Mth.clamp(rawAngle * 0.55F, -0.42F, 0.42F);
+            }
         }
+        st.smoothStrafeYaw = Mth.lerp(1.0F - (float) Math.exp(-Math.max(0.001F, dt) * 10.0F), st.smoothStrafeYaw, targetStrafeYaw);
 
         triggerMountCameraShake(entity, st);
 
@@ -191,6 +221,30 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         float smoothClimbPitch = Mth.lerp(partialTicks, entity.getPrevClimbPitch(), entity.getClimbPitch());
         float climbFrac = Mth.clamp(smoothClimbPitch / 74.0F, 0.0F, 1.0F);
 
+        // Orient hip/legs smoothly toward strafe movement vector so sideways steps never look like sliding
+        if (Math.abs(st.smoothStrafeYaw) > 0.004F && act == JadeplumeMountEntity.ACTION_NONE) {
+            var legL = bodyModel.getBone("leg_l_thigh");
+            var legR = bodyModel.getBone("leg_r_thigh");
+            if (legL != null) legL.yRot += st.smoothStrafeYaw;
+            if (legR != null) legR.yRot += st.smoothStrafeYaw;
+        }
+
+        // Critically-damped 3-segment spring-chain physics for tail plumes, webs, whiskers & antennae
+        float mountHSpeed = (float) Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+        float mountVSpeed = (float) (entity.getY() - entity.yo);
+        float physicsWeight = switch (act) {
+            case JadeplumeMountEntity.ACTION_TAIL_WHIP -> 0.16F;
+            case JadeplumeMountEntity.ACTION_PECK,
+                 JadeplumeMountEntity.ACTION_BARRAGE,
+                 JadeplumeMountEntity.ACTION_SPORE_NOVA -> 0.32F;
+            default -> 1.0F;
+        };
+        JadeplumeTailPhysics.apply(
+                bodyModel, st.tailPhysics, dt, clientSec,
+                bodyYaw, mountHSpeed, mountVSpeed,
+                smoothBank, climbFrac, physicsWeight, entity.isOverdriveActive()
+        );
+
         emissiveModel.copyPoseFrom(bodyModel);
         syncRiderToAnimatedSaddle(entity, bodyModel, smoothBank, smoothClimbPitch, climbFrac);
 
@@ -208,7 +262,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(JadeplumeTerrorshroomRenderer.TEXTURE));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(JadeplumeTerrorshroomRenderer.TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
         // Glowing Dendro emerald emissive pass -> shifts to electric purple during Activated Overdrive!
@@ -268,29 +322,49 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
         if (act == JadeplumeMountEntity.ACTION_PECK) {
-            float hitStart = JadeplumeMountEntity.PECK_HIT_TICK - 0.5F;
+            float hitStart = JadeplumeMountEntity.PECK_HIT_TICK - 1.0F;
             float age = actTicks - hitStart;
-            if (age >= 0.0F && age <= 7.0F) {
-                float p = Mth.clamp(age / 7.0F, 0.0F, 1.0F);
+            if (age >= 0.0F && age <= 8.0F) {
+                float p = Mth.clamp(age / 8.0F, 0.0F, 1.0F);
                 float fade = 1.0F - p;
-                float rad = Mth.lerp(p, 1.2F, 4.3F);
-                drawImpactCone(poseStack, vc, bodyYaw, 0.14F, rad, 62.0F,
-                        rMain, gMain, bMain, (int) (185 * fade),
-                        rCore, gCore, bCore, (int) (220 * fade));
+                VertexConsumer erosionVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
+                GenshinVfxHelper.drawTexturedTiltedSlashArc(
+                        poseStack, erosionVc, p, bodyYaw - 38.0F + p * 76.0F, 1.25D,
+                        4.4F, 1.45F, 130.0F, 18.0F, 0.0F,
+                        4, 2, p * 0.45F, rMain, gMain, bMain, (int) (220 * fade)
+                );
+                VertexConsumer ribbonVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_RIBBON_TEX));
+                GenshinVfxHelper.drawTexturedTiltedSlashArc(
+                        poseStack, ribbonVc, p, bodyYaw - 38.0F + p * 76.0F, 1.28D,
+                        4.25F, 0.68F, 120.0F, 18.0F, 0.0F,
+                        1, 1, p * 0.65F, rCore, gCore, bCore, (int) (240 * fade)
+                );
+                drawImpactCone(poseStack, vc, bodyYaw, 0.14F, Mth.lerp(p, 1.2F, 4.3F), 62.0F,
+                        rMain, gMain, bMain, (int) (135 * fade),
+                        rCore, gCore, bCore, (int) (175 * fade));
             }
         } else if (act == JadeplumeMountEntity.ACTION_TAIL_WHIP) {
-            float hitStart = JadeplumeMountEntity.TAIL_WHIP_HIT_TICK - 1.5F;
+            float hitStart = JadeplumeMountEntity.TAIL_WHIP_HIT_TICK - 2.0F;
             float age = actTicks - hitStart;
-            if (age >= 0.0F && age <= 9.0F) {
-                float p = Mth.clamp(age / 9.0F, 0.0F, 1.0F);
+            if (age >= 0.0F && age <= 10.0F) {
+                float p = Mth.clamp(age / 10.0F, 0.0F, 1.0F);
                 float fade = 1.0F - p;
-                float rad = Mth.lerp(p, 1.6F, 5.0F);
-                drawShockwaveRing(poseStack, vc, 0.72F, rad, 0.70F,
-                        rMain, gMain, bMain, (int) (190 * fade),
-                        rCore, gCore, bCore, (int) (230 * fade));
-                drawShockwaveRing(poseStack, vc, 0.16F, rad * 0.92F, 0.48F,
-                        rMain, gMain, bMain, (int) (130 * fade),
-                        rCore, gCore, bCore, (int) (165 * fade));
+                float rad = Mth.lerp(p, 1.8F, 5.2F);
+                VertexConsumer erosionVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
+                GenshinVfxHelper.drawTexturedTiltedSlashArc(
+                        poseStack, erosionVc, p, bodyYaw + p * 270.0F, 1.15D,
+                        rad, 1.65F, 220.0F, 4.0F, 0.0F,
+                        4, 2, p * 0.5F, rMain, gMain, bMain, (int) (225 * fade)
+                );
+                VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                        poseStack, skirtVc, 0.0D, 0.16D, 0.0D,
+                        rad * 0.78F, rad, 1.15F * fade,
+                        5.0F, p * 0.5F, rMain, gMain, bMain, (int) (185 * fade), 0
+                );
+                drawShockwaveRing(poseStack, vc, 0.16F, rad * 0.94F, 0.48F,
+                        rMain, gMain, bMain, (int) (140 * fade),
+                        rCore, gCore, bCore, (int) (180 * fade));
             }
         } else if (act == JadeplumeMountEntity.ACTION_CHARGE) {
             if (actTicks >= JadeplumeMountEntity.CHARGE_WINDUP_TICKS) {
@@ -315,23 +389,30 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                         rMain, gMain, bMain, 95, rCore, gCore, bCore, 120);
             }
             // Render expanding shockwave ring for each of the 3 burst waves
-            renderNovaWaveRing(poseStack, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_1_TICK, 5.4F, rMain, gMain, bMain, rCore, gCore, bCore);
-            renderNovaWaveRing(poseStack, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_2_TICK, 6.6F, rMain, gMain, bMain, rCore, gCore, bCore);
-            renderNovaWaveRing(poseStack, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_3_TICK, 7.8F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, buffer, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_1_TICK, 5.4F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, buffer, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_2_TICK, 6.6F, rMain, gMain, bMain, rCore, gCore, bCore);
+            renderNovaWaveRing(poseStack, buffer, vc, actTicks, JadeplumeMountEntity.NOVA_WAVE_3_TICK, 7.8F, rMain, gMain, bMain, rCore, gCore, bCore);
         }
     }
 
-    private static void renderNovaWaveRing(PoseStack poseStack, VertexConsumer vc, float actTicks,
+    private static void renderNovaWaveRing(PoseStack poseStack, MultiBufferSource buffer, VertexConsumer vc, float actTicks,
                                            int waveTick, float maxRadius,
                                            int rM, int gM, int bM, int rC, int gC, int bC) {
         float age = actTicks - waveTick;
-        if (age < 0.0F || age > 10.0F) return;
-        float p = Mth.clamp(age / 10.0F, 0.0F, 1.0F);
+        if (age < 0.0F || age > 12.0F) return;
+        float p = Mth.clamp(age / 12.0F, 0.0F, 1.0F);
         float fade = 1.0F - p;
-        float rad = Mth.lerp(p, 1.1F, maxRadius);
+        float rad = Mth.lerp(p, 1.2F, maxRadius);
+        VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+        GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                poseStack, skirtVc, 0.0D, 0.16D, 0.0D,
+                rad * 0.76F, rad, 1.65F * (0.45F + 0.55F * fade),
+                6.0F, p * 0.60F,
+                rM, gM, bM, (int) (220 * fade), (int) (80 * fade)
+        );
         drawShockwaveRing(poseStack, vc, 0.22F, rad, 0.82F,
-                rM, gM, bM, (int) (205 * fade),
-                rC, gC, bC, (int) (245 * fade));
+                rM, gM, bM, (int) (185 * fade),
+                rC, gC, bC, (int) (235 * fade));
     }
 
     private static void drawShockwaveRing(PoseStack poseStack, VertexConsumer vc, float y, float radius, float bandWidth,

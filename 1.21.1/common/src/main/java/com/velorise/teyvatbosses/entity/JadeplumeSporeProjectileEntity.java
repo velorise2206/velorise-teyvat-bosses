@@ -162,11 +162,15 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                 isScorched() ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
                 SoundSource.HOSTILE, 0.85F, isScorched() ? 1.1F : 1.35F);
         if (isScorched()) {
-            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.2D, getZ(), 14, 0.6D, 0.4D, 0.6D, 0.08D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.75F, 1.15F);
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.2D, getZ(), 16, 0.65D, 0.45D, 0.65D, 0.09D);
+            sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3D, getZ(), 8, 0.55D, 0.35D, 0.55D, 0.04D);
         } else {
-            sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.25D, getZ(), 16, 0.65D, 0.4D, 0.65D, 0.08D);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.80F, 1.55F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 0.90F, 1.15F);
+            sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.25D, getZ(), 18, 0.65D, 0.4D, 0.65D, 0.08D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.2D, getZ(), 10, 0.6D, 0.4D, 0.6D, 0.08D);
-            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.3D, getZ(), 10, 0.6D, 0.4D, 0.6D, 0.05D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.3D, getZ(), 12, 0.6D, 0.4D, 0.6D, 0.05D);
         }
         discard();
     }

@@ -462,7 +462,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.6D, e.getZ(), 10, 0.4D, 0.3D, 0.4D, 0.14D);
             }
         }
-        sl.playSound(null, center.x, center.y + 1.0D, center.z, SoundEvents.RAVAGER_ATTACK, SoundSource.NEUTRAL, 1.15F, 1.35F);
+        sl.playSound(null, center.x, center.y + 1.0D, center.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 1.25F, 1.35F);
+        sl.playSound(null, center.x, center.y + 1.0D, center.z, SoundEvents.PHANTOM_BITE, SoundSource.NEUTRAL, 1.05F, 0.82F);
         sl.playSound(null, center.x, center.y + 1.0D, center.z, SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.NEUTRAL, 1.10F, 0.88F);
         sl.sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y + 0.85D, center.z, 2, 0.45D, 0.15D, 0.45D, 0.0D);
         sl.sendParticles(themeDustLarge(), center.x, center.y + 0.65D, center.z, 24, 1.35D, 0.35D, 1.35D, 0.08D);
@@ -627,7 +628,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 && hasWallBlockAhead(false);
         entityData.set(DATA_WALL_CLIMBING, serverClimbing);
         if (serverClimbing && tickCount % 5 == 0) {
-            sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.RAVAGER_STEP, SoundSource.NEUTRAL, 0.55F, 1.35F);
+            sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.MOSS_STEP, SoundSource.NEUTRAL, 1.05F, 0.92F);
+            sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.NEUTRAL, 0.36F, 0.98F);
         }
 
         // Smooth banking roll when turning at speed (zeroed while climbing vertical walls)
@@ -681,7 +683,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.5D, getZ(), 6, 1.8D, 0.6D, 1.8D, 0.04D);
             }
             if (ticks == NOVA_ROAR_TICK) {
-                sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.NEUTRAL, 1.0F, 1.35F);
+                sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.PHANTOM_AMBIENT, SoundSource.NEUTRAL, 1.25F, 1.45F);
+                sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.NEUTRAL, 1.20F, 0.95F);
                 sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.15F, 1.25F);
             }
             if (rider instanceof ServerPlayer sp) {
@@ -716,7 +719,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
                             2, 0.35D, 0.08D, 0.35D, 0.02D);
                 }
                 if (ticks % 4 == 0) {
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_STEP, SoundSource.NEUTRAL, 0.95F, 1.25F);
+                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.NEUTRAL, 1.20F, 0.95F);
+                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.NEUTRAL, 0.55F, 1.00F);
                 }
                 if (ticks % 3 == 0 && rider instanceof ServerPlayer sp) {
                     float dmg = 16.0F * damageMult();
@@ -730,7 +734,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                         hitAny = true;
                     }
                     if (hitAny) {
-                        sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.RAVAGER_ATTACK, SoundSource.NEUTRAL, 1.05F, 1.15F);
+                        sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.PHANTOM_BITE, SoundSource.NEUTRAL, 1.05F, 0.85F);
                         sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX() + chargeDir.x * 1.2D, getY() + 1.0D, getZ() + chargeDir.z * 1.2D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
                     }
                 }

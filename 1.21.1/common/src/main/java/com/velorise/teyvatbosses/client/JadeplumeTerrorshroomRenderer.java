@@ -91,8 +91,9 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         float frozenEvalSec = 0.0F;
         int lastShakeState = -1;
         int lastShakeTick = -1;
-        final Map<String, BonePose> fromPose = new HashMap<>(32);
-        final Map<String, BonePose> lastPose = new HashMap<>(32);
+        final Map<String, BonePose> fromPose = new HashMap<>(64);
+        final Map<String, BonePose> lastPose = new HashMap<>(64);
+        final JadeplumeTailPhysics.State tailPhysics = new JadeplumeTailPhysics.State();
     }
 
     private final Map<JadeplumeTerrorshroomEntity, AnimSM> animStates = new WeakHashMap<>();
@@ -263,7 +264,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         sm.hasLastPose = true;
 
         // Procedural secondary motion (live neck/head look-at, tail fan breathing/flare, hurt recoil, Activated vibration)
-        applyProceduralSecondaryMotion(entity, animState, bodyYaw, clientSec, liveTick);
+        applyProceduralSecondaryMotion(entity, sm, animState, bodyYaw, dt, clientSec, liveTick);
 
         emissiveModel.copyPoseFrom(bodyModel);
 
@@ -279,7 +280,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
         bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
 
         // State-reactive pulsing emissive glow (Normal gold-emerald, Activated neon-lime, Scorched fiery-amber)
@@ -302,8 +303,8 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
-    private void applyProceduralSecondaryMotion(JadeplumeTerrorshroomEntity entity, int animState,
-                                                float bodyYaw, float clientSec, float liveTick) {
+    private void applyProceduralSecondaryMotion(JadeplumeTerrorshroomEntity entity, AnimSM sm, int animState,
+                                                float bodyYaw, float dt, float clientSec, float liveTick) {
         ModelPart torso = bodyModel.getBone("torso");
         ModelPart neck2 = bodyModel.getBone("neck_2");
         ModelPart head = bodyModel.getBone("head");
@@ -336,12 +337,24 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             }
         }
 
-        // 2. Tail-fan organic sway & Activated flare
-        if (tailFan != null && animState != JadeplumeTerrorshroomEntity.STATE_DEFEATED) {
-            float swayFreq = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED) ? 6.5F : 2.2F;
-            float swayAmp = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED) ? 0.09F : 0.045F;
-            tailFan.xRot += Mth.sin(clientSec * swayFreq) * swayAmp;
-            tailFan.zRot += Mth.cos(clientSec * swayFreq * 0.7F) * (swayAmp * 0.65F);
+        // 2. Critically-damped 3-segment spring-chain physics for tail plumes, webs, whiskers & antennae
+        if (tailFan != null) {
+            float bossHSpeed = (float) Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+            float bossVSpeed = (float) (entity.getY() - entity.yo);
+            float physWeight = switch (animState) {
+                case JadeplumeTerrorshroomEntity.STATE_DEFEATED -> 0.0F;
+                case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN,
+                     JadeplumeTerrorshroomEntity.STATE_SUBDUED -> 0.45F;
+                case JadeplumeTerrorshroomEntity.STATE_IDLE,
+                     JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE -> 1.0F;
+                default -> 0.35F;
+            };
+            JadeplumeTailPhysics.apply(
+                    bodyModel, sm.tailPhysics, dt, clientSec,
+                    bodyYaw, bossHSpeed, bossVSpeed,
+                    0.0F, 0.0F, physWeight,
+                    el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED
+            );
         }
 
         // 3. Hurt flinch micro-recoil when struck
@@ -388,6 +401,8 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         Vec3 pos = entity.position();
         if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && t == 22) {
             BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_ACTIVATED_ROAR && t == 10) {
+            BossCameraShake.triggerAt(pos, 0.50F, 28.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && t == 90) {
             BossCameraShake.triggerHitstop(pos, 3, 0.68F, 26.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && (t == 96 || t == 104 || t == 112)) {
@@ -426,13 +441,19 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         int vg = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 150 : 255;
         int vb = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 55  : (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED ? 95  : 120);
 
-        // 1. Spawn Roar expanding Dendro pulse
+        // 1. Spawn Roar & Activated Roar expanding textured Dendro/Catalyze shockwaves
         if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && ticks >= 22.0F && ticks <= 38.0F) {
             float p = (ticks - 22.0F) / 16.0F;
-            drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), 0.0D, 0.14D, 0.0D, 1.2F + p * 6.5F, 0.55F, vr, vg, vb, (int) ((1.0F - p) * 220));
+            drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.4F + p * 6.6F, 1.35F, p, vr, vg, vb);
+        }
+        if (st == JadeplumeTerrorshroomEntity.STATE_ACTIVATED_ROAR && ticks >= 10.0F && ticks <= 28.0F) {
+            float p = (ticks - 10.0F) / 18.0F;
+            drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.16D, 0.0D, 1.6F + p * 7.8F, 1.75F, p, 195, 255, 110);
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.5D, 0.0D, 2.4F * (1.0F - p * 0.65F), ticks * 14.0F, 215, 255, 140, (int) ((1.0F - p) * 235));
         }
 
-        // 2. Volatile Spore Cloud unified RED telegraph + triple expanding detonation shockwaves
+        // 2. Volatile Spore Cloud unified RED telegraph + triple volumetric textured shockwaves
         if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD) {
             if (ticks <= 114.0F) {
                 float prog = (ticks <= 96.0F) ? Mth.clamp(ticks / 96.0F, 0.0F, 1.0F) : 1.0F;
@@ -441,12 +462,12 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             for (float blastTick : new float[]{96.0F, 104.0F, 112.0F}) {
                 if (ticks >= blastTick && ticks <= blastTick + 14.0F) {
                     float p = (ticks - blastTick) / 14.0F;
-                    drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), ox, oy + 0.16D, oz, 1.4F + p * 8.4F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                    drawGenshinDendroShockwave(poseStack, buffer, ox, oy + 0.16D, oz, 1.5F + p * 8.4F, 1.85F, p, vr, vg, vb);
                 }
             }
         }
 
-        // 3. Majestic Dance unified RED telegraphs + 3D tail/beak slash arcs + slam dual shockwave
+        // 3. Majestic Dance unified RED telegraphs + textured Genshin 3D slash ribbons + slam shockwave
         if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE) {
             if (ticks <= 18.0F) {
                 GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.04D, oz, 6.2F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F));
@@ -455,21 +476,21 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             } else if (ticks >= 58.0F && ticks <= 90.0F) {
                 GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.04D, oz, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
             }
-            if (ticks >= 15.0F && ticks <= 27.0F) {
-                float p = (ticks - 15.0F) / 12.0F;
-                drawDendroSlashArc(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), bodyYaw + p * 260.0F, 5.4F, 1.35F, 190.0F, vr, vg, vb, (int) ((1.0F - p) * 225));
+            if (ticks >= 14.0F && ticks <= 27.0F) {
+                float p = (ticks - 14.0F) / 13.0F;
+                drawGenshinDendroSlash(poseStack, buffer, p, bodyYaw + p * 260.0F, 1.45D, 5.6F, 1.85F, 210.0F, 4.0F, vr, vg, vb);
             }
-            if (ticks >= 45.0F && ticks <= 57.0F) {
-                float p = (ticks - 45.0F) / 12.0F;
-                drawDendroSlashArc(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), lockedYaw - 65.0F + p * 130.0F, 5.6F, 1.55F, 150.0F, vr, vg, vb, (int) ((1.0F - p) * 230));
+            if (ticks >= 44.0F && ticks <= 57.0F) {
+                float p = (ticks - 44.0F) / 13.0F;
+                drawGenshinDendroSlash(poseStack, buffer, p, lockedYaw - 55.0F + p * 115.0F, 1.65D, 5.8F, 1.95F, 165.0F, -18.0F, vr, vg, vb);
             }
             if (ticks >= 90.0F && ticks <= 106.0F) {
                 float p = (ticks - 90.0F) / 16.0F;
-                drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), ox, oy + 0.15D, oz, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
+                drawGenshinDendroShockwave(poseStack, buffer, ox, oy + 0.15D, oz, 1.5F + p * 7.0F, 2.05F, p, vr, vg, vb);
             }
         }
 
-        // 4. Furious Charge unified RED lane telegraphs + sprint burst rings
+        // 4. Furious Charge unified RED lane telegraphs + sprint burst shockwaves
         if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE) {
             if (ticks <= 24.0F || (ticks >= 67.0F && ticks <= 90.0F)) {
                 float prog = (ticks <= 24.0F) ? Mth.clamp(ticks / 24.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 67.0F) / 23.0F, 0.0F, 1.0F);
@@ -478,12 +499,12 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             for (float launchTick : new float[]{24.0F, 90.0F}) {
                 if (ticks >= launchTick && ticks <= launchTick + 10.0F) {
                     float p = (ticks - launchTick) / 10.0F;
-                    drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), 0.0D, 0.14D, 0.0D, 1.0F + p * 3.8F, 0.42F, vr, vg, vb, (int) ((1.0F - p) * 200));
+                    drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.1F + p * 4.0F, 1.10F, p, vr, vg, vb);
                 }
             }
         }
 
-        // 5. Rapid Pecks unified RED cone telegraph + 3D beak-sweep slash arcs
+        // 5. Rapid Pecks unified RED cone telegraph + diagonal textured beak-cleave slash ribbons
         if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS) {
             if (ticks <= 106.0F) {
                 float prog;
@@ -498,22 +519,78 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 }
                 GenshinVfxHelper.drawTelegraphCone(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 5.8F, 95.0F, prog);
             }
-            float[] peckTicks = {30.0F, 54.0F, 79.0F, 104.0F};
+            float[] peckTicks = {29.0F, 53.0F, 78.0F, 103.0F};
             for (int i = 0; i < peckTicks.length; i++) {
                 float pt = peckTicks[i];
-                if (ticks >= pt && ticks <= pt + 9.0F) {
-                    float p = (ticks - pt) / 9.0F;
+                if (ticks >= pt && ticks <= pt + 10.0F) {
+                    float p = (ticks - pt) / 10.0F;
                     float dir = (i % 2 == 0) ? 1.0F : -1.0F;
-                    float r = (i == 3) ? 6.2F : 5.2F;
-                    drawDendroSlashArc(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), lockedYaw - dir * 55.0F + dir * p * 110.0F, r, 1.45F, 130.0F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                    float r = (i == 3) ? 6.4F : 5.4F;
+                    float tilt = (i == 3) ? 0.0F : (dir * 20.0F);
+                    drawGenshinDendroSlash(poseStack, buffer, p, lockedYaw - dir * 48.0F + dir * p * 98.0F, 1.55D, r, 1.80F, 145.0F, tilt, vr, vg, vb);
                 }
             }
         }
 
-        // 6. Proliferating Spores scorched burst ring
+        // 6. Proliferating Spores scorched volumetric burst
         if (st == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && ticks >= 1.0F && ticks <= 18.0F) {
             float p = (ticks - 1.0F) / 17.0F;
-            drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), 0.0D, 0.14D, 0.0D, 1.0F + p * 5.0F, 0.48F, 255, 145, 55, (int) ((1.0F - p) * 225));
+            drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.2F + p * 5.4F, 1.45F, p, 255, 145, 55);
+        }
+    }
+
+    private static void drawGenshinDendroSlash(
+            PoseStack poseStack, MultiBufferSource buffer,
+            float progress, float yawDeg, double yOff,
+            float radius, float width, float arcDeg, float tiltDeg,
+            int r, int g, int b
+    ) {
+        if (progress <= 0.01F || progress >= 0.99F) return;
+        float fade = 1.0F - progress * progress;
+        int outerA = Mth.clamp((int) (225.0F * fade), 0, 255);
+        int coreA  = Mth.clamp((int) (245.0F * Math.max(0.0F, 1.0F - progress * 1.15F)), 0, 255);
+        VertexConsumer erosionVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
+        GenshinVfxHelper.drawTexturedTiltedSlashArc(
+                poseStack, erosionVc, progress, yawDeg, yOff,
+                radius, width, arcDeg, tiltDeg, 0.0F,
+                4, 2, progress * 0.45F, r, g, b, outerA
+        );
+        VertexConsumer ribbonVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_RIBBON_TEX));
+        GenshinVfxHelper.drawTexturedTiltedSlashArc(
+                poseStack, ribbonVc, progress, yawDeg, yOff + 0.04D,
+                radius * 0.96F, width * 0.48F, arcDeg * 0.92F, tiltDeg, 0.0F,
+                1, 1, progress * 0.65F, 240, 255, 220, coreA
+        );
+    }
+
+    private static void drawGenshinDendroShockwave(
+            PoseStack poseStack, MultiBufferSource buffer,
+            double x, double y, double z,
+            float radius, float maxHeight, float progress,
+            int r, int g, int b
+    ) {
+        float fade = 1.0F - progress;
+        int alpha = Mth.clamp((int) (235.0F * fade), 0, 255);
+        if (alpha <= 4) return;
+        float h = maxHeight * (0.45F + 0.55F * (1.0F - progress * 0.65F));
+        VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+        GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                poseStack, skirtVc, x, y, z,
+                radius * 0.78F, radius, h,
+                6.0F, progress * 0.60F,
+                r, g, b, alpha, (int) (alpha * 0.35F)
+        );
+        GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                poseStack, skirtVc, x, y + 0.04D, z,
+                radius * 0.62F, radius * 0.86F, h * 0.55F,
+                4.0F, -progress * 0.45F,
+                240, 255, 220, (int) (alpha * 0.75F), 0
+        );
+        drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), x, y, z, radius, 0.62F, r, g, b, (int) (alpha * 0.85F));
+        if (progress < 0.35F) {
+            float fp = 1.0F - (progress / 0.35F);
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, x, y + 0.85D, z, 2.0F * fp, progress * 90.0F, 240, 255, 215, (int) (fp * 230));
         }
     }
 
