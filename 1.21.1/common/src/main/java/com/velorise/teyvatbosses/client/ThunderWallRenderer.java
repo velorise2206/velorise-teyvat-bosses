@@ -119,13 +119,16 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
             bvc.addVertex(mat, xOff, h,      halfLen).setColor(245, 200, 255, alpha).setUv(u1, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, -1.0F, 0.0F, 0.0F);
         }
 
-        // Pass 4: Glowing ground warning strip beneath the wall
+        // Pass 4: Crisp danger crimson ground warning strip during windup, Electro violet while sliding
         VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
-        float railHalfW = (age < ThunderWallEntity.MOVE_START_TICK) ? 0.55F : 0.30F;
-        lvc.addVertex(mat, -railHalfW, 0.05F, -halfLen).setColor(215, 115, 255, 205);
-        lvc.addVertex(mat,  railHalfW, 0.05F, -halfLen).setColor(215, 115, 255, 205);
-        lvc.addVertex(mat,  railHalfW, 0.05F,  halfLen).setColor(248, 200, 255, 225);
-        lvc.addVertex(mat, -railHalfW, 0.05F,  halfLen).setColor(248, 200, 255, 225);
+        boolean windup = age < ThunderWallEntity.MOVE_START_TICK;
+        float railHalfW = windup ? 0.60F : 0.30F;
+        int wr = windup ? 235 : 215, wg = windup ? 35 : 115, wb = windup ? 42 : 255, wa = windup ? 220 : 205;
+        int er = windup ? 255 : 248, eg = windup ? 85 : 200, eb = windup ? 78 : 255, ea = windup ? 240 : 225;
+        lvc.addVertex(mat, -railHalfW, 0.05F, -halfLen).setColor(wr, wg, wb, wa);
+        lvc.addVertex(mat,  railHalfW, 0.05F, -halfLen).setColor(wr, wg, wb, wa);
+        lvc.addVertex(mat,  railHalfW, 0.05F,  halfLen).setColor(er, eg, eb, ea);
+        lvc.addVertex(mat, -railHalfW, 0.05F,  halfLen).setColor(er, eg, eb, ea);
 
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

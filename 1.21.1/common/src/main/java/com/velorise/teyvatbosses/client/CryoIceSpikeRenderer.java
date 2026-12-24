@@ -23,6 +23,8 @@ import org.joml.Matrix4f;
  */
 public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_ice_spike.png");
+    private static final ResourceLocation FROST_PATCH_TEX = TeyvatBossesConstants.id("textures/vfx/cryo_frost_patch.png");
+    private static final ResourceLocation SNOWFLAKE_GLINT_TEX = TeyvatBossesConstants.id("textures/vfx/cryo_snowflake_glint.png");
 
     public CryoIceSpikeRenderer(EntityRendererProvider.Context context) {
         super(context);
@@ -45,32 +47,12 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
 
         poseStack.pushPose();
 
-        // 1. Rotating ground telegraph sigil ring (MODE_PILLAR before & slightly after eruption)
+        // 1. Unified expanding RED damage telegraph circle (matches 1.85D * spikeScale eruption hitbox)
         if (mode == CryoIceSpikeEntity.MODE_PILLAR && age < eruptTick + 6.0F) {
             float progress = Mth.clamp(age / (float) eruptTick, 0.0F, 1.0F);
-            float fade = age <= eruptTick ? (0.45F + 0.55F * progress) : Math.max(0.0F, 1.0F - (age - eruptTick) / 6.0F);
-            float outerR = (1.65F * sc) * (1.08F - 0.08F * progress);
-            ElementalSigilRenderer.renderTelegraphSigil(
-                    poseStack, bufferSource, ElementalSigilRenderer.SigilStyle.CRYO_FROST,
-                    0.0D, 0.02D, 0.0D, outerR, progress, age * 0.05F, 135, 228, 255, fade);
-            VertexConsumer lvc = bufferSource.getBuffer(RenderType.lightning());
-
-            // Rotating 6-point snowflake star rays inside sigil
-            poseStack.pushPose();
-            poseStack.mulPose(Axis.YP.rotationDegrees(age * 9.0F));
-            Matrix4f rm = poseStack.last().pose();
-            for (int i = 0; i < 6; i++) {
-                float a = (float) (i * Math.PI / 3.0D);
-                float c = Mth.cos(a), s = Mth.sin(a);
-                float px = -s * 0.055F, pz = c * 0.055F;
-                float len = outerR * 0.92F;
-                int al = (int) (165 * fade);
-                lvc.addVertex(rm, px, 0.055F, pz).setColor(210, 248, 255, al);
-                lvc.addVertex(rm, -px, 0.055F, -pz).setColor(210, 248, 255, al);
-                lvc.addVertex(rm, c * len - px, 0.055F, s * len - pz).setColor(105, 215, 255, al / 2);
-                lvc.addVertex(rm, c * len + px, 0.055F, s * len + pz).setColor(105, 215, 255, al / 2);
-            }
-            poseStack.popPose();
+            float fade = age <= eruptTick ? 1.0F : Math.max(0.0F, 1.0F - (age - eruptTick) / 6.0F);
+            float outerR = 1.85F * entity.getSpikeScale();
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, bufferSource, 0.0D, 0.02D, 0.0D, outerR, progress, fade);
         }
 
         // 2. 3D Crystalline Spire Cluster after eruption
@@ -111,13 +93,46 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
             renderGlowCore(poseStack.last().pose(), lvc, mainR * 0.46F, mainH * 0.88F);
         }
 
-        // 3. Post-explosion Cryo frost ground patch (MODE_PILLAR)
+        // 3. Post-explosion Genshin-style cracked-frost-web ground patch + rising glowing snowflakes (MODE_PILLAR)
         if (mode == CryoIceSpikeEntity.MODE_PILLAR && age > maxTicks && age < CryoIceSpikeEntity.PILLAR_PATCH_END_TICKS) {
-            float rem = (CryoIceSpikeEntity.PILLAR_PATCH_END_TICKS - age) / 20.0F;
-            float pFade = Mth.clamp(rem, 0.0F, 1.0F);
-            ElementalSigilRenderer.renderElementalSigil(
-                    poseStack, bufferSource, ElementalSigilRenderer.SigilStyle.CRYO_FROST,
-                    2.15F, 0.03F, age * 0.05F, 125, 222, 255, 0.72F * pFade, false);
+            float fadeIn = Mth.clamp((age - maxTicks) / 5.0F, 0.0F, 1.0F);
+            float fadeOut = Mth.clamp((CryoIceSpikeEntity.PILLAR_PATCH_END_TICKS - age) / 20.0F, 0.0F, 1.0F);
+            float pFade = fadeIn * fadeOut;
+            float pulse = 0.86F + 0.14F * Mth.sin(age * 0.18F);
+            float patchR = 2.45F;
+
+            poseStack.pushPose();
+            poseStack.mulPose(Axis.YP.rotationDegrees(entity.getSpinYaw()));
+            Matrix4f pm = poseStack.last().pose();
+            VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(FROST_PATCH_TEX));
+            emitFrostQuad(baseVc, pm, patchR, 0.040F, 224, 246, 255, Mth.clamp((int) (210 * pFade), 0, 255));
+            VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FROST_PATCH_TEX, false));
+            emitFrostQuad(emVc, pm, patchR * 0.96F, 0.055F, 175, 236, 255, Mth.clamp((int) (165 * pFade * pulse), 0, 255));
+            poseStack.popPose();
+
+            // 6 drifting glowing snowflake crystal particles above the frozen patch
+            VertexConsumer sfVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(SNOWFLAKE_GLINT_TEX, false));
+            var cam = this.entityRenderDispatcher.cameraOrientation();
+            for (int i = 0; i < 6; i++) {
+                float cycle = ((age * (0.022F + (i % 3) * 0.006F)) + i * 0.27F) % 1.0F;
+                float ang = i * 1.0472F + entity.getSpinYaw() * Mth.DEG_TO_RAD + Mth.sin(age * 0.05F + i) * 0.18F;
+                float rad = 0.45F + (i % 3) * 0.52F;
+                double sy = 0.15D + cycle * 1.00D;
+                float env = Mth.sin(cycle * Mth.PI);
+                int al = Mth.clamp((int) (220 * env * pFade), 0, 255);
+                if (al <= 4) continue;
+                float sSz = 0.14F + (i % 3) * 0.05F;
+                poseStack.pushPose();
+                poseStack.translate(Math.cos(ang) * rad, sy, Math.sin(ang) * rad);
+                poseStack.mulPose(cam);
+                poseStack.mulPose(Axis.ZP.rotationDegrees(age * 2.5F + i * 55.0F));
+                Matrix4f sm = poseStack.last().pose();
+                emitFrostVert(sfVc, sm, -sSz, -sSz, 0.0F, 0.0F, 1.0F, 225, 250, 255, al);
+                emitFrostVert(sfVc, sm,  sSz, -sSz, 0.0F, 1.0F, 1.0F, 225, 250, 255, al);
+                emitFrostVert(sfVc, sm,  sSz,  sSz, 0.0F, 1.0F, 0.0F, 225, 250, 255, al);
+                emitFrostVert(sfVc, sm, -sSz,  sSz, 0.0F, 0.0F, 0.0F, 225, 250, 255, al);
+                poseStack.popPose();
+            }
         }
 
         poseStack.popPose();
@@ -192,6 +207,27 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
             vc.addVertex(mat, c0 * rOut, 0.07F, s0 * rOut).setColor(r, g, b, a);
             vc.addVertex(mat, c0 * rIn, 0.07F, s0 * rIn).setColor(r, g, b, a);
         }
+    }
+
+    private static void emitFrostVert(VertexConsumer vc, Matrix4f m, float x, float y, float z, float u, float v, int r, int g, int b, int a) {
+        vc.addVertex(m, x, y, z)
+                .setColor(r, g, b, a)
+                .setUv(u, v)
+                .setOverlay(OverlayTexture.NO_OVERLAY)
+                .setLight(LightTexture.FULL_BRIGHT)
+                .setNormal(0.0F, 1.0F, 0.0F);
+    }
+
+    private static void emitFrostQuad(VertexConsumer vc, Matrix4f m, float r, float y, int red, int g, int b, int a) {
+        if (a <= 2) return;
+        emitFrostVert(vc, m, -r, y, -r, 0.0F, 0.0F, red, g, b, a);
+        emitFrostVert(vc, m, -r, y,  r, 0.0F, 1.0F, red, g, b, a);
+        emitFrostVert(vc, m,  r, y,  r, 1.0F, 1.0F, red, g, b, a);
+        emitFrostVert(vc, m,  r, y, -r, 1.0F, 0.0F, red, g, b, a);
+        emitFrostVert(vc, m,  r, y, -r, 1.0F, 0.0F, red, g, b, a);
+        emitFrostVert(vc, m,  r, y,  r, 1.0F, 1.0F, red, g, b, a);
+        emitFrostVert(vc, m, -r, y,  r, 0.0F, 1.0F, red, g, b, a);
+        emitFrostVert(vc, m, -r, y, -r, 0.0F, 0.0F, red, g, b, a);
     }
 
     @Override

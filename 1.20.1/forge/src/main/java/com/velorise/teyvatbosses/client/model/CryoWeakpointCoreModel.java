@@ -1,4 +1,4 @@
-// Solid 3D Faceted Cryo Weakpoint Core (23 cubes, 256x256 Box-UV + Emissive)
+// Solid 3D Cryo Weakpoint Core (Roots crystal cluster + Corolla crystalline lotus blossom, 128x128 Box-UV + Emissive)
 package com.velorise.teyvatbosses.client.model;
 
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -20,19 +20,45 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
     public static final ModelLayerLocation LAYER_LOCATION = new ModelLayerLocation(TeyvatBossesConstants.id("cryo_weakpoint_core"), "main");
     public static final ModelLayerLocation LAYER_LOCATION_EMISSIVE = new ModelLayerLocation(TeyvatBossesConstants.id("cryo_weakpoint_core"), "emissive");
 
+    private static final int PETAL_COUNT = 6;
+    private static final float INNER_BASE_PITCH = 0.72F;
+    private static final float OUTER_BASE_PITCH = 1.08F;
+
     public final ModelPart root;
     public final ModelPart coreHeart;
     public final ModelPart ringInner;
     public final ModelPart ringOuter;
+
+    public final ModelPart corollaBlossom;
+    public final ModelPart blossomHeart;
+    private final ModelPart[] innerPetals = new ModelPart[PETAL_COUNT];
+    private final ModelPart[] innerBases = new ModelPart[PETAL_COUNT];
+    private final ModelPart[] innerTips = new ModelPart[PETAL_COUNT];
+    private final ModelPart[] outerPetals = new ModelPart[PETAL_COUNT];
+    private final ModelPart[] outerBases = new ModelPart[PETAL_COUNT];
+    private final ModelPart[] outerTips = new ModelPart[PETAL_COUNT];
 
     public CryoWeakpointCoreModel(ModelPart rootPart) {
         this.root = rootPart.getChild("root");
         this.coreHeart = this.root.getChild("core_heart");
         this.ringInner = this.root.getChild("ring_inner");
         this.ringOuter = this.root.getChild("ring_outer");
+
+        this.corollaBlossom = this.root.getChild("corolla_blossom");
+        this.blossomHeart = this.corollaBlossom.getChild("blossom_heart");
+        for (int i = 0; i < PETAL_COUNT; i++) {
+            this.innerPetals[i] = this.corollaBlossom.getChild("in_petal_" + i);
+            this.innerBases[i] = this.innerPetals[i].getChild("base");
+            this.innerTips[i] = this.innerBases[i].getChild("tip");
+
+            this.outerPetals[i] = this.corollaBlossom.getChild("out_petal_" + i);
+            this.outerBases[i] = this.outerPetals[i].getChild("base");
+            this.outerTips[i] = this.outerBases[i].getChild("tip");
+        }
     }
 
     public void animate(float timeTicks) {
+        // Roots phase crystal rotation
         this.coreHeart.yRot = timeTicks * 0.045F;
         this.coreHeart.xRot = Mth.sin(timeTicks * 0.04F) * 0.06F;
         this.ringInner.yRot = -timeTicks * 0.065F;
@@ -41,18 +67,56 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
         this.ringOuter.yRot = timeTicks * 0.035F;
         this.ringOuter.xRot = 0.0F;
         this.ringOuter.zRot = 0.0F;
+
+        // Corolla phase organic lotus breathing & shimmering
+        this.corollaBlossom.zRot = Mth.sin(timeTicks * 0.035F) * 0.06F;
+        this.blossomHeart.zRot = timeTicks * 0.03F;
+        float heartPulse = 1.0F + 0.06F * Mth.sin(timeTicks * 0.14F);
+        this.blossomHeart.xScale = heartPulse;
+        this.blossomHeart.yScale = heartPulse;
+        this.blossomHeart.zScale = heartPulse;
+
+        for (int i = 0; i < PETAL_COUNT; i++) {
+            float breathIn = Mth.sin(timeTicks * 0.09F + i * 0.5F) * 0.06F;
+            this.innerBases[i].xRot = INNER_BASE_PITCH + breathIn;
+            this.innerTips[i].xRot = -0.46F - breathIn * 0.5F;
+
+            float breathOut = Mth.sin(timeTicks * 0.08F + i * 0.5F + 0.65F) * 0.06F;
+            this.outerBases[i].xRot = OUTER_BASE_PITCH + breathOut;
+            this.outerTips[i].xRot = -0.32F - breathOut * 0.4F;
+        }
     }
 
     public void setCorollaForm(boolean corolla) {
+        this.coreHeart.visible = !corolla;
+        this.ringInner.visible = !corolla;
         this.ringOuter.visible = !corolla;
+        this.corollaBlossom.visible = corolla;
     }
 
     public void copyPoseFrom(CryoWeakpointCoreModel<?> other) {
         this.root.copyFrom(other.root);
         this.coreHeart.copyFrom(other.coreHeart);
+        this.coreHeart.visible = other.coreHeart.visible;
         this.ringInner.copyFrom(other.ringInner);
+        this.ringInner.visible = other.ringInner.visible;
         this.ringOuter.copyFrom(other.ringOuter);
         this.ringOuter.visible = other.ringOuter.visible;
+
+        this.corollaBlossom.copyFrom(other.corollaBlossom);
+        this.corollaBlossom.visible = other.corollaBlossom.visible;
+        this.blossomHeart.copyFrom(other.blossomHeart);
+        this.blossomHeart.xScale = other.blossomHeart.xScale;
+        this.blossomHeart.yScale = other.blossomHeart.yScale;
+        this.blossomHeart.zScale = other.blossomHeart.zScale;
+        for (int i = 0; i < PETAL_COUNT; i++) {
+            this.innerPetals[i].copyFrom(other.innerPetals[i]);
+            this.innerBases[i].copyFrom(other.innerBases[i]);
+            this.innerTips[i].copyFrom(other.innerTips[i]);
+            this.outerPetals[i].copyFrom(other.outerPetals[i]);
+            this.outerBases[i].copyFrom(other.outerBases[i]);
+            this.outerTips[i].copyFrom(other.outerTips[i]);
+        }
     }
 
     public static LayerDefinition createBodyLayer() { return createLayer(0.0F); }
@@ -65,7 +129,8 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
         build_core_heart(b_root, inflate);
         build_ring_inner(b_root, inflate);
         build_ring_outer(b_root, inflate);
-        return LayerDefinition.create(mesh, 64, 64);
+        build_corolla_blossom(b_root, inflate);
+        return LayerDefinition.create(mesh, 128, 128);
     }
 
     private static PartDefinition build_root(PartDefinition parent, float inflate) {
@@ -86,7 +151,7 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
 
     private static PartDefinition build_ring_inner(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("ring_inner", CubeListBuilder.create(), PartPose.ZERO);
-        // 4 compact frost crystal shards hugging the core tightly (radius 5.2px instead of 11.5px)
+        // 4 compact frost crystal shards hugging the core tightly
         part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(0, 16).addBox(-1.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 5.2F, -0.35F, 0.0F, 0.0F));
         part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(0, 16).addBox(-1.0F, -2.5F, -1.0F, 2.0F, 5.0F, 2.0F, new CubeDeformation(inflate)),
@@ -100,7 +165,7 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
 
     private static PartDefinition build_ring_outer(PartDefinition parent, float inflate) {
         PartDefinition part = parent.addOrReplaceChild("ring_outer", CubeListBuilder.create(), PartPose.ZERO);
-        // Root-phase frost crystal collar (4 angled base spikes at radius 6.6px; hidden in Corolla form)
+        // Root-phase frost crystal collar (4 angled base spikes)
         part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(12, 16).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(inflate)),
                 PartPose.offsetAndRotation(4.65F, 2.0F, 4.65F, -0.62F, 0.7854F, 0.0F));
         part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(12, 16).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(inflate)),
@@ -110,6 +175,55 @@ public class CryoWeakpointCoreModel<T extends Entity> extends EntityModel<T> {
         part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(12, 16).addBox(-1.0F, -2.0F, -1.0F, 2.0F, 4.0F, 2.0F, new CubeDeformation(inflate)),
                 PartPose.offsetAndRotation(-4.65F, 2.0F, 4.65F, -0.62F, 5.4978F, 0.0F));
         return part;
+    }
+
+    private static PartDefinition build_corolla_blossom(PartDefinition parent, float inflate) {
+        PartDefinition blossom = parent.addOrReplaceChild("corolla_blossom", CubeListBuilder.create(), PartPose.ZERO);
+
+        // Central luminous pistil heart + front bud gem + 6 delicate glowing stamen filaments
+        PartDefinition heart = blossom.addOrReplaceChild("blossom_heart", CubeListBuilder.create(), PartPose.ZERO);
+        heart.addOrReplaceChild("pistil", CubeListBuilder.create()
+                        .texOffs(0, 36).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, -0.4F, 0.0F, 0.0F, 0.7854F));
+        heart.addOrReplaceChild("bud_gem", CubeListBuilder.create()
+                        .texOffs(20, 36).addBox(-1.0F, -1.0F, -1.0F, 2.0F, 2.0F, 2.0F, new CubeDeformation(inflate)),
+                PartPose.offsetAndRotation(0.0F, 0.0F, -2.3F, 0.0F, 0.0F, 0.7854F));
+        for (int i = 0; i < PETAL_COUNT; i++) {
+            float roll = i * (Mth.TWO_PI / PETAL_COUNT) + 0.5236F;
+            PartDefinition st = heart.addOrReplaceChild("stamen_" + i, CubeListBuilder.create(),
+                    PartPose.offsetAndRotation(0.0F, 0.0F, -1.0F, 0.0F, 0.0F, roll));
+            st.addOrReplaceChild("fil", CubeListBuilder.create()
+                            .texOffs(54, 50).addBox(-0.5F, -4.0F, -0.5F, 1.0F, 4.0F, 1.0F, new CubeDeformation(inflate)),
+                    PartPose.offsetAndRotation(0.0F, -1.4F, -0.3F, 0.56F, 0.0F, 0.0F));
+        }
+
+        // Inner lotus cup: 6 curved frosted petals spaced every 60° cupping forward along -Z
+        for (int i = 0; i < PETAL_COUNT; i++) {
+            float roll = i * (Mth.TWO_PI / PETAL_COUNT);
+            PartDefinition holder = blossom.addOrReplaceChild("in_petal_" + i, CubeListBuilder.create(),
+                    PartPose.offsetAndRotation(0.0F, 0.0F, 0.2F, 0.0F, 0.0F, roll));
+            PartDefinition base = holder.addOrReplaceChild("base", CubeListBuilder.create()
+                            .texOffs(0, 50).addBox(-2.0F, -6.0F, -0.5F, 4.0F, 6.0F, 1.0F, new CubeDeformation(inflate)),
+                    PartPose.offsetAndRotation(0.0F, -1.8F, -0.2F, INNER_BASE_PITCH, 0.0F, 0.0F));
+            base.addOrReplaceChild("tip", CubeListBuilder.create()
+                            .texOffs(14, 50).addBox(-1.5F, -5.0F, -0.5F, 3.0F, 5.0F, 1.0F, new CubeDeformation(inflate)),
+                    PartPose.offsetAndRotation(0.0F, -5.6F, 0.0F, -0.46F, 0.0F, 0.0F));
+        }
+
+        // Outer sepal whorl: 6 wider glacier-blue petals offset by 30° cupping open behind the inner cup
+        for (int i = 0; i < PETAL_COUNT; i++) {
+            float roll = i * (Mth.TWO_PI / PETAL_COUNT) + 0.5236F;
+            PartDefinition holder = blossom.addOrReplaceChild("out_petal_" + i, CubeListBuilder.create(),
+                    PartPose.offsetAndRotation(0.0F, 0.0F, 1.0F, 0.0F, 0.0F, roll));
+            PartDefinition base = holder.addOrReplaceChild("base", CubeListBuilder.create()
+                            .texOffs(26, 50).addBox(-2.5F, -7.0F, -0.5F, 5.0F, 7.0F, 1.0F, new CubeDeformation(inflate)),
+                    PartPose.offsetAndRotation(0.0F, -2.0F, 0.1F, OUTER_BASE_PITCH, 0.0F, 0.0F));
+            base.addOrReplaceChild("tip", CubeListBuilder.create()
+                            .texOffs(42, 50).addBox(-1.5F, -6.0F, -0.5F, 3.0F, 6.0F, 1.0F, new CubeDeformation(inflate)),
+                    PartPose.offsetAndRotation(0.0F, -6.5F, 0.0F, -0.32F, 0.0F, 0.0F));
+        }
+
+        return blossom;
     }
 
     @Override

@@ -105,13 +105,18 @@ public class PrimoInfusedStoneRenderer extends EntityRenderer<PrimoInfusedStoneE
         float urgency = Mth.clamp(1.0F - ((entity.getFuseLeft() - partialTicks) / (float) entity.getFuseMax()), 0.0F, 1.0F);
         float pulse = 0.84F + 0.16F * Mth.sin(clientSec * (8.0F + urgency * 28.0F));
 
-        // 1. Rotating 6-pointed star ground rune + outer blast warning ring
+        // 1. Unified expanding RED blast warning circle (1:1 detonation radius) + inner elemental rune
+        float blastRadius = switch (entity.getInfusion()) {
+            case PrimoGeovishapEntity.INFUSION_HYDRO -> 3.6F;
+            case PrimoGeovishapEntity.INFUSION_CRYO -> 4.0F;
+            case PrimoGeovishapEntity.INFUSION_ELECTRO -> 3.8F;
+            default -> 3.2F;
+        };
+        GenshinVfxHelper.drawTelegraphCircle(poseStack, buf, 0.0D, 0.02D, 0.0D, blastRadius, urgency);
         poseStack.pushPose();
         Matrix4f mat = poseStack.last().pose();
         VertexConsumer lvc = buf.getBuffer(RenderType.lightning());
-        float runeR = 1.55F + urgency * 0.45F;
-        drawStarRune(lvc, mat, runeR, clientSec * (1.2F + urgency * 3.0F), rgb[0], rgb[1], rgb[2], (int) (195 * pulse));
-        drawGroundRing(lvc, mat, runeR - 0.14F, runeR + 0.04F, 28, 255, 255, 255, (int) (155 * pulse));
+        drawStarRune(lvc, mat, 1.35F, clientSec * (1.2F + urgency * 3.0F), rgb[0], rgb[1], rgb[2], (int) (195 * pulse));
         poseStack.popPose();
 
         // 2. Solid 3D hollowed-rock monolith + suspended spinning elemental crystal core

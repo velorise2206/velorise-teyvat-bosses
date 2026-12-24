@@ -315,43 +315,158 @@ public final class GenshinVfxHelper {
     }
 
     /**
-     * Pattern C: Hitbox-matched 1:1 ground telegraph circle with outer rim + expanding fill disc
-     * that flashes bright white on the final 2 frames before impact.
+     * Pattern C: Unified Genshin-style expanding RED damage warning circle (1:1 hitbox radius).
+     * Outer crimson rim + subtle red danger zone base + evenly expanding inner red fill disc
+     * with bright leading edge that flashes crimson-white right before impact.
      */
     public static void drawTelegraphCircle(
             PoseStack poseStack, MultiBufferSource buffer,
             double x, double y, double z, float radius, float progress
     ) {
+        drawTelegraphCircle(poseStack, buffer, x, y, z, radius, progress, 1.0F);
+    }
+
+    public static void drawTelegraphCircle(
+            PoseStack poseStack, MultiBufferSource buffer,
+            double x, double y, double z, float radius, float progress, float alphaScale
+    ) {
+        float aScale = Mth.clamp(alphaScale, 0.0F, 1.0F);
+        if (aScale <= 0.02F || radius <= 0.08F) return;
         VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
         poseStack.pushPose();
         poseStack.translate(x, y + 0.09D, z);
         Matrix4f mat = poseStack.last().pose();
-        int segs = 36;
+        int segs = radius >= 7.0F ? 44 : 36;
         float p = Mth.clamp(progress, 0.0F, 1.0F);
-        float fillR = Math.max(0.25F, radius * p);
-        float rIn = Math.max(0.1F, radius - 0.24F);
-        boolean flash = p >= 0.92F;
-        int rimAlpha = flash ? 255 : (int) (180 + 70 * p);
-        int fillAlpha = flash ? 190 : (int) (75 + 60 * p);
-        int fr = flash ? 235 : 70;
-        int fg = flash ? 253 : 215;
-        int fb = 255;
+        float rimW = Mth.clamp(radius * 0.055F, 0.18F, 0.36F);
+        float leadW = Mth.clamp(radius * 0.045F, 0.14F, 0.28F);
+        float rIn = Math.max(0.08F, radius - rimW);
+        float fillR = Math.max(0.14F, radius * p);
+        float leadIn = Math.max(0.08F, fillR - leadW);
+        boolean flash = p >= 0.90F;
+
+        int rimR = flash ? 255 : 235, rimG = flash ? 125 : 28, rimB = flash ? 115 : 36;
+        int rimA = (int) ((flash ? 250 : 225) * aScale);
+        int baseA = (int) (42 * aScale);
+        int fillA = (int) ((flash ? 125 : 88) * aScale);
+        int leadR = 255, leadG = flash ? 175 : 85, leadB = flash ? 155 : 78;
+        int leadA = (int) ((flash ? 245 : 215) * aScale);
 
         for (int i = 0; i < segs; i++) {
             float a0 = (float) (Math.PI * 2.0D * i / segs);
             float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            // Outer fixed rim (1:1 hitbox radius)
-            vc.vertex(mat, c0 * rIn, 0.01F, s0 * rIn).color(165, 244, 255, rimAlpha).endVertex();
-            vc.vertex(mat, c1 * rIn, 0.01F, s1 * rIn).color(165, 244, 255, rimAlpha).endVertex();
-            vc.vertex(mat, c1 * radius, 0.01F, s1 * radius).color(235, 253, 255, rimAlpha).endVertex();
-            vc.vertex(mat, c0 * radius, 0.01F, s0 * radius).color(235, 253, 255, rimAlpha).endVertex();
-            // Inner expanding fill disc (+0.03D offset to avoid Z-fighting)
-            vc.vertex(mat, c0 * 0.08F, 0.04F, s0 * 0.08F).color(45, 185, 255, fillAlpha / 2).endVertex();
-            vc.vertex(mat, c1 * 0.08F, 0.04F, s1 * 0.08F).color(45, 185, 255, fillAlpha / 2).endVertex();
-            vc.vertex(mat, c1 * fillR, 0.04F, s1 * fillR).color(fr, fg, fb, fillAlpha).endVertex();
-            vc.vertex(mat, c0 * fillR, 0.04F, s0 * fillR).color(fr, fg, fb, fillAlpha).endVertex();
+            emitTelegraphRingQuadDS(vc, mat, c0, s0, c1, s1, rIn, radius, 0.010F, rimR, rimG, rimB, rimA);
+            emitTelegraphRingQuadDS(vc, mat, c0, s0, c1, s1, 0.08F, rIn, 0.000F, 200, 18, 24, baseA);
+            emitTelegraphRingQuadDS(vc, mat, c0, s0, c1, s1, 0.08F, fillR, 0.018F, 255, 42, 48, fillA);
+            emitTelegraphRingQuadDS(vc, mat, c0, s0, c1, s1, leadIn, fillR, 0.026F, leadR, leadG, leadB, leadA);
         }
         poseStack.popPose();
+    }
+
+    /**
+     * Unified expanding RED warning cone matching {@link #drawTelegraphCircle} palette.
+     */
+    public static void drawTelegraphCone(
+            PoseStack poseStack, MultiBufferSource buffer,
+            double x, double y, double z, float yawDeg, float radius, float halfAngleDeg, float progress
+    ) {
+        if (radius <= 0.08F) return;
+        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        poseStack.pushPose();
+        poseStack.translate(x, y + 0.09D, z);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
+        Matrix4f mat = poseStack.last().pose();
+        int segs = 24;
+        float p = Mth.clamp(progress, 0.0F, 1.0F);
+        float halfRad = halfAngleDeg * Mth.DEG_TO_RAD;
+        float rimW = Mth.clamp(radius * 0.05F, 0.22F, 0.36F);
+        float leadW = Mth.clamp(radius * 0.04F, 0.16F, 0.28F);
+        float rIn = Math.max(0.08F, radius - rimW);
+        float fillR = Math.max(0.25F, radius * p);
+        float leadIn = Math.max(0.08F, fillR - leadW);
+        boolean flash = p >= 0.90F;
+        int rimR = flash ? 255 : 235, rimG = flash ? 125 : 28, rimB = flash ? 115 : 36, rimA = flash ? 250 : 225;
+        int fillA = flash ? 125 : 88;
+        int leadG = flash ? 175 : 85, leadB = flash ? 155 : 78, leadA = flash ? 245 : 215;
+
+        for (int i = 0; i < segs; i++) {
+            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
+            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
+            float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
+            float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
+            emitTelegraphRingQuadDS(vc, mat, x0, z0, x1, z1, rIn, radius, 0.010F, rimR, rimG, rimB, rimA);
+            emitTelegraphRingQuadDS(vc, mat, x0, z0, x1, z1, 0.08F, rIn, 0.000F, 200, 18, 24, 42);
+            emitTelegraphRingQuadDS(vc, mat, x0, z0, x1, z1, 0.08F, fillR, 0.018F, 255, 42, 48, fillA);
+            emitTelegraphRingQuadDS(vc, mat, x0, z0, x1, z1, leadIn, fillR, 0.026F, 255, leadG, leadB, leadA);
+        }
+        // Left & right crimson side rails
+        for (float sgn : new float[]{-1.0F, 1.0F}) {
+            float ang = sgn * halfRad;
+            float dx = Mth.sin(ang), dz = -Mth.cos(ang);
+            float nx = -dz * 0.14F, nz = dx * 0.14F;
+            emitTelegraphQuadDS(vc, mat,
+                    -nx, -nz, nx, nz,
+                    dx * radius + nx, dz * radius + nz, dx * radius - nx, dz * radius - nz,
+                    0.020F, rimR, rimG, rimB, rimA);
+        }
+        poseStack.popPose();
+    }
+
+    /**
+     * Unified expanding RED warning lane/rectangle matching {@link #drawTelegraphCircle} palette.
+     */
+    public static void drawTelegraphLane(
+            PoseStack poseStack, MultiBufferSource buffer,
+            double x, double y, double z, float yawDeg, float halfWidth, float length, float progress
+    ) {
+        if (halfWidth <= 0.05F || length <= 0.1F) return;
+        VertexConsumer vc = buffer.getBuffer(RenderType.lightning());
+        poseStack.pushPose();
+        poseStack.translate(x, y + 0.09D, z);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
+        Matrix4f mat = poseStack.last().pose();
+        float p = Mth.clamp(progress, 0.0F, 1.0F);
+        float curL = Math.max(0.35F, length * p);
+        float border = 0.24F;
+        boolean flash = p >= 0.90F;
+        int rimR = flash ? 255 : 235, rimG = flash ? 125 : 28, rimB = flash ? 115 : 36, rimA = flash ? 250 : 225;
+        int fillA = flash ? 125 : 88;
+        int leadG = flash ? 175 : 85, leadB = flash ? 155 : 78, leadA = flash ? 245 : 215;
+
+        // Translucent base rectangle
+        emitTelegraphQuadDS(vc, mat, -halfWidth, 0.0F, halfWidth, 0.0F, halfWidth, -length, -halfWidth, -length, 0.000F, 200, 18, 24, 42);
+        // Advancing inner fill
+        emitTelegraphQuadDS(vc, mat, -halfWidth + border, 0.0F, halfWidth - border, 0.0F, halfWidth - border, -curL, -halfWidth + border, -curL, 0.018F, 255, 42, 48, fillA);
+        // Leading expansion bar
+        float leadBack = Math.max(0.0F, curL - 0.30F);
+        emitTelegraphQuadDS(vc, mat, -halfWidth + border, -leadBack, halfWidth - border, -leadBack, halfWidth - border, -curL, -halfWidth + border, -curL, 0.026F, 255, leadG, leadB, leadA);
+        // Outer crimson frame rails
+        emitTelegraphQuadDS(vc, mat, -halfWidth, 0.0F, -halfWidth + border, 0.0F, -halfWidth + border, -length, -halfWidth, -length, 0.012F, rimR, rimG, rimB, rimA);
+        emitTelegraphQuadDS(vc, mat, halfWidth - border, 0.0F, halfWidth, 0.0F, halfWidth, -length, halfWidth - border, -length, 0.012F, rimR, rimG, rimB, rimA);
+        emitTelegraphQuadDS(vc, mat, -halfWidth, 0.0F, halfWidth, 0.0F, halfWidth, -border, -halfWidth, -border, 0.012F, rimR, rimG, rimB, rimA);
+        emitTelegraphQuadDS(vc, mat, -halfWidth, -length + border, halfWidth, -length + border, halfWidth, -length, -halfWidth, -length, 0.012F, rimR, rimG, rimB, rimA);
+        poseStack.popPose();
+    }
+
+    private static void emitTelegraphRingQuadDS(VertexConsumer vc, Matrix4f mat, float c0, float s0, float c1, float s1,
+                                                float rIn, float rOut, float y, int r, int g, int b, int a) {
+        if (a <= 2 || rOut <= rIn + 0.001F) return;
+        emitTelegraphQuadDS(vc, mat, c0 * rIn, s0 * rIn, c1 * rIn, s1 * rIn, c1 * rOut, s1 * rOut, c0 * rOut, s0 * rOut, y, r, g, b, a);
+    }
+
+    private static void emitTelegraphQuadDS(VertexConsumer vc, Matrix4f mat,
+                                            float x0, float z0, float x1, float z1,
+                                            float x2, float z2, float x3, float z3,
+                                            float y, int r, int g, int b, int a) {
+        if (a <= 2) return;
+        vc.vertex(mat, x0, y, z0).color(r, g, b, a).endVertex();
+        vc.vertex(mat, x1, y, z1).color(r, g, b, a).endVertex();
+        vc.vertex(mat, x2, y, z2).color(r, g, b, a).endVertex();
+        vc.vertex(mat, x3, y, z3).color(r, g, b, a).endVertex();
+        vc.vertex(mat, x3, y, z3).color(r, g, b, a).endVertex();
+        vc.vertex(mat, x2, y, z2).color(r, g, b, a).endVertex();
+        vc.vertex(mat, x1, y, z1).color(r, g, b, a).endVertex();
+        vc.vertex(mat, x0, y, z0).color(r, g, b, a).endVertex();
     }
 }

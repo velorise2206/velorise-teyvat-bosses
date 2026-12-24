@@ -96,18 +96,16 @@ public class ThunderStrikeProbeRenderer extends EntityRenderer<ThunderStrikeProb
             }
         }
 
-        // Pass 4: Bespoke Inazuma Electro Mitsudomoe ground sigil & AoE telegraph
+        // Pass 4: Unified expanding RED warning circle during charge waves; Electro seal when idle
         float timeSec = age * 0.05F;
         if (age >= ThunderStrikeProbeEntity.WAVE1_CHARGE_START && age < ThunderStrikeProbeEntity.WAVE1_DETONATE) {
             float p = (age - ThunderStrikeProbeEntity.WAVE1_CHARGE_START)
                     / (float) (ThunderStrikeProbeEntity.WAVE1_DETONATE - ThunderStrikeProbeEntity.WAVE1_CHARGE_START);
-            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
-                    0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, p, timeSec, 205, 98, 255, 1.0F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, p);
         } else if (age >= ThunderStrikeProbeEntity.WAVE2_CHARGE_START && age < ThunderStrikeProbeEntity.WAVE2_DETONATE) {
             float p = (age - ThunderStrikeProbeEntity.WAVE2_CHARGE_START)
                     / (float) (ThunderStrikeProbeEntity.WAVE2_DETONATE - ThunderStrikeProbeEntity.WAVE2_CHARGE_START);
-            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
-                    0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, p, timeSec, 205, 98, 255, 1.0F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, p);
         } else if (pillarFade > 0.03F) {
             ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
                     0.0D, 0.02D, 0.0D, ThunderStrikeProbeEntity.BLAST_RADIUS, 1.0F, timeSec, 225, 145, 255, pillarFade);

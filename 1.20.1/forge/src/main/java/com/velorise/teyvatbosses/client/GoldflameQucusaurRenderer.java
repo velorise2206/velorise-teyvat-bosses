@@ -679,7 +679,6 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                                              float clientSec, PoseStack poseStack, MultiBufferSource buffer) {
         int st = entity.getAnimState();
         float ticks = entity.getStateTicks() + partialTicks;
-        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
         double ex = Mth.lerp(partialTicks, entity.xo, entity.getX());
         double ey = Mth.lerp(partialTicks, entity.yo, entity.getY());
         double ez = Mth.lerp(partialTicks, entity.zo, entity.getZ());
@@ -691,53 +690,35 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
         if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && ticks <= 32.0F) {
             float prog = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
-            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
-                    ox, oy + 0.04D, oz, 9.0F, prog, clientSec, 255, 96, 28, 0.95F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.02D, oz, 9.0F, prog);
         } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && ticks <= 52.0F) {
             if (ticks <= 32.0F) {
                 float p1 = Mth.clamp(ticks / 31.0F, 0.0F, 1.0F);
-                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
-                        ox, oy + 0.08D, oz, 4.8F, p1, clientSec, 255, 210, 82, 0.95F);
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.06D, oz, 4.8F, p1);
             }
             if (ticks <= 42.0F) {
                 float p2 = Mth.clamp(ticks / 41.0F, 0.0F, 1.0F);
-                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
-                        ox, oy + 0.06D, oz, 9.0F, p2, clientSec, 255, 112, 26, 0.92F);
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.04D, oz, 9.0F, p2);
             }
             float p3 = Mth.clamp(ticks / 51.0F, 0.0F, 1.0F);
-            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
-                    ox, oy + 0.04D, oz, 13.2F, p3, clientSec, 255, 68, 22, 0.88F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.02D, oz, 13.2F, p3);
         } else if (st == GoldflameQucusaurEntity.STATE_BREATH_SWEEP && ticks <= 31.0F) {
-            poseStack.pushPose();
-            poseStack.translate(ox, oy, oz);
-            drawTelegraphCone(poseStack, lvc, lockedYaw, 15.5F, 38.0F, Mth.clamp(ticks / 31.0F, 0.0F, 1.0F));
-            poseStack.popPose();
+            GenshinVfxHelper.drawTelegraphCone(poseStack, buffer, ox, oy + 0.02D, oz, lockedYaw, 15.5F, 38.0F, Mth.clamp(ticks / 31.0F, 0.0F, 1.0F));
         } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE) {
             if (ticks <= 30.0F) {
-                poseStack.pushPose();
-                poseStack.translate(ox, oy, oz);
-                drawTelegraphCone(poseStack, lvc, lockedYaw, 7.6F, 108.0F, Mth.clamp(ticks / 30.0F, 0.0F, 1.0F));
-                poseStack.popPose();
+                GenshinVfxHelper.drawTelegraphCone(poseStack, buffer, ox, oy + 0.02D, oz, lockedYaw, 7.6F, 108.0F, Mth.clamp(ticks / 30.0F, 0.0F, 1.0F));
             } else if (ticks >= 37.0F && ticks <= 53.0F) {
-                poseStack.pushPose();
-                poseStack.translate(ox, oy, oz);
-                drawTelegraphCone(poseStack, lvc, lockedYaw, 7.6F, 108.0F, Mth.clamp((ticks - 37.0F) / 16.0F, 0.0F, 1.0F));
-                poseStack.popPose();
+                GenshinVfxHelper.drawTelegraphCone(poseStack, buffer, ox, oy + 0.02D, oz, lockedYaw, 7.6F, 108.0F, Mth.clamp((ticks - 37.0F) / 16.0F, 0.0F, 1.0F));
             } else if (ticks >= 61.0F && ticks <= 76.0F) {
-                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
-                        ox, oy + 0.04D, oz, 6.8F, Mth.clamp((ticks - 61.0F) / 15.0F, 0.0F, 1.0F), clientSec, 255, 136, 28, 0.95F);
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.02D, oz, 6.8F, Mth.clamp((ticks - 61.0F) / 15.0F, 0.0F, 1.0F));
             }
         } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && ticks <= 27.0F) {
-            poseStack.pushPose();
-            poseStack.translate(ox, oy, oz);
-            drawTelegraphLane(poseStack, lvc, lockedYaw, 3.6F, 16.0F, Mth.clamp(ticks / 27.0F, 0.0F, 1.0F));
-            poseStack.popPose();
+            GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy + 0.02D, oz, lockedYaw, 3.6F, 16.0F, Mth.clamp(ticks / 27.0F, 0.0F, 1.0F));
         } else if (st == GoldflameQucusaurEntity.STATE_DIVE_BOMB && ticks <= 40.0F) {
             Vec3 tgt = entity.getSyncedDiveTarget();
             float rad = entity.isFeatherBrokenThisCycle() ? 5.5F : 8.0F;
             float prog = Mth.clamp(ticks / 26.0F, 0.0F, 1.0F);
-            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.PYRO_SOLAR,
-                    tgt.x - ex, tgt.y - ey + 0.06D, tgt.z - ez, rad, prog, clientSec, 255, 76, 24, 0.95F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, tgt.x - ex, tgt.y - ey + 0.02D, tgt.z - ez, rad, prog);
         }
     }
 

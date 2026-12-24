@@ -45,6 +45,10 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     private static final ResourceLocation CORE_EMISSIVE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_weakpoint_core_emissive.png");
     private static final ResourceLocation BEAM_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_frost_beam.png");
     private static final ResourceLocation FLARE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_beam_flare.png");
+    private static final ResourceLocation FROST_PATCH_TEX = TeyvatBossesConstants.id("textures/vfx/cryo_frost_patch.png");
+    private static final ResourceLocation FROST_RING_TEX = TeyvatBossesConstants.id("textures/vfx/cryo_frost_ring_tile.png");
+    private static final ResourceLocation SNOWFLAKE_GLINT_TEX = TeyvatBossesConstants.id("textures/vfx/cryo_snowflake_glint.png");
+    private static final ResourceLocation CORE_BAR_TEX = TeyvatBossesConstants.id("textures/vfx/cryo_core_bar.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.cryo_regisvine_theme");
     private static final float BOSS_RENDER_SCALE = 2.4F;
     private static final float BLEND_DURATION_TICKS = 10.0F;
@@ -98,6 +102,8 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         boolean wasHitstop = false;
         boolean hasLastPose = false;
         int lastImpactEpoch = -1;
+        float smoothShieldTrail = 1.0F;
+        float lastShieldTime = -1.0F;
         final Map<String, BonePose> fromPose = new HashMap<>();
         final Map<String, BonePose> lastPose = new HashMap<>();
     }
@@ -183,7 +189,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             BossCameraShake.triggerAt(entity.position(), 0.34F, 34.0D);
         }
 
-        // World-aligned ground VFX (Frost Field Mandala & Matrix-Verified Sweeping Slash Crescents)
+        // World-aligned ground VFX (Frost rings, Blizzard field, red telegraphs & sweeping slash crescents)
         renderGroundAndSlashVFX(entity, stemWorldYaw, animTicksF, partialTicks, poseStack, bufferSource);
 
         poseStack.pushPose();
@@ -259,7 +265,89 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         renderBoneAnchoredLasers(entity, model, animTicksF, poseStack, bufferSource);
 
         poseStack.popPose();
+
+        // Sleek floating Genshin-style Cryo shield bar above active weakpoint core
+        renderFloatingCoreShieldBar(entity, model, sm, rootYaw, liveTick, poseStack, bufferSource);
+
         super.render(entity, entityYaw, partialTicks, poseStack, bufferSource, packedLight);
+    }
+
+    private void renderFloatingCoreShieldBar(
+            CryoRegisvineEntity entity,
+            CryoRegisvineModel<?> model,
+            AnimStateMachine sm,
+            float rootYaw,
+            float liveTick,
+            PoseStack poseStack,
+            MultiBufferSource bufferSource
+    ) {
+        if (entity.getBossState() != CryoRegisvineEntity.STATE_COMBAT) {
+            sm.smoothShieldTrail = 0.0F;
+            sm.lastShieldTime = liveTick;
+            return;
+        }
+        float shield = Mth.clamp(entity.getShieldProgress(), 0.0F, 1.0F);
+        if (shield <= 0.001F) {
+            sm.smoothShieldTrail = 0.0F;
+            sm.lastShieldTime = liveTick;
+            return;
+        }
+
+        if (sm.lastShieldTime < 0.0F || shield > sm.smoothShieldTrail) {
+            sm.smoothShieldTrail = shield;
+        } else {
+            float dtSec = Mth.clamp((liveTick - sm.lastShieldTime) / 20.0F, 0.0F, 0.2F);
+            sm.smoothShieldTrail = Math.max(shield, sm.smoothShieldTrail - dtSec * 0.65F);
+        }
+        sm.lastShieldTime = liveTick;
+
+        int phase = entity.getCorollaPhase();
+        String[] chain = (phase == 0) ? CHAIN_ROOT_CORE : CHAIN_COROLLA_CORE;
+        PoseStack fk = new PoseStack();
+        fk.mulPose(Axis.YP.rotationDegrees(180.0F - rootYaw));
+        fk.scale(-BOSS_RENDER_SCALE, -BOSS_RENDER_SCALE, BOSS_RENDER_SCALE);
+        fk.translate(0.0D, -1.501D, 0.0D);
+        for (String name : chain) {
+            ModelPart part = model.getBone(name);
+            if (part != null) part.translateAndRotate(fk);
+        }
+        Vector4f corePos = new Vector4f(0.0F, 0.0F, 0.0F, 1.0F).mul(fk.last().pose());
+        double barY = corePos.y + (phase == 0 ? 1.28D : 1.38D);
+
+        poseStack.pushPose();
+        poseStack.translate(corePos.x, barY, corePos.z);
+        poseStack.mulPose(this.entityRenderDispatcher.cameraOrientation());
+        Matrix4f mat = poseStack.last().pose();
+        VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(CORE_BAR_TEX, false));
+
+        float halfW = 0.72F;
+        float halfH = 0.058F;
+        float padX = 0.035F;
+        float padY = 0.025F;
+        barQuad(vc, mat, -halfW - padX, -halfH - padY, halfW + padX, halfH + padY, 0.000F, 0.0F, 0.45F, 14, 24, 36, 215);
+        barQuad(vc, mat, -halfW, -halfH, halfW, halfH, 0.003F, 0.0F, 0.45F, 26, 42, 58, 200);
+        float trailX = -halfW + (2.0F * halfW) * sm.smoothShieldTrail;
+        if (sm.smoothShieldTrail > shield + 0.005F) {
+            barQuad(vc, mat, -halfW, -halfH, trailX, halfH, 0.006F, 0.0F, 0.45F, 220, 248, 255, 185);
+        }
+        float fillX = -halfW + (2.0F * halfW) * shield;
+        barQuad(vc, mat, -halfW, -halfH, fillX, halfH, 0.009F, 0.50F, 1.00F, 122, 238, 255, 248);
+        float tipL = Math.max(-halfW, fillX - 0.045F);
+        barQuad(vc, mat, tipL, -halfH, fillX, halfH, 0.012F, 0.50F, 1.00F, 232, 253, 255, 248);
+        poseStack.popPose();
+    }
+
+    private static void barQuad(VertexConsumer vc, Matrix4f mat, float x0, float y0, float x1, float y1, float z,
+                                float v0, float v1, int r, int g, int b, int a) {
+        if (x1 <= x0 + 0.001F || a <= 2) return;
+        tv(vc, mat, x0, y0, z, 0.0F, v1, r, g, b, a);
+        tv(vc, mat, x1, y0, z, 1.0F, v1, r, g, b, a);
+        tv(vc, mat, x1, y1, z, 1.0F, v0, r, g, b, a);
+        tv(vc, mat, x0, y1, z, 0.0F, v0, r, g, b, a);
+        tv(vc, mat, x0, y1, z, 0.0F, v0, r, g, b, a);
+        tv(vc, mat, x1, y1, z, 1.0F, v0, r, g, b, a);
+        tv(vc, mat, x1, y0, z, 1.0F, v1, r, g, b, a);
+        tv(vc, mat, x0, y0, z, 0.0F, v1, r, g, b, a);
     }
 
     private static void renderSolidWeakpointCore(
@@ -274,11 +362,12 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     ) {
         if (entity.getBossState() != CryoRegisvineEntity.STATE_COMBAT) return;
         float shield = entity.getShieldProgress();
-        if (shield <= 0.01F) return;
+        if (shield <= 0.001F) return;
 
-        String[] chain = (entity.getCorollaPhase() == 0) ? CHAIN_ROOT_CORE : CHAIN_COROLLA_CORE;
-        float pulse = 1.0F + 0.08F * Mth.sin(time * 0.22F);
-        float baseScale = (entity.getCorollaPhase() == 0 ? 1.05F : 0.88F) * (0.62F + 0.38F * shield) * pulse;
+        int phase = entity.getCorollaPhase();
+        String[] chain = (phase == 0) ? CHAIN_ROOT_CORE : CHAIN_COROLLA_CORE;
+        float pulse = 1.0F + 0.07F * Mth.sin(time * 0.22F);
+        float baseScale = (phase == 0 ? 1.05F : 1.08F) * (phase == 0 ? (0.62F + 0.38F * shield) : (0.72F + 0.28F * shield)) * pulse;
 
         poseStack.pushPose();
         for (String name : chain) {
@@ -287,7 +376,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         }
         poseStack.scale(baseScale, baseScale, baseScale);
 
-        coreModel.setCorollaForm(entity.getCorollaPhase() != 0);
+        coreModel.setCorollaForm(phase != 0);
         coreModel.animate(time);
         coreEmissiveModel.copyPoseFrom(coreModel);
 
@@ -303,7 +392,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
      * Renders world-aligned ground VFX & Matrix-Verified 3D Sweeping Frost-Slash Crescents.
      * Verified against 3D matrix: stem_1.yRot DECREASING -> world MC yaw DECREASING!
      */
-    private static void renderGroundAndSlashVFX(
+    private void renderGroundAndSlashVFX(
             CryoRegisvineEntity entity,
             float yaw,
             float t,
@@ -313,90 +402,50 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     ) {
         int anim = entity.getAnimId();
         if (entity.getBossState() != CryoRegisvineEntity.STATE_COMBAT) return;
+        float liveTime = entity.tickCount + partialTicks;
 
-        // 0a. Cryo-Infused Hollow Arena Ring from Spin (inner safe zone r < 4.8, active ring r = 4.8 .. 9.6 blocks, persists 8s!)
+        // 0a. Cryo-Infused Hollow Arena Ring from Spin (textured cracked-frost-web band r=4.8..9.6 + rising snowflakes)
         int inTicks = entity.getInnerRingTicks();
         if (inTicks > 0) {
             float fade = inTicks < 25 ? (inTicks / 25.0F) : 1.0F;
-            float pulse = 0.85F + 0.15F * Mth.sin((entity.tickCount + partialTicks) * 0.20F);
-            VertexConsumer ivc = bufferSource.getBuffer(RenderType.lightning());
-            poseStack.pushPose();
-            poseStack.translate(0.0D, 0.085D, 0.0D);
-            Matrix4f im = poseStack.last().pose();
-            drawHorizontalRing(ivc, im, 4.8F, 9.6F, 40, 80, 205, 255, (int) (74 * fade * pulse));
-            drawHorizontalRing(ivc, im, 4.8F, 5.18F, 40, 220, 250, 255, (int) (195 * fade * pulse));
-            drawHorizontalRing(ivc, im, 9.15F, 9.6F, 40, 220, 250, 255, (int) (195 * fade * pulse));
-            poseStack.popPose();
+            float pulse = 0.86F + 0.14F * Mth.sin(liveTime * 0.20F);
+            renderTexturedFrostRingArc(poseStack, bufferSource, 4.8F, 9.6F, 0.0F, Mth.TWO_PI, 8.0F, 44, 0.085D, fade, pulse);
+            renderFloatingRingSnowflakes(poseStack, bufferSource, 4.8F, 9.6F, 0.0F, Mth.TWO_PI, 12, liveTime, fade, 11);
         }
 
-        // 0. Cryo-Infused Outer Arena Ring from Rotary Spray (r = 7.5 .. 17.5 blocks, persists 8s!)
+        // 0. Cryo-Infused Outer Arena Ring from Rotary Spray (textured cracked-frost-web band r=7.5..17.5 + rising snowflakes)
         int ringTicks = entity.getOuterRingTicks();
         if (ringTicks > 0) {
             float fade = ringTicks < 25 ? (ringTicks / 25.0F) : 1.0F;
-            float pulse = 0.85F + 0.15F * Mth.sin((entity.tickCount + partialTicks) * 0.18F);
+            float pulse = 0.86F + 0.14F * Mth.sin(liveTime * 0.18F);
             float sweepFrac = Mth.clamp(entity.getOuterRingSweep(), 0.05F, 1.0F);
-            VertexConsumer rvc = bufferSource.getBuffer(RenderType.lightning());
-            poseStack.pushPose();
-            poseStack.translate(0.0D, 0.09D, 0.0D);
-            Matrix4f rm = poseStack.last().pose();
-            int segs = Math.max(8, (int) (48 * sweepFrac));
             float startRad = entity.getAttackStartYaw() * Mth.DEG_TO_RAD;
-            float totalArc = (float) (Math.PI * 2.0D * sweepFrac);
-            float rIn = 7.5F, rOut = 17.5F;
-            for (int i = 0; i < segs; i++) {
-                double a0 = startRad - (totalArc * i) / segs;
-                double a1 = startRad - (totalArc * (i + 1)) / segs;
-                float dx0 = (float) -Math.sin(a0), dz0 = (float) Math.cos(a0);
-                float dx1 = (float) -Math.sin(a1), dz1 = (float) Math.cos(a1);
-                int fillAl = (int) (72 * fade * pulse);
-                int rimAl = (int) (185 * fade * pulse);
-                // Translucent icy ground zone fill
-                v(rvc, rm, dx0 * rIn, 0.0F, dz0 * rIn, 75, 198, 255, fillAl);
-                v(rvc, rm, dx0 * rOut, 0.0F, dz0 * rOut, 145, 232, 255, fillAl);
-                v(rvc, rm, dx1 * rOut, 0.0F, dz1 * rOut, 145, 232, 255, fillAl);
-                v(rvc, rm, dx1 * rIn, 0.0F, dz1 * rIn, 75, 198, 255, fillAl);
-                // Crisp inner safe-zone boundary rim
-                v(rvc, rm, dx0 * rIn, 0.04F, dz0 * rIn, 215, 250, 255, rimAl);
-                v(rvc, rm, dx0 * (rIn + 0.45F), 0.04F, dz0 * (rIn + 0.45F), 110, 220, 255, rimAl / 2);
-                v(rvc, rm, dx1 * (rIn + 0.45F), 0.04F, dz1 * (rIn + 0.45F), 110, 220, 255, rimAl / 2);
-                v(rvc, rm, dx1 * rIn, 0.04F, dz1 * rIn, 215, 250, 255, rimAl);
-                // Crisp outer arena rim
-                v(rvc, rm, dx0 * (rOut - 0.5F), 0.04F, dz0 * (rOut - 0.5F), 110, 220, 255, rimAl / 2);
-                v(rvc, rm, dx0 * rOut, 0.04F, dz0 * rOut, 215, 250, 255, rimAl);
-                v(rvc, rm, dx1 * rOut, 0.04F, dz1 * rOut, 215, 250, 255, rimAl);
-                v(rvc, rm, dx1 * (rOut - 0.5F), 0.04F, dz1 * (rOut - 0.5F), 110, 220, 255, rimAl / 2);
-            }
-            poseStack.popPose();
+            float totalArc = -Mth.TWO_PI * sweepFrac;
+            int segs = Math.max(10, (int) (56 * sweepFrac));
+            renderTexturedFrostRingArc(poseStack, bufferSource, 7.5F, 17.5F, startRad, totalArc, 12.0F * sweepFrac, segs, 0.095D, fade, pulse);
+            renderFloatingRingSnowflakes(poseStack, bufferSource, 7.5F, 17.5F, startRad, totalArc, Math.max(4, (int) (20 * sweepFrac)), liveTime, fade, 37);
         }
 
-        // 1. Frost Field Mandala on arena floor during Blizzard Channel
+        // 1. Frost Field Aura on arena floor during Blizzard Channel (textured frost patch + ring + snowflakes)
         if (anim == CryoRegisvineEntity.ANIM_BLIZZARD_CHANNEL && t >= 6.0F && t <= 92.0F) {
             float fade = t < 16.0F ? (t - 6.0F) / 10.0F : (t > 82.0F ? Math.max(0.0F, (92.0F - t) / 10.0F) : 1.0F);
-            VertexConsumer vc = bufferSource.getBuffer(RenderType.lightning());
+            float outerR = 13.5F * (0.78F + 0.22F * Math.min(1.0F, fade));
+            float pulse = 0.85F + 0.15F * Mth.sin(liveTime * 0.16F);
             poseStack.pushPose();
-            poseStack.translate(0.0D, 0.08D, 0.0D);
-            Matrix4f m = poseStack.last().pose();
-            float outerR = 13.5F * (0.75F + 0.25F * Math.min(1.0F, fade));
-            float midR = outerR * 0.62F;
-            drawHorizontalRing(vc, m, outerR - 0.35F, outerR, 40, 110, 218, 255, (int) (135 * fade));
-            drawHorizontalRing(vc, m, midR - 0.22F, midR, 32, 190, 245, 255, (int) (115 * fade));
-
-            poseStack.mulPose(Axis.YP.rotationDegrees((entity.tickCount + partialTicks) * 1.4F));
-            Matrix4f rm = poseStack.last().pose();
-            for (int i = 0; i < 6; i++) {
-                float ang = (float) (i * Math.PI / 3.0D);
-                float c = Mth.cos(ang), s = Mth.sin(ang);
-                float px = -s * 0.14F, pz = c * 0.14F;
-                int al = (int) (95 * fade);
-                vc.vertex(rm, c * 2.2F + px, 0.0F, s * 2.2F + pz).color(215, 248, 255, al).endVertex();
-                vc.vertex(rm, c * 2.2F - px, 0.0F, s * 2.2F - pz).color(215, 248, 255, al).endVertex();
-                vc.vertex(rm, c * outerR - px, 0.0F, s * outerR - pz).color(70, 190, 255, al / 3).endVertex();
-                vc.vertex(rm, c * outerR + px, 0.0F, s * outerR + pz).color(70, 190, 255, al / 3).endVertex();
-            }
+            poseStack.translate(0.0D, 0.075D, 0.0D);
+            poseStack.mulPose(Axis.YP.rotationDegrees(liveTime * 0.45F));
+            Matrix4f pm = poseStack.last().pose();
+            int aBase = Mth.clamp((int) (145 * fade), 0, 255);
+            int aEm = Mth.clamp((int) (115 * fade * pulse), 0, 255);
+            VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(FROST_PATCH_TEX));
+            emitFrostGroundQuad(baseVc, pm, outerR, 0.0F, 225, 246, 255, aBase);
+            VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FROST_PATCH_TEX, false));
+            emitFrostGroundQuad(emVc, pm, outerR * 0.96F, 0.015F, 175, 236, 255, aEm);
             poseStack.popPose();
+            renderFloatingRingSnowflakes(poseStack, bufferSource, 3.0F, outerR * 0.92F, 0.0F, Mth.TWO_PI, 16, liveTime, fade, 73);
         }
 
-        // 1b. Ruin-Guard-style World-Locked Red Expanding Warning Zone (Slams & 360 Spins)
+        // 1b. Unified World-Locked Red Expanding Warning Zone (Slams & 360 Spins)
         float teleR = entity.getTelegraphRadius();
         if (teleR > 0.5F) {
             Vec3 telePos = entity.getTelegraphPos();
@@ -414,16 +463,8 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
                 case CryoRegisvineEntity.ANIM_SPIN_FROST_RING -> Mth.clamp((t - 1.0F) / 15.0F, 0.0F, 1.0F);
                 default -> 0.5F;
             };
-            float fillR = Math.max(0.18F, teleR * prog);
-            VertexConsumer tvc = bufferSource.getBuffer(RenderType.lightning());
-            poseStack.pushPose();
-            poseStack.translate(telePos.x - lerpX, telePos.y - lerpY + 0.14D, telePos.z - lerpZ);
-            Matrix4f tm = poseStack.last().pose();
-            drawHorizontalRing(tvc, tm, teleR - 0.32F, teleR, 36, 235, 28, 36, 225);
-            drawHorizontalRing(tvc, tm, 0.08F, Math.max(0.10F, teleR - 0.32F), 32, 200, 18, 24, 42);
-            drawHorizontalRing(tvc, tm, 0.08F, fillR, 32, 255, 42, 48, 86);
-            drawHorizontalRing(tvc, tm, Math.max(0.08F, fillR - 0.22F), fillR, 36, 255, 85, 78, 210);
-            poseStack.popPose();
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, bufferSource,
+                    telePos.x - lerpX, telePos.y - lerpY + 0.05D, telePos.z - lerpZ, teleR, prog);
         }
 
         // 2. Matrix-Verified 3D Sweeping Frost-Slash Crescent:
@@ -702,6 +743,89 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             v(vc, mat, c1 * rOut, 0.0F, s1 * rOut, r, g, bl, al);
             v(vc, mat, c0 * rOut, 0.0F, s0 * rOut, r, g, bl, al);
             v(vc, mat, c0 * rIn, 0.0F, s0 * rIn, r, g, bl, al);
+        }
+    }
+
+    private static void emitFrostGroundQuad(VertexConsumer vc, Matrix4f mat, float r, float y, int cr, int cg, int cb, int alpha) {
+        if (alpha <= 2) return;
+        tv(vc, mat, -r, y, -r, 0.0F, 0.0F, cr, cg, cb, alpha);
+        tv(vc, mat, -r, y,  r, 0.0F, 1.0F, cr, cg, cb, alpha);
+        tv(vc, mat,  r, y,  r, 1.0F, 1.0F, cr, cg, cb, alpha);
+        tv(vc, mat,  r, y, -r, 1.0F, 0.0F, cr, cg, cb, alpha);
+        tv(vc, mat,  r, y, -r, 1.0F, 0.0F, cr, cg, cb, alpha);
+        tv(vc, mat,  r, y,  r, 1.0F, 1.0F, cr, cg, cb, alpha);
+        tv(vc, mat, -r, y,  r, 0.0F, 1.0F, cr, cg, cb, alpha);
+        tv(vc, mat, -r, y, -r, 0.0F, 0.0F, cr, cg, cb, alpha);
+    }
+
+    private static void renderTexturedFrostRingArc(PoseStack poseStack, MultiBufferSource bufferSource,
+                                                  float rIn, float rOut, float startRad, float arcRad,
+                                                  float uTiles, int segs, double yOff, float fade, float pulse) {
+        poseStack.pushPose();
+        poseStack.translate(0.0D, yOff, 0.0D);
+        Matrix4f mat = poseStack.last().pose();
+        int aBase = Mth.clamp((int) (210 * fade), 0, 255);
+        int aEm = Mth.clamp((int) (155 * fade * pulse), 0, 255);
+        VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityTranslucent(FROST_RING_TEX));
+        emitFrostRingStrip(baseVc, mat, rIn, rOut, startRad, arcRad, uTiles, segs, 0.0F, 222, 246, 255, aBase);
+        VertexConsumer emVc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(FROST_RING_TEX, false));
+        emitFrostRingStrip(emVc, mat, rIn, rOut, startRad, arcRad, uTiles, segs, 0.016F, 168, 234, 255, aEm);
+        poseStack.popPose();
+    }
+
+    private static void emitFrostRingStrip(VertexConsumer vc, Matrix4f mat, float rIn, float rOut,
+                                           float startRad, float arcRad, float uTiles, int segs,
+                                           float y, int cr, int cg, int cb, int alpha) {
+        if (alpha <= 2) return;
+        for (int i = 0; i < segs; i++) {
+            float f0 = (float) i / segs;
+            float f1 = (float) (i + 1) / segs;
+            double a0 = startRad + arcRad * f0;
+            double a1 = startRad + arcRad * f1;
+            float dx0 = (float) -Math.sin(a0), dz0 = (float) Math.cos(a0);
+            float dx1 = (float) -Math.sin(a1), dz1 = (float) Math.cos(a1);
+            float u0 = f0 * uTiles;
+            float u1 = f1 * uTiles;
+            tv(vc, mat, dx0 * rIn,  y, dz0 * rIn,  u0, 0.0F, cr, cg, cb, alpha);
+            tv(vc, mat, dx0 * rOut, y, dz0 * rOut, u0, 1.0F, cr, cg, cb, alpha);
+            tv(vc, mat, dx1 * rOut, y, dz1 * rOut, u1, 1.0F, cr, cg, cb, alpha);
+            tv(vc, mat, dx1 * rIn,  y, dz1 * rIn,  u1, 0.0F, cr, cg, cb, alpha);
+            tv(vc, mat, dx1 * rIn,  y, dz1 * rIn,  u1, 0.0F, cr, cg, cb, alpha);
+            tv(vc, mat, dx1 * rOut, y, dz1 * rOut, u1, 1.0F, cr, cg, cb, alpha);
+            tv(vc, mat, dx0 * rOut, y, dz0 * rOut, u0, 1.0F, cr, cg, cb, alpha);
+            tv(vc, mat, dx0 * rIn,  y, dz0 * rIn,  u0, 0.0F, cr, cg, cb, alpha);
+        }
+    }
+
+    private void renderFloatingRingSnowflakes(PoseStack poseStack, MultiBufferSource bufferSource,
+                                              float rIn, float rOut, float startRad, float arcRad,
+                                              int count, float liveTime, float fade, int seed) {
+        if (fade <= 0.04F || count <= 0) return;
+        VertexConsumer vc = bufferSource.getBuffer(RenderType.entityTranslucentEmissive(SNOWFLAKE_GLINT_TEX, false));
+        var cam = this.entityRenderDispatcher.cameraOrientation();
+        for (int i = 0; i < count; i++) {
+            float h = ((i * 73 + seed * 19) % 97) / 97.0F;
+            float frac = (i + 0.5F) / count;
+            float ang = startRad + arcRad * frac + Mth.sin(liveTime * 0.04F + i) * 0.05F;
+            float rad = Mth.lerp(0.14F + 0.72F * h, rIn, rOut);
+            float cycle = ((liveTime * (0.018F + 0.010F * h)) + i * 0.31F) % 1.0F;
+            double sx = -Math.sin(ang) * rad;
+            double sz = Math.cos(ang) * rad;
+            double sy = 0.22D + cycle * 1.15D;
+            float env = Mth.sin(cycle * Mth.PI);
+            int al = Mth.clamp((int) (215 * env * fade), 0, 255);
+            if (al <= 4) continue;
+            float szF = 0.16F + 0.11F * h;
+            poseStack.pushPose();
+            poseStack.translate(sx, sy, sz);
+            poseStack.mulPose(cam);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(liveTime * (2.2F + h * 1.5F) + i * 47.0F));
+            Matrix4f mat = poseStack.last().pose();
+            tv(vc, mat, -szF, -szF, 0.0F, 0.0F, 1.0F, 225, 250, 255, al);
+            tv(vc, mat,  szF, -szF, 0.0F, 1.0F, 1.0F, 225, 250, 255, al);
+            tv(vc, mat,  szF,  szF, 0.0F, 1.0F, 0.0F, 225, 250, 255, al);
+            tv(vc, mat, -szF,  szF, 0.0F, 0.0F, 0.0F, 225, 250, 255, al);
+            poseStack.popPose();
         }
     }
 

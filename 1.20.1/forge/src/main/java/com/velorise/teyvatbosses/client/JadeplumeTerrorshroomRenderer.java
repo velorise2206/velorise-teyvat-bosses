@@ -426,70 +426,64 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         int vg = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 150 : 255;
         int vb = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 55  : (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED ? 95  : 120);
 
-        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
-
         // 1. Spawn Roar expanding Dendro pulse
         if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && ticks >= 22.0F && ticks <= 38.0F) {
             float p = (ticks - 22.0F) / 16.0F;
-            drawDualShockwave(poseStack, lvc, 0.0D, 0.14D, 0.0D, 1.2F + p * 6.5F, 0.55F, vr, vg, vb, (int) ((1.0F - p) * 220));
+            drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), 0.0D, 0.14D, 0.0D, 1.2F + p * 6.5F, 0.55F, vr, vg, vb, (int) ((1.0F - p) * 220));
         }
 
-        // 2. Volatile Spore Cloud telegraph + triple expanding detonation shockwaves
+        // 2. Volatile Spore Cloud unified RED telegraph + triple expanding detonation shockwaves
         if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD) {
             if (ticks <= 114.0F) {
                 float prog = (ticks <= 96.0F) ? Mth.clamp(ticks / 96.0F, 0.0F, 1.0F) : 1.0F;
-                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.DENDRO_LOTUS,
-                        ox, oy + 0.06D, oz, 8.8F, prog, (entity.tickCount + partialTicks) * 0.05F, 118, 232, 82, 0.95F);
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.04D, oz, 8.8F, prog);
             }
             for (float blastTick : new float[]{96.0F, 104.0F, 112.0F}) {
                 if (ticks >= blastTick && ticks <= blastTick + 14.0F) {
                     float p = (ticks - blastTick) / 14.0F;
-                    drawDualShockwave(poseStack, lvc, ox, oy + 0.16D, oz, 1.4F + p * 8.4F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                    drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), ox, oy + 0.16D, oz, 1.4F + p * 8.4F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 235));
                 }
             }
         }
 
-        // 3. Majestic Dance telegraphs + 3D tail/beak slash arcs + slam dual shockwave
+        // 3. Majestic Dance unified RED telegraphs + 3D tail/beak slash arcs + slam dual shockwave
         if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE) {
-            float tSec = (entity.tickCount + partialTicks) * 0.05F;
             if (ticks <= 18.0F) {
-                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.DENDRO_LOTUS,
-                        ox, oy + 0.06D, oz, 6.2F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F), tSec, 118, 232, 82, 0.95F);
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.04D, oz, 6.2F, Mth.clamp(ticks / 18.0F, 0.0F, 1.0F));
             } else if (ticks >= 28.0F && ticks <= 48.0F) {
-                drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 75.0F, Mth.clamp((ticks - 28.0F) / 20.0F, 0.0F, 1.0F));
+                GenshinVfxHelper.drawTelegraphCone(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 5.8F, 75.0F, Mth.clamp((ticks - 28.0F) / 20.0F, 0.0F, 1.0F));
             } else if (ticks >= 58.0F && ticks <= 90.0F) {
-                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.DENDRO_LOTUS,
-                        ox, oy + 0.06D, oz, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F), tSec, 118, 232, 82, 0.95F);
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.04D, oz, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
             }
             if (ticks >= 15.0F && ticks <= 27.0F) {
                 float p = (ticks - 15.0F) / 12.0F;
-                drawDendroSlashArc(poseStack, lvc, bodyYaw + p * 260.0F, 5.4F, 1.35F, 190.0F, vr, vg, vb, (int) ((1.0F - p) * 225));
+                drawDendroSlashArc(poseStack, buffer.getBuffer(RenderType.lightning()), bodyYaw + p * 260.0F, 5.4F, 1.35F, 190.0F, vr, vg, vb, (int) ((1.0F - p) * 225));
             }
             if (ticks >= 45.0F && ticks <= 57.0F) {
                 float p = (ticks - 45.0F) / 12.0F;
-                drawDendroSlashArc(poseStack, lvc, lockedYaw - 65.0F + p * 130.0F, 5.6F, 1.55F, 150.0F, vr, vg, vb, (int) ((1.0F - p) * 230));
+                drawDendroSlashArc(poseStack, buffer.getBuffer(RenderType.lightning()), lockedYaw - 65.0F + p * 130.0F, 5.6F, 1.55F, 150.0F, vr, vg, vb, (int) ((1.0F - p) * 230));
             }
             if (ticks >= 90.0F && ticks <= 106.0F) {
                 float p = (ticks - 90.0F) / 16.0F;
-                drawDualShockwave(poseStack, lvc, ox, oy + 0.15D, oz, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
+                drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), ox, oy + 0.15D, oz, 1.4F + p * 6.8F, 0.72F, vr, vg, vb, (int) ((1.0F - p) * 240));
             }
         }
 
-        // 4. Furious Charge lane telegraphs + sprint burst rings
+        // 4. Furious Charge unified RED lane telegraphs + sprint burst rings
         if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE) {
             if (ticks <= 24.0F || (ticks >= 67.0F && ticks <= 90.0F)) {
                 float prog = (ticks <= 24.0F) ? Mth.clamp(ticks / 24.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 67.0F) / 23.0F, 0.0F, 1.0F);
-                drawWarningLane(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 3.4F, 18.0F, prog);
+                GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 3.4F, 18.0F, prog);
             }
             for (float launchTick : new float[]{24.0F, 90.0F}) {
                 if (ticks >= launchTick && ticks <= launchTick + 10.0F) {
                     float p = (ticks - launchTick) / 10.0F;
-                    drawDualShockwave(poseStack, lvc, 0.0D, 0.14D, 0.0D, 1.0F + p * 3.8F, 0.42F, vr, vg, vb, (int) ((1.0F - p) * 200));
+                    drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), 0.0D, 0.14D, 0.0D, 1.0F + p * 3.8F, 0.42F, vr, vg, vb, (int) ((1.0F - p) * 200));
                 }
             }
         }
 
-        // 5. Rapid Pecks cone telegraph + 3D beak-sweep slash arcs
+        // 5. Rapid Pecks unified RED cone telegraph + 3D beak-sweep slash arcs
         if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS) {
             if (ticks <= 106.0F) {
                 float prog;
@@ -502,7 +496,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 } else {
                     prog = Mth.clamp((ticks - 80.0F) / 25.0F, 0.0F, 1.0F);
                 }
-                drawWarningCone(poseStack, lvc, ox, oy + 0.12D, oz, lockedYaw, 5.8F, 95.0F, prog);
+                GenshinVfxHelper.drawTelegraphCone(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 5.8F, 95.0F, prog);
             }
             float[] peckTicks = {30.0F, 54.0F, 79.0F, 104.0F};
             for (int i = 0; i < peckTicks.length; i++) {
@@ -511,7 +505,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                     float p = (ticks - pt) / 9.0F;
                     float dir = (i % 2 == 0) ? 1.0F : -1.0F;
                     float r = (i == 3) ? 6.2F : 5.2F;
-                    drawDendroSlashArc(poseStack, lvc, lockedYaw - dir * 55.0F + dir * p * 110.0F, r, 1.45F, 130.0F, vr, vg, vb, (int) ((1.0F - p) * 235));
+                    drawDendroSlashArc(poseStack, buffer.getBuffer(RenderType.lightning()), lockedYaw - dir * 55.0F + dir * p * 110.0F, r, 1.45F, 130.0F, vr, vg, vb, (int) ((1.0F - p) * 235));
                 }
             }
         }
@@ -519,7 +513,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         // 6. Proliferating Spores scorched burst ring
         if (st == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && ticks >= 1.0F && ticks <= 18.0F) {
             float p = (ticks - 1.0F) / 17.0F;
-            drawDualShockwave(poseStack, lvc, 0.0D, 0.14D, 0.0D, 1.0F + p * 5.0F, 0.48F, 255, 145, 55, (int) ((1.0F - p) * 225));
+            drawDualShockwave(poseStack, buffer.getBuffer(RenderType.lightning()), 0.0D, 0.14D, 0.0D, 1.0F + p * 5.0F, 0.48F, 255, 145, 55, (int) ((1.0F - p) * 225));
         }
     }
 

@@ -459,27 +459,22 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         double ez = Mth.lerp(partialTicks, entity.zo, entity.getZ());
         Vec3 tele = entity.getSyncedTelegraphPos();
         double ox = tele.x - ex;
-        double oy = tele.y - ey + 0.14D;
+        double oy = tele.y - ey + 0.04D;
         double oz = tele.z - ez;
         float lockedYaw = entity.getSyncedTelegraphYaw();
-        VertexConsumer lvc = buffer.getBuffer(RenderType.lightning());
 
-        float tSec = (entity.tickCount + partialTicks) * 0.05F;
         if (st == ThunderManifestationEntity.STATE_LOCK_ON_ROAR && ticks <= 20.0F) {
-            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
-                    ox, oy, oz, 9.0F, Mth.clamp(ticks / 20.0F, 0.0F, 1.0F), tSec, 205, 95, 255, 0.95F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy, oz, 9.0F, Mth.clamp(ticks / 20.0F, 0.0F, 1.0F));
         } else if (st == ThunderManifestationEntity.STATE_HOMING_CAGE_CAST && ticks <= 24.0F) {
-            ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
-                    ox, oy, oz, 2.8F, Mth.clamp(ticks / 24.0F, 0.0F, 1.0F), tSec, 205, 95, 255, 0.95F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy, oz, 2.8F, Mth.clamp(ticks / 24.0F, 0.0F, 1.0F));
         } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB
                 && (ticks <= 15.0F || (ticks >= 38.0F && ticks <= 53.0F))) {
             float prog = (ticks <= 15.0F) ? Mth.clamp(ticks / 14.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 38.0F) / 14.0F, 0.0F, 1.0F);
-            drawVioletLane(poseStack, lvc, ox, oy, oz, lockedYaw, 3.2F, 20.0F, prog);
+            GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy, oz, lockedYaw, 3.2F, 20.0F, prog);
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && ticks >= 10.0F && ticks <= 67.0F) {
             float local = (ticks - 10.0F) % 12.0F;
             if (local <= 8.5F) {
-                ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
-                        ox, oy, oz, 3.6F, Mth.clamp(local / 8.0F, 0.0F, 1.0F), tSec, 215, 110, 255, 0.95F);
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy, oz, 3.6F, Mth.clamp(local / 8.0F, 0.0F, 1.0F));
             }
         }
     }
