@@ -206,5 +206,20 @@
         "stream": true
       }
     ]
+  },
+  "sfx.hydro_hammer_whirl_windup": {
+    "sounds": [
+      "velorise_teyvat_bosses:sfx/hydro_hammer_whirl_windup"
+    ]
+  },
+  "sfx.hydro_hammer_whirl_slash": {
+    "sounds": [
+      "velorise_teyvat_bosses:sfx/hydro_hammer_whirl_slash"
+    ]
+  },
+  "sfx.hydro_hammer_slam": {
+    "sounds": [
+      "velorise_teyvat_bosses:sfx/hydro_hammer_slam"
+    ]
   }
 }

@@ -14,7 +14,11 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.Entity;
 
-/** Sleek 12-piece ceremonial Hydro Lance model with grip centered cleanly at (0, 0, 0). */
+/**
+ * Colossal ceremonial Hydro Lance model shared by thrown spears, sky lances,
+ * and held Hydro Tulpa weapon renders. Grip is centered at (0, 0, 0),
+ * broad crystalline spearhead points along -Z, tapered counter-spike along +Z.
+ */
 public class HydroSpearModel<T extends Entity> extends EntityModel<T> {
     public static final ModelLayerLocation LAYER_LOCATION =
             new ModelLayerLocation(TeyvatBossesConstants.id("hydro_spear"), "main");
@@ -35,41 +39,68 @@ public class HydroSpearModel<T extends Entity> extends EntityModel<T> {
         CubeDeformation deform = new CubeDeformation(inflate);
 
         PartDefinition b_root = rootDef.addOrReplaceChild("root", CubeListBuilder.create()
-                .texOffs(0, 0).addBox(-0.925F, -0.925F, -21.000F, 1.850F, 1.850F, 31.000F, deform)
-                .texOffs(0, 34).addBox(-1.250F, -1.250F, -4.500F, 2.500F, 2.500F, 1.600F, deform)
-                .texOffs(0, 40).addBox(-1.250F, -1.250F, 3.000F, 2.500F, 2.500F, 1.600F, deform)
-                .texOffs(0, 46).addBox(-1.350F, -1.350F, 9.600F, 2.700F, 2.700F, 2.200F, deform)
-                .texOffs(70, 0).addBox(-0.850F, -0.950F, -41.000F, 1.700F, 1.900F, 17.500F, deform)
-                .texOffs(70, 22).addBox(-2.200F, -0.550F, -35.000F, 4.400F, 1.100F, 11.000F, deform)
-                .texOffs(70, 36).addBox(-1.500F, -0.450F, -42.500F, 3.000F, 0.900F, 8.000F, deform),
+                // Reinforced shaft & grip collars
+                .texOffs(0, 0).addBox(-1.20F, -1.20F, -25.00F, 2.40F, 2.40F, 40.00F, deform)
+                .texOffs(0, 46).addBox(-1.60F, -1.60F, -5.80F, 3.20F, 3.20F, 2.20F, deform)
+                .texOffs(14, 46).addBox(-1.60F, -1.60F, 3.80F, 3.20F, 3.20F, 2.20F, deform)
+                .texOffs(28, 46).addBox(-1.85F, -1.85F, -21.50F, 3.70F, 3.70F, 5.20F, deform)
+                .texOffs(50, 46).addBox(-1.80F, -1.80F, 13.00F, 3.60F, 3.60F, 3.60F, deform)
+                // Broad crystalline spearhead shoulders & razor bevel taper
+                .texOffs(92, 36).addBox(-3.60F, -0.75F, -44.50F, 7.20F, 1.50F, 15.50F, deform)
+                .texOffs(92, 58).addBox(-2.50F, -0.62F, -53.00F, 5.00F, 1.24F, 12.00F, deform)
+                .texOffs(92, 76).addBox(-1.40F, -0.50F, -57.50F, 2.80F, 1.00F, 8.00F, deform),
                 PartPose.ZERO);
 
+        // Long tapered rear counter-spike tail
+        b_root.addOrReplaceChild("pommel_base", CubeListBuilder.create()
+                .texOffs(0, 62).addBox(-1.30F, -1.30F, 0.00F, 2.60F, 2.60F, 8.20F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.00F, 16.00F, 0.0000F, 0.0000F, 0.7854F));
         b_root.addOrReplaceChild("pommel_tip", CubeListBuilder.create()
-                .texOffs(14, 34).addBox(-0.850F, -0.850F, -1.500F, 1.700F, 1.700F, 3.500F, deform),
-                PartPose.offsetAndRotation(0.000F, 0.000F, 13.000F, 0.0000F, 0.0000F, 0.7854F));
+                .texOffs(24, 62).addBox(-0.82F, -0.82F, 0.00F, 1.64F, 1.64F, 9.20F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.00F, 23.40F, 0.0000F, 0.0000F, 0.7854F));
+
+        // Sculpted winged cross-guard & dorsal/ventral hydro crests
         b_root.addOrReplaceChild("guard_core", CubeListBuilder.create()
-                .texOffs(30, 34).addBox(-1.900F, -1.900F, -2.000F, 3.800F, 3.800F, 4.000F, deform),
-                PartPose.offsetAndRotation(0.000F, 0.000F, -22.200F, 0.0000F, 0.0000F, 0.7854F));
-        b_root.addOrReplaceChild("guard_prong_l", CubeListBuilder.create()
-                .texOffs(50, 34).addBox(-0.650F, -0.700F, -6.500F, 1.300F, 1.400F, 7.500F, deform),
-                PartPose.offsetAndRotation(-2.000F, 0.000F, -23.500F, 0.0000F, 0.3400F, 0.0000F));
-        b_root.addOrReplaceChild("guard_prong_r", CubeListBuilder.create()
-                .texOffs(50, 34).mirror(true).addBox(-0.650F, -0.700F, -6.500F, 1.300F, 1.400F, 7.500F, deform),
-                PartPose.offsetAndRotation(2.000F, 0.000F, -23.500F, 0.0000F, -0.3400F, 0.0000F));
+                .texOffs(48, 62).addBox(-2.70F, -2.70F, -3.10F, 5.40F, 5.40F, 6.20F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.00F, -25.50F, 0.0000F, 0.0000F, 0.7854F));
+        b_root.addOrReplaceChild("guard_wing_l", CubeListBuilder.create()
+                .texOffs(0, 82).addBox(-1.05F, -1.25F, -11.50F, 2.10F, 2.50F, 13.20F, deform),
+                PartPose.offsetAndRotation(-3.30F, 0.00F, -26.00F, 0.0000F, -0.3800F, 0.0000F));
+        b_root.addOrReplaceChild("guard_wing_r", CubeListBuilder.create()
+                .texOffs(0, 82).mirror(true).addBox(-1.05F, -1.25F, -11.50F, 2.10F, 2.50F, 13.20F, deform),
+                PartPose.offsetAndRotation(3.30F, 0.00F, -26.00F, 0.0000F, 0.3800F, 0.0000F));
+        b_root.addOrReplaceChild("guard_crest_top", CubeListBuilder.create()
+                .texOffs(36, 82).addBox(-0.85F, -1.65F, -10.00F, 1.70F, 3.30F, 11.40F, deform),
+                PartPose.offsetAndRotation(0.00F, -2.40F, -25.80F, 0.2600F, 0.0000F, 0.0000F));
+        b_root.addOrReplaceChild("guard_crest_bot", CubeListBuilder.create()
+                .texOffs(36, 82).addBox(-0.85F, -1.65F, -10.00F, 1.70F, 3.30F, 11.40F, deform),
+                PartPose.offsetAndRotation(0.00F, 2.40F, -25.80F, -0.2600F, 0.0000F, 0.0000F));
+
+        // Faceted crystalline central spine & needle tip
+        b_root.addOrReplaceChild("blade_spine", CubeListBuilder.create()
+                .texOffs(92, 0).addBox(-1.45F, -1.45F, -28.00F, 2.90F, 2.90F, 28.00F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.00F, -26.00F, 0.0000F, 0.0000F, 0.7854F));
         b_root.addOrReplaceChild("blade_tip", CubeListBuilder.create()
-                .texOffs(70, 48).addBox(-0.750F, -0.750F, -3.200F, 1.500F, 1.500F, 5.400F, deform),
-                PartPose.offsetAndRotation(0.000F, 0.000F, -44.200F, 0.0000F, 0.0000F, 0.7854F));
+                .texOffs(92, 90).addBox(-1.15F, -1.15F, -8.50F, 2.30F, 2.30F, 10.00F, deform),
+                PartPose.offsetAndRotation(0.00F, 0.00F, -52.00F, 0.0000F, 0.0000F, 0.7854F));
 
+        // 4-vane spinning Hydro vortex ring around guard
         PartDefinition b_vortex_ring = b_root.addOrReplaceChild("vortex_ring", CubeListBuilder.create(),
-                PartPose.offset(0.000F, 0.000F, -22.000F));
+                PartPose.offset(0.00F, 0.00F, -25.50F));
         b_vortex_ring.addOrReplaceChild("fin_0", CubeListBuilder.create()
-                .texOffs(0, 56).addBox(-0.450F, -0.350F, -2.400F, 0.900F, 0.700F, 4.800F, deform),
-                PartPose.offsetAndRotation(0.000F, 2.750F, 0.000F, 0.1200F, 0.0000F, 0.0000F));
+                .texOffs(0, 106).addBox(-0.55F, -0.45F, -3.60F, 1.10F, 0.90F, 7.20F, deform),
+                PartPose.offsetAndRotation(0.00F, 4.20F, 0.00F, 0.1400F, 0.0000F, 0.0000F));
         b_vortex_ring.addOrReplaceChild("fin_1", CubeListBuilder.create()
-                .texOffs(0, 56).addBox(-0.450F, -0.350F, -2.400F, 0.900F, 0.700F, 4.800F, deform),
-                PartPose.offsetAndRotation(0.000F, -2.750F, 0.000F, -0.1200F, 0.0000F, 0.0000F));
+                .texOffs(0, 106).addBox(-0.55F, -0.45F, -3.60F, 1.10F, 0.90F, 7.20F, deform),
+                PartPose.offsetAndRotation(0.00F, -4.20F, 0.00F, -0.1400F, 0.0000F, 0.0000F));
+        b_vortex_ring.addOrReplaceChild("fin_2", CubeListBuilder.create()
+                .texOffs(0, 106).addBox(-0.55F, -0.45F, -3.60F, 1.10F, 0.90F, 7.20F, deform),
+                PartPose.offsetAndRotation(4.20F, 0.00F, 0.00F, 0.0000F, -0.1400F, 0.0000F));
+        b_vortex_ring.addOrReplaceChild("fin_3", CubeListBuilder.create()
+                .texOffs(0, 106).addBox(-0.55F, -0.45F, -3.60F, 1.10F, 0.90F, 7.20F, deform),
+                PartPose.offsetAndRotation(-4.20F, 0.00F, 0.00F, 0.0000F, 0.1400F, 0.0000F));
 
-        return LayerDefinition.create(mesh, 128, 128);
+        return LayerDefinition.create(mesh, 256, 256);
     }
 
     @Override

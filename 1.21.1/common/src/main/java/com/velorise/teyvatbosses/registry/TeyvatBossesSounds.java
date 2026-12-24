@@ -33,6 +33,9 @@ public final class TeyvatBossesSounds {
     private static Supplier<SoundEvent> primoShowerBlast;
     private static Supplier<SoundEvent> primoShieldReflect;
     private static Supplier<SoundEvent> primoDeath;
+    private static Supplier<SoundEvent> hydroHammerWhirlWindup;
+    private static Supplier<SoundEvent> hydroHammerWhirlSlash;
+    private static Supplier<SoundEvent> hydroHammerSlam;
 
     private TeyvatBossesSounds() {}
 
@@ -115,4 +118,18 @@ public final class TeyvatBossesSounds {
     public static SoundEvent primoShowerBlast() { return primoShowerBlast != null ? primoShowerBlast.get() : null; }
     public static SoundEvent primoShieldReflect() { return primoShieldReflect != null ? primoShieldReflect.get() : null; }
     public static SoundEvent primoDeath() { return primoDeath != null ? primoDeath.get() : null; }
+
+    public static void bindHydro(
+            Supplier<SoundEvent> windupSupplier,
+            Supplier<SoundEvent> slashSupplier,
+            Supplier<SoundEvent> slamSupplier
+    ) {
+        hydroHammerWhirlWindup = windupSupplier;
+        hydroHammerWhirlSlash = slashSupplier;
+        hydroHammerSlam = slamSupplier;
+    }
+
+    public static SoundEvent hydroHammerWhirlWindup() { return hydroHammerWhirlWindup != null ? hydroHammerWhirlWindup.get() : null; }
+    public static SoundEvent hydroHammerWhirlSlash() { return hydroHammerWhirlSlash != null ? hydroHammerWhirlSlash.get() : null; }
+    public static SoundEvent hydroHammerSlam() { return hydroHammerSlam != null ? hydroHammerSlam.get() : null; }
 }

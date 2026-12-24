@@ -613,6 +613,15 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
     public static final SoundEvent SOUND_PRIMO_DEATH = Registry.register(
             BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id("sfx.primo_geovishap_death"),
             SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_death")));
+    public static final SoundEvent SOUND_HYDRO_HAMMER_WINDUP = Registry.register(
+            BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id("sfx.hydro_hammer_whirl_windup"),
+            SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.hydro_hammer_whirl_windup")));
+    public static final SoundEvent SOUND_HYDRO_HAMMER_SLASH = Registry.register(
+            BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id("sfx.hydro_hammer_whirl_slash"),
+            SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.hydro_hammer_whirl_slash")));
+    public static final SoundEvent SOUND_HYDRO_HAMMER_SLAM = Registry.register(
+            BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id("sfx.hydro_hammer_slam"),
+            SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.hydro_hammer_slam")));
 
     // 5 Music Discs
     public static final Item MUSIC_DISC_CRYO_REGISVINE = Registry.register(
@@ -811,6 +820,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                 () -> SOUND_RUIN_GUARD_SPEECH, () -> SOUND_RUIN_GUARD_POWER_DOWN,
                 () -> SOUND_PRIMO_ROAR, () -> SOUND_PRIMO_STEP, () -> SOUND_PRIMO_CLAW_SWIPE, () -> SOUND_PRIMO_SLAM, () -> SOUND_PRIMO_BURROW, () -> SOUND_PRIMO_EMERGE, () -> SOUND_PRIMO_SHOWER_CHARGE, () -> SOUND_PRIMO_SHOWER_BLAST, () -> SOUND_PRIMO_SHIELD_REFLECT, () -> SOUND_PRIMO_DEATH
         );
+        TeyvatBossesSounds.bindHydro(() -> SOUND_HYDRO_HAMMER_WINDUP, () -> SOUND_HYDRO_HAMMER_SLASH, () -> SOUND_HYDRO_HAMMER_SLAM);
         TeyvatBossesItems.bind(
                 () -> MUSIC_DISC_CRYO_REGISVINE, () -> MUSIC_DISC_ANEMO_HYPOSTASIS, () -> MUSIC_DISC_RUIN_GUARD,
                 () -> MUSIC_DISC_PRIMO_GEOVISHAP,

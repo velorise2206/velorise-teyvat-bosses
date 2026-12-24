@@ -525,6 +525,12 @@ public class VeloriseTeyvatBossesForge {
             SOUNDS.register("sfx.primo_geovishap_shield_reflect", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_shield_reflect")));
     public static final RegistryObject<SoundEvent> SOUND_PRIMO_DEATH =
             SOUNDS.register("sfx.primo_geovishap_death", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.primo_geovishap_death")));
+    public static final RegistryObject<SoundEvent> SOUND_HYDRO_HAMMER_WINDUP =
+            SOUNDS.register("sfx.hydro_hammer_whirl_windup", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.hydro_hammer_whirl_windup")));
+    public static final RegistryObject<SoundEvent> SOUND_HYDRO_HAMMER_SLASH =
+            SOUNDS.register("sfx.hydro_hammer_whirl_slash", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.hydro_hammer_whirl_slash")));
+    public static final RegistryObject<SoundEvent> SOUND_HYDRO_HAMMER_SLAM =
+            SOUNDS.register("sfx.hydro_hammer_slam", () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id("sfx.hydro_hammer_slam")));
 
     // 8 Boss Music Discs (Forge 1.20.1 RecordItem)
     public static final RegistryObject<Item> MUSIC_DISC_CRYO_REGISVINE =
@@ -670,6 +676,7 @@ public class VeloriseTeyvatBossesForge {
                 SOUND_PRIMO_ROAR, SOUND_PRIMO_STEP, SOUND_PRIMO_CLAW_SWIPE, SOUND_PRIMO_SLAM, SOUND_PRIMO_BURROW,
                 SOUND_PRIMO_EMERGE, SOUND_PRIMO_SHOWER_CHARGE, SOUND_PRIMO_SHOWER_BLAST, SOUND_PRIMO_SHIELD_REFLECT, SOUND_PRIMO_DEATH
         );
+        TeyvatBossesSounds.bindHydro(SOUND_HYDRO_HAMMER_WINDUP, SOUND_HYDRO_HAMMER_SLASH, SOUND_HYDRO_HAMMER_SLAM);
         TeyvatBossesEntities.bind(
                 CRYO_REGISVINE, CRYO_ICICLE, CRYO_ICE_SPIKE, BOSS_RESPAWN_ANCHOR,
                 ANEMO_HYPOSTASIS, ANEMO_WIND_ORB, ANEMO_TORNADO, ANEMO_MISSILE, WIND_CURRENT, TROUNCE_BLOSSOM,

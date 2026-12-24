@@ -3,7 +3,8 @@ package com.velorise.teyvatbosses.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
-import com.velorise.teyvatbosses.client.model.HydroSkyLanceModel;
+import com.mojang.math.Axis;
+import com.velorise.teyvatbosses.client.model.HydroSpearModel;
 import com.velorise.teyvatbosses.entity.HydroSkyLanceEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -22,16 +23,16 @@ import net.minecraft.util.Mth;
  *   - Tick 62+:     Impales the ground with conical Hydro splash skirt + star flare, then dissolves.
  */
 public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
-    private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance.png");
-    private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_sky_lance_emissive.png");
+    private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_spear.png");
+    private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_spear_emissive.png");
     private static final float HOVER_BASE_Y = 8.4F;
     private static final float HOVER_RISE_Y = 1.2F;
-    private static final float BASE_SCALE = 1.875F;
-    private final HydroSkyLanceModel<HydroSkyLanceEntity> model;
+    private static final float BASE_SCALE = 2.05F;
+    private final HydroSpearModel<HydroSkyLanceEntity> model;
 
     public HydroSkyLanceRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
-        this.model = new HydroSkyLanceModel<>(ctx.bakeLayer(HydroSkyLanceModel.LAYER_LOCATION));
+        this.model = new HydroSpearModel<>(ctx.bakeLayer(HydroSpearModel.LAYER_LOCATION));
     }
 
     @Override public ResourceLocation getTextureLocation(HydroSkyLanceEntity entity) { return TEX; }
@@ -102,14 +103,15 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
             return;
         }
 
-        model.ring_spin.yRot = age * (age < plungeStart ? 0.22F : 0.45F);
+        model.vortex_ring.zRot = age * (age < plungeStart ? 0.24F : 0.55F);
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         int bodyArgb = (Mth.clamp((int) (alpha * 255.0F), 0, 255) << 24) | 0xFFFFFF;
         int emArgb = (Mth.clamp((int) (alpha * 240.0F), 0, 255) << 24) | 0xA0F6FF;
         poseStack.pushPose();
-        poseStack.translate(0.0D, dropY, 0.0D);
+        float embedCenterY = 2.55F * scale;
+        poseStack.translate(0.0D, dropY + embedCenterY, 0.0D);
+        poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
         poseStack.scale(-scale, -scale, scale);
-        poseStack.translate(0.0D, -1.501D, 0.0D);
         VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? TeyvatVfxRenderTypes.vfxTranslucentNoDepth(TEX) : RenderType.entityCutoutNoCull(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, ((bodyArgb >> 16) & 0xFF) / 255.0F, ((bodyArgb >> 8) & 0xFF) / 255.0F, (bodyArgb & 0xFF) / 255.0F, ((bodyArgb >>> 24) & 0xFF) / 255.0F);
         VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM));

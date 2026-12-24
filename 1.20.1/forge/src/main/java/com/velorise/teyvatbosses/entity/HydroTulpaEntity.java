@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
+import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
 import com.velorise.teyvatbosses.entity.ai.BossGroundNavigation;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
 import com.velorise.teyvatbosses.entity.ai.SmoothBossBodyControl;
@@ -651,6 +652,11 @@ public class HydroTulpaEntity extends PathfinderMob {
                 next = pickNonRepeatingSkill(new int[]{STATE_FIST_STRIKE, STATE_SWORD_COMBO, STATE_HAMMER_WHIRL});
             }
         }
+        if ((next == STATE_HAMMER_WHIRL || next == STATE_SWORD_COMBO) && dist > 9.5D) {
+            Vec3 dest = computeDiveDestination(sl, target, 4.8D);
+            beginDiveTeleport(sl, dest, next);
+            return;
+        }
         startSkill(next, target);
     }
 
@@ -930,47 +936,64 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
     }
 
-    // Animation #6: hammer_whirl (5.8s = 116 ticks; 3-hit Genshin sequence:
+    // Animation #6: hammer_whirl (5.8s = 116 ticks; 3-hit sequence with approach glides & custom water SFX:
     // diagonal whirl #1 at t=39, diagonal whirl #2 at t=61, overhead heavy slam at t=86)
     private void tickHammerWhirl(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         boolean enh = isEnhanced();
-        if (((ticks >= 32 && ticks <= 46) || (ticks >= 54 && ticks <= 68)) && target != null && distanceTo(target) > 3.5D) {
-            Vec3 to = target.position().subtract(position());
-            Vec3 step = new Vec3(to.x, 0.0D, to.z).normalize().scale(0.18D);
-            setDeltaMovement(step.x, getDeltaMovement().y, step.z);
+        if (target != null && ticks >= 8 && ticks <= 31) {
+            glideApproachTarget(target, enh ? 5.0D : 4.2D, 0.26D);
+        } else if (target != null && ((ticks >= 32 && ticks <= 46) || (ticks >= 52 && ticks <= 68))) {
+            glideApproachTarget(target, 3.6D, 0.34D);
+        } else if (target != null && ticks >= 69 && ticks <= 83) {
+            glideApproachTarget(target, enh ? 4.8D : 4.2D, 0.30D);
         } else {
-            setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
+            setDeltaMovement(getDeltaMovement().multiply(0.45D, 1.0D, 0.45D));
         }
 
         // Track target only during windup and overhead lift; lock yaw during fast 360-degree whirl bursts
         if ((ticks < 30 || (ticks >= 68 && ticks < 82)) && target != null) {
             facePos(target.position(), 18.0F);
-            lockTelegraph(position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.8D)));
+            lockTelegraph(position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(enh ? 4.8D : 4.2D)));
         }
 
-        if (ticks == 10) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.HOSTILE, 1.3F, 0.72F);
+        if (ticks == 8) {
+            SoundEvent windupSfx = TeyvatBossesSounds.hydroHammerWhirlWindup();
+            if (windupSfx != null) {
+                sl.playSound(null, getX(), getY(), getZ(), windupSfx, SoundSource.HOSTILE, 1.55F, 0.95F);
+            }
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 0.9F, 0.72F);
+        }
+        if (ticks == 35 || ticks == 57) {
+            SoundEvent slashSfx = TeyvatBossesSounds.hydroHammerWhirlSlash();
+            if (slashSfx != null) {
+                sl.playSound(null, getX(), getY(), getZ(), slashSfx, SoundSource.HOSTILE, 1.75F, ticks == 35 ? 0.98F : 0.86F);
+            }
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_2, SoundSource.HOSTILE, 1.25F, 0.85F);
         }
         if (ticks == 39) {
-            double rad = enh ? 5.8D : 4.8D;
+            double rad = enh ? 7.6D : 6.2D;
             dealHydroAoe(sl, position(), rad, enh ? 16.0F : 12.0F, 0.62D);
-            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.9D, getZ(), 56, rad * 0.5D, 0.7D, rad * 0.5D, 0.30D);
-            spawnWaterArcSpray(sl, rad, 2.2D, 240.0F, 22);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.5F, 0.74F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.3F, 0.90F);
+            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.9D, getZ(), 68, rad * 0.5D, 0.8D, rad * 0.5D, 0.32D);
+            spawnWaterArcSpray(sl, rad, 2.3D, 250.0F, 34);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.55F, 0.74F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.4F, 0.90F);
         } else if (ticks == 61) {
-            double rad = enh ? 6.2D : 5.2D;
+            double rad = enh ? 8.2D : 6.8D;
             dealHydroAoe(sl, position(), rad, enh ? 18.0F : 13.5F, 0.72D);
-            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.0D, getZ(), 68, rad * 0.52D, 0.85D, rad * 0.52D, 0.34D);
-            spawnWaterArcSpray(sl, rad, 2.5D, 260.0F, 26);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.65F, 0.64F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.45F, 0.82F);
+            sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.0D, getZ(), 84, rad * 0.52D, 0.95D, rad * 0.52D, 0.36D);
+            spawnWaterArcSpray(sl, rad, 2.6D, 265.0F, 34);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.7F, 0.64F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.55F, 0.82F);
         } else if (ticks == 86) {
             Vec3 slamPos = getSyncedTelegraphPos();
-            double rad = enh ? 6.6D : 5.2D;
+            double rad = enh ? 8.0D : 6.4D;
             dealHydroAoe(sl, slamPos, rad, enh ? 24.0F : 18.0F, 1.00D);
-            sl.sendParticles(ParticleTypes.SPLASH, slamPos.x, slamPos.y + 0.7D, slamPos.z, 92, rad * 0.45D, 1.5D, rad * 0.45D, 0.36D);
-            sl.sendParticles(ParticleTypes.BUBBLE_POP, slamPos.x, slamPos.y + 0.5D, slamPos.z, 38, rad * 0.35D, 0.85D, rad * 0.35D, 0.18D);
+            sl.sendParticles(ParticleTypes.SPLASH, slamPos.x, slamPos.y + 0.7D, slamPos.z, 110, rad * 0.48D, 1.7D, rad * 0.48D, 0.38D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, slamPos.x, slamPos.y + 0.5D, slamPos.z, 46, rad * 0.38D, 0.95D, rad * 0.38D, 0.18D);
+            SoundEvent slamSfx = TeyvatBossesSounds.hydroHammerSlam();
+            if (slamSfx != null) {
+                sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, slamSfx, SoundSource.HOSTILE, 1.9F, 0.92F);
+            }
             sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.5F, 0.80F);
             sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.75F, 0.68F);
             if (enh) enhancedConsumedThisAttack = true;
@@ -988,29 +1011,41 @@ public class HydroTulpaEntity extends PathfinderMob {
     // Animation #7: sword_combo (4.6s = 92 ticks; diagonal sweep at t=30, giant overhead wave cleave at t=57)
     private void tickSwordCombo(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         boolean enh = isEnhanced();
-        setDeltaMovement(getDeltaMovement().multiply(0.5D, 1.0D, 0.5D));
+        if (target != null && ticks >= 12 && ticks <= 30) {
+            glideApproachTarget(target, enh ? 5.2D : 4.4D, 0.30D);
+        } else if (target != null && ticks >= 38 && ticks <= 56) {
+            glideApproachTarget(target, enh ? 5.6D : 4.8D, 0.34D);
+        } else {
+            setDeltaMovement(getDeltaMovement().multiply(0.45D, 1.0D, 0.45D));
+        }
         if ((ticks < 25 || (ticks >= 36 && ticks < 52)) && target != null) {
             facePos(target.position(), 16.0F);
         }
         if (ticks == 10) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.2F, 1.05F);
         }
+        if (ticks == 28 || ticks == 55) {
+            SoundEvent slashSfx = TeyvatBossesSounds.hydroHammerWhirlSlash();
+            if (slashSfx != null) {
+                sl.playSound(null, getX(), getY(), getZ(), slashSfx, SoundSource.HOSTILE, 1.35F, ticks == 28 ? 1.15F : 0.96F);
+            }
+        }
         if (ticks == 30) {
-            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.4D));
-            dealArcDamage(sl, enh ? 7.6D : 6.4D, 155.0F, enh ? 19.0F : 14.5F, 0.65D);
-            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.0D, hitPos.z, 46, 2.0D, 0.9D, 2.0D, 0.26D);
-            spawnWaterArcSpray(sl, enh ? 6.4D : 5.2D, 2.6D, 155.0F, 18);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.6F, 0.88F);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.2F, 1.05F);
+            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(3.6D));
+            dealArcDamage(sl, enh ? 9.2D : 7.6D, 175.0F, enh ? 19.0F : 14.5F, 0.65D);
+            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.0D, hitPos.z, 54, 2.2D, 1.0D, 2.2D, 0.28D);
+            spawnWaterArcSpray(sl, enh ? 8.2D : 6.8D, 2.6D, 175.0F, 24);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.65F, 0.88F);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.25F, 1.05F);
         } else if (ticks == 57) {
-            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(4.2D));
-            double rad = enh ? 6.2D : 5.0D;
-            dealArcDamage(sl, enh ? 8.8D : 7.4D, 185.0F, enh ? 23.0F : 16.5F, 0.90D);
-            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.1D, hitPos.z, 76, rad * 0.45D, 1.4D, rad * 0.45D, 0.34D);
-            sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.8D, hitPos.z, 30, rad * 0.35D, 0.8D, rad * 0.35D, 0.16D);
-            spawnWaterArcSpray(sl, enh ? 7.6D : 6.2D, 3.0D, 185.0F, 26);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, 1.5F, 0.82F);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.6F, 0.72F);
+            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(4.6D));
+            double rad = enh ? 5.4D : 4.4D;
+            dealArcAndForwardWaveDamage(sl, hitPos, enh ? 10.6D : 8.8D, 195.0F, rad, enh ? 23.0F : 16.5F, 0.90D);
+            sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.1D, hitPos.z, 86, rad * 0.50D, 1.5D, rad * 0.50D, 0.36D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.8D, hitPos.z, 34, rad * 0.38D, 0.85D, rad * 0.38D, 0.16D);
+            spawnWaterArcSpray(sl, enh ? 9.4D : 7.8D, 3.0D, 195.0F, 30);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, 1.55F, 0.82F);
+            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.65F, 0.72F);
             if (enh) enhancedConsumedThisAttack = true;
         }
         if (ticks == 76 && enhancedConsumedThisAttack) {
@@ -1147,24 +1182,48 @@ public class HydroTulpaEntity extends PathfinderMob {
         return sl.getEntitiesOfClass(HalfTulpaEntity.class, box, LivingEntity::isAlive);
     }
 
+    private static double horizDistToAABB(double ox, double oz, AABB bb) {
+        double cx = Mth.clamp(ox, bb.minX, bb.maxX);
+        double cz = Mth.clamp(oz, bb.minZ, bb.maxZ);
+        return Math.hypot(ox - cx, oz - cz);
+    }
+
+    private void glideApproachTarget(LivingEntity target, double desiredMinDist, double maxSpeed) {
+        double dx = target.getX() - getX();
+        double dz = target.getZ() - getZ();
+        double d = Math.hypot(dx, dz);
+        if (d <= desiredMinDist || d < 0.05D) {
+            setDeltaMovement(getDeltaMovement().multiply(0.55D, 1.0D, 0.55D));
+            return;
+        }
+        double nx = getX() + (dx / d) * maxSpeed;
+        double nz = getZ() + (dz / d) * maxSpeed;
+        if (arenaHome != null && Math.hypot(nx - arenaHome.x, nz - arenaHome.z) > ARENA_LEASH_RADIUS - 2.0D) {
+            setDeltaMovement(getDeltaMovement().multiply(0.55D, 1.0D, 0.55D));
+            return;
+        }
+        double spd = Math.min(maxSpeed, (d - desiredMinDist) * 0.35D);
+        setDeltaMovement((dx / d) * spd, getDeltaMovement().y, (dz / d) * spd);
+    }
+
     private void dealHydroAoe(ServerLevel sl, Vec3 center, double radius, float baseDmg, double knockback) {
         float dmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, baseDmg);
         AABB box = new AABB(center.x - radius, center.y - 2.0D, center.z - radius, center.x + radius, center.y + 4.5D, center.z + radius);
         for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (living == this || living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;
-            if (living.position().distanceToSqr(center) <= radius * radius) {
+            if (horizDistToAABB(center.x, center.z, living.getBoundingBox()) <= radius) {
                 StavesElementBridge.dealElementalDamage(living, this, "HYDRO", dmg, 1.0F, false, 0.32F);
                 Vec3 push = living.position().subtract(center);
                 Vec3 horiz = new Vec3(push.x, 0.0D, push.z);
                 if (horiz.lengthSqr() > 1.0E-4D) {
                     horiz = horiz.normalize().scale(knockback);
-                    living.push(horiz.x, 0.36D, horiz.z);
+                    BossPhysicsHelper.applyKnockbackImpulse(living, horiz.x, 0.36D, horiz.z, true);
                 }
             }
         }
     }
 
-    /** Directional frontal arc hitbox (Ruin Guard parity) for sweeping sword cleaves. */
+    /** Directional frontal arc hitbox for sweeping sword cleaves. */
     private void dealArcDamage(ServerLevel sl, double radius, float arcDeg, float baseDmg, double knockback) {
         float dmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, baseDmg);
         Vec3 forward = Vec3.directionFromRotation(0.0F, this.yBodyRot);
@@ -1172,10 +1231,11 @@ public class HydroTulpaEntity extends PathfinderMob {
         AABB box = getBoundingBox().inflate(radius, 3.0D, radius);
         for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (living == this || living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;
+            double edgeDist = horizDistToAABB(getX(), getZ(), living.getBoundingBox());
+            if (edgeDist > radius) continue;
             Vec3 to = living.position().subtract(position());
             double horizDistSq = to.x * to.x + to.z * to.z;
-            if (horizDistSq > radius * radius) continue;
-            if (horizDistSq > 1.2D) {
+            if (edgeDist > 2.6D && horizDistSq > 1.0E-4D) {
                 double inv = 1.0D / Math.sqrt(horizDistSq);
                 double dot = (to.x * inv) * forward.x + (to.z * inv) * forward.z;
                 if (dot < cosHalfArc) continue;
@@ -1184,7 +1244,33 @@ public class HydroTulpaEntity extends PathfinderMob {
             Vec3 horiz = new Vec3(to.x, 0.0D, to.z);
             if (horiz.lengthSqr() > 1.0E-4D) {
                 horiz = horiz.normalize().scale(knockback);
-                living.push(horiz.x, 0.36D, horiz.z);
+                BossPhysicsHelper.applyKnockbackImpulse(living, horiz.x, 0.36D, horiz.z, true);
+            }
+        }
+    }
+
+    /** Combined frontal cleave arc + forward impact wave without double-hitting the same target. */
+    private void dealArcAndForwardWaveDamage(ServerLevel sl, Vec3 waveCenter, double arcRadius, float arcDeg,
+                                             double waveRadius, float baseDmg, double knockback) {
+        float dmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, baseDmg);
+        Vec3 forward = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+        double cosHalfArc = Math.cos(Math.toRadians(arcDeg * 0.5D));
+        double queryR = Math.max(arcRadius, waveRadius + 5.0D);
+        AABB box = getBoundingBox().inflate(queryR, 3.5D, queryR);
+        for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {
+            if (living == this || living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;
+            double edgeDist = horizDistToAABB(getX(), getZ(), living.getBoundingBox());
+            Vec3 to = living.position().subtract(position());
+            double horizDistSq = to.x * to.x + to.z * to.z;
+            boolean inArc = edgeDist <= arcRadius && (edgeDist <= 2.6D || horizDistSq <= 1.0E-4D
+                    || ((to.x / Math.sqrt(horizDistSq)) * forward.x + (to.z / Math.sqrt(horizDistSq)) * forward.z) >= cosHalfArc);
+            boolean inWave = horizDistToAABB(waveCenter.x, waveCenter.z, living.getBoundingBox()) <= waveRadius;
+            if (!inArc && !inWave) continue;
+            StavesElementBridge.dealElementalDamage(living, this, "HYDRO", dmg, 1.0F, false, 0.32F);
+            Vec3 horiz = new Vec3(to.x, 0.0D, to.z);
+            if (horiz.lengthSqr() > 1.0E-4D) {
+                horiz = horiz.normalize().scale(knockback);
+                BossPhysicsHelper.applyKnockbackImpulse(living, horiz.x, 0.38D, horiz.z, true);
             }
         }
     }

@@ -101,7 +101,7 @@ public class HydroSpearProjectileEntity extends Projectile {
     }
 
     private double getVisualScale() {
-        return (isEnhanced() ? 1.35D : 1.0D) * 2.12D;
+        return (isEnhanced() ? 1.32D : 1.0D) * 2.15D;
     }
 
     @Override
@@ -155,7 +155,7 @@ public class HydroSpearProjectileEntity extends Projectile {
         Vec3 v = getDeltaMovement();
         Vec3 dir = v.lengthSqr() > 1.0E-4D ? v.normalize() : Vec3.directionFromRotation(-getXRot(), getYRot());
         double s = getVisualScale();
-        double tipLead = 2.65D * s;
+        double tipLead = 3.55D * s;
 
         // 1. Check entity hits along shaft + tip path first
         Vec3 start = position();
@@ -230,8 +230,8 @@ public class HydroSpearProjectileEntity extends Projectile {
 
         if (stuckBlock != null && hitState != null) {
             double s = getVisualScale();
-            double tipLead = 2.65D * s;
-            double embedDepth = 0.65D * s;
+            double tipLead = 3.55D * s;
+            double embedDepth = 1.05D * s;
             Vec3 embeddedPos = impactPos.subtract(dir.scale(tipLead - embedDepth));
             entityData.set(DATA_STUCK_BLOCK, stuckBlock);
             entityData.set(DATA_HAS_STUCK_BLOCK, true);

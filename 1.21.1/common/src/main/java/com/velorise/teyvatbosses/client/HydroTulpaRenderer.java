@@ -400,7 +400,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         if (spearBone != null && spearBone.xScale > 0.05F) {
             poseStack.pushPose();
             applyBoneChain(poseStack, SPEAR_CHAIN);
-            poseStack.scale(1.06F, 1.06F, 1.06F);
+            poseStack.scale(1.08F, 1.08F, 1.08F);
             spearModel.vortex_ring.zRot = clientSec * 9.5F;
             VertexConsumer spearVc = buffer.getBuffer(RenderType.entityCutoutNoCull(SPEAR_TEXTURE));
             spearModel.renderToBuffer(poseStack, spearVc, bodyLight, overlay, 0xFFFFFFFF);
@@ -765,32 +765,36 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, rel.x, 0.0D, rel.z, enh ? 5.2F : 3.4F, Mth.clamp((t - 12.0F) / 26.0F, 0.0F, 1.0F));
         } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && t >= 68.0F && t <= 87.0F) {
             Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
-            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, rel.x, 0.0D, rel.z, enh ? 6.6F : 5.2F, Mth.clamp((t - 68.0F) / 18.0F, 0.0F, 1.0F));
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, rel.x, 0.0D, rel.z, enh ? 8.0F : 6.4F, Mth.clamp((t - 68.0F) / 18.0F, 0.0F, 1.0F));
         }
 
         // =====================================================================
         // PASS 2: Textured 4x2 Alpha-Erosion Hydro Slashes (Pattern A — batched)
         // =====================================================================
         if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
-            boolean sw1 = (t >= 34.0F && t <= 48.0F);
-            boolean sw2 = (t >= 56.0F && t <= 70.0F);
+            boolean sw1 = (t >= 34.0F && t <= 50.0F);
+            boolean sw2 = (t >= 56.0F && t <= 72.0F);
             if (sw1 || sw2) {
                 VertexConsumer slashVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
                 if (sw1) {
-                    float p = (t - 34.0F) / 14.0F;
+                    float p = (t - 34.0F) / 16.0F;
                     float sweep = 0.55F * p + 0.45F * GenshinVfxHelper.easeOutExpo(p);
-                    float rad = enh ? 5.8F : 4.8F;
-                    // Exact FK sweep tracking: continuous Whirl 1 (+3 -> +155 mcYaw, y=2.85)
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 20.0F + sweep * 195.0F,
-                            2.85D, rad, 1.95F, 210.0F, 6.0F, 3.0F);
+                    float rad = enh ? 7.6F : 6.2F;
+                    float yaw1 = bodyYaw - 24.0F + sweep * 205.0F;
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, yaw1,
+                            2.75D, rad, 3.05F, 235.0F, -20.0F, 6.0F);
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, yaw1 + 12.0F,
+                            3.55D, rad * 0.92F, 1.95F, 210.0F, -28.0F, 8.0F);
                 }
                 if (sw2) {
-                    float p = (t - 56.0F) / 14.0F;
+                    float p = (t - 56.0F) / 16.0F;
                     float sweep = 0.55F * p + 0.45F * GenshinVfxHelper.easeOutExpo(p);
-                    float rad = enh ? 6.2F : 5.2F;
-                    // Exact FK sweep tracking: unbroken Whirl 2 (+98 -> +227 mcYaw, y=3.00)
-                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 70.0F + sweep * 195.0F,
-                            3.00D, rad, 2.15F, 220.0F, 6.0F, 3.0F);
+                    float rad = enh ? 8.2F : 6.8F;
+                    float yaw2 = bodyYaw + 64.0F + sweep * 210.0F;
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, yaw2,
+                            2.90D, rad, 3.35F, 250.0F, 22.0F, 7.0F);
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, yaw2 - 12.0F,
+                            3.70D, rad * 0.94F, 2.15F, 225.0F, 30.0F, 9.0F);
                 }
             }
         } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
@@ -800,17 +804,15 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 VertexConsumer slashVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
                 if (s1) {
                     float p = (t - 26.5F) / 14.0F;
-                    float rad = enh ? 7.4F : 6.2F;
-                    // Exact FK sweep match: full front-crossing horizontal cleave (+132 -> -47 mcYaw, y=3.00)
+                    float rad = enh ? 9.0F : 7.4F;
                     GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 125.0F - GenshinVfxHelper.easeOutExpo(p) * 172.0F,
-                            3.00D, rad, 2.15F, 155.0F, 6.0F, 3.0F);
+                            3.00D, rad, 2.65F, 175.0F, 6.0F, 3.0F);
                 }
                 if (s2) {
                     float p = (t - 54.5F) / 16.0F;
-                    float rad = enh ? 8.4F : 7.0F;
-                    // Exact FK overhead cleave match: high overhead to floor (-20 -> -26 mcYaw, y=3.40, +78 deg tiltDeg)
+                    float rad = enh ? 10.2F : 8.5F;
                     GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 2.0F - GenshinVfxHelper.easeOutExpo(p) * 28.0F,
-                            3.40D, rad, 2.55F, 175.0F, 78.0F, 8.0F);
+                            3.40D, rad, 3.05F, 190.0F, 78.0F, 8.0F);
                 }
             }
         }
@@ -824,7 +826,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 || (st == HydroTulpaEntity.STATE_DIVE_TELEPORT && ((t >= 2.0F && t <= 16.0F) || (t >= 24.0F && t <= 39.0F)))
                 || (st == HydroTulpaEntity.STATE_FIST_STRIKE && t >= 26.0F && t <= 42.0F)
                 || (st == HydroTulpaEntity.STATE_SPEAR_TOSS && t >= 37.0F && t <= 48.0F)
-                || (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && ((t >= 39.0F && t <= 51.0F) || (t >= 61.0F && t <= 73.0F) || (t >= 86.0F && t <= 106.0F)))
+                || (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && ((t >= 39.0F && t <= 51.0F) || (t >= 61.0F && t <= 73.0F) || (t >= 86.0F && t <= 108.0F)))
                 || (st == HydroTulpaEntity.STATE_SWORD_COMBO && t >= 55.0F && t <= 72.0F)
                 || (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE && ((t >= 24.0F && t <= 38.0F) || (t >= 86.0F && t <= 106.0F)))
                 || (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA && t >= 50.0F && t <= 68.0F)
@@ -857,22 +859,26 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
                 if (t >= 39.0F && t <= 51.0F) {
                     float p = (t - 39.0F) / 12.0F;
-                    float rad = enh ? 5.8F : 4.8F;
+                    float rad = enh ? 7.6F : 6.2F;
                     GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.10D, 0.0D,
-                            rad * (0.45F + 0.35F * p), rad * (0.65F + 0.35F * p), 0.75F * (1.0F - p), 3.0F, p * 0.4F,
-                            70, 215, 255, (int) ((1.0F - p) * 200.0F), 25);
+                            rad * (0.45F + 0.38F * p), rad * (0.68F + 0.38F * p), 1.05F * (1.0F - p), 3.0F, p * 0.4F,
+                            70, 215, 255, (int) ((1.0F - p) * 220.0F), 30);
                 }
                 if (t >= 61.0F && t <= 73.0F) {
                     float p = (t - 61.0F) / 12.0F;
-                    float rad = enh ? 6.2F : 5.2F;
+                    float rad = enh ? 8.2F : 6.8F;
                     GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.10D, 0.0D,
-                            rad * (0.45F + 0.35F * p), rad * (0.65F + 0.35F * p), 0.90F * (1.0F - p), 3.0F, -p * 0.4F,
-                            110, 232, 255, (int) ((1.0F - p) * 220.0F), 30);
+                            rad * (0.45F + 0.38F * p), rad * (0.68F + 0.38F * p), 1.25F * (1.0F - p), 3.0F, -p * 0.4F,
+                            110, 232, 255, (int) ((1.0F - p) * 235.0F), 35);
                 }
-                if (t >= 86.0F && t <= 106.0F) {
+                if (t >= 86.0F && t <= 108.0F) {
                     Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
-                    float slamR = enh ? 6.6F : 5.2F;
-                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, 0.0D, rel.z, slamR, enh ? 5.2F : 4.2F, (t - 86.0F) / 20.0F);
+                    float p = (t - 86.0F) / 22.0F;
+                    float slamR = enh ? 8.0F : 6.4F;
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, 0.0D, rel.z, slamR, enh ? 6.2F : 4.8F, p);
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, rel.x, 0.12D, rel.z,
+                            slamR * (0.35F + 0.55F * p), slamR * (0.55F + 0.60F * p), (enh ? 2.4F : 1.9F) * (1.0F - p),
+                            4.0F, p * 0.35F, 155, 240, 255, (int) ((1.0F - p) * 225.0F), 25);
                 }
             } else if (st == HydroTulpaEntity.STATE_SWORD_COMBO) {
                 float p = (t - 55.0F) / 17.0F;

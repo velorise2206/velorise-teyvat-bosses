@@ -39,7 +39,7 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         boolean enh = entity.isEnhanced();
         // Exact 1:1 scale parity with held spear in HydroTulpaRenderer (renderScale 2.0 * 1.06)
-        float s = (enh ? 1.35F : 1.0F) * 2.12F;
+        float s = (enh ? 1.32F : 1.0F) * 2.15F;
         float alpha = 1.0F;
         int stuckTicks = entity.getStuckTicks();
 
