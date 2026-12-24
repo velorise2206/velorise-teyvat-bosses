@@ -35,8 +35,11 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Genshin-accurate Anemo Hypostasis (Beth) World Boss.
@@ -73,6 +76,9 @@ public class AnemoHypostasisEntity extends Monster {
     public static final int ANIM_VACUUM_IMPLOSION = 9;
     public static final int ANIM_REVIVAL          = 10;
     public static final int ANIM_DEATH            = 11;
+    public static final int ANIM_PALM_SLAM        = 12;
+    public static final int ANIM_SCISSOR_SNAP     = 13;
+    public static final int ANIM_CYCLONE_DRILL    = 14;
 
     private static final EntityDataAccessor<Integer> DATA_BOSS_STATE =
             SynchedEntityData.defineId(AnemoHypostasisEntity.class, EntityDataSerializers.INT);
@@ -106,6 +112,9 @@ public class AnemoHypostasisEntity extends Monster {
     private int noTargetTicks = 0;
     private int attackCooldown = 30;
     private int lastAttackAnim = -1;
+    private int prevAttackAnim = -1;
+    private Vec3 drillDir = Vec3.ZERO;
+    private final Set<UUID> drillHitTargets = new HashSet<>();
     private int attacksSinceTornado = 0;
     private boolean phase2Announced = false;
     private boolean revivalUsed = false;
@@ -185,6 +194,9 @@ public class AnemoHypostasisEntity extends Monster {
             case ANIM_VACUUM_IMPLOSION -> "vacuum_implosion";
             case ANIM_REVIVAL -> "revival";
             case ANIM_DEATH -> "death";
+            case ANIM_PALM_SLAM -> "palm_slam";
+            case ANIM_SCISSOR_SNAP -> "scissor_snap";
+            case ANIM_CYCLONE_DRILL -> "cyclone_drill";
             default -> "idle";
         };
     }
@@ -476,7 +488,9 @@ public class AnemoHypostasisEntity extends Monster {
         noTargetTicks = 0;
         returnHelper.recordTargetPos(nearest.position());
         setTarget(nearest);
-        faceTarget(nearest);
+        if (shouldTrackTargetYaw()) {
+            faceTarget(nearest);
+        }
 
         if (!phase2Announced && st == STATE_COMBAT && isPhase2()) {
             phase2Announced = true;
@@ -558,6 +572,15 @@ public class AnemoHypostasisEntity extends Monster {
         }
     }
 
+    private boolean shouldTrackTargetYaw() {
+        if (getBossState() != STATE_COMBAT) return true;
+        int anim = getAnimId();
+        if (anim == ANIM_PALM_SLAM && stateTick >= 18 && stateTick <= 56) return false;
+        if (anim == ANIM_SCISSOR_SNAP && ((stateTick >= 26 && stateTick <= 42) || (stateTick >= 54 && stateTick <= 66))) return false;
+        if (anim == ANIM_CYCLONE_DRILL && stateTick >= 20 && stateTick <= 52) return false;
+        return true;
+    }
+
     private void faceTarget(LivingEntity target) {
         double dx = target.getX() - getX();
         double dz = target.getZ() - getZ();
@@ -604,36 +627,66 @@ public class AnemoHypostasisEntity extends Monster {
             case ANIM_TORNADO_STORM -> tickTornadoStorm(sl);
             case ANIM_CLAP_SLAM -> tickClapSlam(sl, target);
             case ANIM_VACUUM_IMPLOSION -> tickVacuumImplosion(sl);
+            case ANIM_PALM_SLAM -> tickPalmSlam(sl, target);
+            case ANIM_SCISSOR_SNAP -> tickScissorSnap(sl, target);
+            case ANIM_CYCLONE_DRILL -> tickCycloneDrill(sl, target);
             default -> transitionTo(STATE_COMBAT, ANIM_IDLE);
         }
     }
 
+    private Vec3 clampArenaPos(Vec3 pos, double maxRadius) {
+        double dx = pos.x - arenaCenter.x;
+        double dz = pos.z - arenaCenter.z;
+        double h = Math.hypot(dx, dz);
+        if (h > maxRadius && h > 1.0E-4D) {
+            double sc = maxRadius / h;
+            return new Vec3(arenaCenter.x + dx * sc, arenaCenter.y, arenaCenter.z + dz * sc);
+        }
+        return new Vec3(pos.x, arenaCenter.y, pos.z);
+    }
+
     private void chooseNextAttack(ServerLevel sl, LivingEntity target) {
         attacksSinceTornado++;
+        double dist = distanceTo(target);
         int chosen;
-        if (attacksSinceTornado >= (isPhase2() ? 3 : 4)) {
+        if (attacksSinceTornado >= (isPhase2() ? 4 : 5)) {
             chosen = ANIM_TORNADO_STORM;
             attacksSinceTornado = 0;
         } else {
-            int[] pool = {ANIM_BUTTERFLY_SWEEP, ANIM_MISSILE_CIRCLE, ANIM_PILLAR_ERUPTION, ANIM_CLAP_SLAM, ANIM_VACUUM_IMPLOSION};
+            int[] pool = dist <= 9.0D
+                    ? new int[]{ANIM_PALM_SLAM, ANIM_SCISSOR_SNAP, ANIM_CLAP_SLAM, ANIM_VACUUM_IMPLOSION, ANIM_PILLAR_ERUPTION, ANIM_BUTTERFLY_SWEEP}
+                    : new int[]{ANIM_CYCLONE_DRILL, ANIM_PALM_SLAM, ANIM_SCISSOR_SNAP, ANIM_BUTTERFLY_SWEEP, ANIM_MISSILE_CIRCLE, ANIM_PILLAR_ERUPTION};
             int[] alt = new int[pool.length];
             int altCount = 0;
             for (int cand : pool) {
-                if (cand != lastAttackAnim) {
+                if (cand != lastAttackAnim && cand != prevAttackAnim) {
                     alt[altCount++] = cand;
+                }
+            }
+            if (altCount == 0) {
+                for (int cand : pool) {
+                    if (cand != lastAttackAnim) {
+                        alt[altCount++] = cand;
+                    }
                 }
             }
             chosen = altCount > 0 ? alt[random.nextInt(altCount)] : pool[random.nextInt(pool.length)];
         }
+        prevAttackAnim = lastAttackAnim;
         lastAttackAnim = chosen;
 
         if (chosen == ANIM_TORNADO_STORM || chosen == ANIM_VACUUM_IMPLOSION) {
             moveTarget = arenaCenter;
-        } else if (chosen == ANIM_CLAP_SLAM) {
-            // Glide close to target for the iconic box clap!
-            Vec3 toTarget = target.position().subtract(arenaCenter);
-            if (toTarget.length() > 13.0D) toTarget = toTarget.normalize().scale(13.0D);
-            moveTarget = arenaCenter.add(toTarget.x, 0.0D, toTarget.z);
+        } else if (chosen == ANIM_CLAP_SLAM || chosen == ANIM_PALM_SLAM) {
+            moveTarget = clampArenaPos(target.position(), 14.0D);
+        } else if (chosen == ANIM_SCISSOR_SNAP) {
+            Vec3 fromTarget = position().subtract(target.position());
+            Vec3 horiz = new Vec3(fromTarget.x, 0.0D, fromTarget.z);
+            Vec3 dir = horiz.lengthSqr() > 1.0E-4D ? horiz.normalize() : Vec3.directionFromRotation(0.0F, yBodyRot).scale(-1.0D);
+            moveTarget = clampArenaPos(target.position().add(dir.scale(5.0D)), 14.0D);
+        } else if (chosen == ANIM_CYCLONE_DRILL) {
+            moveTarget = null;
+            drillHitTargets.clear();
         }
 
         transitionTo(STATE_COMBAT, chosen);
@@ -797,6 +850,197 @@ public class AnemoHypostasisEntity extends Monster {
         }
         if (stateTick >= 130) {
             pendingRecallOrbs = 0;
+            transitionTo(STATE_VULNERABLE, ANIM_VULNERABLE);
+        }
+    }
+
+
+    // Attack 7: Giant Wind Palm Slam (4.4s = 88 ticks; overhead hover -> slam at t=36 -> P2 outer ring at t=50)
+    private void tickPalmSlam(ServerLevel sl, LivingEntity target) {
+        boolean p2 = isPhase2();
+        if (stateTick >= 1 && stateTick <= 17) {
+            double hDist = Math.hypot(target.getX() - getX(), target.getZ() - getZ());
+            if (hDist > 1.8D) {
+                moveTarget = clampArenaPos(target.position(), 14.0D);
+            } else {
+                moveTarget = null;
+            }
+        }
+        if (stateTick == 18) {
+            moveTarget = null;
+            setTelegraph(new Vec3(getX(), arenaCenter.y, getZ()));
+            sl.playSound(null, getX(), arenaCenter.y + 0.5D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.25F, 1.25F);
+        }
+        if (stateTick == 36) {
+            entityData.set(DATA_TELEGRAPH_ACTIVE, false);
+            Vec3 center = new Vec3(getX(), arenaCenter.y, getZ());
+            double r = p2 ? 6.0D : 5.2D;
+            sl.playSound(null, center.x, center.y + 0.8D, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.45F, 0.78F);
+            sl.playSound(null, center.x, center.y + 0.8D, center.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.65F, 0.72F);
+            sl.playSound(null, center.x, center.y + 0.4D, center.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.70F, 0.65F);
+            sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, center.x, center.y + 0.9D, center.z, 4, 1.4D, 0.5D, 1.4D, 0.0D);
+            sl.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 0.8D, center.z, 48, r * 0.52D, 0.6D, r * 0.52D, 0.20D);
+            sl.sendParticles(ParticleTypes.CLOUD, center.x, center.y + 0.4D, center.z, 28, r * 0.45D, 0.25D, r * 0.45D, 0.16D);
+
+            AABB blast = new AABB(center.x - r, center.y - 0.5D, center.z - r, center.x + r, center.y + 4.5D, center.z + r);
+            float dmg = p2 ? 34.0F : 28.0F;
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, blast, this::isValidCombatTarget)) {
+                double h = Math.hypot(p.getX() - center.x, p.getZ() - center.z);
+                if (h <= r) {
+                    StavesElementBridge.dealElementalDamage(p, this, "ANEMO", dmg, 1.5F, true, 0.35F);
+                    Vec3 diff = new Vec3(p.getX() - center.x, 0.0D, p.getZ() - center.z);
+                    Vec3 push = (diff.lengthSqr() > 1.0E-4D ? diff.normalize() : Vec3.directionFromRotation(0.0F, yBodyRot)).scale(1.15D);
+                    BossPhysicsHelper.applyKnockbackImpulse(p, push.x, 0.52D, push.z, true);
+                }
+            }
+        }
+        if (p2 && stateTick == 50) {
+            Vec3 center = new Vec3(getX(), arenaCenter.y, getZ());
+            double rIn = 4.0D;
+            double rOut = 8.8D;
+            sl.playSound(null, center.x, center.y + 0.8D, center.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.45F, 0.92F);
+            sl.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 0.6D, center.z, 36, rOut * 0.6D, 0.4D, rOut * 0.6D, 0.16D);
+            AABB outer = new AABB(center.x - rOut, center.y - 0.5D, center.z - rOut, center.x + rOut, center.y + 3.8D, center.z + rOut);
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, outer, this::isValidCombatTarget)) {
+                double h = Math.hypot(p.getX() - center.x, p.getZ() - center.z);
+                if (h >= rIn && h <= rOut) {
+                    StavesElementBridge.dealElementalDamage(p, this, "ANEMO", 18.0F, 1.0F, false, 0.30F);
+                    Vec3 push = new Vec3(p.getX() - center.x, 0.0D, p.getZ() - center.z).normalize().scale(0.85D);
+                    BossPhysicsHelper.applyKnockbackImpulse(p, push.x, 0.42D, push.z, true);
+                }
+            }
+        }
+        if (stateTick >= 88) {
+            transitionTo(STATE_VULNERABLE, ANIM_VULNERABLE);
+        }
+    }
+
+    // Attack 8: Twin X-Shear Scissor Snap (4.6s = 92 ticks; double-snip at t=34 & t=60)
+    private void tickScissorSnap(ServerLevel sl, LivingEntity target) {
+        boolean p2 = isPhase2();
+        if (stateTick >= 1 && stateTick <= 19) {
+            Vec3 fromTarget = position().subtract(target.position());
+            Vec3 horiz = new Vec3(fromTarget.x, 0.0D, fromTarget.z);
+            Vec3 dir = horiz.lengthSqr() > 1.0E-4D ? horiz.normalize() : Vec3.directionFromRotation(0.0F, yBodyRot).scale(-1.0D);
+            moveTarget = clampArenaPos(target.position().add(dir.scale(5.2D)), 14.0D);
+        }
+        if (stateTick == 20 || stateTick == 48) {
+            moveTarget = null;
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+            setTelegraph(new Vec3(getX() + fwd.x * 4.5D, arenaCenter.y, getZ() + fwd.z * 4.5D));
+            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.3F, stateTick == 20 ? 1.15F : 1.32F);
+            sl.playSound(null, telegraphPos.x, telegraphPos.y + 0.5D, telegraphPos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.1F, 1.45F);
+        }
+        if (stateTick == 34 || stateTick == 60) {
+            boolean second = (stateTick == 60);
+            entityData.set(DATA_TELEGRAPH_ACTIVE, false);
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+            Vec3 strikePos = new Vec3(telegraphPos.x, arenaCenter.y, telegraphPos.z);
+
+            sl.playSound(null, strikePos.x, strikePos.y + 1.8D, strikePos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.55F, second ? 1.02F : 1.15F);
+            sl.playSound(null, strikePos.x, strikePos.y + 1.8D, strikePos.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.75F, second ? 1.55F : 1.70F);
+            sl.playSound(null, strikePos.x, strikePos.y + 1.8D, strikePos.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.35F, 1.05F);
+            sl.sendParticles(ParticleTypes.END_ROD, strikePos.x, strikePos.y + 2.0D, strikePos.z, 34, 2.2D, 1.0D, 2.2D, 0.16D);
+            sl.sendParticles(ParticleTypes.CLOUD, strikePos.x, strikePos.y + 1.8D, strikePos.z, 18, 1.8D, 0.6D, 1.8D, 0.12D);
+
+            double hitR = p2 ? 5.2D : 4.6D;
+            double coneR = 8.2D;
+            double cosHalf = Math.cos(Math.toRadians(57.5D));
+            float dmg = p2 ? 29.0F : 24.0F;
+            AABB box = getBoundingBox().inflate(coneR + 1.0D, 4.0D, coneR + 1.0D);
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, box, this::isValidCombatTarget)) {
+                if (p.getY() < arenaCenter.y - 1.0D || p.getY() > arenaCenter.y + 4.8D) continue;
+                boolean inCircle = Math.hypot(p.getX() - strikePos.x, p.getZ() - strikePos.z) <= hitR;
+                Vec3 to = new Vec3(p.getX() - getX(), 0.0D, p.getZ() - getZ());
+                double h = to.length();
+                boolean inCone = h <= coneR && (h < 1.2D || (to.x / h) * fwd.x + (to.z / h) * fwd.z >= cosHalf);
+                if (inCircle || inCone) {
+                    StavesElementBridge.dealElementalDamage(p, this, "ANEMO", dmg, 1.2F, true, 0.32F);
+                    Vec3 push = (h > 1.0E-4D ? to.scale(1.0D / h) : fwd).scale(0.95D);
+                    BossPhysicsHelper.applyKnockbackImpulse(p, push.x, 0.40D, push.z, true);
+                }
+            }
+
+            Vec3 origin = position().add(0.0D, 2.2D, 0.0D);
+            double spd = p2 ? 1.32D : 1.15D;
+            float projDmg = p2 ? 13.0F : 11.0F;
+            AnemoMissileProjectile.launch(sl, this, origin, fwd.scale(spd), projDmg, AnemoMissileProjectile.KIND_WIND_BLADE);
+            if (p2 && second) {
+                float sideRad = (float) Math.toRadians(15.0D);
+                AnemoMissileProjectile.launch(sl, this, origin, fwd.yRot(sideRad).scale(spd), projDmg * 0.9F, AnemoMissileProjectile.KIND_WIND_BLADE);
+                AnemoMissileProjectile.launch(sl, this, origin, fwd.yRot(-sideRad).scale(spd), projDmg * 0.9F, AnemoMissileProjectile.KIND_WIND_BLADE);
+            }
+        }
+        if (stateTick >= 92) {
+            transitionTo(STATE_VULNERABLE, ANIM_VULNERABLE);
+        }
+    }
+
+    // Attack 9: Cyclone Vortex Drill Dash (4.0s = 80 ticks; charge t=26..44 -> brake nova at t=44)
+    private void tickCycloneDrill(ServerLevel sl, LivingEntity target) {
+        boolean p2 = isPhase2();
+        if (stateTick >= 10 && stateTick <= 20) {
+            Vec3 to = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+            drillDir = to.lengthSqr() > 1.0E-4D ? to.normalize() : Vec3.directionFromRotation(0.0F, this.yBodyRot);
+            Vec3 endPos = clampArenaPos(position().add(drillDir.scale(15.0D)), 16.0D);
+            setTelegraph(endPos);
+            if (stateTick == 10 || stateTick == 15) {
+                sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BREEZE_INHALE, SoundSource.HOSTILE, 1.25F, stateTick == 10 ? 0.95F : 1.35F);
+            }
+            if (stateTick == 20) {
+                drillHitTargets.clear();
+            }
+        }
+        if (stateTick >= 26 && stateTick <= 44) {
+            if (drillDir.lengthSqr() < 1.0E-4D) {
+                drillDir = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+            }
+            double nx = getX() + drillDir.x * 0.88D;
+            double nz = getZ() + drillDir.z * 0.88D;
+            if (Math.hypot(nx - arenaCenter.x, nz - arenaCenter.z) <= 17.5D) {
+                setPos(nx, arenaCenter.y, nz);
+            }
+            if (stateTick % 4 == 0) {
+                sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BREEZE_WHIRL, SoundSource.HOSTILE, 1.35F, 1.15F);
+            }
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2.0D, getZ(), 6, 1.1D, 1.0D, 1.1D, 0.08D);
+            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.8D, getZ(), 5, 1.0D, 0.8D, 1.0D, 0.06D);
+
+            float dashDmg = p2 ? 28.0F : 23.0F;
+            Vec3 side = new Vec3(-drillDir.z, 0.0D, drillDir.x);
+            AABB sweep = getBoundingBox().inflate(3.4D, 2.5D, 3.4D);
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, sweep, this::isValidCombatTarget)) {
+                if (drillHitTargets.contains(p.getUUID())) continue;
+                if (Math.hypot(p.getX() - getX(), p.getZ() - getZ()) <= 3.4D) {
+                    drillHitTargets.add(p.getUUID());
+                    StavesElementBridge.dealElementalDamage(p, this, "ANEMO", dashDmg, 1.3F, true, 0.34F);
+                    double sign = ((p.getX() - getX()) * side.x + (p.getZ() - getZ()) * side.z) >= 0.0D ? 1.0D : -1.0D;
+                    Vec3 fling = drillDir.scale(0.65D).add(side.scale(sign * 0.90D));
+                    BossPhysicsHelper.applyKnockbackImpulse(p, fling.x, 0.48D, fling.z, true);
+                }
+            }
+        }
+        if (stateTick == 44) {
+            entityData.set(DATA_TELEGRAPH_ACTIVE, false);
+            double novaR = p2 ? 6.2D : 4.5D;
+            sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.65F, 0.82F);
+            sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.25F, 1.05F);
+            sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, getX(), getY() + 1.6D, getZ(), 4, 1.6D, 0.8D, 1.6D, 0.0D);
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.6D, getZ(), 40, novaR * 0.55D, 0.9D, novaR * 0.55D, 0.20D);
+            float novaDmg = p2 ? 22.0F : 16.0F;
+            AABB blast = new AABB(getX() - novaR, arenaCenter.y - 0.8D, getZ() - novaR, getX() + novaR, arenaCenter.y + 4.5D, getZ() + novaR);
+            for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, blast, this::isValidCombatTarget)) {
+                if (Math.hypot(p.getX() - getX(), p.getZ() - getZ()) <= novaR) {
+                    float applied = drillHitTargets.contains(p.getUUID()) ? 12.0F : novaDmg;
+                    StavesElementBridge.dealElementalDamage(p, this, "ANEMO", applied, 1.0F, false, 0.30F);
+                    Vec3 diff = new Vec3(p.getX() - getX(), 0.0D, p.getZ() - getZ());
+                    Vec3 push = (diff.lengthSqr() > 1.0E-4D ? diff.normalize() : drillDir).scale(1.10D);
+                    BossPhysicsHelper.applyKnockbackImpulse(p, push.x, 0.45D, push.z, true);
+                }
+            }
+        }
+        if (stateTick >= 80) {
+            drillHitTargets.clear();
             transitionTo(STATE_VULNERABLE, ANIM_VULNERABLE);
         }
     }

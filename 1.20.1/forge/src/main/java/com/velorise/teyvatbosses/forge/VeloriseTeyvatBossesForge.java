@@ -536,11 +536,11 @@ public class VeloriseTeyvatBossesForge {
     public static final RegistryObject<Item> MUSIC_DISC_CRYO_REGISVINE =
             ITEMS.register("music_disc_cryo_regisvine", () -> new TeyvatMusicDiscItem(14, SOUND_CRYO_THEME, 3350, "cryo_regisvine_theme"));
     public static final RegistryObject<Item> MUSIC_DISC_ANEMO_HYPOSTASIS =
-            ITEMS.register("music_disc_anemo_hypostasis", () -> new TeyvatMusicDiscItem(15, SOUND_ANEMO_THEME, 2860, "anemo_hypostasis_theme"));
+            ITEMS.register("music_disc_anemo_hypostasis", () -> new TeyvatMusicDiscItem(15, SOUND_ANEMO_THEME, 2700, "anemo_hypostasis_theme"));
     public static final RegistryObject<Item> MUSIC_DISC_RUIN_GUARD =
             ITEMS.register("music_disc_ruin_guard", () -> new TeyvatMusicDiscItem(13, SOUND_RUIN_GUARD_THEME, 2914, "ruin_guard_theme"));
     public static final RegistryObject<Item> MUSIC_DISC_GOLDFLAME_QUCUSAUR =
-            ITEMS.register("music_disc_goldflame_qucusaur", () -> new TeyvatMusicDiscItem(14, SOUND_GOLDFLAME_QUCUSAUR_THEME, 2904, "goldflame_qucusaur_theme"));
+            ITEMS.register("music_disc_goldflame_qucusaur", () -> new TeyvatMusicDiscItem(14, SOUND_GOLDFLAME_QUCUSAUR_THEME, 2773, "goldflame_qucusaur_theme"));
     public static final RegistryObject<Item> MUSIC_DISC_JADEPLUME_TERRORSHROOM =
             ITEMS.register("music_disc_jadeplume_terrorshroom", () -> new TeyvatMusicDiscItem(15, SOUND_JADEPLUME_TERRORSHROOM_THEME, 3044, "jadeplume_terrorshroom_theme"));
     public static final RegistryObject<Item> MUSIC_DISC_THUNDER_MANIFESTATION =
