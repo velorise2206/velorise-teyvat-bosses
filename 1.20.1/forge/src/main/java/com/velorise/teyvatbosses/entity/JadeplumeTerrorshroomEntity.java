@@ -79,6 +79,15 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public static final String BOSS_ID = "jadeplume_terrorshroom";
     private static final double ARENA_LEASH_RADIUS = 24.0D;
     private static final double AGGRO_RANGE        = 28.0D;
+    private static final int CHARGE_AIM1_END       = 24;
+    private static final int CHARGE_RUN1_END       = 58;
+    private static final int CHARGE_PASS1_END      = 66;
+    private static final int CHARGE_AIM2_END       = 90;
+    private static final int CHARGE_RUN2_END       = 124;
+    private static final int CHARGE_PASS2_END      = 132;
+    private static final int CHARGE_AIM3_END       = 156;
+    private static final int CHARGE_RUN3_END       = 190;
+    private static final int CHARGE_PASS3_END      = 198;
     private static boolean stavesAuraHooked = false;
 
     private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
@@ -121,6 +130,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private DamageSource lastDeathCause = null;
     private float lockedAttackYaw = 0.0F;
     private Vec3 chargeDir = Vec3.ZERO;
+    private int chargeStuckTicks = 0;
 
     public JadeplumeTerrorshroomEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -231,6 +241,15 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public float getSyncedTelegraphYaw() { return entityData.get(DATA_TELEGRAPH_YAW); }
     public int getAnimEpoch() { return entityData.get(DATA_ANIM_EPOCH); }
 
+    public boolean isActivelyCharging() {
+        if (getAnimState() != STATE_FURIOUS_CHARGE) return false;
+        int t = getStateTicks();
+        boolean isFury = (getElementalState() == ELEMENTAL_ACTIVATED);
+        return (t > CHARGE_AIM1_END && t <= CHARGE_RUN1_END)
+                || (isFury && ((t > CHARGE_AIM2_END && t <= CHARGE_RUN2_END)
+                || (t > CHARGE_AIM3_END && t <= CHARGE_RUN3_END)));
+    }
+
     public String getActiveAnimationClip() {
         return switch (getAnimState()) {
             case STATE_SPAWN_ROAR           -> "spawn_roar";
@@ -238,7 +257,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             case STATE_BARRAGE              -> "barrage";
             case STATE_VOLATILE_SPORE_CLOUD -> "volatile_spore_cloud";
             case STATE_FEATHER_SPREADING    -> "feather_spreading";
-            case STATE_FURIOUS_CHARGE       -> "furious_charge";
+            case STATE_FURIOUS_CHARGE       -> isActivelyCharging() ? "furious_charge" : "idle";
             case STATE_RAPID_PECKS          -> "rapid_pecks";
             case STATE_PROLIFERATING_SPORES -> "proliferating_spores";
             case STATE_EXHAUSTED_STUN, STATE_SUBDUED -> "exhausted_stun";
@@ -252,6 +271,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         entityData.set(DATA_ANIM_STATE, state);
         entityData.set(DATA_STATE_TICKS, 0);
         entityData.set(DATA_ANIM_EPOCH, entityData.get(DATA_ANIM_EPOCH) + 1);
+        if (state == STATE_FURIOUS_CHARGE) {
+            chargeStuckTicks = 0;
+        }
     }
 
     private void setElementalState(int elem) {
@@ -575,7 +597,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
 
         // Soft arena tether so boss stays inside its Sumeru sanctuary
-        if (arenaHome != null && position().distanceTo(arenaHome) > ARENA_LEASH_RADIUS) {
+        if (st != STATE_FURIOUS_CHARGE && arenaHome != null && position().distanceTo(arenaHome) > ARENA_LEASH_RADIUS) {
             Vec3 pull = arenaHome.subtract(position()).normalize().scale(0.35D);
             setDeltaMovement(pull.x, getDeltaMovement().y, pull.z);
         }
@@ -868,32 +890,75 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // Activated Fury #2: 3-pass raptor charge (196t fury, 72t normal) with wall-deflection & re-aim -> Exhausted Stun
+    // Activated Fury #2: 3-pass raptor charge (198t fury, 66t normal) with single-step physics & clean pass termination -> Exhausted Stun
     private void tickFuriousCharge(ServerLevel sl, LivingEntity target, int ticks) {
-        boolean chargingPass1 = (ticks > 24 && ticks <= 62);
-        boolean chargingPass2 = (currentAttackIsFury && ticks > 84 && ticks <= 122);
-        boolean chargingPass3 = (currentAttackIsFury && ticks > 144 && ticks <= 184);
-        boolean aiming = ticks <= 24
-                || (currentAttackIsFury && ticks >= 63 && ticks <= 84)
-                || (currentAttackIsFury && ticks >= 123 && ticks <= 144);
+        getNavigation().stop();
+        boolean chargingPass1 = (ticks > CHARGE_AIM1_END && ticks <= CHARGE_RUN1_END);
+        boolean chargingPass2 = (currentAttackIsFury && ticks > CHARGE_AIM2_END && ticks <= CHARGE_RUN2_END);
+        boolean chargingPass3 = (currentAttackIsFury && ticks > CHARGE_AIM3_END && ticks <= CHARGE_RUN3_END);
+        boolean aiming = (ticks <= CHARGE_AIM1_END)
+                || (currentAttackIsFury && ticks > CHARGE_PASS1_END && ticks <= CHARGE_AIM2_END)
+                || (currentAttackIsFury && ticks > CHARGE_PASS2_END && ticks <= CHARGE_AIM3_END);
+        boolean braking = (ticks > CHARGE_RUN1_END && ticks <= CHARGE_PASS1_END)
+                || (currentAttackIsFury && ticks > CHARGE_RUN2_END && ticks <= CHARGE_PASS2_END)
+                || (currentAttackIsFury && ticks > CHARGE_RUN3_END && ticks <= CHARGE_PASS3_END);
+
         if (aiming) {
-            faceTarget(target, 22.0F);
-            lockTelegraph(position(), getYRot());
-            Vec3 lead = target.position().add(target.getDeltaMovement().multiply(8.0D, 0.0D, 8.0D));
-            chargeDir = new Vec3(lead.x - getX(), 0.0D, lead.z - getZ());
-            if (chargeDir.lengthSqr() > 0.01D) chargeDir = chargeDir.normalize();
-            if (ticks == 20 || ticks == 78 || ticks == 138) {
+            chargeStuckTicks = 0;
+            Vec3 dm = getDeltaMovement();
+            setDeltaMovement(dm.x * 0.40D, dm.y, dm.z * 0.40D);
+            double dx = target.getX() - getX();
+            double dz = target.getZ() - getZ();
+            if (dx * dx + dz * dz > 0.04D) {
+                float desiredYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
+                float nextYaw = Mth.approachDegrees(getYRot(), desiredYaw, 18.0F);
+                setYRot(nextYaw);
+                yBodyRot = nextYaw;
+                yHeadRot = nextYaw;
+                yawAngularVel = 0.0F;
+            }
+            Vec3 lead = target.position().add(target.getDeltaMovement().multiply(3.0D, 0.0D, 3.0D));
+            Vec3 rawDir = new Vec3(lead.x - getX(), 0.0D, lead.z - getZ());
+            chargeDir = rawDir.lengthSqr() > 0.01D ? rawDir.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
+            float dirYaw = (float) (Math.toDegrees(Math.atan2(chargeDir.z, chargeDir.x)) - 90.0D);
+            lockTelegraph(position(), dirYaw);
+            if (ticks == 20 || ticks == 86 || ticks == 152) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.35F, 1.3F);
             }
         } else if (chargingPass1 || chargingPass2 || chargingPass3) {
-            double spd = currentAttackIsFury ? 0.84D : 0.78D;
-            setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
-            move(MoverType.SELF, getDeltaMovement());
-            if (this.horizontalCollision) {
-                // Deflect cleanly toward player when hitting an obstacle instead of grinding against walls
-                Vec3 rebound = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
-                if (rebound.lengthSqr() > 0.01D) chargeDir = rebound.normalize();
+            if (chargeDir.lengthSqr() < 0.01D) {
+                chargeDir = Vec3.directionFromRotation(0.0F, getYRot());
             }
+            float dirYaw = (float) (Math.toDegrees(Math.atan2(chargeDir.z, chargeDir.x)) - 90.0D);
+            float nextYaw = Mth.approachDegrees(getYRot(), dirYaw, 28.0F);
+            setYRot(nextYaw);
+            yBodyRot = nextYaw;
+            yHeadRot = nextYaw;
+            yawAngularVel = 0.0F;
+
+            double spd = currentAttackIsFury ? 0.62D : 0.56D;
+            setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
+
+            double moved = Math.hypot(getX() - xo, getZ() - zo);
+            if (this.horizontalCollision || moved < 0.14D) {
+                chargeStuckTicks++;
+            } else {
+                chargeStuckTicks = 0;
+            }
+            boolean outOfArena = arenaHome != null
+                    && position().distanceTo(arenaHome) > ARENA_LEASH_RADIUS - 1.5D
+                    && chargeDir.dot(position().subtract(arenaHome)) > 0.0D;
+            if (chargeStuckTicks >= 4 || outOfArena) {
+                chargeStuckTicks = 0;
+                setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.35F, 0.80F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.90F, 0.82F);
+                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.35D, getZ(), 8, 0.6D, 0.2D, 0.6D, 0.04D);
+                int runEnd = chargingPass1 ? CHARGE_RUN1_END : (chargingPass2 ? CHARGE_RUN2_END : CHARGE_RUN3_END);
+                entityData.set(DATA_STATE_TICKS, runEnd);
+                return;
+            }
+
             if (ticks % 5 == 0) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.35F, 0.92F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.65F, 0.95F);
@@ -903,9 +968,17 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             if (ticks % 4 == 0) {
                 dealCircleDamage(sl, position(), 3.4D, 15.0F, 1.7D, false);
             }
+        } else if (braking) {
+            Vec3 dm = getDeltaMovement();
+            setDeltaMovement(dm.x * 0.45D, dm.y, dm.z * 0.45D);
+            if (ticks % 3 == 0) {
+                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.25D, getZ(), 3, 0.5D, 0.1D, 0.5D, 0.03D);
+            }
         }
-        int endTick = currentAttackIsFury ? 196 : 72;
+
+        int endTick = currentAttackIsFury ? CHARGE_PASS3_END : CHARGE_PASS1_END;
         if (ticks >= endTick) {
+            chargeStuckTicks = 0;
             if (currentAttackIsFury) {
                 enterExhaustedStun(sl);
             } else {

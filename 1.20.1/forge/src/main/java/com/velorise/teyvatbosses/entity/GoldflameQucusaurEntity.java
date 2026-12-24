@@ -108,6 +108,8 @@ public class GoldflameQucusaurEntity extends Monster {
             SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> DATA_HAS_TARGET =
             SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Integer> DATA_COMBAT_TARGET_ID =
+            SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_BREATH_PITCH =
             SynchedEntityData.defineId(GoldflameQucusaurEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_SMOOTH_YAW =
@@ -243,6 +245,7 @@ public class GoldflameQucusaurEntity extends Monster {
         this.entityData.define(DATA_TELE_Z, 0.0F);
         this.entityData.define(DATA_TELE_YAW, 0.0F);
         this.entityData.define(DATA_HAS_TARGET, false);
+        this.entityData.define(DATA_COMBAT_TARGET_ID, -1);
         this.entityData.define(DATA_BREATH_PITCH, 8.0F);
         this.entityData.define(DATA_SMOOTH_YAW, 0.0F);
         this.entityData.define(DATA_ANIM_EPOCH, 0);
@@ -267,6 +270,7 @@ public class GoldflameQucusaurEntity extends Monster {
     public Vec3 getSyncedTelegraphPos() { return new Vec3(entityData.get(DATA_TELE_X), entityData.get(DATA_TELE_Y), entityData.get(DATA_TELE_Z)); }
     public float getSyncedTelegraphYaw() { return entityData.get(DATA_TELE_YAW); }
     public boolean hasCombatTarget() { return entityData.get(DATA_HAS_TARGET); }
+    public int getCombatTargetId() { return entityData.get(DATA_COMBAT_TARGET_ID); }
     public float getSyncedBreathPitch() { return entityData.get(DATA_BREATH_PITCH); }
     private void lockTelegraphHere(float yawDeg) {
         entityData.set(DATA_TELE_X, (float) getX());
@@ -720,6 +724,7 @@ public class GoldflameQucusaurEntity extends Monster {
         LivingEntity target = findCombatTarget(sl);
         setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
+        entityData.set(DATA_COMBAT_TARGET_ID, target != null ? target.getId() : -1);
 
         if (st == STATE_DORMANT) {
             getNavigation().stop();

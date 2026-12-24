@@ -16,6 +16,8 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.client.model.geom.ModelPart;
@@ -366,15 +368,30 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         if (lookAllowed) {
             boolean airborne = entity.isAirborneState();
             double maxRange = airborne ? 64.0D : 48.0D;
-            Player targetPlayer = Minecraft.getInstance().player;
-            if (targetPlayer == null || targetPlayer.isSpectator() || !targetPlayer.isAlive()
-                    || targetPlayer.distanceToSqr(entity) > maxRange * maxRange) {
-                targetPlayer = entity.level().getNearestPlayer(entity, maxRange);
+            LivingEntity lookTarget = null;
+            if (entity.hasCombatTarget()) {
+                int tid = entity.getCombatTargetId();
+                Entity e = (tid >= 0) ? entity.level().getEntity(tid) : null;
+                if (e instanceof LivingEntity le && le.isAlive()
+                        && !(le instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+                    lookTarget = le;
+                }
+            } else {
+                Player local = Minecraft.getInstance().player;
+                if (local != null && !local.isCreative() && !local.isSpectator() && local.isAlive()
+                        && local.distanceToSqr(entity) <= maxRange * maxRange) {
+                    lookTarget = local;
+                } else {
+                    Player nearest = entity.level().getNearestPlayer(entity, maxRange);
+                    if (nearest != null && !nearest.isCreative() && !nearest.isSpectator() && nearest.isAlive()) {
+                        lookTarget = nearest;
+                    }
+                }
             }
-            if (targetPlayer != null && !targetPlayer.isSpectator() && targetPlayer.isAlive()) {
-                double dx = targetPlayer.getX() - entity.getX();
-                double dy = targetPlayer.getEyeY() - (entity.getY() + 4.4D);
-                double dz = targetPlayer.getZ() - entity.getZ();
+            if (lookTarget != null && lookTarget.isAlive()) {
+                double dx = lookTarget.getX() - entity.getX();
+                double dy = lookTarget.getEyeY() - (entity.getY() + 4.4D);
+                double dz = lookTarget.getZ() - entity.getZ();
                 double horiz = Math.max(0.5D, Math.hypot(dx, dz));
                 float aimYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
                 float rawPitch = (float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG);

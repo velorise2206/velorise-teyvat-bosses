@@ -18,7 +18,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 /**
- * Renders the 4-part player-piloted {@link RuinSubmersibleEntity} with an Alex's Caves-style
+ * Renders the 4-part player-piloted {@link RuinSubmersibleEntity} with a Fontaine clockwork
  * panoramic crystal glass canopy dome ({@code sub_cockpit_glass}) rendered via {@link RenderType#entityTranslucent}.
  */
 public class RuinSubmersibleRenderer extends EntityRenderer<RuinSubmersibleEntity> {

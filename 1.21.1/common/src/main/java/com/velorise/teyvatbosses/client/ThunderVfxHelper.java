@@ -84,7 +84,53 @@ public final class ThunderVfxHelper {
         poseStack.popPose();
     }
 
-    /** Dual-layer 3D curved Electro crescent slash ribbon (dark-violet erosion body + white-magenta razor core). */
+    /** Genshin lavender-purple expanding Electro warning cone matching {@link #drawElectroTelegraphCircle}. */
+    public static void drawElectroTelegraphCone(
+            PoseStack poseStack, MultiBufferSource buffer,
+            double x, double y, double z, float yawDeg, float radius, float halfAngleDeg, float progress
+    ) {
+        if (radius <= 0.08F) return;
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxTelegraphColor());
+        poseStack.pushPose();
+        poseStack.translate(x, y + 0.08D, z);
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
+        Matrix4f mat = poseStack.last().pose();
+        int segs = 24;
+        float p = Mth.clamp(progress, 0.0F, 1.0F);
+        float halfRad = halfAngleDeg * Mth.DEG_TO_RAD;
+        float rimW = Mth.clamp(radius * 0.052F, 0.18F, 0.34F);
+        float leadW = Mth.clamp(radius * 0.042F, 0.14F, 0.26F);
+        float rIn = Math.max(0.08F, radius - rimW);
+        float fillR = Math.max(0.25F, radius * p);
+        float leadIn = Math.max(0.08F, fillR - leadW);
+        boolean flash = p >= 0.88F;
+        int rimR = flash ? 255 : 235, rimG = flash ? 225 : 175, rimB = 255, rimA = flash ? 250 : 228;
+        int fillA = flash ? 132 : 90;
+        int leadG = flash ? 240 : 205, leadA = flash ? 248 : 220;
+
+        for (int i = 0; i < segs; i++) {
+            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
+            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
+            float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
+            float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
+            emitRingQuadDS(vc, mat, x0, z0, x1, z1, rIn, radius, 0.010F, rimR, rimG, rimB, rimA);
+            emitRingQuadDS(vc, mat, x0, z0, x1, z1, 0.08F, rIn, 0.000F, 138, 62, 232, 46);
+            emitRingQuadDS(vc, mat, x0, z0, x1, z1, 0.08F, fillR, 0.018F, 188, 102, 255, fillA);
+            emitRingQuadDS(vc, mat, x0, z0, x1, z1, leadIn, fillR, 0.026F, 255, leadG, 255, leadA);
+        }
+        for (float sgn : new float[]{-1.0F, 1.0F}) {
+            float ang = sgn * halfRad;
+            float dx = Mth.sin(ang), dz = -Mth.cos(ang);
+            float nx = -dz * 0.14F, nz = dx * 0.14F;
+            emitQuadDS(vc, mat,
+                    -nx, -nz, nx, nz,
+                    dx * radius + nx, dz * radius + nz, dx * radius - nx, dz * radius - nz,
+                    0.020F, rimR, rimG, rimB, rimA);
+        }
+        poseStack.popPose();
+    }
+
+    /** Multi-layer 3D curved Electro crescent slash ribbon (4x2 erosion body + lavender mid + white-magenta razor core). */
     public static void drawDualLayerElectroSlash(
             PoseStack poseStack, MultiBufferSource buffer,
             float progress, float centerYawDeg, double yOffset,
@@ -92,17 +138,23 @@ public final class ThunderVfxHelper {
     ) {
         if (progress <= 0.0F || progress >= 1.0F) return;
         float env = GenshinVfxHelper.slashEnvelope(progress);
-        int bodyA = Mth.clamp((int) (env * 230.0F), 0, 255);
+        int bodyA = Mth.clamp((int) (env * 245.0F), 0, 255);
+        int midA  = Mth.clamp((int) (env * 235.0F), 0, 255);
         int coreA = Mth.clamp((int) (env * 255.0F), 0, 255);
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
+        VertexConsumer erosionVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
         GenshinVfxHelper.drawTexturedTiltedSlashArc(
-                poseStack, vc, progress, centerYawDeg, yOffset,
+                poseStack, erosionVc, progress, centerYawDeg, yOffset,
                 radius, width, arcDeg, tiltDeg, pitchDeg,
-                2, 2, progress * 0.65F, 148, 62, 245, bodyA);
+                4, 2, progress * 0.55F, 155, 68, 255, bodyA);
         GenshinVfxHelper.drawTexturedTiltedSlashArc(
-                poseStack, vc, progress, centerYawDeg, yOffset + 0.06D,
-                radius * 1.03F, width * 0.44F, arcDeg * 0.92F, tiltDeg, pitchDeg,
-                2, 2, progress * 0.65F, 252, 224, 255, coreA);
+                poseStack, erosionVc, progress, centerYawDeg, yOffset + 0.05D,
+                radius * 1.01F, width * 0.68F, arcDeg * 0.96F, tiltDeg, pitchDeg,
+                4, 2, progress * 0.65F, 225, 160, 255, midA);
+        VertexConsumer ribbonVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_RIBBON_TEX));
+        GenshinVfxHelper.drawTexturedTiltedSlashArc(
+                poseStack, ribbonVc, progress, centerYawDeg, yOffset + 0.09D,
+                radius * 1.03F, width * 0.40F, arcDeg * 0.90F, tiltDeg, pitchDeg,
+                1, 1, progress * 0.70F, 255, 238, 255, coreA);
     }
 
     /** Procedural 3D jagged lightning bolt between two local-space points (purple outer glow + blazing white core). */

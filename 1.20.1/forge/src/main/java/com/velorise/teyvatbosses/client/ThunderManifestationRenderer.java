@@ -357,26 +357,77 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         int st = entity.getAnimState();
         int flickerSeed = entity.tickCount / 2;
 
-        if (st == ThunderManifestationEntity.STATE_SLICING_STORM && stateSec >= 1.56F && stateSec <= 2.48F) {
-            // Dual-layer curved 3D Electro crescent slashes spinning through 2 rapid hits
-            float p1 = Mth.clamp((stateSec - 1.56F) / 0.46F, 0.0F, 1.0F);
-            float p2 = Mth.clamp((stateSec - 1.98F) / 0.48F, 0.0F, 1.0F);
+        if (st == ThunderManifestationEntity.STATE_SLICING_STORM && stateTicks >= 31.0F && stateTicks <= 49.5F) {
+            // Multi-layer curved 3D Electro crescent slashes spinning through 2 rapid hits (lowered to player FOV height)
+            float p1 = Mth.clamp((stateTicks - 31.0F) / 9.5F, 0.0F, 1.0F);
+            float p2 = Mth.clamp((stateTicks - 39.5F) / 10.0F, 0.0F, 1.0F);
             if (p1 > 0.0F && p1 < 1.0F) {
+                float yaw1 = bodyYaw + p1 * 360.0F;
                 ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
-                        p1, bodyYaw + p1 * 360.0F, 3.65D, 6.8F, 1.65F, 240.0F, -24.0F, 6.0F);
+                        p1, yaw1, 2.15D, 7.4F, 2.35F, 250.0F, -20.0F, 6.0F);
+                ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
+                        p1, yaw1 + 14.0F, 1.45D, 6.5F, 1.65F, 230.0F, -14.0F, 4.0F);
+                for (int i = 0; i < 3; i++) {
+                    float ang = (float) Math.toRadians(yaw1 - 75.0F + i * 75.0F);
+                    float ex = -Mth.sin(ang) * 7.2F;
+                    float ez = Mth.cos(ang) * 7.2F;
+                    ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                            ex * 0.25F, 2.1F, ez * 0.25F, ex, 1.25F + i * 0.35F, ez,
+                            0.14F, 0.45F, 5, flickerSeed * 17 + i, 1.0F - p1);
+                }
+            }
+            if (stateTicks >= 34.0F && stateTicks <= 39.0F) {
+                float fp = (stateTicks - 34.0F) / 5.0F;
+                VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+                GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.1D, 0.0D, 3.0F * (1.0F - fp * 0.45F), stateTicks * 18.0F, 252, 220, 255, (int) ((1.0F - fp) * 245));
             }
             if (p2 > 0.0F && p2 < 1.0F) {
+                float yaw2 = bodyYaw + 180.0F + p2 * 360.0F;
                 ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
-                        p2, bodyYaw + 180.0F + p2 * 360.0F, 4.05D, 6.1F, 1.45F, 240.0F, 22.0F, -6.0F);
+                        p2, yaw2, 2.45D, 7.8F, 2.50F, 260.0F, 20.0F, -6.0F);
+                ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
+                        p2, yaw2 - 14.0F, 1.65D, 6.8F, 1.70F, 235.0F, 14.0F, -4.0F);
+                for (int i = 0; i < 3; i++) {
+                    float ang = (float) Math.toRadians(yaw2 - 75.0F + i * 75.0F);
+                    float ex = -Mth.sin(ang) * 7.6F;
+                    float ez = Mth.cos(ang) * 7.6F;
+                    ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                            ex * 0.25F, 2.3F, ez * 0.25F, ex, 1.40F + i * 0.35F, ez,
+                            0.14F, 0.48F, 5, flickerSeed * 23 + i, 1.0F - p2);
+                }
+            }
+            if (stateTicks >= 42.0F && stateTicks <= 47.0F) {
+                float fp = (stateTicks - 42.0F) / 5.0F;
+                VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+                GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.3D, 0.0D, 3.3F * (1.0F - fp * 0.45F), -stateTicks * 18.0F, 252, 220, 255, (int) ((1.0F - fp) * 255));
             }
         } else if ((st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT || st == ThunderManifestationEntity.STATE_WINGSLASH_RIGHT)
-                && stateSec >= 1.00F && stateSec <= 1.52F) {
-            float p = Mth.clamp((stateSec - 1.00F) / 0.52F, 0.0F, 1.0F);
+                && stateTicks >= 18.0F && stateTicks <= 30.0F) {
+            float p = Mth.clamp((stateTicks - 18.0F) / 12.0F, 0.0F, 1.0F);
             boolean isLeft = (st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT);
-            float centerYaw = bodyYaw + (isLeft ? (-55.0F + p * 110.0F) : (55.0F - p * 110.0F));
+            float centerYaw = bodyYaw + (isLeft ? (-60.0F + p * 120.0F) : (60.0F - p * 120.0F));
             float tilt = isLeft ? -18.0F : 18.0F;
             ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
-                    p, centerYaw, 3.75D, 7.2F, 1.75F, 175.0F, tilt, 8.0F);
+                    p, centerYaw, 2.20D, 7.8F, 2.45F, 195.0F, tilt, 8.0F);
+            ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
+                    p, centerYaw, 1.45D, 7.0F, 1.55F, 180.0F, tilt * 0.65F, 6.0F);
+            for (int i = 0; i < 3; i++) {
+                float ang = (float) Math.toRadians(centerYaw - 52.0F + i * 52.0F);
+                float ex = -Mth.sin(ang) * 7.8F;
+                float ez = Mth.cos(ang) * 7.8F;
+                ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                        ex * 0.20F, 2.1F, ez * 0.20F, ex, 1.25F + i * 0.30F, ez,
+                        0.15F, 0.44F, 5, flickerSeed * 29 + i, 1.0F - p);
+            }
+            if (stateTicks >= 21.0F && stateTicks <= 26.0F) {
+                float fp = (stateTicks - 21.0F) / 5.0F;
+                float fAng = (float) Math.toRadians(bodyYaw);
+                VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+                GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc,
+                        -Mth.sin(fAng) * 3.0D, 2.1D, Mth.cos(fAng) * 3.0D,
+                        3.2F * (1.0F - fp * 0.45F), stateTicks * 16.0F,
+                        252, 224, 255, (int) ((1.0F - fp) * 250));
+            }
         } else if (st == ThunderManifestationEntity.STATE_PROBE_ACTIVATE) {
             // Shockwave burst at t=22 + 6 radial jagged lightning arcs
             if (stateTicks >= 20.0F && stateTicks <= 34.0F) {
@@ -393,8 +444,12 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                 }
             }
         } else if (st == ThunderManifestationEntity.STATE_GROUND_REPULSE) {
-            // Fast close-range radial floor repulsion bolts + shockwave at t=12
-            if (stateTicks >= 11.0F && stateTicks <= 23.0F) {
+            // Inward charge ring (t=2..11), then fast close-range radial floor repulsion bolts + shockwave (t=11..23)
+            if (stateTicks >= 2.0F && stateTicks < 11.0F) {
+                float cp = (stateTicks - 2.0F) / 9.0F;
+                float r = Mth.lerp(cp, 4.8F, 1.2F);
+                ThunderVfxHelper.drawElectroSphereShockwave(poseStack, buffer, 1.4D, r * 0.45F, 0.35F + 0.55F * cp);
+            } else if (stateTicks >= 11.0F && stateTicks <= 23.0F) {
                 float p = Mth.clamp((stateTicks - 11.0F) / 12.0F, 0.0F, 1.0F);
                 float r = 1.1F + p * 5.8F;
                 ThunderVfxHelper.drawElectroSphereShockwave(poseStack, buffer, 1.4D, r, 1.0F - p);
@@ -527,6 +582,10 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             ThunderVfxHelper.drawElectroTelegraphCircle(poseStack, buffer, ox, oy, oz, 8.5F, Mth.clamp(ticks / 22.0F, 0.0F, 1.0F), 0.95F);
         } else if (st == ThunderManifestationEntity.STATE_GROUND_REPULSE && ticks <= 12.0F) {
             ThunderVfxHelper.drawElectroTelegraphCircle(poseStack, buffer, ox, oy, oz, 6.5F, Mth.clamp(ticks / 12.0F, 0.0F, 1.0F), 1.0F);
+        } else if (st == ThunderManifestationEntity.STATE_SLICING_STORM && ticks <= 35.0F) {
+            ThunderVfxHelper.drawElectroTelegraphCircle(poseStack, buffer, ox, oy, oz, 7.5F, Mth.clamp(ticks / 35.0F, 0.0F, 1.0F), 0.95F);
+        } else if ((st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT || st == ThunderManifestationEntity.STATE_WINGSLASH_RIGHT) && ticks <= 22.0F) {
+            ThunderVfxHelper.drawElectroTelegraphCone(poseStack, buffer, ox, oy, oz, lockedYaw, 8.0F, 80.0F, Mth.clamp(ticks / 22.0F, 0.0F, 1.0F));
         } else if (st == ThunderManifestationEntity.STATE_HOMING_CAGE_CAST && ticks <= 24.0F) {
             ThunderVfxHelper.drawElectroTelegraphCircle(poseStack, buffer, ox, oy, oz, 2.8F, Mth.clamp(ticks / 24.0F, 0.0F, 1.0F), 1.0F);
         } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB

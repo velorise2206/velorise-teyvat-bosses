@@ -2,6 +2,7 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -10,9 +11,11 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +31,7 @@ import java.util.UUID;
  *   Ticks 63..82: Briefly impaled in the ground while shockwave expands, then dissolves
  */
 public class HydroSkyLanceEntity extends Entity {
+    public static final int TRACK_END_TICK = 40;
     public static final int PLUNGE_START_TICK = 54;
     public static final int IMPACT_TICK = 62;
     public static final int DROP_TICK = IMPACT_TICK;
@@ -41,6 +45,15 @@ public class HydroSkyLanceEntity extends Entity {
 
     @Nullable
     private UUID ownerUuid;
+    @Nullable
+    private UUID targetUuid;
+    private double formationOffX = 0.0D;
+    private double formationOffZ = 0.0D;
+    private double trackSpeed = 0.24D;
+    private double lerpX;
+    private double lerpY;
+    private double lerpZ;
+    private int lerpSteps = 0;
 
     public HydroSkyLanceEntity(EntityType<? extends HydroSkyLanceEntity> type, Level level) {
         super(type, level);
@@ -49,6 +62,21 @@ public class HydroSkyLanceEntity extends Entity {
 
     public void setOwner(@Nullable LivingEntity owner) {
         this.ownerUuid = owner != null ? owner.getUUID() : null;
+    }
+
+    public void setTrackingTarget(@Nullable LivingEntity target, double offX, double offZ, double maxSpeed) {
+        this.targetUuid = target != null ? target.getUUID() : null;
+        this.formationOffX = offX;
+        this.formationOffZ = offZ;
+        this.trackSpeed = maxSpeed;
+    }
+
+    @Override
+    public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
+        this.lerpX = x;
+        this.lerpY = y;
+        this.lerpZ = z;
+        this.lerpSteps = Math.max(1, steps);
     }
 
     @Override
@@ -64,6 +92,13 @@ public class HydroSkyLanceEntity extends Entity {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
+            if (lerpSteps > 0) {
+                double nx = getX() + (lerpX - getX()) / lerpSteps;
+                double ny = getY() + (lerpY - getY()) / lerpSteps;
+                double nz = getZ() + (lerpZ - getZ()) / lerpSteps;
+                lerpSteps--;
+                setPos(nx, ny, nz);
+            }
             int age = getLanceAge();
             if (age < PLUNGE_START_TICK && tickCount % 2 == 0) {
                 // Dripping water droplets from the lance hovering high in mid-air
@@ -101,7 +136,31 @@ public class HydroSkyLanceEntity extends Entity {
         int age = getLanceAge() + 1;
         entityData.set(DATA_AGE, age);
 
-        if (age == PLUNGE_START_TICK) {
+        if (age <= TRACK_END_TICK && targetUuid != null) {
+            Entity t = sl.getEntity(targetUuid);
+            if (t instanceof LivingEntity target && target.isAlive()
+                    && !(target instanceof Player p && (p.isCreative() || p.isSpectator()))) {
+                double goalX = target.getX() + formationOffX;
+                double goalZ = target.getZ() + formationOffZ;
+                double dx = goalX - getX();
+                double dz = goalZ - getZ();
+                double dist = Math.hypot(dx, dz);
+                if (dist > 0.05D) {
+                    double ease = (age > TRACK_END_TICK - 6)
+                            ? Mth.clamp((TRACK_END_TICK - age + 1) / 7.0D, 0.25D, 1.0D)
+                            : 1.0D;
+                    double step = Math.min(dist, trackSpeed * ease);
+                    double nx = getX() + (dx / dist) * step;
+                    double nz = getZ() + (dz / dist) * step;
+                    double ny = findSafeGroundY(sl, nx, target.getY(), nz);
+                    setPos(nx, ny, nz);
+                }
+            }
+        }
+
+        if (age == TRACK_END_TICK) {
+            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.RESPAWN_ANCHOR_CHARGE, SoundSource.HOSTILE, 0.90F, 1.25F);
+        } else if (age == PLUNGE_START_TICK) {
             sl.playSound(null, getX(), getY() + 8.0D, getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.15F, 0.85F);
         } else if (age == IMPACT_TICK) {
             dealAoe(sl, 5.4D, 24.0F, true);
@@ -130,15 +189,39 @@ public class HydroSkyLanceEntity extends Entity {
         }
     }
 
+    private static double findSafeGroundY(ServerLevel sl, double x, double refY, double z) {
+        int bx = Mth.floor(x);
+        int bz = Mth.floor(z);
+        int baseY = Mth.floor(refY);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        for (int dy = 4; dy >= -4; dy--) {
+            int y = baseY + dy;
+            pos.set(bx, y - 1, bz);
+            if (sl.getBlockState(pos).getCollisionShape(sl, pos).isEmpty()) continue;
+            pos.set(bx, y, bz);
+            if (!sl.getBlockState(pos).getCollisionShape(sl, pos).isEmpty()) continue;
+            return y;
+        }
+        return refY;
+    }
+
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         entityData.set(DATA_AGE, tag.getInt("LanceAge"));
         if (tag.hasUUID("Owner")) ownerUuid = tag.getUUID("Owner");
+        if (tag.hasUUID("TargetUuid")) targetUuid = tag.getUUID("TargetUuid");
+        if (tag.contains("FormOffX")) formationOffX = tag.getDouble("FormOffX");
+        if (tag.contains("FormOffZ")) formationOffZ = tag.getDouble("FormOffZ");
+        if (tag.contains("TrackSpeed")) trackSpeed = tag.getDouble("TrackSpeed");
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putInt("LanceAge", getLanceAge());
         if (ownerUuid != null) tag.putUUID("Owner", ownerUuid);
+        if (targetUuid != null) tag.putUUID("TargetUuid", targetUuid);
+        tag.putDouble("FormOffX", formationOffX);
+        tag.putDouble("FormOffZ", formationOffZ);
+        tag.putDouble("TrackSpeed", trackSpeed);
     }
 }

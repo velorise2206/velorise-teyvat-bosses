@@ -277,7 +277,7 @@ public class VeloriseTeyvatBossesForge {
                     .sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_spear"));
     public static final RegistryObject<EntityType<HydroSkyLanceEntity>> HYDRO_SKY_LANCE =
             ENTITIES.register("hydro_sky_lance", () -> EntityType.Builder.<HydroSkyLanceEntity>of(HydroSkyLanceEntity::new, MobCategory.MISC)
-                    .sized(1.4F, 4.2F).clientTrackingRange(14).build("hydro_sky_lance"));
+                    .sized(1.4F, 4.2F).clientTrackingRange(14).updateInterval(1).build("hydro_sky_lance"));
     public static final RegistryObject<EntityType<HydroBubbleProjectileEntity>> HYDRO_BUBBLE =
             ENTITIES.register("hydro_bubble", () -> EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC)
                     .sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));

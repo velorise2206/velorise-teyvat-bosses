@@ -438,8 +438,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
                 chosen = STATE_PROBE_ACTIVATE;
             } else if (phase1Step == 0) {
                 chosen = STATE_LIGHTNING_PROBES;
-            } else if (dist < 8.5D && lastAttackState != STATE_SLICING_STORM) {
-                chosen = STATE_SLICING_STORM;
+            } else if (dist < 8.5D && lastAttackState != STATE_SLICING_STORM && lastAttackState != STATE_WINGSLASH_LEFT) {
+                chosen = (phase1Step % 2 == 0) ? STATE_SLICING_STORM : STATE_WINGSLASH_LEFT;
             } else if (phase1Step % 4 == 3) {
                 prepareBlinkAtCenter();
                 pendingPostBlinkState = STATE_LIGHTNING_PROBES;
@@ -563,6 +563,9 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ticks == 1) {
             lockTelegraph(new Vec3(getX(), arenaHome.y, getZ()), getYRot());
         }
+        if (ticks == 2) {
+            ThunderSfxHelper.playGroundRepulseWindup(sl, getX(), getY() + 1.4D, getZ());
+        }
         if (ticks == 12) {
             ThunderSfxHelper.playGroundRepulse(sl, getX(), getY(), getZ());
             dealCircleDamage(sl, position(), 6.5D, 11.5F, 1.6D);
@@ -595,6 +598,9 @@ public class ThunderManifestationEntity extends PathfinderMob {
     private void tickSlicingStorm(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 30) faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
+        if (ticks == 1) {
+            lockTelegraph(new Vec3(getX(), arenaHome.y, getZ()), getYRot());
+        }
         if (ticks == 12) {
             ThunderSfxHelper.playSlicingStormWindup(sl, getX(), getY() + 1.8D, getZ());
         }
@@ -611,8 +617,14 @@ public class ThunderManifestationEntity extends PathfinderMob {
 
     // Genshin 00:47.4-00:49.4 (40t = 2.00s): explosive 3-tick whip slash at t=17; chains Left -> Right when Enraged
     private void tickWingslash(ServerLevel sl, LivingEntity target, int ticks) {
-        if (ticks < 18) faceTarget(target, 14.0F);
+        if (ticks < 18) {
+            faceTarget(target, 14.0F);
+            lockTelegraph(new Vec3(getX(), arenaHome.y, getZ()), getYRot());
+        }
         setDeltaMovement(Vec3.ZERO);
+        if (ticks == 8) {
+            ThunderSfxHelper.playWingslashWindup(sl, getX(), getY() + 1.8D, getZ());
+        }
         if (ticks == 22) {
             ThunderSfxHelper.playWingslash(sl, getX(), getY() + 1.8D, getZ(), getAnimState() == STATE_WINGSLASH_RIGHT);
             dealConeDamage(sl, 8.0D, 80.0D, 14.0F, 1.1D);

@@ -52,10 +52,15 @@ public final class ThunderSfxHelper {
         play(level, x, y, z, SoundEvents.TRIDENT_THUNDER, 0.95F, 1.12F);
     }
 
+    public static void playGroundRepulseWindup(Level level, double x, double y, double z) {
+        play(level, x, y, z, SoundEvents.WARDEN_SONIC_CHARGE, 1.15F, 1.35F);
+    }
+
     public static void playGroundRepulse(Level level, double x, double y, double z) {
-        play(level, x, y, z, SoundEvents.WARDEN_SONIC_BOOM, 0.60F, 0.92F);
-        play(level, x, y, z, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.35F, 1.12F);
-        play(level, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1.10F, 0.72F);
+        play(level, x, y, z, SoundEvents.WARDEN_SONIC_BOOM, 0.90F, 0.92F);
+        play(level, x, y, z, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.75F, 1.10F);
+        play(level, x, y, z, SoundEvents.TRIDENT_THUNDER, 1.25F, 1.08F);
+        play(level, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1.50F, 0.72F);
     }
 
     public static void playLockOnCharge(Level level, double x, double y, double z) {
@@ -70,19 +75,28 @@ public final class ThunderSfxHelper {
     }
 
     public static void playSlicingStormWindup(Level level, double x, double y, double z) {
-        play(level, x, y, z, SoundEvents.TRIDENT_RIPTIDE_2, 0.95F, 1.16F);
+        play(level, x, y, z, SoundEvents.TRIDENT_RIPTIDE_2, 1.35F, 1.12F);
+        play(level, x, y, z, SoundEvents.PHANTOM_SWOOP, 1.30F, 0.85F);
+        play(level, x, y, z, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.05F, 1.18F);
     }
 
     public static void playSlicingStormHit(Level level, double x, double y, double z, int hitIdx) {
-        play(level, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1.35F, 0.78F + hitIdx * 0.08F);
-        play(level, x, y, z, SoundEvents.TRIDENT_RIPTIDE_3, 1.15F, 1.05F + hitIdx * 0.10F);
-        play(level, x, y, z, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.75F, 1.25F);
+        play(level, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1.85F, 0.78F + hitIdx * 0.08F);
+        play(level, x, y, z, SoundEvents.TRIDENT_RIPTIDE_3, 1.55F, 1.05F + hitIdx * 0.10F);
+        play(level, x, y, z, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.35F, 1.18F + hitIdx * 0.06F);
+        play(level, x, y, z, SoundEvents.TRIDENT_THUNDER, 1.15F, 1.18F + hitIdx * 0.08F);
+    }
+
+    public static void playWingslashWindup(Level level, double x, double y, double z) {
+        play(level, x, y, z, SoundEvents.PHANTOM_SWOOP, 1.35F, 0.88F);
+        play(level, x, y, z, SoundEvents.RESPAWN_ANCHOR_CHARGE, 1.00F, 1.22F);
     }
 
     public static void playWingslash(Level level, double x, double y, double z, boolean isRight) {
-        play(level, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1.40F, isRight ? 0.84F : 0.74F);
-        play(level, x, y, z, SoundEvents.TRIDENT_THROW, 1.15F, isRight ? 1.12F : 1.02F);
-        play(level, x, y, z, SoundEvents.LIGHTNING_BOLT_IMPACT, 0.85F, 1.18F);
+        play(level, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1.85F, isRight ? 0.84F : 0.74F);
+        play(level, x, y, z, SoundEvents.TRIDENT_THROW, 1.50F, isRight ? 1.12F : 1.02F);
+        play(level, x, y, z, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.40F, 1.15F);
+        play(level, x, y, z, SoundEvents.TRIDENT_THUNDER, 1.15F, isRight ? 1.24F : 1.12F);
     }
 
     public static void playPlumeLaunch(Level level, double x, double y, double z, int idx) {

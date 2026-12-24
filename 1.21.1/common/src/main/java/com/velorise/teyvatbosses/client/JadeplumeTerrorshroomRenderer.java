@@ -317,7 +317,8 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 && animState != JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN
                 && animState != JadeplumeTerrorshroomEntity.STATE_SUBDUED) {
             Player localPlayer = Minecraft.getInstance().player;
-            if (localPlayer != null && localPlayer.distanceToSqr(entity) < 34.0D * 34.0D) {
+            if (localPlayer != null && !localPlayer.isCreative() && !localPlayer.isSpectator()
+                    && localPlayer.distanceToSqr(entity) < 34.0D * 34.0D) {
                 double dx = localPlayer.getX() - entity.getX();
                 double dy = localPlayer.getEyeY() - (entity.getY() + 2.4D);
                 double dz = localPlayer.getZ() - entity.getZ();
@@ -407,7 +408,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             BossCameraShake.triggerHitstop(pos, 3, 0.68F, 26.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && (t == 96 || t == 104 || t == 112)) {
             BossCameraShake.triggerHitstop(pos, 2, 0.64F, 28.0D);
-        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 24 || t == 90)) {
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 25 || t == 91 || t == 157)) {
             BossCameraShake.triggerAt(pos, 0.38F, 24.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && t == 105) {
             BossCameraShake.triggerHitstop(pos, 2, 0.56F, 24.0D);
@@ -476,13 +477,13 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             } else if (ticks >= 58.0F && ticks <= 90.0F) {
                 GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, ox, oy + 0.04D, oz, 6.8F, Mth.clamp((ticks - 58.0F) / 32.0F, 0.0F, 1.0F));
             }
-            if (ticks >= 14.0F && ticks <= 27.0F) {
-                float p = (ticks - 14.0F) / 13.0F;
-                drawGenshinDendroSlash(poseStack, buffer, p, bodyYaw + p * 260.0F, 1.45D, 5.6F, 1.85F, 210.0F, 4.0F, vr, vg, vb);
+            if (ticks >= 12.0F && ticks <= 26.0F) {
+                float p = (ticks - 12.0F) / 14.0F;
+                drawGenshinDendroSlash(poseStack, buffer, p, bodyYaw - p * 260.0F, 1.45D, 5.6F, 1.85F, 210.0F, -4.0F, vr, vg, vb);
             }
-            if (ticks >= 44.0F && ticks <= 57.0F) {
-                float p = (ticks - 44.0F) / 13.0F;
-                drawGenshinDendroSlash(poseStack, buffer, p, lockedYaw - 55.0F + p * 115.0F, 1.65D, 5.8F, 1.95F, 165.0F, -18.0F, vr, vg, vb);
+            if (ticks >= 43.0F && ticks <= 56.0F) {
+                float p = (ticks - 43.0F) / 13.0F;
+                drawGenshinDendroSlash(poseStack, buffer, p, lockedYaw + 55.0F - p * 115.0F, 1.65D, 5.8F, 1.95F, 165.0F, 18.0F, vr, vg, vb);
             }
             if (ticks >= 90.0F && ticks <= 106.0F) {
                 float p = (ticks - 90.0F) / 16.0F;
@@ -492,11 +493,16 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
 
         // 4. Furious Charge unified RED lane telegraphs + sprint burst shockwaves
         if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE) {
-            if (ticks <= 24.0F || (ticks >= 67.0F && ticks <= 90.0F)) {
-                float prog = (ticks <= 24.0F) ? Mth.clamp(ticks / 24.0F, 0.0F, 1.0F) : Mth.clamp((ticks - 67.0F) / 23.0F, 0.0F, 1.0F);
-                GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 3.4F, 18.0F, prog);
+            boolean isFury = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED);
+            if (ticks <= 24.0F) {
+                GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 3.4F, 18.0F, Mth.clamp(ticks / 24.0F, 0.0F, 1.0F));
+            } else if (isFury && ticks >= 67.0F && ticks <= 90.0F) {
+                GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 3.4F, 18.0F, Mth.clamp((ticks - 67.0F) / 23.0F, 0.0F, 1.0F));
+            } else if (isFury && ticks >= 133.0F && ticks <= 156.0F) {
+                GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 3.4F, 18.0F, Mth.clamp((ticks - 133.0F) / 23.0F, 0.0F, 1.0F));
             }
-            for (float launchTick : new float[]{24.0F, 90.0F}) {
+            float[] launchTicks = isFury ? new float[]{25.0F, 91.0F, 157.0F} : new float[]{25.0F};
+            for (float launchTick : launchTicks) {
                 if (ticks >= launchTick && ticks <= launchTick + 10.0F) {
                     float p = (ticks - launchTick) / 10.0F;
                     drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.1F + p * 4.0F, 1.10F, p, vr, vg, vb);
@@ -519,16 +525,23 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 }
                 GenshinVfxHelper.drawTelegraphCone(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 5.8F, 95.0F, prog);
             }
-            float[] peckTicks = {29.0F, 53.0F, 78.0F, 103.0F};
+            float[] peckTicks = {26.0F, 50.0F, 75.0F, 100.0F};
             for (int i = 0; i < peckTicks.length; i++) {
                 float pt = peckTicks[i];
                 if (ticks >= pt && ticks <= pt + 10.0F) {
                     float p = (ticks - pt) / 10.0F;
-                    float dir = (i % 2 == 0) ? 1.0F : -1.0F;
-                    float r = (i == 3) ? 6.4F : 5.4F;
-                    float tilt = (i == 3) ? 0.0F : (dir * 20.0F);
-                    drawGenshinDendroSlash(poseStack, buffer, p, lockedYaw - dir * 48.0F + dir * p * 98.0F, 1.55D, r, 1.80F, 145.0F, tilt, vr, vg, vb);
+                    if (i < 3) {
+                        float dir = (i % 2 == 0) ? -1.0F : 1.0F;
+                        float tilt = -dir * 20.0F;
+                        drawGenshinDendroSlash(poseStack, buffer, p, lockedYaw - dir * 48.0F + dir * p * 98.0F, 1.55D, 5.4F, 1.80F, 145.0F, tilt, vr, vg, vb);
+                    } else {
+                        drawGenshinDendroSlash(poseStack, buffer, p, lockedYaw, 2.00D, 6.2F, 1.80F, 125.0F, 78.0F, vr, vg, vb);
+                    }
                 }
+            }
+            if (ticks >= 103.0F && ticks <= 116.0F) {
+                float p = (ticks - 103.0F) / 13.0F;
+                drawGenshinDendroShockwave(poseStack, buffer, ox, oy + 0.15D, oz, 1.3F + p * 5.2F, 1.55F, p, vr, vg, vb);
             }
         }
 

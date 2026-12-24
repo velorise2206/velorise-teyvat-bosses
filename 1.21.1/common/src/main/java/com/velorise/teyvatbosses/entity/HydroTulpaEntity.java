@@ -854,11 +854,11 @@ public class HydroTulpaEntity extends PathfinderMob {
     private Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg) {
         Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
         Vec3 side = new Vec3(fwd.z, 0.0D, -fwd.x);
-        // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) with the sculpted hand rig,
-        // fitted to the effective torso/arm pivot (up=1.95, fwd=0.30, side=-0.71) with 0.50 pitch factor
-        // so handoff drift stays <= 0.07 blocks across the full -45..+45 deg aiming arc.
-        double relFwd = 3.70D - 0.30D;
-        double relUp = 3.17D - 1.95D;
+        // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) with inward-palm overhand grip,
+        // fitted to the effective torso/arm pivot (up=1.95, fwd=0.30, side=-1.26) with 0.50 pitch factor
+        // so handoff drift stays minimal across the full -45..+45 deg aiming arc.
+        double relFwd = 3.22D - 0.30D;
+        double relUp = 3.30D - 1.95D;
         double deltaRad = Math.toRadians(pitchDeg + 4.5F) * 0.50D;
         double cos = Math.cos(deltaRad);
         double sin = Math.sin(deltaRad);
@@ -867,7 +867,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         return position()
                 .add(0.0D, up * enhScale, 0.0D)
                 .add(fwd.scale(forward * enhScale))
-                .add(side.scale(-0.71D * enhScale));
+                .add(side.scale(-1.26D * enhScale));
     }
 
     private float solveSpearAimPitchDeg(Vec3 origin, Vec3 aimPos, double speed, double gravity) {
@@ -1066,13 +1066,20 @@ public class HydroTulpaEntity extends PathfinderMob {
             for (int i = 0; i < 3; i++) {
                 double ang;
                 double dist;
+                double offX = 0.0D;
+                double offZ = 0.0D;
+                double trackSpd;
                 if (i == 0) {
                     ang = baseAng + (random.nextDouble() - 0.5D) * 0.4D;
-                    dist = 1.2D;
+                    dist = 2.2D;
+                    trackSpd = 0.24D;
                 } else {
                     double sideSign = (i == 1) ? 1.0D : -1.0D;
                     ang = baseAng + sideSign * (Math.PI * 0.58D + (random.nextDouble() - 0.5D) * 0.16D);
                     dist = 8.4D + random.nextDouble() * 1.8D;
+                    offX = Math.cos(ang) * 4.2D;
+                    offZ = Math.sin(ang) * 4.2D;
+                    trackSpd = 0.23D;
                 }
                 double lx = center.x + Math.cos(ang) * dist;
                 double lz = center.z + Math.sin(ang) * dist;
@@ -1080,6 +1087,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 HydroSkyLanceEntity lance = TeyvatBossesEntities.hydroSkyLance().create(sl);
                 if (lance != null) {
                     lance.setOwner(this);
+                    lance.setTrackingTarget(target, offX, offZ, trackSpd);
                     lance.moveTo(lx, ly, lz, 0.0F, 0.0F);
                     sl.addFreshEntity(lance);
                 }

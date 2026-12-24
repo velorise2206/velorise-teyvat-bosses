@@ -259,7 +259,7 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
             EntityType.Builder.<HydroSpearProjectileEntity>of(HydroSpearProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_spear"));
     public static final EntityType<HydroSkyLanceEntity> HYDRO_SKY_LANCE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("hydro_sky_lance"),
-            EntityType.Builder.<HydroSkyLanceEntity>of(HydroSkyLanceEntity::new, MobCategory.MISC).sized(1.4F, 4.2F).clientTrackingRange(14).build("hydro_sky_lance"));
+            EntityType.Builder.<HydroSkyLanceEntity>of(HydroSkyLanceEntity::new, MobCategory.MISC).sized(1.4F, 4.2F).clientTrackingRange(14).updateInterval(1).build("hydro_sky_lance"));
     public static final EntityType<HydroBubbleProjectileEntity> HYDRO_BUBBLE = Registry.register(
             BuiltInRegistries.ENTITY_TYPE, TeyvatBossesConstants.id("hydro_bubble"),
             EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC).sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));

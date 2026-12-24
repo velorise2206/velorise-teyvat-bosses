@@ -162,8 +162,11 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         model.renderToBuffer(poseStack, baseVc, packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
 
         if (st != RuinNautilusEntity.STATE_DORMANT) {
+            poseStack.pushPose();
+            poseStack.scale(1.003F, 1.003F, 1.003F);
             VertexConsumer emVc = buffers.getBuffer(RenderType.eyes(EMISSIVE));
             model.renderToBuffer(poseStack, emVc, 0x00F000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            poseStack.popPose();
         }
 
         // Translucent 4-face panoramic cockpit glass so the Drowned Captain & levers are clearly visible inside!
