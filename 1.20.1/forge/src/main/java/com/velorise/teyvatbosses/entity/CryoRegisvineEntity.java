@@ -116,6 +116,8 @@ public class CryoRegisvineEntity extends Monster {
             SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_OUTER_RING_SWEEP =
             SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_ATTACK_START_YAW =
+            SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_ROOT_YAW =
             SynchedEntityData.defineId(CryoRegisvineEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_TELEGRAPH_RADIUS =
@@ -220,6 +222,7 @@ public class CryoRegisvineEntity extends Monster {
         this.entityData.define(DATA_INNER_RING_TICKS, 0);
         this.entityData.define(DATA_OUTER_RING_TICKS, 0);
         this.entityData.define(DATA_OUTER_RING_SWEEP, 0.0F);
+        this.entityData.define(DATA_ATTACK_START_YAW, 0.0F);
         this.entityData.define(DATA_ROOT_YAW, 0.0F);
         this.entityData.define(DATA_TELEGRAPH_RADIUS, 0.0F);
         this.entityData.define(DATA_TELEGRAPH_X, 0.0F);
@@ -238,7 +241,11 @@ public class CryoRegisvineEntity extends Monster {
     public int getInnerRingTicks() { return entityData.get(DATA_INNER_RING_TICKS); }
     public int getOuterRingTicks() { return entityData.get(DATA_OUTER_RING_TICKS); }
     public float getOuterRingSweep() { return entityData.get(DATA_OUTER_RING_SWEEP); }
-    public float getAttackStartYaw() { return attackStartYaw; }
+    public float getAttackStartYaw() { return entityData.get(DATA_ATTACK_START_YAW); }
+    private void setAttackStartYaw(float yaw) {
+        this.attackStartYaw = yaw;
+        this.entityData.set(DATA_ATTACK_START_YAW, yaw);
+    }
     public float getTelegraphRadius() { return entityData.get(DATA_TELEGRAPH_RADIUS); }
     public Vec3 getTelegraphPos() {
         return new Vec3(entityData.get(DATA_TELEGRAPH_X), entityData.get(DATA_TELEGRAPH_Y), entityData.get(DATA_TELEGRAPH_Z));
@@ -632,7 +639,7 @@ public class CryoRegisvineEntity extends Monster {
                 unbrokenCoreTicks = 0;
                 if (nearest != null) {
                     faceTarget(nearest, 180.0F);
-                    attackStartYaw = getYRot();
+                    setAttackStartYaw(getYRot());
                     if (nextPhase == 1) {
                         notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.corolla_converge");
                         queuedNextAnim = ANIM_ROTARY_SPRAY;
@@ -740,7 +747,7 @@ public class CryoRegisvineEntity extends Monster {
                 applyPhaseShield();
                 notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.roots_reformed");
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.5F, 0.82F);
-                attackStartYaw = getYRot();
+                setAttackStartYaw(getYRot());
                 playAnim(ANIM_SPIN_FROST_RING);
                 return;
             }
@@ -760,7 +767,7 @@ public class CryoRegisvineEntity extends Monster {
                     int next = queuedNextAnim;
                     queuedNextAnim = -1;
                     faceTarget(nearest, 180.0F);
-                    attackStartYaw = getYRot();
+                    setAttackStartYaw(getYRot());
                     lastAttackAnim = next;
                     playAnim(next);
                 } else {
@@ -855,7 +862,7 @@ public class CryoRegisvineEntity extends Monster {
         }
         lastAttackAnim = chosen;
         faceTarget(target, 180.0F);
-        attackStartYaw = getYRot();
+        setAttackStartYaw(getYRot());
         tripleSlamYaw = getYRot();
         playAnim(chosen);
     }
@@ -978,7 +985,7 @@ public class CryoRegisvineEntity extends Monster {
             case ANIM_ROTARY_SPRAY -> {
                 if (t < 14) {
                     faceTarget(target, 12.0F);
-                    attackStartYaw = getYRot();
+                    setAttackStartYaw(getYRot());
                 }
                 if (t == 10) {
                     rotaryHitCounts.clear();
@@ -988,11 +995,14 @@ public class CryoRegisvineEntity extends Monster {
                 if (t == 16) {
                     outerRingTicks = 230; // ~3.5s sweep + 8.0s persistent Cryo-infused outer arena ring
                     entityData.set(DATA_OUTER_RING_TICKS, outerRingTicks);
+                    entityData.set(DATA_OUTER_RING_SWEEP, 0.0F);
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.4F, 1.25F);
                 }
                 if (t >= 16 && t <= 85) {
-                    // Sync ground ring sweep progress to actual stem_1 Hermite yaw curve (0 -> -360 over 0.70s..4.10s)
-                    float stemYawProgress = Mth.clamp(-sampleAnimCurve(ROT_ST1_T, ROT_ST1_Y, ROT_ST1_I, t / 20.0F) / 360.0F, 0.0F, 1.0F);
+                    // Sync ground ring sweep progress 1:1 with the active laser sweep window (0.80s..4.10s)
+                    float startDeg = sampleAnimCurve(ROT_ST1_T, ROT_ST1_Y, ROT_ST1_I, 0.80F);
+                    float curDeg = sampleAnimCurve(ROT_ST1_T, ROT_ST1_Y, ROT_ST1_I, t / 20.0F);
+                    float stemYawProgress = Mth.clamp((startDeg - curDeg) / (360.0F + startDeg), 0.0F, 1.0F);
                     entityData.set(DATA_OUTER_RING_SWEEP, stemYawProgress);
                     boolean spawnFx = (t % 2 == 0);
                     Vec3[] seg = computeBoneLaserSegment(ANIM_ROTARY_SPRAY, true, (float) t);
@@ -1476,7 +1486,7 @@ public class CryoRegisvineEntity extends Monster {
     private static final float[] ROT_ST2_X = {0.00F, -6.00F, 10.00F, 10.00F, 0.00F};
     private static final float[] ROT_ST3_X = {0.00F, -4.00F, 8.00F, 8.00F, 0.00F};
     private static final float[] ROT_NCK_X = {0.00F, -3.00F, 6.00F, 6.00F, 0.00F};
-    private static final int[]   ROT_ST1_I = {0, 0, 0, 0, 0};
+    private static final int[]   ROT_ST1_I = {0, 0, 1, 1, 0};
 
     private static final float[] ROT_COR_T = {0.00F, 0.45F, 0.70F, 0.82F, 1.60F, 2.40F, 3.20F, 4.10F, 4.80F};
     private static final float[] ROT_COR_X = {0.00F, -10.00F, -16.00F, -21.00F, -16.00F, -19.00F, -16.00F, -18.00F, 0.00F};

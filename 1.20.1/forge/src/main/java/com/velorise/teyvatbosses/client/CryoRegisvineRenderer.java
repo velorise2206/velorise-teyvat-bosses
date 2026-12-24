@@ -104,6 +104,11 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         int lastImpactEpoch = -1;
         float smoothShieldTrail = 1.0F;
         float lastShieldTime = -1.0F;
+        int rotarySweepEpoch = -1;
+        float rotaryStartRad = 0.0F;
+        float rotaryLastBeamRad = 0.0F;
+        float rotaryAccumArc = 0.0F;
+        boolean rotaryTracked = false;
         final Map<String, BonePose> fromPose = new HashMap<>();
         final Map<String, BonePose> lastPose = new HashMap<>();
     }
@@ -189,9 +194,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             BossCameraShake.triggerAt(entity.position(), 0.34F, 34.0D);
         }
 
-        // World-aligned ground VFX (Frost rings, Blizzard field, red telegraphs & sweeping slash crescents)
-        renderGroundAndSlashVFX(entity, stemWorldYaw, animTicksF, partialTicks, poseStack, bufferSource);
-
         poseStack.pushPose();
         // ROOT BASE IS ALWAYS FIXED AT SPAWN rootYaw - NEVER SPINS ON THE FLOOR!
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - rootYaw));
@@ -265,6 +267,39 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         renderBoneAnchoredLasers(entity, model, animTicksF, poseStack, bufferSource);
 
         poseStack.popPose();
+
+        // Track exact live ground-impact azimuth of the rotary laser in entity-local world axes
+        if (entity.getAnimId() == CryoRegisvineEntity.ANIM_ROTARY_SPRAY && animTicksF >= 16.0F && animTicksF <= 86.0F) {
+            PoseStack fkLaser = new PoseStack();
+            fkLaser.mulPose(Axis.YP.rotationDegrees(180.0F - rootYaw));
+            fkLaser.scale(-BOSS_RENDER_SCALE, -BOSS_RENDER_SCALE, BOSS_RENDER_SCALE);
+            fkLaser.translate(0.0D, -1.501D, 0.0D);
+            Vec3[] localRay = sampleBoneRay(model, fkLaser, CHAIN_ROTARY);
+            Vec3 beamEnd = localRay[0].add(
+                    localRay[1].x * 18.0D,
+                    Math.min(localRay[1].y * 18.0D, -localRay[0].y * 0.96D),
+                    localRay[1].z * 18.0D
+            );
+            float beamAzimuth = (float) Math.atan2(-beamEnd.x, beamEnd.z);
+            if (sm.rotarySweepEpoch != currEpoch) {
+                sm.rotarySweepEpoch = currEpoch;
+                sm.rotaryStartRad = beamAzimuth;
+                sm.rotaryLastBeamRad = beamAzimuth;
+                sm.rotaryAccumArc = 0.0F;
+                sm.rotaryTracked = true;
+            } else {
+                float stepRad = wrapRad(beamAzimuth - sm.rotaryLastBeamRad);
+                if (Math.abs(stepRad) < 1.2F) {
+                    sm.rotaryAccumArc = Mth.clamp(sm.rotaryAccumArc + stepRad, -Mth.TWO_PI, Mth.TWO_PI);
+                }
+                sm.rotaryLastBeamRad = beamAzimuth;
+            }
+        } else if (entity.getOuterRingTicks() <= 0) {
+            sm.rotaryTracked = false;
+        }
+
+        // World-aligned ground VFX (Frost rings synced 1:1 to live laser, Blizzard field, red telegraphs & slash crescents)
+        renderGroundAndSlashVFX(entity, sm, stemWorldYaw, animTicksF, partialTicks, poseStack, bufferSource);
 
         // Sleek floating Genshin-style Cryo shield bar above active weakpoint core
         renderFloatingCoreShieldBar(entity, model, sm, rootYaw, liveTick, poseStack, bufferSource);
@@ -394,6 +429,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
      */
     private void renderGroundAndSlashVFX(
             CryoRegisvineEntity entity,
+            AnimStateMachine sm,
             float yaw,
             float t,
             float partialTicks,
@@ -413,17 +449,34 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             renderFloatingRingSnowflakes(poseStack, bufferSource, 4.8F, 9.6F, 0.0F, Mth.TWO_PI, 12, liveTime, fade, 11);
         }
 
-        // 0. Cryo-Infused Outer Arena Ring from Rotary Spray (textured cracked-frost-web band r=7.5..17.5 + rising snowflakes)
+        // 0. Cryo-Infused Outer Arena Ring from Rotary Spray (locked 1:1 to live laser ground impact azimuth)
         int ringTicks = entity.getOuterRingTicks();
         if (ringTicks > 0) {
             float fade = ringTicks < 25 ? (ringTicks / 25.0F) : 1.0F;
             float pulse = 0.86F + 0.14F * Mth.sin(liveTime * 0.18F);
-            float sweepFrac = Mth.clamp(entity.getOuterRingSweep(), 0.05F, 1.0F);
-            float startRad = entity.getAttackStartYaw() * Mth.DEG_TO_RAD;
-            float totalArc = -Mth.TWO_PI * sweepFrac;
-            int segs = Math.max(10, (int) (56 * sweepFrac));
-            renderTexturedFrostRingArc(poseStack, bufferSource, 7.5F, 17.5F, startRad, totalArc, 12.0F * sweepFrac, segs, 0.095D, fade, pulse);
-            renderFloatingRingSnowflakes(poseStack, bufferSource, 7.5F, 17.5F, startRad, totalArc, Math.max(4, (int) (20 * sweepFrac)), liveTime, fade, 37);
+            float startRad;
+            float totalArc;
+            boolean activeLaser = (anim == CryoRegisvineEntity.ANIM_ROTARY_SPRAY && t >= 16.0F && t <= 86.0F);
+            if (sm.rotaryTracked && activeLaser) {
+                startRad = sm.rotaryStartRad;
+                totalArc = sm.rotaryAccumArc;
+            } else if (sm.rotaryTracked && Math.abs(sm.rotaryAccumArc) > 0.15F) {
+                startRad = sm.rotaryStartRad;
+                // After full sweep finishes, seal cleanly into a full 360 ring; if interrupted early, preserve swept arc
+                totalArc = (Math.abs(sm.rotaryAccumArc) > Mth.TWO_PI * 0.90F)
+                        ? (sm.rotaryAccumArc < 0.0F ? -Mth.TWO_PI : Mth.TWO_PI)
+                        : sm.rotaryAccumArc;
+            } else {
+                float sweepFrac = Mth.clamp(entity.getOuterRingSweep(), 0.0F, 1.0F);
+                startRad = entity.getAttackStartYaw() * Mth.DEG_TO_RAD;
+                totalArc = -Mth.TWO_PI * sweepFrac;
+            }
+            float absFrac = Mth.clamp(Math.abs(totalArc) / Mth.TWO_PI, 0.0F, 1.0F);
+            if (absFrac > 0.004F) {
+                int segs = Math.max(8, (int) (60 * absFrac));
+                renderTexturedFrostRingArc(poseStack, bufferSource, 7.5F, 17.5F, startRad, totalArc, 12.0F * absFrac, segs, 0.095D, fade, pulse);
+                renderFloatingRingSnowflakes(poseStack, bufferSource, 7.5F, 17.5F, startRad, totalArc, Math.max(3, (int) (20 * absFrac)), liveTime, fade, 37);
+            }
         }
 
         // 1. Frost Field Aura on arena floor during Blizzard Channel (textured frost patch + ring + snowflakes)
