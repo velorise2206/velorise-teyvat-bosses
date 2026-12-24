@@ -144,6 +144,7 @@ public class CryoRegisvineEntity extends Monster {
     private int lastSyncedEpoch = -1;
     private int attackCooldown = 26;
     private int noPlayerTicks = 0;
+    private int creativeEngageTicks = 0;
     private int lastAttackAnim = -1;
     private int closeCampTicks = 0;
     private float attackStartYaw = 0.0F;
@@ -403,6 +404,12 @@ public class CryoRegisvineEntity extends Monster {
         int st = getBossState();
         if (st == STATE_DEATH || st == STATE_AWAKEN) return false;
         if (!level().isClientSide()) {
+            boolean creativeAttacker = (source.getEntity() instanceof Player cp && cp.isCreative())
+                    || (source.getDirectEntity() instanceof Player cp2 && cp2.isCreative());
+            if (creativeAttacker) {
+                creativeEngageTicks = 240; // 12s active Creative testing engagement
+                noPlayerTicks = 0;
+            }
             LivingEntity attacker = BossPhysicsHelper.resolveCombatAttacker(source, this::isValidCombatTarget);
             if (attacker != null) {
                 setLastHurtByMob(attacker);
@@ -434,6 +441,15 @@ public class CryoRegisvineEntity extends Monster {
                             StavesElementBridge.dealElementalDamage(this, atk, "PYRO", 1.5F, gauge, true, 0.0F);
                         } finally {
                             forwardingVanillaPyro = false;
+                        }
+                        if (level() instanceof ServerLevel sl) {
+                            float p = StavesElementBridge.hasElementalShield(this) ? StavesElementBridge.getShieldProgress(this) : 0.0F;
+                            if (phaseShieldActive && p <= 0.005F) {
+                                StavesElementBridge.clearElementalShield(this);
+                                onCorollaShieldBroken(sl);
+                            } else {
+                                entityData.set(DATA_SHIELD_PROGRESS, p);
+                            }
                         }
                     }
                 }
@@ -481,6 +497,16 @@ public class CryoRegisvineEntity extends Monster {
                 } else {
                     entityData.set(DATA_SHIELD_PROGRESS, p);
                 }
+            }
+        } else if (!level().isClientSide() && isAlive() && getBossState() == STATE_COMBAT
+                && phaseShieldActive && StavesElementBridge.isAvailable()) {
+            boolean hasShield = StavesElementBridge.hasElementalShield(this);
+            float p = hasShield ? StavesElementBridge.getShieldProgress(this) : 0.0F;
+            if ((!hasShield || p <= 0.005F) && level() instanceof ServerLevel sl) {
+                StavesElementBridge.clearElementalShield(this);
+                onCorollaShieldBroken(sl);
+            } else {
+                entityData.set(DATA_SHIELD_PROGRESS, p);
             }
         }
         return hurt;
@@ -552,6 +578,7 @@ public class CryoRegisvineEntity extends Monster {
         BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
         stateTicks++;
         serverAnimTick++;
+        if (creativeEngageTicks > 0) creativeEngageTicks--;
 
         int st = getBossState();
         updateBossBar(st);
@@ -579,7 +606,90 @@ public class CryoRegisvineEntity extends Monster {
 
         bossEvent.setVisible(true);
 
+        // Process Awaken, Stunned, and Shield Sync BEFORE nearest==null so Creative testing can wake, break core, and cycle phases cleanly
+        if (st == STATE_AWAKEN) {
+            LivingEntity lookTarget = nearest != null ? nearest : findNearestCreativePlayer(sl, 34.0D);
+            if (lookTarget != null) {
+                faceTarget(lookTarget, 14.0F);
+            }
+            if (stateTicks == 15) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.35F, 1.18F);
+                spawnFrostShockwaveParticles(sl, 6.5D, 36);
+            }
+            if (stateTicks >= ANIM_DURATIONS_TICKS[ANIM_AWAKEN]) {
+                applyPhaseShield();
+                transitionTo(STATE_COMBAT, ANIM_IDLE_COMBAT);
+                attackCooldown = 36;
+            }
+            return;
+        }
+
+        if (st == STATE_STUNNED) {
+            if (stateTicks % 12 == 0) {
+                sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.0D, getZ(), 7, 1.6D, 0.35D, 1.6D, 0.012D);
+            }
+            if (stateTicks >= STUN_DURATION_TICKS) {
+                int nextPhase = (getCorollaPhase() + 1) % 2;
+                entityData.set(DATA_COROLLA_PHASE, nextPhase);
+                applyPhaseShield();
+                corollaPhaseTicks = 0;
+                unbrokenCoreTicks = 0;
+                if (nearest != null) {
+                    faceTarget(nearest, 180.0F);
+                    attackStartYaw = getYRot();
+                    if (nextPhase == 1) {
+                        notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.corolla_converge");
+                        queuedNextAnim = ANIM_ROTARY_SPRAY;
+                        transitionTo(STATE_COMBAT, ANIM_FLAIL_360);
+                    } else {
+                        notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.roots_reformed");
+                        queuedNextAnim = -1;
+                        transitionTo(STATE_COMBAT, ANIM_SPIN_FROST_RING);
+                    }
+                    attackCooldown = 44;
+                } else {
+                    notifyNearbyPlayers(sl, nextPhase == 1
+                            ? "message.velorise_teyvat_bosses.cryo_regisvine.corolla_converge"
+                            : "message.velorise_teyvat_bosses.cryo_regisvine.roots_reformed");
+                    queuedNextAnim = -1;
+                    transitionTo(STATE_COMBAT, ANIM_IDLE_COMBAT);
+                    attackCooldown = 36;
+                }
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.5F, 0.82F);
+            }
+            return;
+        }
+
+        if (StavesElementBridge.isAvailable()) {
+            boolean hasShield = StavesElementBridge.hasElementalShield(this);
+            float prog = hasShield ? StavesElementBridge.getShieldProgress(this) : 0.0F;
+            if (phaseShieldActive && (!hasShield || prog <= 0.005F)) {
+                StavesElementBridge.clearElementalShield(this);
+                onCorollaShieldBroken(sl);
+                return;
+            }
+            entityData.set(DATA_SHIELD_PROGRESS, prog);
+        } else if (phaseShieldActive && fallbackShield <= 0.05F) {
+            fallbackShield = 0.0F;
+            onCorollaShieldBroken(sl);
+            return;
+        }
+
         if (nearest == null) {
+            if (creativeEngageTicks > 0) {
+                noPlayerTicks = 0;
+                bossEvent.setVisible(true);
+                setTarget(null);
+                clearTelegraph();
+                if (getAnimId() != ANIM_IDLE_COMBAT && serverAnimTick >= ANIM_DURATIONS_TICKS[getAnimId()]) {
+                    playAnim(ANIM_IDLE_COMBAT);
+                }
+                Player cp = findNearestCreativePlayer(sl, 34.0D);
+                if (cp != null) {
+                    faceTarget(cp, 8.0F);
+                }
+                return;
+            }
             setTarget(null);
             clearTelegraph();
             if (noPlayerTicks == 0 && st != STATE_DORMANT) {
@@ -610,63 +720,6 @@ public class CryoRegisvineEntity extends Monster {
             return;
         } else {
             noPlayerTicks = 0;
-        }
-
-        if (st == STATE_AWAKEN) {
-            faceTarget(nearest, 14.0F);
-            if (stateTicks == 15) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 1.35F, 1.18F);
-                spawnFrostShockwaveParticles(sl, 6.5D, 36);
-            }
-            if (stateTicks >= ANIM_DURATIONS_TICKS[ANIM_AWAKEN]) {
-                applyPhaseShield();
-                transitionTo(STATE_COMBAT, ANIM_IDLE_COMBAT);
-                attackCooldown = 36;
-            }
-            return;
-        }
-
-        if (st == STATE_STUNNED) {
-            if (stateTicks % 12 == 0) {
-                sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.0D, getZ(), 7, 1.6D, 0.35D, 1.6D, 0.012D);
-            }
-            if (stateTicks >= STUN_DURATION_TICKS) {
-                int nextPhase = (getCorollaPhase() + 1) % 2;
-                entityData.set(DATA_COROLLA_PHASE, nextPhase);
-                applyPhaseShield();
-                faceTarget(nearest, 180.0F);
-                attackStartYaw = getYRot();
-                corollaPhaseTicks = 0;
-                unbrokenCoreTicks = 0;
-                // Exact Genshin phase transition: Corolla phase opens with Flail -> Rotary Spray; Roots reform opens with Spin!
-                if (nextPhase == 1) {
-                    notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.corolla_converge");
-                    queuedNextAnim = ANIM_ROTARY_SPRAY;
-                    transitionTo(STATE_COMBAT, ANIM_FLAIL_360);
-                } else {
-                    notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.roots_reformed");
-                    queuedNextAnim = -1;
-                    transitionTo(STATE_COMBAT, ANIM_SPIN_FROST_RING);
-                }
-                attackCooldown = 44;
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.5F, 0.82F);
-            }
-            return;
-        }
-
-        if (StavesElementBridge.isAvailable()) {
-            boolean hasShield = StavesElementBridge.hasElementalShield(this);
-            float prog = hasShield ? StavesElementBridge.getShieldProgress(this) : 0.0F;
-            if (phaseShieldActive && (!hasShield || prog <= 0.005F)) {
-                StavesElementBridge.clearElementalShield(this);
-                onCorollaShieldBroken(sl);
-                return;
-            }
-            entityData.set(DATA_SHIELD_PROGRESS, prog);
-        } else if (phaseShieldActive && fallbackShield <= 0.05F) {
-            fallbackShield = 0.0F;
-            onCorollaShieldBroken(sl);
-            return;
         }
 
         double distSq = nearest.distanceToSqr(this);
@@ -1168,6 +1221,22 @@ public class CryoRegisvineEntity extends Monster {
         }
     }
 
+    @org.jetbrains.annotations.Nullable
+    private Player findNearestCreativePlayer(ServerLevel sl, double range) {
+        double maxDistSq = range * range;
+        Player best = null;
+        double bestDistSq = maxDistSq;
+        for (Player p : sl.players()) {
+            if (!p.isAlive() || p.isSpectator() || !p.isCreative()) continue;
+            double dSq = p.distanceToSqr(this);
+            if (dSq < bestDistSq) {
+                bestDistSq = dSq;
+                best = p;
+            }
+        }
+        return best;
+    }
+
     private LivingEntity findActiveTarget(ServerLevel sl, double range) {
         double maxDistSq = range * range;
         LivingEntity current = getTarget();
@@ -1381,44 +1450,41 @@ public class CryoRegisvineEntity extends Monster {
     private static final double LASER_MODEL_SCALE = 2.4D;
 
     // ice_beams_cross keyframes (from cryo_regisvine_boss.animation.json)
-    private static final float[] IBC_ST1_T = {0.0F, 0.45F, 0.75F, 0.85F, 1.30F, 1.65F, 1.85F, 1.95F, 2.40F, 2.75F, 3.00F};
-    private static final float[] IBC_ST1_X = {0.0F, -14.0F, -18.0F, -24.0F, 8.0F, 10.0F, -18.0F, -22.0F, 10.0F, 8.0F, 0.0F};
-    private static final int[]   IBC_ST1_I = {0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0};
+    private static final float[] IBC_ST1_T = {0.00F, 0.45F, 0.75F, 0.85F, 1.30F, 1.65F, 1.85F, 1.95F, 2.40F, 2.75F, 3.00F};
+    private static final float[] IBC_ST1_X = {0.00F, -14.00F, -18.00F, -21.00F, 8.00F, 10.00F, -16.00F, -19.00F, 9.00F, 7.00F, 0.00F};
+    private static final float[] IBC_ST2_X = {0.00F, -12.00F, -15.00F, -17.00F, 7.00F, 9.00F, -13.00F, -16.00F, 8.00F, 6.00F, 0.00F};
+    private static final float[] IBC_ST3_X = {0.00F, -10.00F, -12.00F, -14.00F, 6.00F, 7.00F, -11.00F, -13.00F, 6.00F, 5.00F, 0.00F};
+    private static final float[] IBC_NCK_X = {0.00F, -8.00F, -10.00F, -11.00F, 5.00F, 6.00F, -9.00F, -11.00F, 5.00F, 4.00F, 0.00F};
+    private static final float[] IBC_COR_X = {0.00F, -10.00F, -13.00F, -15.00F, 6.00F, 8.00F, -11.00F, -13.00F, 6.00F, 5.00F, 0.00F};
+    private static final int[]   IBC_ST_I  = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    private static final float[] IBC_ST2_T = {0.0F, 0.48F, 0.85F, 1.35F, 1.85F, 2.45F, 3.00F};
-    private static final float[] IBC_ST2_X = {0.0F, -10.0F, -16.0F, 6.0F, -12.0F, 7.0F, 0.0F};
-    private static final int[]   IBC_ST2_I = {0, 0, 0, 0, 0, 0, 0};
-
-    private static final float[] IBC_COR_T = {0.0F, 0.50F, 0.85F, 1.30F, 1.85F, 2.40F, 3.00F};
-    private static final float[] IBC_COR_X = {0.0F, -12.0F, -18.0F, 6.0F, -14.0F, 6.0F, 0.0F};
-    private static final int[]   IBC_COR_I = {0, 0, 1, 0, 0, 0, 0};
-
-    private static final float[] IBC_LB_T  = {0.0F, 0.45F, 0.80F, 1.25F, 1.65F, 1.90F, 2.35F, 2.75F, 3.00F};
-    private static final float[] IBC_LBR_Y = {0.0F, 36.0F, 40.0F, -10.0F, -52.0F, -46.0F, 4.0F, 44.0F, 0.0F};
-    private static final float[] IBC_LBR_Z = {0.0F, 38.0F, 40.0F, 12.0F, -16.0F, -10.0F, 16.0F, 34.0F, 0.0F};
+    private static final float[] IBC_LB_T  = {0.00F, 0.45F, 0.80F, 1.25F, 1.65F, 1.90F, 2.35F, 2.75F, 3.00F};
+    private static final float[] IBC_LBR_Y = {0.00F, 36.00F, 42.00F, -8.00F, -52.00F, -46.00F, 4.00F, 44.00F, 0.00F};
+    private static final float[] IBC_LBR_Z = {0.00F, 38.00F, 40.00F, 12.00F, -16.00F, -10.00F, 16.00F, 34.00F, 0.00F};
     private static final int[]   IBC_LB_I  = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    private static final float[] IBC_LM_T  = {0.0F, 0.52F, 0.88F, 1.35F, 1.72F, 2.00F, 2.45F, 2.82F, 3.00F};
-    private static final float[] IBC_LMR_Y = {0.0F, 14.0F, 18.0F, -18.0F, -24.0F, -16.0F, 18.0F, 14.0F, 0.0F};
-    private static final float[] IBC_LMR_Z = {0.0F, 12.0F, 16.0F, -8.0F, -14.0F, -6.0F, 10.0F, 10.0F, 0.0F};
+    private static final float[] IBC_LM_T  = {0.00F, 0.52F, 0.88F, 1.35F, 1.72F, 2.00F, 2.45F, 2.82F, 3.00F};
+    private static final float[] IBC_LMR_Y = {0.00F, 14.00F, 18.00F, -18.00F, -24.00F, -16.00F, 18.00F, 14.00F, 0.00F};
+    private static final float[] IBC_LMR_Z = {0.00F, 12.00F, 16.00F, -8.00F, -14.00F, -6.00F, 10.00F, 10.00F, 0.00F};
     private static final int[]   IBC_LM_I  = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
-    private static final float[] IBC_LT_T  = {0.0F, 0.85F, 1.65F, 1.95F, 2.75F, 3.00F};
-    private static final float[] IBC_LT_X  = {0.0F, 16.0F, 22.0F, 18.0F, 22.0F, 0.0F};
-    private static final float[] IBC_LTR_Y = {0.0F, 8.0F, -12.0F, -10.0F, 12.0F, 0.0F};
+    private static final float[] IBC_LT_T  = {0.00F, 0.85F, 1.65F, 1.95F, 2.75F, 3.00F};
+    private static final float[] IBC_LT_X  = {0.00F, 16.00F, 22.00F, 18.00F, 22.00F, 0.00F};
+    private static final float[] IBC_LTR_Y = {0.00F, 8.00F, -12.00F, -10.00F, 12.00F, 0.00F};
     private static final int[]   IBC_LT_I  = {0, 0, 0, 0, 0, 0};
 
     // rotary_spray_beam keyframes (from cryo_regisvine_boss.animation.json)
-    private static final float[] ROT_ST1_T = {0.0F, 0.45F, 0.70F, 4.10F, 4.80F};
-    private static final float[] ROT_ST1_X = {0.0F, -10.0F, 26.0F, 26.0F, 0.0F};
-    private static final float[] ROT_ST1_Y = {0.0F, 0.0F, 0.0F, -360.0F, -360.0F};
+    private static final float[] ROT_ST1_T = {0.00F, 0.45F, 0.70F, 4.10F, 4.80F};
+    private static final float[] ROT_ST1_X = {0.00F, -10.00F, 14.00F, 14.00F, 0.00F};
+    private static final float[] ROT_ST1_Y = {0.00F, 0.00F, 0.00F, -360.00F, -360.00F};
+    private static final float[] ROT_ST2_X = {0.00F, -6.00F, 10.00F, 10.00F, 0.00F};
+    private static final float[] ROT_ST3_X = {0.00F, -4.00F, 8.00F, 8.00F, 0.00F};
+    private static final float[] ROT_NCK_X = {0.00F, -3.00F, 6.00F, 6.00F, 0.00F};
     private static final int[]   ROT_ST1_I = {0, 0, 0, 0, 0};
 
-    private static final float[] ROT_ST2_X = {0.0F, -6.0F, 14.0F, 14.0F, 0.0F};
-
-    private static final float[] ROT_COR_T = {0.0F, 0.45F, 0.70F, 0.82F, 1.60F, 2.40F, 3.20F, 4.10F, 4.80F};
-    private static final float[] ROT_COR_X = {0.0F, -14.0F, -22.0F, -28.0F, -21.0F, -24.0F, -21.0F, -23.0F, 0.0F};
-    private static final int[]   ROT_COR_I = {0, 0, 1, 1, 0, 0, 0, 0, 0};
+    private static final float[] ROT_COR_T = {0.00F, 0.45F, 0.70F, 0.82F, 1.60F, 2.40F, 3.20F, 4.10F, 4.80F};
+    private static final float[] ROT_COR_X = {0.00F, -10.00F, -16.00F, -21.00F, -16.00F, -19.00F, -16.00F, -18.00F, 0.00F};
+    private static final int[]   ROT_COR_I = {0, 0, 0, 0, 0, 0, 0, 0, 0};
 
     private static float sampleAnimCurve(float[] times, float[] vals, int[] interps, float t) {
         if (t <= times[0]) return vals[0];
@@ -1433,10 +1499,13 @@ public class CryoRegisvineEntity extends Monster {
         }
         float p1 = vals[i];
         float p2 = vals[i + 1];
-        float m1 = (i > 0) ? (vals[i + 1] - vals[i - 1]) / Math.max(1e-4F, times[i + 1] - times[i - 1]) : (p2 - p1) / dt;
-        float m2 = (i + 2 < vals.length) ? (vals[i + 2] - vals[i]) / Math.max(1e-4F, times[i + 2] - times[i]) : (p2 - p1) / dt;
         float sec = (p2 - p1) / dt;
-        float maxSlope = Math.abs(sec) * 2.4F + 2.0F;
+        if (Math.abs(sec) < 1e-4F) return p1;
+        float m1 = (i > 0) ? (vals[i + 1] - vals[i - 1]) / Math.max(1e-4F, times[i + 1] - times[i - 1]) : sec;
+        float m2 = (i + 2 < vals.length) ? (vals[i + 2] - vals[i]) / Math.max(1e-4F, times[i + 2] - times[i]) : sec;
+        if (m1 * sec <= 0.0F) m1 = 0.0F;
+        if (m2 * sec <= 0.0F) m2 = 0.0F;
+        float maxSlope = Math.abs(sec) * 2.2F;
         m1 = Math.max(-maxSlope, Math.min(maxSlope, m1)) * dt;
         m2 = Math.max(-maxSlope, Math.min(maxSlope, m2)) * dt;
         float u2 = u * u;
@@ -1492,21 +1561,23 @@ public class CryoRegisvineEntity extends Monster {
         double beamLen;
         if (animId == ANIM_ICE_BEAMS_CROSS) {
             beamLen = 16.5D;
-            double st1X = -Math.toRadians(sampleAnimCurve(IBC_ST1_T, IBC_ST1_X, IBC_ST1_I, sec));
-            double st2X = -Math.toRadians(sampleAnimCurve(IBC_ST2_T, IBC_ST2_X, IBC_ST2_I, sec));
-            double corX = -Math.toRadians(sampleAnimCurve(IBC_COR_T, IBC_COR_X, IBC_COR_I, sec));
+            double st1X = Math.toRadians(sampleAnimCurve(IBC_ST1_T, IBC_ST1_X, IBC_ST_I, sec));
+            double st2X = Math.toRadians(sampleAnimCurve(IBC_ST1_T, IBC_ST2_X, IBC_ST_I, sec));
+            double st3X = Math.toRadians(sampleAnimCurve(IBC_ST1_T, IBC_ST3_X, IBC_ST_I, sec));
+            double nckX = Math.toRadians(sampleAnimCurve(IBC_ST1_T, IBC_NCK_X, IBC_ST_I, sec));
+            double corX = Math.toRadians(sampleAnimCurve(IBC_ST1_T, IBC_COR_X, IBC_ST_I, sec));
             mat4ApplyPart(m, 0.0D, -8.0D, 0.0D, st1X, stemDeltaRad, 0.0D);
-            mat4ApplyPart(m, 0.0D, -10.0D, 0.0D, st2X, 0.0D, 0.0D);
-            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
-            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
-            mat4ApplyPart(m, 0.0D, -6.0D, -2.0D, corX, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, 3.7D, st2X, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -11.6D, 5.3D, st3X, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -13.3D, -7.0D, nckX, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -1.1D, -6.0D, corX, 0.0D, 0.0D);
 
             double sgn = rightLash ? 1.0D : -1.0D;
             double lbY = Math.toRadians(sgn * sampleAnimCurve(IBC_LB_T, IBC_LBR_Y, IBC_LB_I, sec));
-            double lbZ = -Math.toRadians(sgn * sampleAnimCurve(IBC_LB_T, IBC_LBR_Z, IBC_LB_I, sec));
+            double lbZ = Math.toRadians(sgn * sampleAnimCurve(IBC_LB_T, IBC_LBR_Z, IBC_LB_I, sec));
             double lmY = Math.toRadians(sgn * sampleAnimCurve(IBC_LM_T, IBC_LMR_Y, IBC_LM_I, sec));
-            double lmZ = -Math.toRadians(sgn * sampleAnimCurve(IBC_LM_T, IBC_LMR_Z, IBC_LM_I, sec));
-            double ltX = -Math.toRadians(sampleAnimCurve(IBC_LT_T, IBC_LT_X, IBC_LT_I, sec));
+            double lmZ = Math.toRadians(sgn * sampleAnimCurve(IBC_LM_T, IBC_LMR_Z, IBC_LM_I, sec));
+            double ltX = Math.toRadians(sampleAnimCurve(IBC_LT_T, IBC_LT_X, IBC_LT_I, sec));
             double ltY = Math.toRadians(sgn * sampleAnimCurve(IBC_LT_T, IBC_LTR_Y, IBC_LT_I, sec));
 
             mat4ApplyPart(m, 6.0D * sgn, 0.0D, 2.0D, 0.0D, lbY, lbZ);
@@ -1515,15 +1586,17 @@ public class CryoRegisvineEntity extends Monster {
             mat4ApplyPart(m, 4.0D * sgn, -1.0D, -1.0D, 0.0D, 0.0D, 0.0D);
         } else {
             beamLen = 18.0D;
-            double st1X = -Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST1_X, ROT_ST1_I, sec));
+            double st1X = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST1_X, ROT_ST1_I, sec));
             double st1Y = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST1_Y, ROT_ST1_I, sec)) + stemDeltaRad;
-            double st2X = -Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST2_X, ROT_ST1_I, sec));
-            double corX = -Math.toRadians(sampleAnimCurve(ROT_COR_T, ROT_COR_X, ROT_COR_I, sec));
+            double st2X = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST2_X, ROT_ST1_I, sec));
+            double st3X = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST3_X, ROT_ST1_I, sec));
+            double nckX = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_NCK_X, ROT_ST1_I, sec));
+            double corX = Math.toRadians(sampleAnimCurve(ROT_COR_T, ROT_COR_X, ROT_COR_I, sec));
             mat4ApplyPart(m, 0.0D, -8.0D, 0.0D, st1X, st1Y, 0.0D);
-            mat4ApplyPart(m, 0.0D, -10.0D, 0.0D, st2X, 0.0D, 0.0D);
-            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
-            mat4ApplyPart(m, 0.0D, -10.0D, -1.0D, 0.0D, 0.0D, 0.0D);
-            mat4ApplyPart(m, 0.0D, -6.0D, -2.0D, corX, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -10.0D, 3.7D, st2X, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -11.6D, 5.3D, st3X, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -13.3D, -7.0D, nckX, 0.0D, 0.0D);
+            mat4ApplyPart(m, 0.0D, -1.1D, -6.0D, corX, 0.0D, 0.0D);
             mat4ApplyPart(m, 0.0D, 0.0D, -7.0D, 0.0D, 0.0D, 0.0D);
         }
 
