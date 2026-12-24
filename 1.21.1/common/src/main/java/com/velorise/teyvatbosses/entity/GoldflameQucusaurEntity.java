@@ -312,8 +312,39 @@ public class GoldflameQucusaurEntity extends Monster {
     }
 
     private Vec3 getMouthSpawnPos(double forwardDist, double yOffset) {
-        Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot());
+        Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
         return position().add(fwd.x * forwardDist, yOffset, fwd.z * forwardDist);
+    }
+
+    /**
+     * Computes the world-space rotated beak tip position matching {@code GoldflameQucusaurRenderer}'s
+     * 5-bone neck + head tracking yaw/pitch so fireballs and muzzle flame bursts spawn strictly from
+     * the visual mouth even when the dragon cranes its head downward or sideways in flight.
+     */
+    private Vec3 getRotatedMouthSpawnPos(@Nullable LivingEntity target,
+                                         double neckBaseFwd, double neckBaseY, double neckReach,
+                                         boolean airborne) {
+        float bodyYaw = this.yBodyRot;
+        Vec3 bodyFwd = Vec3.directionFromRotation(0.0F, bodyYaw);
+        Vec3 neckBase = position().add(bodyFwd.x * neckBaseFwd, neckBaseY, bodyFwd.z * neckBaseFwd);
+        float relYaw = 0.0F;
+        float relPitch = 0.0F;
+        if (target != null) {
+            double dx = target.getX() - getX();
+            double dy = target.getEyeY() - (getY() + 4.4D);
+            double dz = target.getZ() - getZ();
+            double horiz = Math.max(0.5D, Math.hypot(dx, dz));
+            float aimYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+            float rawPitch = (float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG);
+            float maxYaw = airborne ? 55.0F : 48.0F;
+            float minPitch = airborne ? -45.0F : -35.0F;
+            float maxPitch = airborne ? 58.0F : 38.0F;
+            relYaw = Mth.clamp(Mth.wrapDegrees(aimYaw - bodyYaw), -maxYaw, maxYaw);
+            relPitch = Mth.clamp(rawPitch, minPitch, maxPitch);
+        }
+        // Analytical arc of the 5-bone neck+head chain from neckBase toward (bodyYaw + relYaw, relPitch)
+        Vec3 headDir = Vec3.directionFromRotation(relPitch, bodyYaw + relYaw);
+        return neckBase.add(headDir.scale(neckReach));
     }
 
     public String getActiveAnimationClip() {
@@ -605,6 +636,27 @@ public class GoldflameQucusaurEntity extends Monster {
                     level().addParticle(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z,
                             (random.nextDouble() - 0.5D) * 0.14D, 0.06D + random.nextDouble() * 0.08D, (random.nextDouble() - 0.5D) * 0.14D);
                     level().addParticle(ParticleTypes.LAVA, mouth.x, mouth.y, mouth.z, 0.0D, 0.05D, 0.0D);
+                }
+            } else if (clState == STATE_AERIAL_METEOR_BARRAGE && stTicks >= 20 && stTicks <= 64 && stTicks % 2 == 0) {
+                if (clientMouthOffset != null) {
+                    Vec3 mouth = position().add(clientMouthOffset);
+                    Vec3 dir = clientMouthDir != null ? clientMouthDir : Vec3.directionFromRotation(0.0F, yBodyRot);
+                    level().addParticle(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z,
+                            dir.x * 0.18D + (random.nextDouble() - 0.5D) * 0.08D,
+                            dir.y * 0.18D + 0.02D,
+                            dir.z * 0.18D + (random.nextDouble() - 0.5D) * 0.08D);
+                    if (stTicks % 4 == 0) {
+                        level().addParticle(ParticleTypes.LAVA, mouth.x, mouth.y, mouth.z, 0.0D, 0.02D, 0.0D);
+                    }
+                }
+            } else if (clState == STATE_FEATHER_BARRAGE && stTicks >= 20 && stTicks <= 31 && stTicks % 2 == 0) {
+                if (clientMouthOffset != null) {
+                    Vec3 mouth = position().add(clientMouthOffset);
+                    Vec3 dir = clientMouthDir != null ? clientMouthDir : Vec3.directionFromRotation(0.0F, yBodyRot);
+                    level().addParticle(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z,
+                            dir.x * 0.20D + (random.nextDouble() - 0.5D) * 0.08D,
+                            dir.y * 0.20D + 0.02D,
+                            dir.z * 0.20D + (random.nextDouble() - 0.5D) * 0.08D);
                 }
             }
             return;
@@ -1133,7 +1185,7 @@ public class GoldflameQucusaurEntity extends Monster {
             sl.playSound(null, getX(), getY() + 3.2D, getZ(), SoundEvents.BLAZE_AMBIENT, SoundSource.HOSTILE, 1.15F, 1.05F);
         }
         if (ticks == 11 && target != null) {
-            Vec3 mouth = getMouthSpawnPos(4.55D, 4.72D);
+            Vec3 mouth = getRotatedMouthSpawnPos(target, 1.45D, 4.55D, 3.10D, false);
             Vec3 aim = target.position().add(0.0D, 0.9D, 0.0D).subtract(mouth).normalize();
             float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 11.5F);
             for (int i = -1; i <= 1; i++) {
@@ -1414,7 +1466,7 @@ public class GoldflameQucusaurEntity extends Monster {
             if (target != null) {
                 Vec3 dropPos = target.position().add((random.nextDouble() - 0.5D) * 6.0D, 0.0D, (random.nextDouble() - 0.5D) * 6.0D);
                 FlamewindFeatherEntity.spawn(sl, this, dropPos);
-                Vec3 mouth = getMouthSpawnPos(3.87D, 6.97D);
+                Vec3 mouth = getRotatedMouthSpawnPos(target, 1.15D, 6.05D, 2.95D, true);
                 Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
                 float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
                 for (int i = -1; i <= 1; i++) {
@@ -1447,7 +1499,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
         if (ticks >= 25 && ticks <= 61 && (ticks - 25) % 9 == 0 && target != null) {
             int shotIdx = (ticks - 25) / 9;
-            Vec3 mouth = getMouthSpawnPos(3.61D, 6.46D);
+            Vec3 mouth = getRotatedMouthSpawnPos(target, 1.10D, 5.65D, 2.85D, true);
             Vec3 lead = target.getDeltaMovement().scale(shotIdx % 2 == 1 ? 9.0D : 2.5D);
             Vec3 aimPoint = target.position().add(lead.x + (random.nextDouble() - 0.5D) * 2.2D, 0.6D, lead.z + (random.nextDouble() - 0.5D) * 2.2D);
             Vec3 dir = aimPoint.subtract(mouth).normalize();

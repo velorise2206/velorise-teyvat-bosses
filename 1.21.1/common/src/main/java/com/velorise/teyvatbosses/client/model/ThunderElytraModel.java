@@ -55,10 +55,11 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
 
     @Override
     public void setupAnim(T entity, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw, float headPitch) {
-        float xRot = 0.2617994F;
-        float zRot = -0.4537856F;
+        // Wide majestic open-wing stance even while standing idle (-55 deg spread)
+        float xRot = 0.31415927F;
+        float zRot = -0.9599311F;
         float yOff = -0.5F;
-        float yRot = 0.0F;
+        float yRot = 0.08726646F;
         if (entity.isFallFlying()) {
             float factor = 1.0F;
             Vec3 vel = entity.getDeltaMovement();
@@ -68,11 +69,12 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
             }
             xRot = factor * 0.34906584F + (1.0F - factor) * xRot;
             zRot = factor * (-1.7802358F) + (1.0F - factor) * zRot;
+            yRot = (1.0F - factor) * yRot;
         } else if (entity.isCrouching()) {
             xRot = 0.6981317F;
-            zRot = -0.9599311F;
+            zRot = -1.1170107F;
             yOff = 2.5F;
-            yRot = 0.08726646F;
+            yRot = 0.10471976F;
         }
         this.leftWing.y = yOff;
         if (entity instanceof AbstractClientPlayer player) {

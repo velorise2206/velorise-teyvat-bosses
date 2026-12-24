@@ -85,6 +85,9 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         float frozenEvalSec = 0.0F;
         int lastShakeState = -1;
         int lastShakeTick = -1;
+        float smoothLookYawRad = 0.0F;
+        float smoothLookPitchRad = 0.0F;
+        float lastLookSec = -1.0F;
         final Map<String, BonePose> fromPose = new HashMap<>(40);
         final Map<String, BonePose> lastPose = new HashMap<>(40);
     }
@@ -260,7 +263,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         }
 
         // Procedural secondary motion (head/neck player tracking, hurt flinch, glide wing flutter)
-        applyProceduralSecondaryMotion(entity, animState, targetClipName, bodyYaw, smoothPitch, partialTicks, clientSec);
+        applyProceduralSecondaryMotion(entity, sm, animState, targetClipName, bodyYaw, smoothPitch, partialTicks, clientSec);
 
         emissiveModel.copyPoseFrom(bodyModel);
 
@@ -326,37 +329,138 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
-    private void applyProceduralSecondaryMotion(GoldflameQucusaurEntity entity, int animState,
+    private static float fireballJawPulse(float ticks, float shotTick, float windupTicks, float closeTicks) {
+        if (ticks >= shotTick - windupTicks && ticks < shotTick) {
+            float u = (ticks - (shotTick - windupTicks)) / windupTicks;
+            return u * u * (3.0F - 2.0F * u);
+        }
+        if (ticks >= shotTick && ticks <= shotTick + closeTicks) {
+            float u = 1.0F - (ticks - shotTick) / closeTicks;
+            return u * u;
+        }
+        return 0.0F;
+    }
+
+    private void applyProceduralSecondaryMotion(GoldflameQucusaurEntity entity, AnimSM sm, int animState,
                                                 String targetClip, float bodyYaw, float smoothPitch, float partialTicks, float clientSec) {
         ModelPart torso = bodyModel.getBone("torso");
+        ModelPart neck1 = bodyModel.getBone("neck_1");
         ModelPart neck2 = bodyModel.getBone("neck_2");
+        ModelPart neck3 = bodyModel.getBone("neck_3");
         ModelPart neck4 = bodyModel.getBone("neck_4");
         ModelPart head = bodyModel.getBone("head");
+        ModelPart jaw = bodyModel.getBone("jaw");
 
-        // 1. Live neck + head look-at tracking toward the player during idle, walk, and fireball windup
-        if (head != null && (animState == GoldflameQucusaurEntity.STATE_IDLE_GROUND
-                || animState == GoldflameQucusaurEntity.STATE_WALK
-                || animState == GoldflameQucusaurEntity.STATE_FIREBALL_BURST)) {
-            Player localPlayer = Minecraft.getInstance().player;
-            if (localPlayer != null && localPlayer.distanceToSqr(entity) < 36.0D * 36.0D) {
-                double dx = localPlayer.getX() - entity.getX();
-                double dy = localPlayer.getEyeY() - (entity.getY() + 4.4D);
-                double dz = localPlayer.getZ() - entity.getZ();
+        // 1. Live 5-bone neck + head look-at tracking toward the target both in flight and on the ground
+        boolean lookAllowed = head != null
+                && animState != GoldflameQucusaurEntity.STATE_DORMANT
+                && animState != GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE
+                && animState != GoldflameQucusaurEntity.STATE_CRASH_STUN
+                && animState != GoldflameQucusaurEntity.STATE_SUBDUED
+                && animState != GoldflameQucusaurEntity.STATE_BREATH_SWEEP
+                && animState != GoldflameQucusaurEntity.STATE_AERIAL_SWOOP_BREATH
+                && animState != GoldflameQucusaurEntity.STATE_DIVE_BOMB
+                && animState != GoldflameQucusaurEntity.STATE_CHARGE_DRILL;
+        float desiredYawRad = 0.0F;
+        float desiredPitchRad = 0.0F;
+        if (lookAllowed) {
+            boolean airborne = entity.isAirborneState();
+            double maxRange = airborne ? 64.0D : 48.0D;
+            Player targetPlayer = Minecraft.getInstance().player;
+            if (targetPlayer == null || targetPlayer.isSpectator() || !targetPlayer.isAlive()
+                    || targetPlayer.distanceToSqr(entity) > maxRange * maxRange) {
+                targetPlayer = entity.level().getNearestPlayer(entity, maxRange);
+            }
+            if (targetPlayer != null && !targetPlayer.isSpectator() && targetPlayer.isAlive()) {
+                double dx = targetPlayer.getX() - entity.getX();
+                double dy = targetPlayer.getEyeY() - (entity.getY() + 4.4D);
+                double dz = targetPlayer.getZ() - entity.getZ();
                 double horiz = Math.max(0.5D, Math.hypot(dx, dz));
-                float desiredYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-                float relYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - bodyYaw), -36.0F, 36.0F);
-                float relPitch = Mth.clamp((float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG), -26.0F, 26.0F);
-                float w = (animState == GoldflameQucusaurEntity.STATE_FIREBALL_BURST) ? 0.85F : 0.65F;
-                if (neck2 != null) {
-                    neck2.yRot += relYaw * Mth.DEG_TO_RAD * w * 0.25F;
-                    neck2.xRot += relPitch * Mth.DEG_TO_RAD * w * 0.20F;
+                float aimYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+                float rawPitch = (float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG);
+                if (airborne) {
+                    // Compensate dragon flight pitch so the head cranes accurately down toward the arena target
+                    rawPitch -= smoothPitch;
                 }
-                if (neck4 != null) {
-                    neck4.yRot += relYaw * Mth.DEG_TO_RAD * w * 0.30F;
-                    neck4.xRot += relPitch * Mth.DEG_TO_RAD * w * 0.25F;
+                float maxYaw = airborne ? 55.0F : 48.0F;
+                float minPitch = airborne ? -45.0F : -35.0F;
+                float maxPitch = airborne ? 58.0F : 38.0F;
+                float relYaw = Mth.clamp(Mth.wrapDegrees(aimYaw - bodyYaw), -maxYaw, maxYaw);
+                float relPitch = Mth.clamp(rawPitch, minPitch, maxPitch);
+                float w;
+                if (animState == GoldflameQucusaurEntity.STATE_AERIAL_METEOR_BARRAGE
+                        || animState == GoldflameQucusaurEntity.STATE_FEATHER_BARRAGE) {
+                    w = 1.00F;
+                } else if (animState == GoldflameQucusaurEntity.STATE_FIREBALL_BURST) {
+                    w = 0.95F;
+                } else if (animState == GoldflameQucusaurEntity.STATE_GOLDEN_FLAME_HOVER) {
+                    w = 0.85F;
+                } else if (animState == GoldflameQucusaurEntity.STATE_IDLE_GROUND
+                        || animState == GoldflameQucusaurEntity.STATE_WALK) {
+                    w = 0.78F;
+                } else if (animState == GoldflameQucusaurEntity.STATE_TAKEOFF_ROAR
+                        || animState == GoldflameQucusaurEntity.STATE_RETURN_FLIGHT) {
+                    w = 0.55F;
+                } else {
+                    // Melee attacks (wing swipe, slam, nova, wake up): subtle gaze lock without fighting keyframes
+                    w = 0.45F;
                 }
-                head.yRot += relYaw * Mth.DEG_TO_RAD * w * 0.45F;
-                head.xRot += relPitch * Mth.DEG_TO_RAD * w * 0.55F;
+                desiredYawRad = relYaw * Mth.DEG_TO_RAD * w;
+                desiredPitchRad = relPitch * Mth.DEG_TO_RAD * w;
+            }
+        }
+        float dt = sm.lastLookSec < 0.0F ? 0.05F : Mth.clamp(clientSec - sm.lastLookSec, 0.0F, 0.10F);
+        sm.lastLookSec = clientSec;
+        float followAlpha = 1.0F - (float) Math.exp(-dt * (lookAllowed ? 9.5F : 12.0F));
+        sm.smoothLookYawRad = Mth.lerp(followAlpha, sm.smoothLookYawRad, desiredYawRad);
+        sm.smoothLookPitchRad = Mth.lerp(followAlpha, sm.smoothLookPitchRad, desiredPitchRad);
+        if (head != null && (Math.abs(sm.smoothLookYawRad) > 1e-4F || Math.abs(sm.smoothLookPitchRad) > 1e-4F)) {
+            if (neck1 != null) {
+                neck1.yRot += sm.smoothLookYawRad * 0.12F;
+                neck1.xRot += sm.smoothLookPitchRad * 0.12F;
+            }
+            if (neck2 != null) {
+                neck2.yRot += sm.smoothLookYawRad * 0.16F;
+                neck2.xRot += sm.smoothLookPitchRad * 0.16F;
+            }
+            if (neck3 != null) {
+                neck3.yRot += sm.smoothLookYawRad * 0.18F;
+                neck3.xRot += sm.smoothLookPitchRad * 0.18F;
+            }
+            if (neck4 != null) {
+                neck4.yRot += sm.smoothLookYawRad * 0.22F;
+                neck4.xRot += sm.smoothLookPitchRad * 0.22F;
+            }
+            head.yRot += sm.smoothLookYawRad * 0.32F;
+            head.xRot += sm.smoothLookPitchRad * 0.32F;
+        }
+
+        // 1a. Procedural beak/jaw opening + head recoil synced to aerial fireball launches
+        if (jaw != null && (animState == GoldflameQucusaurEntity.STATE_AERIAL_METEOR_BARRAGE
+                || animState == GoldflameQucusaurEntity.STATE_FEATHER_BARRAGE)) {
+            float ticks = entity.getStateTicks() + partialTicks;
+            float jawOpenRad = 0.0F;
+            float recoilRad = 0.0F;
+            if (animState == GoldflameQucusaurEntity.STATE_AERIAL_METEOR_BARRAGE) {
+                // 5 meteor fireballs fire at server ticks 25, 34, 43, 52, 61
+                float pulse = 0.0F;
+                for (float shotTick : new float[]{25.0F, 34.0F, 43.0F, 52.0F, 61.0F}) {
+                    pulse = Math.max(pulse, fireballJawPulse(ticks, shotTick, 4.5F, 5.0F));
+                }
+                float ready = (ticks >= 18.0F && ticks <= 67.0F)
+                        ? Mth.clamp(Math.min((ticks - 18.0F) / 4.0F, (67.0F - ticks) / 5.0F), 0.0F, 1.0F) : 0.0F;
+                jawOpenRad = ready * 0.14F + pulse * 0.62F;
+                recoilRad = pulse * 0.16F;
+            } else {
+                // STATE_FEATHER_BARRAGE fires 3 spread fireballs at server tick 29
+                float pulse = fireballJawPulse(ticks, 29.0F, 7.0F, 7.5F);
+                jawOpenRad = pulse * 0.68F;
+                recoilRad = pulse * 0.18F;
+            }
+            if (jawOpenRad > 1e-4F) {
+                jaw.xRot += jawOpenRad;
+                if (head != null) head.xRot -= recoilRad;
+                if (neck4 != null) neck4.xRot -= recoilRad * 0.35F;
             }
         }
 
@@ -406,7 +510,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                         bone.zRot = Mth.lerp(smoothW, bone.zRot, init.zRot);
                     }
                 }
-                ModelPart jaw = bodyModel.getBone("jaw");
+                // reuse jaw declared above
                 var jawInit = bodyModel.getInitialPose("jaw");
                 if (jaw != null && jawInit != null) {
                     jaw.xRot = Mth.lerp(smoothW, jaw.xRot, jawInit.xRot + 46.0F * Mth.DEG_TO_RAD);
