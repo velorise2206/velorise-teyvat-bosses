@@ -63,7 +63,7 @@ public class ThunderFeatherPlumeEntity extends Projectile {
             float dmg = (lo instanceof ThunderManifestationEntity)
                     ? 10.0F : TeyvatBossesConfig.scaleDamage(ThunderManifestationEntity.BOSS_ID, 10.0F);
             StavesElementBridge.dealElementalDamage(living, lo, "ELECTRO", dmg, 1.0F, false, 0.25F);
-            level().playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 0.9F, 1.35F);
+            ThunderSfxHelper.playPlumeImpact(level(), getX(), getY(), getZ());
             discard();
         }
     }
@@ -72,6 +72,7 @@ public class ThunderFeatherPlumeEntity extends Projectile {
     protected void onHitBlock(BlockHitResult result) {
         super.onHitBlock(result);
         if (!level().isClientSide()) {
+            ThunderSfxHelper.playPlumeImpact(level(), getX(), getY(), getZ());
             ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 8, 0.3D, 0.3D, 0.3D, 0.1D);
             discard();
         }

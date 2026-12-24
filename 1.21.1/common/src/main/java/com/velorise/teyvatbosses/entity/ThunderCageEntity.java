@@ -60,7 +60,7 @@ public class ThunderCageEntity extends Entity {
             }
         }
         if (lifeTicks >= 16 && lifeTicks % 10 == 0 && level() instanceof ServerLevel sl) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.RESPAWN_ANCHOR_AMBIENT, SoundSource.HOSTILE, 0.7F, 1.5F);
+            ThunderSfxHelper.playCagePulse(sl, getX(), getY(), getZ());
             AABB box = new AABB(getX() - 2.6D, getY() - 1.0D, getZ() - 2.6D, getX() + 2.6D, getY() + 3.5D, getZ() + 2.6D);
             List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
                     e -> e != ownerBoss && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));

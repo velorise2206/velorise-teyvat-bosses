@@ -53,6 +53,7 @@ import com.velorise.teyvatbosses.client.model.HydroSkyLanceModel;
 import com.velorise.teyvatbosses.client.model.HydroSpearModel;
 import com.velorise.teyvatbosses.client.model.HydroTulpaModel;
 import com.velorise.teyvatbosses.client.model.ThunderStrikeProbeModel;
+import com.velorise.teyvatbosses.client.model.ThunderWallAnchorModel;
 import com.velorise.teyvatbosses.client.PrimoGeovishapPartRenderer;
 import com.velorise.teyvatbosses.client.PrimoGeovishapRenderer;
 import com.velorise.teyvatbosses.client.PrimoInfusedStoneRenderer;
@@ -132,6 +133,7 @@ public final class VeloriseTeyvatBossesNeoForgeClient {
         event.registerLayerDefinition(ThunderCagePillarModel.LAYER_LOCATION, ThunderCagePillarModel::createBodyLayer);
         event.registerLayerDefinition(ThunderFeatherPlumeModel.LAYER_LOCATION, ThunderFeatherPlumeModel::createBodyLayer);
         event.registerLayerDefinition(ThunderStrikeProbeModel.LAYER_LOCATION, ThunderStrikeProbeModel::createBodyLayer);
+        event.registerLayerDefinition(ThunderWallAnchorModel.LAYER_LOCATION, ThunderWallAnchorModel::createBodyLayer);
         event.registerLayerDefinition(HydroTulpaModel.LAYER_LOCATION, HydroTulpaModel::createBodyLayer);
         event.registerLayerDefinition(HydroTulpaModel.LAYER_LOCATION_EMISSIVE, HydroTulpaModel::createEmissiveLayer);
         event.registerLayerDefinition(HalfTulpaModel.LAYER_LOCATION, HalfTulpaModel::createBodyLayer);

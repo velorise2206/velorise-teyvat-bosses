@@ -54,6 +54,7 @@ import com.velorise.teyvatbosses.client.model.HydroSkyLanceModel;
 import com.velorise.teyvatbosses.client.model.HydroSpearModel;
 import com.velorise.teyvatbosses.client.model.HydroTulpaModel;
 import com.velorise.teyvatbosses.client.model.ThunderStrikeProbeModel;
+import com.velorise.teyvatbosses.client.model.ThunderWallAnchorModel;
 import com.velorise.teyvatbosses.client.PrimoGeovishapPartRenderer;
 import com.velorise.teyvatbosses.client.PrimoGeovishapRenderer;
 import com.velorise.teyvatbosses.client.PrimoInfusedStoneRenderer;
@@ -146,6 +147,7 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         EntityModelLayerRegistry.registerModelLayer(ThunderCagePillarModel.LAYER_LOCATION, ThunderCagePillarModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ThunderFeatherPlumeModel.LAYER_LOCATION, ThunderFeatherPlumeModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(ThunderStrikeProbeModel.LAYER_LOCATION, ThunderStrikeProbeModel::createBodyLayer);
+        EntityModelLayerRegistry.registerModelLayer(ThunderWallAnchorModel.LAYER_LOCATION, ThunderWallAnchorModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(HydroTulpaModel.LAYER_LOCATION, HydroTulpaModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(HydroTulpaModel.LAYER_LOCATION_EMISSIVE, HydroTulpaModel::createEmissiveLayer);
         EntityModelLayerRegistry.registerModelLayer(HalfTulpaModel.LAYER_LOCATION, HalfTulpaModel::createBodyLayer);

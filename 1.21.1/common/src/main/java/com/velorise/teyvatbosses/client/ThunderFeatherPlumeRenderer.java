@@ -14,8 +14,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 
-/** Renders sleek razor-sharp Electro Feather Plume blade with elevated self-luminance. */
+/** Renders sculpted 3D Electro Feather Plume dart + glowing magenta-lavender trailing energy streak. */
 public class ThunderFeatherPlumeRenderer extends EntityRenderer<ThunderFeatherPlumeEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_feather_plume.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/thunder_feather_plume_emissive.png");
@@ -40,12 +41,34 @@ public class ThunderFeatherPlumeRenderer extends EntityRenderer<ThunderFeatherPl
             poseStack.mulPose(Axis.YP.rotationDegrees(yDeg));
             poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
         }
+
+        // Pass 1 & 2: Sculpted 3D feather dart (backface-culled diffuse + fullbright emissive)
+        poseStack.pushPose();
         poseStack.scale(-1.0F, -1.0F, 1.0F);
         poseStack.translate(0.0D, -1.0D, 0.0D);
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX));
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutout(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
         VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM));
         model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        poseStack.popPose();
+
+        // Pass 3: Tapered crossed magenta-lavender plasma streak trailing behind the dart (Genshin 00:56)
+        VertexConsumer tvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        Matrix4f mat = poseStack.last().pose();
+        float w = 0.24F;
+        float zHead = -0.35F;
+        float zTail = -2.45F;
+        // Horizontal ribbon
+        tvc.addVertex(mat, -w, 0.0F, zHead).setColor(252, 210, 255, 225);
+        tvc.addVertex(mat, w, 0.0F, zHead).setColor(252, 210, 255, 225);
+        tvc.addVertex(mat, 0.03F, 0.0F, zTail).setColor(175, 65, 255, 0);
+        tvc.addVertex(mat, -0.03F, 0.0F, zTail).setColor(175, 65, 255, 0);
+        // Vertical ribbon
+        tvc.addVertex(mat, 0.0F, -w, zHead).setColor(252, 210, 255, 225);
+        tvc.addVertex(mat, 0.0F, w, zHead).setColor(252, 210, 255, 225);
+        tvc.addVertex(mat, 0.0F, 0.03F, zTail).setColor(175, 65, 255, 0);
+        tvc.addVertex(mat, 0.0F, -0.03F, zTail).setColor(175, 65, 255, 0);
+
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);
     }

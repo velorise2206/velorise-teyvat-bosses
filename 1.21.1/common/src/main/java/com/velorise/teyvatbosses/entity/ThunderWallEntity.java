@@ -20,14 +20,14 @@ import java.util.List;
 
 /**
  * Converging Wall of Lightning spawned in pairs by {@link ThunderManifestationEntity}:
- * - Ticks 0..11: telegraph charge on arena floor
- * - Ticks 12..44: converges rapidly inward
- * - Tick 45: collision burst with center lightning pillar, lingering until tick 53 for client VFX.
+ * - Ticks 0..9: telegraph charge on arena floor
+ * - Ticks 10..34: converges rapidly inward (8.5 blocks in 25 ticks = 0.34 blocks/tick)
+ * - Tick 35: collision shatter burst with upward plasma sparks, lingering until tick 45 for client VFX.
  */
 public class ThunderWallEntity extends Entity {
-    public static final int MOVE_START_TICK = 12;
-    public static final int COLLIDE_TICK    = 45;
-    public static final int DISCARD_TICK    = 53;
+    public static final int MOVE_START_TICK = 10;
+    public static final int COLLIDE_TICK    = 35;
+    public static final int DISCARD_TICK    = 45;
 
     private int lifeTicks = 0;
     private Vec3 moveDir = Vec3.ZERO;
@@ -52,13 +52,22 @@ public class ThunderWallEntity extends Entity {
         lifeTicks++;
         if (level().isClientSide()) {
             if (lifeTicks < COLLIDE_TICK && lifeTicks % 2 == 0) {
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 0.0D, 0.05D, 0.0D);
+                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 0.0D, 0.06D, 0.0D);
+            } else if (lifeTicks >= COLLIDE_TICK && lifeTicks < COLLIDE_TICK + 6) {
+                for (int i = 0; i < 3; i++) {
+                    double ox = (random.nextDouble() - 0.5D) * 2.2D;
+                    double oz = (random.nextDouble() - 0.5D) * 2.2D;
+                    level().addParticle(ParticleTypes.ELECTRIC_SPARK,
+                            getX() + ox, getY() + 0.6D + random.nextDouble() * 3.2D, getZ() + oz,
+                            ox * 0.08D, 0.28D + random.nextDouble() * 0.20D, oz * 0.08D);
+                }
             }
             return;
         }
         if (lifeTicks == COLLIDE_TICK && level() instanceof ServerLevel sl) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.15F, 1.15F);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 24, 1.6D, 2.0D, 1.6D, 0.22D);
+            ThunderSfxHelper.playWallCollide(sl, getX(), getY(), getZ());
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.4D, getZ(), 32, 1.5D, 2.6D, 1.5D, 0.26D);
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2.2D, getZ(), 14, 1.1D, 2.4D, 1.1D, 0.16D);
         }
         if (lifeTicks >= DISCARD_TICK) {
             discard();
@@ -66,8 +75,8 @@ public class ThunderWallEntity extends Entity {
         }
         if (lifeTicks >= MOVE_START_TICK && lifeTicks < COLLIDE_TICK) {
             setPos(getX() + moveDir.x, getY(), getZ() + moveDir.z);
-            if (lifeTicks % 5 == 0 && level() instanceof ServerLevel sl) {
-                AABB box = new AABB(getX() - 2.4D, getY() - 1.0D, getZ() - 2.4D, getX() + 2.4D, getY() + 4.0D, getZ() + 2.4D);
+            if (lifeTicks % 4 == 0 && level() instanceof ServerLevel sl) {
+                AABB box = new AABB(getX() - 2.4D, getY() - 1.0D, getZ() - 2.4D, getX() + 2.4D, getY() + 4.2D, getZ() + 2.4D);
                 List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,
                         e -> e != ownerBoss && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
                 for (LivingEntity v : victims) {

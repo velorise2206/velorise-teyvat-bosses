@@ -18,7 +18,8 @@ import org.joml.Matrix4f;
 
 /**
  * Renders Genshin-authentic 4-sided boxed Homing Thunder Cage:
- * 4 sleek corner anchor spires + 4 towering crackling Electro lightning walls + glowing square floor frame.
+ * 4 sleek corner anchor spires + 4 towering crackling Electro lightning walls +
+ * dynamic procedural jagged lightning bolts across walls + glowing square floor frame.
  */
 public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_cage_pillar_0.png");
@@ -50,8 +51,8 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         int bodyLight = LightTexture.pack(Math.max(12, LightTexture.block(packedLight)), Math.max(12, LightTexture.sky(packedLight)));
 
         int frame = ((int) (age * 0.65F)) % ANIM_FRAMES;
-        // Pass 1: 4 corner anchor spires (8-frame crackling Electro flipbook diffuse)
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEX_FRAMES[frame]));
+        // Pass 1: 4 corner anchor spires (backface-culled 8-frame diffuse)
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutout(TEX_FRAMES[frame]));
         for (int i = 0; i < 4; i++) {
             poseStack.pushPose();
             poseStack.translate(corners[i][0], 0.0D, corners[i][1]);
@@ -62,7 +63,7 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
             poseStack.popPose();
         }
 
-        // Pass 2: 4 corner anchor spires (8-frame crackling Electro flipbook emissive)
+        // Pass 2: 4 corner anchor spires (8-frame emissive)
         VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM_FRAMES[frame]));
         for (int i = 0; i < 4; i++) {
             poseStack.pushPose();
@@ -74,7 +75,7 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
             poseStack.popPose();
         }
 
-        // Pass 3: 4 towering crackling jagged Electro lightning walls (double-sided)
+        // Pass 3: 4 towering crackling Electro lightning walls (double-sided)
         VertexConsumer bvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(BOLT));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
@@ -86,16 +87,30 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
             float x1 = corners[(i + 1) % 4][0], z1 = corners[(i + 1) % 4][1];
             float u0 = uShift + i * 0.17F;
             float u1 = u0 + 1.0F;
-            // Front face
             bvc.vertex(mat, x0, 0.05F, z0).color(255, 225, 255, alpha).uv(u0, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
             bvc.vertex(mat, x1, 0.05F, z1).color(255, 225, 255, alpha).uv(u1, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-            bvc.vertex(mat, x1, h,     z1).color(245, 200, 255, alpha).uv(u1, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-            bvc.vertex(mat, x0, h,     z0).color(245, 200, 255, alpha).uv(u0, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-            // Back face
+            bvc.vertex(mat, x1, h, z1).color(245, 200, 255, alpha).uv(u1, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+            bvc.vertex(mat, x0, h, z0).color(245, 200, 255, alpha).uv(u0, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+
             bvc.vertex(mat, x1, 0.05F, z1).color(255, 225, 255, alpha).uv(u1, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
             bvc.vertex(mat, x0, 0.05F, z0).color(255, 225, 255, alpha).uv(u0, 1.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-            bvc.vertex(mat, x0, h,     z0).color(245, 200, 255, alpha).uv(u0, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
-            bvc.vertex(mat, x1, h,     z1).color(245, 200, 255, alpha).uv(u1, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+            bvc.vertex(mat, x0, h, z0).color(245, 200, 255, alpha).uv(u0, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+            bvc.vertex(mat, x1, h, z1).color(245, 200, 255, alpha).uv(u1, 0.0F).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT).normal(pose.normal(), 0.0F, 1.0F, 0.0F).endVertex();
+        }
+
+        // Pass 3b: Dynamic procedural jagged Electro bolts crackling along all 4 cage walls (Genshin 01:07-01:10)
+        int seed = entity.tickCount / 2;
+        for (int i = 0; i < 4; i++) {
+            float x0 = corners[i][0], z0 = corners[i][1];
+            float x1 = corners[(i + 1) % 4][0], z1 = corners[(i + 1) % 4][1];
+            float yLow = 1.15F + 0.35F * Mth.sin(age * 0.45F + i);
+            float yHigh = 3.25F + 0.40F * Mth.cos(age * 0.52F + i * 1.7F);
+            ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                    x0, yLow, z0, x1, yHigh, z1,
+                    0.09F, 0.24F, 5, seed * 7 + i, 0.92F);
+            ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                    x0, yHigh, z0, x1, yLow, z1,
+                    0.08F, 0.22F, 5, seed * 11 + i + 19, 0.78F);
         }
 
         // Pass 4: Inazuma Electro Seal on cage floor + corner frame
@@ -110,8 +125,8 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
             float ix1 = x1 * (rIn / r), iz1 = z1 * (rIn / r);
             lvc.vertex(mat, ix0, 0.06F, iz0).color(235, 165, 255, 230).endVertex();
             lvc.vertex(mat, ix1, 0.06F, iz1).color(235, 165, 255, 230).endVertex();
-            lvc.vertex(mat, x1,  0.06F, z1).color(255, 225, 255, 245).endVertex();
-            lvc.vertex(mat, x0,  0.06F, z0).color(255, 225, 255, 245).endVertex();
+            lvc.vertex(mat, x1, 0.06F, z1).color(255, 225, 255, 245).endVertex();
+            lvc.vertex(mat, x0, 0.06F, z0).color(255, 225, 255, 245).endVertex();
         }
 
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

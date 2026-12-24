@@ -7,7 +7,9 @@ import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -43,7 +45,7 @@ import java.util.List;
 
 /**
  * Boss #8: Thunder Manifestation — Aerial Electro Spirit of Amakumo Peak (The End).
- * Drives all 15 synchronized clips in {@code animations/thunder_manifestation.bbmodel}.
+ * Drives all 17 synchronized clips in {@code animations/thunder_manifestation.bbmodel}.
  */
 public class ThunderManifestationEntity extends PathfinderMob {
 
@@ -64,6 +66,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
     public static final int STATE_TORRENTIAL_DESCENT = 12;
     public static final int STATE_BLINK              = 13;
     public static final int STATE_DEATH_COLLAPSE     = 14;
+    public static final int STATE_PROBE_ACTIVATE     = 15;
+    public static final int STATE_GROUND_REPULSE     = 16;
 
     private static final double ARENA_LEASH_RADIUS = 30.0D;
     private static final double WAKE_RANGE         = 11.5D;
@@ -86,6 +90,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
             SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_TELE_YAW =
             SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Integer> DATA_LOCKED_TARGET_ID =
+            SynchedEntityData.defineId(ThunderManifestationEntity.class, EntityDataSerializers.INT);
 
     private final ServerBossEvent bossEvent;
     private final BossDamageCap damageCap = new BossDamageCap();
@@ -140,6 +146,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         builder.define(DATA_TELE_Y, 0.0F);
         builder.define(DATA_TELE_Z, 0.0F);
         builder.define(DATA_TELE_YAW, 0.0F);
+        builder.define(DATA_LOCKED_TARGET_ID, -1);
     }
 
     public Vec3 getSyncedTelegraphPos() {
@@ -158,6 +165,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
     public int getStateTicks() { return entityData.get(DATA_STATE_TICKS); }
     public boolean isEnraged() { return entityData.get(DATA_ENRAGED); }
     public boolean hasCombatTarget() { return entityData.get(DATA_HAS_TARGET); }
+    public int getLockedTargetId() { return entityData.get(DATA_LOCKED_TARGET_ID); }
 
     public String getActiveAnimationClip() {
         return switch (getAnimState()) {
@@ -175,6 +183,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
             case STATE_TORRENTIAL_DESCENT -> "torrential_descent";
             case STATE_BLINK              -> "blink";
             case STATE_DEATH_COLLAPSE     -> "death_collapse";
+            case STATE_PROBE_ACTIVATE     -> "probe_activate";
+            case STATE_GROUND_REPULSE     -> "ground_repulse";
             default                       -> "hover_idle";
         };
     }
@@ -187,9 +197,11 @@ public class ThunderManifestationEntity extends PathfinderMob {
     public void triggerLockOnEnrage(ServerLevel sl) {
         if (isEnraged() || getAnimState() == STATE_DEATH_COLLAPSE) return;
         entityData.set(DATA_ENRAGED, true);
+        LivingEntity curTarget = getTarget();
+        entityData.set(DATA_LOCKED_TARGET_ID, curTarget != null ? curTarget.getId() : -1);
         bossEvent.setColor(BossEvent.BossBarColor.RED);
         setAnimState(STATE_LOCK_ON_ROAR);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.HOSTILE, 1.3F, 1.4F);
+        ThunderSfxHelper.playLockOnCharge(sl, getX(), getY() + 2.0D, getZ());
         Component msg = Component.translatable("message.velorise_teyvat_bosses.thunder_manifestation.locked_on")
                 .withStyle(ChatFormatting.LIGHT_PURPLE);
         for (ServerPlayer p : sl.players()) {
@@ -244,7 +256,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
                 setTarget(attacker);
                 if (getAnimState() == STATE_DORMANT) {
                     setAnimState(STATE_WAKE_UP);
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.8F, 0.85F);
+                    ThunderSfxHelper.playWakeUpCharge(sl, getX(), getY(), getZ());
                 }
             }
             if (!isEnraged() && getHealth() <= getMaxHealth() * 0.72F && getAnimState() == STATE_HOVER_IDLE) {
@@ -258,12 +270,12 @@ public class ThunderManifestationEntity extends PathfinderMob {
     public void die(DamageSource cause) {
         if (getAnimState() != STATE_DEATH_COLLAPSE) {
             this.lastDeathCause = cause;
+            entityData.set(DATA_LOCKED_TARGET_ID, -1);
             setAnimState(STATE_DEATH_COLLAPSE);
             setHealth(1.0F);
             deathTicks = 0;
             if (level() instanceof ServerLevel sl) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_DEATH, SoundSource.HOSTILE, 1.2F, 1.15F);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 1.6F, 0.9F);
+                ThunderSfxHelper.playDeathStart(sl, getX(), getY(), getZ());
             }
             return;
         }
@@ -298,7 +310,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             entityData.set(DATA_STATE_TICKS, deathTicks);
             setDeltaMovement(Vec3.ZERO);
             if (deathTicks == 20) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.4F, 0.85F);
+                ThunderSfxHelper.playDeathShatter(sl, getX(), getY(), getZ());
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 48, 2.0D, 1.5D, 2.0D, 0.25D);
             }
             if (deathTicks >= 40) {
@@ -314,12 +326,16 @@ public class ThunderManifestationEntity extends PathfinderMob {
         LivingEntity target = findCombatTarget(sl);
         setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
+        if (isEnraged()) {
+            entityData.set(DATA_LOCKED_TARGET_ID, target != null ? target.getId() : -1);
+        }
 
         int st = getAnimState();
         if (target == null) {
             if (st != STATE_DORMANT) {
                 setAnimState(STATE_DORMANT);
                 entityData.set(DATA_ENRAGED, false);
+                entityData.set(DATA_LOCKED_TARGET_ID, -1);
                 bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
             }
             bossEvent.setVisible(false);
@@ -339,7 +355,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
                 return;
             }
             setAnimState(STATE_WAKE_UP);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.4F, 1.25F);
+            ThunderSfxHelper.playWakeUpCharge(sl, getX(), getY(), getZ());
             return;
         }
 
@@ -360,6 +376,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
             case STATE_DIVE_BOMB          -> tickDiveBomb(sl, target, ticks);
             case STATE_TORRENTIAL_DESCENT -> tickTorrentialDescent(sl, target, ticks);
             case STATE_BLINK              -> tickBlink(sl, target, ticks);
+            case STATE_PROBE_ACTIVATE     -> tickProbeActivate(sl, target, ticks);
+            case STATE_GROUND_REPULSE     -> tickGroundRepulse(sl, target, ticks);
         }
 
         // Arena soft leash
@@ -372,13 +390,12 @@ public class ThunderManifestationEntity extends PathfinderMob {
         faceTarget(target, 14.0F);
         hoverToward(arenaHome.add(0.0D, HOVER_HEIGHT, 0.0D), 0.16D);
         if (ticks == 10) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 2.0F, 0.85F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.6F, 1.0F);
+            ThunderSfxHelper.playWakeUpStrike(sl, getX(), getY(), getZ());
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5D, getZ(), 52, 2.2D, 2.5D, 2.2D, 0.28D);
         }
         if (ticks == 18) {
             bossEvent.setVisible(true);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.HOSTILE, 1.3F, 1.05F);
+            ThunderSfxHelper.playWakeUpRoar(sl, getX(), getY(), getZ());
         }
         if (ticks >= 45) {
             bossEvent.setVisible(true);
@@ -412,13 +429,18 @@ public class ThunderManifestationEntity extends PathfinderMob {
 
         double dist = distanceTo(target);
         int chosen;
-        if (!isEnraged()) {
-            // Phase 1 (Normal): Probe deployment -> close Slicing Storm or ranged Sundering Plumes -> repeat until Lock-On!
-            if (phase1Step == 0) {
+        if (dist < 5.2D && lastAttackState != STATE_GROUND_REPULSE && random.nextFloat() < 0.55F) {
+            // Close-range Genshin melee counter (00:24-00:26): Electro ground repulsion pulse
+            chosen = STATE_GROUND_REPULSE;
+        } else if (!isEnraged()) {
+            // Phase 1 (Normal): Probe deployment -> Probe Activation shockwave -> Slicing Storm / Sundering Plumes
+            if (lastAttackState == STATE_LIGHTNING_PROBES) {
+                chosen = STATE_PROBE_ACTIVATE;
+            } else if (phase1Step == 0) {
                 chosen = STATE_LIGHTNING_PROBES;
             } else if (dist < 8.5D && lastAttackState != STATE_SLICING_STORM) {
                 chosen = STATE_SLICING_STORM;
-            } else if (phase1Step % 3 == 2) {
+            } else if (phase1Step % 4 == 3) {
                 prepareBlinkAtCenter();
                 pendingPostBlinkState = STATE_LIGHTNING_PROBES;
                 chosen = STATE_BLINK;
@@ -431,8 +453,8 @@ public class ThunderManifestationEntity extends PathfinderMob {
             //   0: Wingslash Left->Right (close) OR Sundering Plumes (mid/far)
             //   1: Walls of Lightning (boss hovers still while clamping)
             //   2: Homing Thunder Cage (boss hovers still while 4-wall cage chases player)
-            //   3: Blink to arena rim -> Dive Bomb (2 passes)
-            //   4: Blink to arena center -> Torrential Descent (5 tracking strikes)
+            //   3: Blink to arena rim -> Dive Bomb (2 passes + comet ascent arc)
+            //   4: Blink to arena center -> Torrential Descent (6 rapid tracking strikes)
             int step = phase2Step % 5;
             phase2Step++;
             switch (step) {
@@ -471,7 +493,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 4) {
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 28, 1.0D, 1.2D, 1.0D, 0.2D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 1.1F, 1.35F);
+            ThunderSfxHelper.playBlink(sl, getX(), getY(), getZ());
             setPos(blinkTarget.x, blinkTarget.y, blinkTarget.z);
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 28, 1.0D, 1.2D, 1.0D, 0.2D);
         }
@@ -503,12 +525,54 @@ public class ThunderManifestationEntity extends PathfinderMob {
                 probe.setPos(px, arenaHome.y + 0.05D, pz);
                 sl.addFreshEntity(probe);
             }
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_HIT_GROUND, SoundSource.HOSTILE, 1.2F, 1.2F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.1F, 1.3F);
+            ThunderSfxHelper.playProbesDeploy(sl, getX(), getY(), getZ());
         }
         if (ticks >= 44) {
             setAnimState(STATE_HOVER_IDLE);
-            attackCooldown = 64;
+            attackCooldown = 46;
+        }
+    }
+
+    // Genshin 00:14-00:16 (44t = 2.20s): wings fold inward to gather charge, then burst open with Electro shockwave
+    private void tickProbeActivate(ServerLevel sl, LivingEntity target, int ticks) {
+        faceTarget(target, 10.0F);
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 1) {
+            lockTelegraph(new Vec3(getX(), arenaHome.y, getZ()), getYRot());
+        }
+        if (ticks == 6) {
+            ThunderSfxHelper.playProbeActivateCharge(sl, getX(), getY() + 1.8D, getZ());
+        }
+        if (ticks == 22) {
+            ThunderSfxHelper.playProbeActivateBurst(sl, getX(), getY(), getZ());
+            dealCircleDamage(sl, position(), 8.5D, 12.0F, 1.35D);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 46, 3.6D, 1.4D, 3.6D, 0.26D);
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()),
+                    getX(), arenaHome.y + 0.3D, getZ(), 28, 3.2D, 0.5D, 3.2D, 0.18D);
+        }
+        if (ticks >= 44) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 54;
+        }
+    }
+
+    // Genshin 00:24-00:26 (32t = 1.60s): fast close-range Electro ground repulsion wave
+    private void tickGroundRepulse(ServerLevel sl, LivingEntity target, int ticks) {
+        faceTarget(target, 14.0F);
+        setDeltaMovement(Vec3.ZERO);
+        if (ticks == 1) {
+            lockTelegraph(new Vec3(getX(), arenaHome.y, getZ()), getYRot());
+        }
+        if (ticks == 12) {
+            ThunderSfxHelper.playGroundRepulse(sl, getX(), getY(), getZ());
+            dealCircleDamage(sl, position(), 6.5D, 11.5F, 1.6D);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 36, 2.8D, 0.9D, 2.8D, 0.24D);
+            sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()),
+                    getX(), arenaHome.y + 0.25D, getZ(), 22, 2.5D, 0.4D, 2.5D, 0.16D);
+        }
+        if (ticks >= 32) {
+            setAnimState(STATE_HOVER_IDLE);
+            attackCooldown = 48;
         }
     }
 
@@ -517,7 +581,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 1) lockTelegraph(new Vec3(getX(), target.getY(), getZ()), getYRot());
         if (ticks == 20) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.6F, 1.0F);
+            ThunderSfxHelper.playLockOnRoar(sl, getX(), getY(), getZ());
             dealCircleDamage(sl, position(), 9.0D, 14.0F, 1.4D);
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5D, getZ(), 40, 3.0D, 1.5D, 3.0D, 0.25D);
         }
@@ -531,9 +595,11 @@ public class ThunderManifestationEntity extends PathfinderMob {
     private void tickSlicingStorm(ServerLevel sl, LivingEntity target, int ticks) {
         if (ticks < 30) faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
+        if (ticks == 12) {
+            ThunderSfxHelper.playSlicingStormWindup(sl, getX(), getY() + 1.8D, getZ());
+        }
         if (ticks == 35 || ticks == 43) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_WHIRL, SoundSource.HOSTILE, 1.3F, 1.15F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.3F, 0.9F);
+            ThunderSfxHelper.playSlicingStormHit(sl, getX(), getY() + 1.8D, getZ(), ticks == 35 ? 0 : 1);
             dealCircleDamage(sl, position(), 7.5D, 11.0F, 1.1D);
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 32, 3.2D, 0.6D, 3.2D, 0.22D);
         }
@@ -548,8 +614,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ticks < 18) faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 22) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.35F, 0.78F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.1F, 1.1F);
+            ThunderSfxHelper.playWingslash(sl, getX(), getY() + 1.8D, getZ(), getAnimState() == STATE_WINGSLASH_RIGHT);
             dealConeDamage(sl, 8.0D, 80.0D, 14.0F, 1.1D);
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 24, 2.8D, 0.6D, 2.8D, 0.2D);
         }
@@ -565,42 +630,53 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
+    // Genshin 00:54-00:56: 6 vortex orbs materialize in a curved wing-arc and launch staggered feather darts
     private void tickSunderingPlumes(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         setDeltaMovement(Vec3.ZERO);
-        if (ticks == 16 || ticks == 24) {
-            sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.1F, 1.35F);
-            int count = isEnraged() ? 5 : 4;
-            for (int i = 0; i < count; i++) {
-                float spread = (i - (count - 1) * 0.5F) * 21.0F;
+        if (ticks >= 14 && ticks <= 24 && ticks % 2 == 0) {
+            int idx = (ticks - 14) / 2; // 0..5
+            ThunderSfxHelper.playPlumeLaunch(sl, getX(), getY() + 1.8D, getZ(), idx);
+            Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
+            Vec3 right = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
+            double arcT = (idx - 2.5D) / 2.5D; // -1.0 .. +1.0
+            double lateral = arcT * 3.1D;
+            double lift = 2.6D + (1.0D - arcT * arcT) * 1.15D;
+            double fwdOff = 1.6D - Math.abs(arcT) * 0.55D;
+            Vec3 spawnPos = position().add(right.scale(lateral)).add(forward.scale(fwdOff)).add(0.0D, lift, 0.0D);
+
+            int shots = (isEnraged() && (idx == 1 || idx == 4)) ? 2 : 1;
+            for (int s = 0; s < shots; s++) {
+                float spread = (shots == 2) ? (s == 0 ? -7.5F : 7.5F) : (float) (arcT * 4.0D);
                 ThunderFeatherPlumeEntity plume = new ThunderFeatherPlumeEntity(TeyvatBossesEntities.thunderFeatherPlume(), sl, this);
-                plume.setPos(getX(), getY() + 2.0D, getZ());
-                Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(plume.position()).normalize();
+                plume.setPos(spawnPos.x, spawnPos.y, spawnPos.z);
+                Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(spawnPos).normalize();
                 double rad = Math.toRadians(spread);
                 double vx = to.x * Math.cos(rad) - to.z * Math.sin(rad);
                 double vz = to.x * Math.sin(rad) + to.z * Math.cos(rad);
-                plume.setDeltaMovement(new Vec3(vx, to.y, vz).normalize().scale(1.05D));
+                plume.setDeltaMovement(new Vec3(vx, to.y, vz).normalize().scale(1.12D));
                 sl.addFreshEntity(plume);
             }
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, spawnPos.x, spawnPos.y, spawnPos.z, 8, 0.25D, 0.25D, 0.25D, 0.08D);
         }
         if (ticks >= 36) {
             setAnimState(STATE_HOVER_IDLE);
-            attackCooldown = 62;
+            attackCooldown = 60;
         }
     }
 
-    // Genshin 00:58-01:03: spawns twin walls at t=17, slams inward when wings close at t=34
+    // Genshin 00:58-01:03: spawns twin walls at t=14, slams inward at 0.34b/t to collide dead-center on wing clap
     private void tickWallsOfLightning(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 12.0F);
         setDeltaMovement(Vec3.ZERO);
-        if (ticks == 22) {
-            sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.2F, 1.25F);
+        if (ticks == 14) {
+            ThunderSfxHelper.playWallsSummon(sl, target.getX(), target.getY(), target.getZ());
             Vec3 right = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
             for (int side : new int[]{-1, 1}) {
                 ThunderWallEntity wall = new ThunderWallEntity(TeyvatBossesEntities.thunderWall(), sl, this);
                 Vec3 start = target.position().add(right.scale(side * 8.5D));
                 wall.setPos(start.x, target.getY(), start.z);
-                wall.setMoveDir(right.scale(-side * 0.28D));
+                wall.setMoveDir(right.scale(-side * 0.34D));
                 wall.setYRot(getYRot());
                 sl.addFreshEntity(wall);
             }
@@ -619,7 +695,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             lockTelegraph(target.position(), getYRot());
         }
         if (ticks == 24) {
-            sl.playSound(null, target.getX(), target.getY(), target.getZ(), SoundEvents.BEACON_AMBIENT, SoundSource.HOSTILE, 1.3F, 1.4F);
+            ThunderSfxHelper.playCageCast(sl, target.getX(), target.getY(), target.getZ());
             ThunderCageEntity cage = new ThunderCageEntity(TeyvatBossesEntities.thunderCage(), sl, this, target);
             cage.setPos(target.getX(), target.getY(), target.getZ());
             sl.addFreshEntity(cage);
@@ -630,65 +706,87 @@ public class ThunderManifestationEntity extends PathfinderMob {
         }
     }
 
-    // Genshin 01:11-01:22: 2 consecutive high-speed Dive Bomb dashes with rectangular lane telegraphs
+    // Genshin 01:11-01:22: Pass 1 dive -> glowing purple comet ascent arc (35..43) -> Pass 2 dive + deepslate debris
     private void tickDiveBomb(ServerLevel sl, LivingEntity target, int ticks) {
         boolean lockPass1 = (ticks <= 14);
-        boolean dashPass1 = (ticks > 14 && ticks <= 34);
-        boolean lockPass2 = (ticks >= 38 && ticks <= 52);
-        boolean dashPass2 = (ticks > 52 && ticks <= 72);
+        boolean dashPass1 = (ticks >= 15 && ticks <= 34);
+        boolean cometArc  = (ticks >= 35 && ticks <= 43);
+        boolean lockPass2 = (ticks >= 44 && ticks <= 54);
+        boolean dashPass2 = (ticks >= 55 && ticks <= 74);
 
         if (lockPass1 || lockPass2) {
             faceTarget(target, 18.0F);
             Vec3 to = target.position().add(0.0D, 0.8D, 0.0D).subtract(position());
             dashDir = to.lengthSqr() > 0.01D ? to.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
             lockTelegraph(new Vec3(getX(), target.getY(), getZ()), getYRot());
-            if (ticks == 14 || ticks == 52) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.3F, 1.1F);
+            setDeltaMovement(Vec3.ZERO);
+            if (ticks == 1 || ticks == 44) {
+                ThunderSfxHelper.playDiveLock(sl, getX(), getY() + 1.5D, getZ());
             }
+            if (ticks == 14 || ticks == 54) {
+                ThunderSfxHelper.playDiveLaunch(sl, getX(), getY() + 1.2D, getZ());
+            }
+        } else if (cometArc) {
+            if (ticks == 35) {
+                ThunderSfxHelper.playDiveCometArc(sl, getX(), getY() + 1.6D, getZ());
+            }
+            // Loops upward into a violet comet sphere arc before locking Pass 2
+            float arcP = (ticks - 35.0F) / 8.0F;
+            double desiredY = arenaHome.y + HOVER_HEIGHT + Mth.sin(arcP * (float) Math.PI) * 3.8D;
+            Vec3 away = position().subtract(target.position());
+            Vec3 hAway = (away.horizontalDistanceSqr() > 0.04D)
+                    ? new Vec3(away.x, 0.0D, away.z).normalize().scale(0.45D)
+                    : Vec3.directionFromRotation(0.0F, getYRot() + 180.0F).scale(0.45D);
+            Vec3 vel = new Vec3(hAway.x, (desiredY - getY()) * 0.45D, hAway.z);
+            setDeltaMovement(vel);
+            move(MoverType.SELF, vel);
+            faceTarget(target, 24.0F);
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 8, 0.5D, 0.5D, 0.5D, 0.12D);
         } else if (dashPass1 || dashPass2) {
-            setDeltaMovement(dashDir.scale(0.98D));
+            setDeltaMovement(dashDir.scale(1.02D));
             move(MoverType.SELF, getDeltaMovement());
+            if (ticks % 2 == 0) {
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()),
+                        getX(), Math.max(arenaHome.y + 0.15D, getY() - 0.1D), getZ(), 7, 0.85D, 0.35D, 0.85D, 0.14D);
+            }
             if (ticks % 3 == 0) {
                 dealCircleDamage(sl, position(), 3.8D, 15.0F, 1.5D);
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 12, 0.9D, 0.8D, 0.9D, 0.16D);
+                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 14, 0.9D, 0.8D, 0.9D, 0.18D);
             }
         }
-        if (ticks >= 78) {
+        if (ticks >= 80) {
             setAnimState(STATE_HOVER_IDLE);
             attackCooldown = 62;
         }
     }
 
-    // Genshin 01:23-01:31: ascends high and calls 5 sequential tracking lightning circles on the player!
+    // Genshin 01:23-01:31: ascends high and calls 6 rapid sequential tracking lightning circles on the player
     private void tickTorrentialDescent(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
-        hoverToward(new Vec3(arenaHome.x, arenaHome.y + (ticks < 64 ? 5.2D : HOVER_HEIGHT), arenaHome.z), 0.26D);
-        // Lock a new strike circle every 12 ticks (at 10, 22, 34, 46, 58) and detonate 8 ticks later (18, 30, 42, 54, 66)
-        if (ticks == 10 || ticks == 22 || ticks == 34 || ticks == 46 || ticks == 58) {
+        hoverToward(new Vec3(arenaHome.x, arenaHome.y + (ticks < 68 ? 5.2D : HOVER_HEIGHT), arenaHome.z), 0.26D);
+        // Lock a new strike circle every 10 ticks (10, 20, 30, 40, 50, 60) and detonate 8 ticks later (18, 28, 38, 48, 58, 68)
+        if (ticks >= 10 && ticks <= 60 && ticks % 10 == 0) {
             torrentialTarget = target.position();
             lockTelegraph(torrentialTarget, getYRot());
-            sl.playSound(null, torrentialTarget.x, torrentialTarget.y, torrentialTarget.z,
-                    SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 1.5F);
+            ThunderSfxHelper.playTorrentialLock(sl, torrentialTarget.x, torrentialTarget.y, torrentialTarget.z, (ticks - 10) / 10);
         }
-        if (ticks == 18 || ticks == 30 || ticks == 42 || ticks == 54 || ticks == 66) {
-            sl.playSound(null, torrentialTarget.x, torrentialTarget.y, torrentialTarget.z,
-                    SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.4F, 1.1F);
-            dealCircleDamage(sl, torrentialTarget, 3.6D, 12.5F, 1.1D);
+        if (ticks >= 18 && ticks <= 68 && (ticks - 18) % 10 == 0) {
+            ThunderSfxHelper.playTorrentialStrike(sl, torrentialTarget.x, torrentialTarget.y, torrentialTarget.z);
+            dealCircleDamage(sl, torrentialTarget, 3.6D, 12.0F, 1.1D);
             for (int y = 0; y < 8; y++) {
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK,
                         torrentialTarget.x, torrentialTarget.y + y * 1.2D, torrentialTarget.z,
                         6, 0.5D, 0.3D, 0.5D, 0.12D);
             }
-            // Plus 2 arena-wide ambient Electro storm strikes across the Amakumo floor (not all aimed at player!)
             for (int k = 0; k < 2; k++) {
                 double a = random.nextDouble() * Math.PI * 2.0D;
                 double r = 5.0D + random.nextDouble() * 10.0D;
                 Vec3 stormPos = new Vec3(arenaHome.x + Math.cos(a) * r, arenaHome.y, arenaHome.z + Math.sin(a) * r);
-                dealCircleDamage(sl, stormPos, 2.8D, 9.0F, 0.9D);
+                dealCircleDamage(sl, stormPos, 2.8D, 8.5F, 0.9D);
                 sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, stormPos.x, stormPos.y + 2.5D, stormPos.z, 18, 0.8D, 2.2D, 0.8D, 0.18D);
             }
         }
-        if (ticks >= 74) {
+        if (ticks >= 76) {
             setAnimState(STATE_HOVER_IDLE);
             attackCooldown = 64;
         }
@@ -825,7 +923,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         return closestMob;
     }
 
-    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.AMETHYST_CLUSTER_BREAK; }
+    @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.RESPAWN_ANCHOR_DEPLETE.value(); }
     @Override protected SoundEvent getDeathSound() { return SoundEvents.WITHER_DEATH; }
 
     @Override

@@ -73,6 +73,7 @@ import com.velorise.teyvatbosses.client.model.ThunderElytraModel;
 import com.velorise.teyvatbosses.client.model.ThunderFeatherPlumeModel;
 import com.velorise.teyvatbosses.client.model.ThunderManifestationModel;
 import com.velorise.teyvatbosses.client.model.ThunderStrikeProbeModel;
+import com.velorise.teyvatbosses.client.model.ThunderWallAnchorModel;
 import com.velorise.teyvatbosses.client.model.TrounceBlossomModel;
 import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.item.TeyvatBossLocatorItem;
@@ -131,6 +132,7 @@ public final class VeloriseTeyvatBossesForgeClient {
         event.registerLayerDefinition(ThunderCagePillarModel.LAYER_LOCATION, ThunderCagePillarModel::createBodyLayer);
         event.registerLayerDefinition(ThunderFeatherPlumeModel.LAYER_LOCATION, ThunderFeatherPlumeModel::createBodyLayer);
         event.registerLayerDefinition(ThunderStrikeProbeModel.LAYER_LOCATION, ThunderStrikeProbeModel::createBodyLayer);
+        event.registerLayerDefinition(ThunderWallAnchorModel.LAYER_LOCATION, ThunderWallAnchorModel::createBodyLayer);
         event.registerLayerDefinition(HydroTulpaModel.LAYER_LOCATION, HydroTulpaModel::createBodyLayer);
         event.registerLayerDefinition(HydroTulpaModel.LAYER_LOCATION_EMISSIVE, HydroTulpaModel::createEmissiveLayer);
         event.registerLayerDefinition(HalfTulpaModel.LAYER_LOCATION, HalfTulpaModel::createBodyLayer);

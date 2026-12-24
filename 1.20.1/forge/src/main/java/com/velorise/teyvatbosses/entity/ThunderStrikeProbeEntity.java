@@ -56,6 +56,9 @@ public class ThunderStrikeProbeEntity extends Entity {
             }
             return;
         }
+        if ((lifeTicks == WAVE1_CHARGE_START || lifeTicks == WAVE2_CHARGE_START) && level() instanceof ServerLevel sl) {
+            ThunderSfxHelper.playProbeCharge(sl, getX(), getY(), getZ());
+        }
         if ((lifeTicks == WAVE1_DETONATE || lifeTicks == WAVE2_DETONATE) && level() instanceof ServerLevel sl) {
             detonateWave(sl);
         }
@@ -65,7 +68,7 @@ public class ThunderStrikeProbeEntity extends Entity {
     }
 
     private void detonateWave(ServerLevel sl) {
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.LIGHTNING_BOLT_IMPACT, SoundSource.HOSTILE, 1.15F, 1.15F);
+        ThunderSfxHelper.playProbeDetonate(sl, getX(), getY(), getZ());
         sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 28, 1.5D, 1.2D, 1.5D, 0.2D);
         AABB box = new AABB(getX() - BLAST_RADIUS, getY() - 1.5D, getZ() - BLAST_RADIUS,
                 getX() + BLAST_RADIUS, getY() + 4.5D, getZ() + BLAST_RADIUS);
