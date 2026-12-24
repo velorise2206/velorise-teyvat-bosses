@@ -9,7 +9,7 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Large-hitbox-aware ground A* navigation (inspired by L_Ender's Cataclysm / Mowzie's Mobs):
+ * Large-hitbox-aware ground A* navigation:
  * computes A* paths around pits, cliffs, and obstacles without letting vanilla MoveControl
  * double-stack velocity on top of custom stride-synced boss movement.
  */

@@ -31,7 +31,7 @@ import java.util.WeakHashMap;
  *   <li><b>Procedural Secondary Motion Layer:</b> Stunned electrical micro-shudder, Phase 2 overdrive core pulse,
  *       and speed-scaled walk inertia.</li>
  *   <li><b>World-Locked Telegraphs & Finisher VFX:</b> Ground-locked rings, crescent slashes, expanding shockwaves,
- *       and Phase 2 Cataclysmic Overdrive Finisher dual-ring eruption.</li>
+ *       and Phase 2 Seismic Overdrive Finisher dual-ring eruption.</li>
  * </ul>
  */
 public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {

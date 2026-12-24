@@ -901,7 +901,7 @@ public final class RuinGuardAnimations {
         CLIPS.put("stunned_recovery", c);
     }
 
-    // 16: overdrive_finisher (3.20s = 64 ticks) — Phase 2 Cataclysmic Core Slam + Overdrive Salvo Finisher:
+    // 16: overdrive_finisher (3.20s = 64 ticks) — Phase 2 Seismic Core Slam + Overdrive Salvo Finisher:
     // 0.00..0.75s: Deep reactor charge crouch -> 0.75..1.10s: Explosive twin-fist overhead zenith
     // 1.10..1.25s (tick 25): 3-frame LINEAR earth-shatter slam -> 1.25..1.90s: Crater hold & overdrive pod volley
     // 1.90..3.20s: Hydraulic venting & heavy recovery into idle_combat

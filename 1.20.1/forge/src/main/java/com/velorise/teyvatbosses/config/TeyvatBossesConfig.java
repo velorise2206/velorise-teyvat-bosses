@@ -29,7 +29,7 @@ public final class TeyvatBossesConfig {
 
     private static volatile TeyvatBossesConfig instance = new TeyvatBossesConfig();
 
-    // [damage_cap] — Cataclysm-inspired anti-cheese & damage caps
+    // [damage_cap] — anti-cheese & damage caps
     public boolean enableDamageCap = true;
     public boolean enableRangeCap = true;
     public double rangeCapFalloffStart = 22.0D;
@@ -279,7 +279,7 @@ public final class TeyvatBossesConfig {
                     "# Velorise: Teyvat Bosses — Modpack & Server Configuration (Fabric + NeoForge 1.21.1)%n"
                     + "# Edit values below and restart the server/game to apply changes.%n%n"
                     + "[damage_cap]%n"
-                    + "# Master toggle for Cataclysm-style per-hit & DPS caps on World Bosses & Ocean Mini-Boss%n"
+                    + "# Master toggle for per-hit & DPS caps on World Bosses & Ocean Mini-Boss%n"
                     + "enableDamageCap = %s%n"
                     + "# Reduce/nullify damage from players attacking far outside arena combat range%n"
                     + "enableRangeCap = %s%n"

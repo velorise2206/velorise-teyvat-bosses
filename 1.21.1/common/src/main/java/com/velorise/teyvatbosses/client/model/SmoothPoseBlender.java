@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.function.Function;
 
 /**
- * Cataclysm / GeckoLib-inspired pose-snapshot blender and critically-damped spring helper
+ * Pose-snapshot blender and critically-damped spring helper
  * for multi-bone bosses driven by {@link BedrockAnimationLoader}.
  *
  * <p>Solves three common transition artifacts on flying/multi-joint bosses:

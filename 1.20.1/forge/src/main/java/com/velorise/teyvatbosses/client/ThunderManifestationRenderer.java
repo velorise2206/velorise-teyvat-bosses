@@ -195,7 +195,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             bst.poseBlender.blendFromSnapshot(ThunderManifestationModel.ALL_BONES, bodyModel::getBone, rawBlend);
         }
 
-        // Additive secondary motion (Cataclysm-style spring follow-through on wings/tail + head look-at)
+        // Additive secondary motion (damped spring follow-through on wings/tail + head look-at)
         float secWeight = resolveSecondaryWeight(animState);
         float targetWingLag = Mth.clamp((float) (-vSpd * 1.45D) + Mth.sin(clientSec * 2.8F - 0.55F) * 0.055F, -0.34F, 0.34F) * secWeight;
         float targetWingSweep = Mth.clamp(-yawRate * 0.0014F, -0.26F, 0.26F) * secWeight;

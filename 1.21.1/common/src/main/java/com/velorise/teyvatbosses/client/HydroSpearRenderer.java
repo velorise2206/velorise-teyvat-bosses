@@ -18,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Renderer for {@link HydroSpearProjectileEntity} with tip-first flight alignment,
- * spinning water-vortex collar, Enhanced scaling, and textured Genshin-style 3D water burst on impact.
+ * sleek orbiting crystal fins, rigid block impale with damped impact twang,
+ * and surface-anchored 3D water burst VFX.
  */
 public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_spear.png");
@@ -42,7 +43,7 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
         float alpha = 1.0F;
         int stuckTicks = entity.getStuckTicks();
 
-        // Textured Genshin-style conical water burst + impact star flare upon ground impact (1:1 hitbox radius)
+        // Conical water burst + star flare anchored right at the surface impact point
         if (stuckTicks > 0) {
             float stuckAge = stuckTicks + partialTicks;
             if (stuckAge <= 16.0F) {
@@ -50,23 +51,30 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
                 float burstRad = enh ? 5.2F : 3.4F;
                 float burstH = enh ? 3.8F : 2.6F;
 
+                Vec3 lerpedEntityPos = new Vec3(
+                        Mth.lerp(partialTicks, entity.xo, entity.getX()),
+                        Mth.lerp(partialTicks, entity.yo, entity.getY()),
+                        Mth.lerp(partialTicks, entity.zo, entity.getZ())
+                );
+                Vec3 rel = entity.getImpactPos().subtract(lerpedEntityPos);
+
                 VertexConsumer skirtVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX, false));
-                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, burstRad, burstH, burstProg);
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, rel.y, rel.z, burstRad, burstH, burstProg);
 
                 if (burstProg < 0.45F) {
                     float fp = burstProg / 0.45F;
                     VertexConsumer flareVc = buffer.getBuffer(RenderType.entityTranslucentEmissive(GenshinVfxHelper.FLARE_STAR_TEX, false));
                     GenshinVfxHelper.drawBillboardFlare(
-                            poseStack, flareVc, 0.0D, 0.65D, 0.0D,
+                            poseStack, flareVc, rel.x, rel.y + 0.65D, rel.z,
                             (enh ? 2.4F : 1.7F) * (1.0F - fp * 0.45F), fp * 75.0F,
                             225, 252, 255, (int) ((1.0F - fp) * 245.0F)
                     );
                 }
             }
 
-            // Persist solidly for 0.5s (10 ticks), then gradually fade & dissolve over STUCK_FADE_TICKS
-            if (stuckAge > HydroSpearProjectileEntity.STUCK_HOLD_TICKS) {
-                float fade = Mth.clamp((stuckAge - HydroSpearProjectileEntity.STUCK_HOLD_TICKS)
+            int holdTicks = entity.hasStuckBlock() ? HydroSpearProjectileEntity.STUCK_HOLD_TICKS : 10;
+            if (stuckAge > holdTicks) {
+                float fade = Mth.clamp((stuckAge - holdTicks)
                         / (float) HydroSpearProjectileEntity.STUCK_FADE_TICKS, 0.0F, 1.0F);
                 alpha = Mth.clamp(1.0F - fade * fade, 0.0F, 1.0F);
                 s *= (1.0F - fade * 0.25F);
@@ -87,6 +95,10 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
         if (stuckTicks > 0) {
             poseStack.mulPose(Axis.YP.rotationDegrees(entity.getStuckYaw()));
             poseStack.mulPose(Axis.XP.rotationDegrees(-entity.getStuckPitch()));
+            float shake = Math.max(0.0F, entity.getShakeTicks() - partialTicks);
+            if (shake > 0.01F) {
+                poseStack.mulPose(Axis.XP.rotationDegrees(Mth.sin(shake * 2.8F) * shake * 0.85F));
+            }
         } else {
             Vec3 v = entity.getDeltaMovement();
             float yDeg;
@@ -104,7 +116,6 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
         // Model tip points along -Z; rotate 180 deg around Y so the spearhead flies tip-first along +velocity
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
         poseStack.scale(-s, -s, s);
-        poseStack.translate(0.0D, 0.0D, -0.094D);
         VertexConsumer vc = buffer.getBuffer(alpha < 0.99F ? RenderType.entityTranslucent(TEX) : RenderType.entityCutoutNoCull(TEX));
         model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, bodyArgb);
         VertexConsumer em = buffer.getBuffer(RenderType.entityTranslucentEmissive(EM, false));

@@ -534,14 +534,14 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             , PartPose.offsetAndRotation(-0.35F, 0.45F, 0.00F, 0.0000F, 0.0000F, 0.4700F));
         PartDefinition p_thumb_r = p_hand_r.addOrReplaceChild("thumb_r", CubeListBuilder.create()
             .texOffs(223, 163).addBox(-1.35F, 0.00F, -1.20F, 2.70F, 2.10F, 2.40F)
-            , PartPose.offsetAndRotation(-1.40F, 2.30F, -2.10F, 0.1600F, 0.2000F, 0.4800F));
+            , PartPose.offsetAndRotation(-1.35F, 2.55F, -2.30F, 0.2400F, -0.1800F, -0.0800F));
         PartDefinition p_thumb_joint_r = p_thumb_r.addOrReplaceChild("thumb_joint_r", CubeListBuilder.create()
             .texOffs(235, 163).addBox(-0.95F, 0.00F, -0.95F, 1.90F, 1.45F, 1.90F)
-            , PartPose.offsetAndRotation(0.00F, 1.95F, 0.00F, 0.0000F, 0.0000F, 0.2400F));
+            , PartPose.offsetAndRotation(0.00F, 1.95F, 0.00F, 0.2800F, 0.0000F, -0.2800F));
         p_thumb_joint_r.addOrReplaceChild("thumb_tip_r", CubeListBuilder.create()
             .texOffs(244, 163).addBox(-1.15F, 0.00F, -1.05F, 2.30F, 2.55F, 2.10F)
             .texOffs(254, 163).addBox(-0.85F, 2.15F, -0.75F, 1.70F, 1.00F, 1.50F, new CubeDeformation(-0.020F))
-            , PartPose.offsetAndRotation(0.00F, 1.30F, 0.00F, 0.0000F, 0.0000F, 0.2200F));
+            , PartPose.offsetAndRotation(0.00F, 1.30F, 0.00F, 0.2600F, 0.0000F, -0.3000F));
         p_hand_r.addOrReplaceChild("vfx_fist_r", CubeListBuilder.create()
             , PartPose.offset(0.00F, 6.00F, 0.00F));
         PartDefinition p_shoulder_l = p_torso.addOrReplaceChild("shoulder_l", CubeListBuilder.create()
@@ -661,14 +661,14 @@ public class RuinGuardModel<T extends Entity> extends EntityModel<T> {
             , PartPose.offsetAndRotation(0.35F, 0.45F, 0.00F, 0.0000F, 0.0000F, -0.4700F));
         PartDefinition p_thumb_l = p_hand_l.addOrReplaceChild("thumb_l", CubeListBuilder.create()
             .texOffs(368, 191).addBox(-1.35F, 0.00F, -1.20F, 2.70F, 2.10F, 2.40F)
-            , PartPose.offsetAndRotation(1.40F, 2.30F, -2.10F, 0.1600F, -0.2000F, -0.4800F));
+            , PartPose.offsetAndRotation(1.35F, 2.55F, -2.30F, 0.2400F, 0.1800F, 0.0800F));
         PartDefinition p_thumb_joint_l = p_thumb_l.addOrReplaceChild("thumb_joint_l", CubeListBuilder.create()
             .texOffs(380, 191).addBox(-0.95F, 0.00F, -0.95F, 1.90F, 1.45F, 1.90F)
-            , PartPose.offsetAndRotation(0.00F, 1.95F, 0.00F, 0.0000F, 0.0000F, -0.2400F));
+            , PartPose.offsetAndRotation(0.00F, 1.95F, 0.00F, 0.2800F, 0.0000F, 0.2800F));
         p_thumb_joint_l.addOrReplaceChild("thumb_tip_l", CubeListBuilder.create()
             .texOffs(389, 191).addBox(-1.15F, 0.00F, -1.05F, 2.30F, 2.55F, 2.10F)
             .texOffs(399, 191).addBox(-0.85F, 2.15F, -0.75F, 1.70F, 1.00F, 1.50F, new CubeDeformation(-0.020F))
-            , PartPose.offsetAndRotation(0.00F, 1.30F, 0.00F, 0.0000F, 0.0000F, -0.2200F));
+            , PartPose.offsetAndRotation(0.00F, 1.30F, 0.00F, 0.2600F, 0.0000F, 0.3000F));
         p_hand_l.addOrReplaceChild("vfx_fist_l", CubeListBuilder.create()
             , PartPose.offset(0.00F, 6.00F, 0.00F));
         p_torso.addOrReplaceChild("vfx_eye_anchor", CubeListBuilder.create()

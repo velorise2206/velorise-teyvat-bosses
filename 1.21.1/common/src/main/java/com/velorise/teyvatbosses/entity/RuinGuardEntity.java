@@ -49,7 +49,7 @@ import java.util.List;
 /**
  * Boss-tier Ruin Guard (GN/Hu-24601 — Thousand Winds Overlord) with deterministic state machine,
  * full-length death animation, weakpoint immunity runes after stun recovery, Stomp-to-Clap Genshin chain,
- * Phase 2 Cataclysmic Overdrive Finisher, world-locked telegraph rings, and stride-synced arena movement.
+ * Phase 2 Seismic Overdrive Finisher, world-locked telegraph rings, and stride-synced arena movement.
  */
 public class RuinGuardEntity extends Monster {
 
@@ -985,7 +985,7 @@ public class RuinGuardEntity extends Monster {
     private int destroyBlocksTick = 0;
 
     /**
-     * Anti-trap block breaking (Wither/Cataclysm style): after a 1-second (20-tick) delay
+     * Anti-trap block breaking: after a 1-second (20-tick) delay
      * when pinned against walls or attacked while obstructed, shatters obstructing blocks
      * intersecting the boss's hitbox (respecting mobGriefing, preserving chests/BlockEntities,
      * Obsidian, Bedrock, and the floor underneath).
@@ -1144,7 +1144,7 @@ public class RuinGuardEntity extends Monster {
     }
 
     /**
-     * Range-gated Cataclysm-style attack selector: never whiffs 5.2m melee attacks at 6–9m!
+     * Range-gated attack selector: never whiffs 5.2m melee attacks at 6–9m!
      * <ul>
      *   <li>Close Melee (&le; 5.2m &amp; |dy| &le; 2.8m): 3-Hit Combo, Double Clap, Stomp Shockwave, Cyclone.</li>
      *   <li>Mid Gap-Closer (5.2–13.5m): Leap Slam directly onto target, Cyclone chase, or Missile Barrage.</li>
@@ -1699,7 +1699,7 @@ public class RuinGuardEntity extends Monster {
         }
     }
 
-    /** Phase 2 Cataclysmic Core Slam + Overdrive Missile Salvo Finisher (64 ticks = 3.20s). */
+    /** Phase 2 Seismic Core Slam + Overdrive Missile Salvo Finisher (64 ticks = 3.20s). */
     private void tickOverdriveFinisher(ServerLevel sl, LivingEntity target) {
         setDeltaMovement(getDeltaMovement().x * 0.65D, getDeltaMovement().y, getDeltaMovement().z * 0.65D);
         if (stateTick < 18) {

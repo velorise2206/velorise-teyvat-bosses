@@ -815,7 +815,7 @@ public class PrimoGeovishapEntity extends Monster {
     }
 
     /**
-     * Anti-trap block breaking (Wither/Cataclysm style): after a 1-second delay when pinned against walls,
+     * Anti-trap block breaking: after a 1-second delay when pinned against walls,
      * shatters obstructing blocks intersecting the boss's hitbox (respecting mobGriefing, preserving chests,
      * Obsidian, Bedrock, and the floor underneath).
      */

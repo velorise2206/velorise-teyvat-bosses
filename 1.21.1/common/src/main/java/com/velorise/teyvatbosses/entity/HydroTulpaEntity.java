@@ -4,6 +4,7 @@ import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.entity.ai.BossGroundNavigation;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
+import com.velorise.teyvatbosses.entity.ai.SmoothBossBodyControl;
 import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.control.BodyRotationControl;
 import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameRules;
@@ -100,6 +102,10 @@ public class HydroTulpaEntity extends PathfinderMob {
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_SPEAR_AIM_PITCH =
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_HEAD_YAW =
+            SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_HEAD_PITCH =
+            SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
 
     private final ServerBossEvent bossEvent;
     private final BossDamageCap damageCap = new BossDamageCap();
@@ -120,6 +126,11 @@ public class HydroTulpaEntity extends PathfinderMob {
     @Nullable
     private Vec3 diveDestination = null;
     private int queuedAttackAfterDive = -1;
+    private int gazeTimer = 0;
+    private float gazeTargetYaw = 0.0F;
+    private float gazeTargetPitch = 0.0F;
+    private float smoothHeadYaw = 0.0F;
+    private float smoothHeadPitch = 0.0F;
     @Nullable
     private UUID absorbingHalfUuid = null;
     @Nullable
@@ -164,6 +175,8 @@ public class HydroTulpaEntity extends PathfinderMob {
         builder.define(DATA_BODY_YAW, 0.0F);
         builder.define(DATA_ANIM_EPOCH, 0);
         builder.define(DATA_SPEAR_AIM_PITCH, 0.0F);
+        builder.define(DATA_HEAD_YAW, 0.0F);
+        builder.define(DATA_HEAD_PITCH, 0.0F);
     }
 
     public int getAnimState() { return entityData.get(DATA_ANIM_STATE); }
@@ -174,6 +187,8 @@ public class HydroTulpaEntity extends PathfinderMob {
     public float getSyncedBodyYaw() { return entityData.get(DATA_BODY_YAW); }
     public int getAnimEpoch() { return entityData.get(DATA_ANIM_EPOCH); }
     public float getSyncedSpearAimPitch() { return entityData.get(DATA_SPEAR_AIM_PITCH); }
+    public float getSyncedHeadYaw() { return entityData.get(DATA_HEAD_YAW); }
+    public float getSyncedHeadPitch() { return entityData.get(DATA_HEAD_PITCH); }
     public Vec3 getSyncedTelegraphPos() { return new Vec3(entityData.get(DATA_TELE_X), entityData.get(DATA_TELE_Y), entityData.get(DATA_TELE_Z)); }
 
     private void lockTelegraph(Vec3 pos) {
@@ -213,6 +228,11 @@ public class HydroTulpaEntity extends PathfinderMob {
             case STATE_DEFEATED           -> "defeated";
             default                       -> "idle";
         };
+    }
+
+    @Override
+    protected BodyRotationControl createBodyControl() {
+        return new SmoothBossBodyControl(this);
     }
 
     @Override
@@ -397,6 +417,38 @@ public class HydroTulpaEntity extends PathfinderMob {
         LivingEntity target = findCombatTarget(sl);
         setTarget(target);
         entityData.set(DATA_HAS_TARGET, target != null);
+
+        // Smooth server-side head gaze (target tracking or natural idle survey)
+        if (st != STATE_DORMANT && st != STATE_DEFEATED && st != STATE_DIVE_TELEPORT) {
+            double enhScale = isEnhanced() ? 1.35D : 1.0D;
+            float desiredYaw = 0.0F;
+            float desiredPitch = 0.0F;
+            float maxStep;
+            if (target != null) {
+                Vec3 eye = target.getEyePosition();
+                double dx = eye.x - getX();
+                double dy = eye.y - (getY() + 5.1D * enhScale);
+                double dz = eye.z - getZ();
+                double horiz = Math.max(0.5D, Math.hypot(dx, dz));
+                float worldYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
+                desiredYaw = Mth.clamp(Mth.wrapDegrees(worldYaw - this.yBodyRot), -42.0F, 42.0F);
+                desiredPitch = Mth.clamp((float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG), -26.0F, 22.0F);
+                maxStep = 9.0F;
+            } else {
+                if (--gazeTimer <= 0) {
+                    gazeTimer = 45 + random.nextInt(51);
+                    gazeTargetYaw = (random.nextFloat() * 2.0F - 1.0F) * 34.0F;
+                    gazeTargetPitch = (random.nextFloat() * 2.0F - 1.0F) * 10.0F;
+                }
+                desiredYaw = gazeTargetYaw;
+                desiredPitch = gazeTargetPitch;
+                maxStep = 3.5F;
+            }
+            smoothHeadYaw = SmoothBossBodyControl.approachAngle(smoothHeadYaw, desiredYaw, maxStep);
+            smoothHeadPitch += Mth.clamp(desiredPitch - smoothHeadPitch, -maxStep, maxStep) * 0.55F;
+            entityData.set(DATA_HEAD_YAW, smoothHeadYaw);
+            entityData.set(DATA_HEAD_PITCH, smoothHeadPitch);
+        }
 
         // Dormant state waiting for challenger
         if (st == STATE_DORMANT) {
@@ -796,19 +848,19 @@ public class HydroTulpaEntity extends PathfinderMob {
         Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
         Vec3 side = new Vec3(fwd.z, 0.0D, -fwd.x);
         // Exact FK world-space pivot of weapon_spear at t=1.85s (tick 37) with the sculpted hand rig,
-        // fitted to the effective torso/arm pivot (up=2.00, fwd=0.20, side=-0.92) with 0.50 pitch factor
-        // so handoff drift stays <= 0.06 blocks across the full -45..+45 deg aiming arc.
-        double relFwd = 3.69D - 0.20D;
-        double relUp = 3.07D - 2.00D;
+        // fitted to the effective torso/arm pivot (up=1.95, fwd=0.30, side=-0.71) with 0.50 pitch factor
+        // so handoff drift stays <= 0.07 blocks across the full -45..+45 deg aiming arc.
+        double relFwd = 3.70D - 0.30D;
+        double relUp = 3.17D - 1.95D;
         double deltaRad = Math.toRadians(pitchDeg + 4.5F) * 0.50D;
         double cos = Math.cos(deltaRad);
         double sin = Math.sin(deltaRad);
-        double up = 2.00D + (relFwd * sin + relUp * cos);
-        double forward = 0.20D + (relFwd * cos - relUp * sin);
+        double up = 1.95D + (relFwd * sin + relUp * cos);
+        double forward = 0.30D + (relFwd * cos - relUp * sin);
         return position()
                 .add(0.0D, up * enhScale, 0.0D)
                 .add(fwd.scale(forward * enhScale))
-                .add(side.scale(-0.92D * enhScale));
+                .add(side.scale(-0.71D * enhScale));
     }
 
     private float solveSpearAimPitchDeg(Vec3 origin, Vec3 aimPos, double speed, double gravity) {

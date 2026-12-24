@@ -102,6 +102,9 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         boolean yawInitialized = false;
         float smoothEnhancedScale = 1.0F;
         float smoothSpearPitch = 0.0F;
+        float smoothHeadYaw = 0.0F;
+        float smoothHeadPitch = 0.0F;
+        float smoothLookWeight = 0.0F;
         float submergeProgress = 1.0F;
         boolean hasLastPose = false;
         boolean wasHitstop = false;
@@ -398,7 +401,6 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             poseStack.pushPose();
             applyBoneChain(poseStack, SPEAR_CHAIN);
             poseStack.scale(1.06F, 1.06F, 1.06F);
-            poseStack.translate(0.0D, 0.0D, -0.094D);
             spearModel.vortex_ring.zRot = clientSec * 9.5F;
             VertexConsumer spearVc = buffer.getBuffer(RenderType.entityCutoutNoCull(SPEAR_TEXTURE));
             spearModel.renderToBuffer(poseStack, spearVc, bodyLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
@@ -470,25 +472,49 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         if (vb != null) vb.yRot += sm.vortexAngleRad;
         if (vm != null) vm.yRot -= sm.vortexAngleRad;
 
-        // 2. Live head look-at tracking toward the nearest player (pitch + subtle yaw) during idle/aiming
+        // 2. Smooth multi-bone neck/head tracking (server gaze + close idle player tracking)
+        ModelPart neck = bodyModel.getBone("neck");
         ModelPart head = bodyModel.getBone("head");
         ModelPart torso = bodyModel.getBone("torso");
         ModelPart crest = bodyModel.getBone("crest");
-        if (head != null && animState != HydroTulpaEntity.STATE_DEFEATED
-                && animState != HydroTulpaEntity.STATE_DIVE_TELEPORT
-                && animState != HydroTulpaEntity.STATE_ABSORB_INTERRUPTED) {
+        float desiredWeight = switch (animState) {
+            case HydroTulpaEntity.STATE_IDLE, HydroTulpaEntity.STATE_INTRO -> 1.0F;
+            case HydroTulpaEntity.STATE_SPEAR_TOSS -> 0.85F;
+            case HydroTulpaEntity.STATE_FIST_STRIKE,
+                 HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE,
+                 HydroTulpaEntity.STATE_ABSORB_HALF_TULPA -> 0.30F;
+            default -> 0.0F;
+        };
+        float targetHeadYawDeg = entity.getSyncedHeadYaw();
+        float targetHeadPitchDeg = entity.getSyncedHeadPitch();
+        if (!entity.hasCombatTarget() && animState == HydroTulpaEntity.STATE_IDLE) {
             Player localPlayer = Minecraft.getInstance().player;
-            if (localPlayer != null && localPlayer.distanceToSqr(entity) < 36.0D * 36.0D) {
+            if (localPlayer != null && localPlayer.distanceToSqr(entity) < 24.0D * 24.0D) {
                 double dx = localPlayer.getX() - entity.getX();
-                double dy = localPlayer.getEyeY() - (entity.getY() + 2.6D);
+                double dy = localPlayer.getEyeY() - (entity.getY() + 5.1D);
                 double dz = localPlayer.getZ() - entity.getZ();
                 double horiz = Math.max(0.5D, Math.hypot(dx, dz));
                 float desiredYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-                float relYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - bodyYaw), -28.0F, 28.0F);
-                float relPitch = Mth.clamp((float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG), -22.0F, 20.0F);
-                float trackWeight = (animState == HydroTulpaEntity.STATE_IDLE || animState == HydroTulpaEntity.STATE_SPEAR_TOSS) ? 0.85F : 0.40F;
-                head.yRot += relYaw * Mth.DEG_TO_RAD * trackWeight;
-                head.xRot += relPitch * Mth.DEG_TO_RAD * trackWeight;
+                float relYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - bodyYaw), -42.0F, 42.0F);
+                float relPitch = Mth.clamp((float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG), -26.0F, 22.0F);
+                targetHeadYawDeg = Mth.lerp(0.65F, targetHeadYawDeg, relYaw);
+                targetHeadPitchDeg = Mth.lerp(0.65F, targetHeadPitchDeg, relPitch);
+            }
+        }
+        float lookK = Math.min(1.0F, dt * 7.5F);
+        sm.smoothHeadYaw += Mth.wrapDegrees(targetHeadYawDeg - sm.smoothHeadYaw) * lookK;
+        sm.smoothHeadPitch = Mth.lerp(lookK, sm.smoothHeadPitch, targetHeadPitchDeg);
+        sm.smoothLookWeight = Mth.lerp(Math.min(1.0F, dt * 6.0F), sm.smoothLookWeight, desiredWeight);
+        if (sm.smoothLookWeight > 0.005F) {
+            float yawRad = sm.smoothHeadYaw * Mth.DEG_TO_RAD * sm.smoothLookWeight;
+            float pitchRad = sm.smoothHeadPitch * Mth.DEG_TO_RAD * sm.smoothLookWeight;
+            if (neck != null) {
+                neck.yRot += yawRad * 0.35F;
+                neck.xRot += pitchRad * 0.30F;
+            }
+            if (head != null) {
+                head.yRot += yawRad * 0.65F;
+                head.xRot += pitchRad * 0.70F;
             }
         }
 
@@ -531,7 +557,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             }
         }
 
-        // 5. Ignis-style combat & idle finger articulation across all 20 finger/thumb bones
+        // 5. Combat & idle finger articulation across all 20 finger/thumb bones
         applyCombatFingerAnimation(entity, animState, stateTicks, clientSec);
     }
 
@@ -555,8 +581,8 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 rSplay = windup ? 0.18F : 0.00F;
             }
             case HydroTulpaEntity.STATE_HAMMER_WHIRL -> {
-                // Right hand crushes Tidebreaker hammer shaft; left balance hand spreads cleanly then braces into a fist on slam
-                rCurl = 0.98F;
+                // Right hand grips thicker Tidebreaker hammer shaft cleanly; left balance hand spreads then braces into a fist on slam
+                rCurl = 0.90F;
                 rSplay = -0.04F;
                 boolean slam = (t >= 76.0F && t <= 104.0F);
                 lCurl = slam ? 0.90F : 0.16F;
@@ -565,11 +591,11 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             case HydroTulpaEntity.STATE_SPEAR_TOSS -> {
                 // Right hand grips Hydro Spear tightly on windup, then snaps wide open on throw release (t >= 36)
                 if (t < 36.0F) {
-                    rCurl = 0.94F;
+                    rCurl = 0.98F;
                     rSplay = -0.03F;
                 } else if (t <= 54.0F) {
                     float rel = Mth.clamp((t - 36.0F) / 5.0F, 0.0F, 1.0F);
-                    rCurl = Mth.lerp(rel, 0.94F, -0.10F);
+                    rCurl = Mth.lerp(rel, 0.98F, -0.10F);
                     rSplay = Mth.lerp(rel, -0.03F, 0.24F);
                 } else {
                     float rec = Mth.clamp((t - 54.0F) / 14.0F, 0.0F, 1.0F);
@@ -659,13 +685,13 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         float tWave = waveAmp > 0.0F ? Mth.sin(phase + 0.45F) * waveAmp * 0.6F : 0.0F;
         float tCurl = Mth.clamp(curl + tWave, -0.20F, 1.10F);
         if (thumb != null) {
-            thumb.xRot = 0.14F + tCurl * 0.44F - splay * 0.25F;
-            thumb.yRot = sideSign * (0.18F + tCurl * 0.22F);
-            thumb.zRot = -sideSign * (0.12F + tCurl * 0.56F);
+            thumb.xRot = 0.16F + tCurl * 0.24F - splay * 0.18F;
+            thumb.yRot = sideSign * (0.12F + tCurl * 0.16F);
+            thumb.zRot = -sideSign * (0.50F - tCurl * 0.16F);
         }
         if (thumbTip != null) {
-            thumbTip.xRot = 0.10F + tCurl * 0.42F;
-            thumbTip.zRot = -sideSign * (0.12F + tCurl * 0.48F);
+            thumbTip.xRot = 0.12F + tCurl * 0.50F;
+            thumbTip.zRot = sideSign * (0.04F + tCurl * 0.34F);
         }
     }
 
@@ -777,7 +803,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 if (s1) {
                     float p = (t - 26.5F) / 14.0F;
                     float rad = enh ? 7.4F : 6.2F;
-                    // Exact FK sweep match: full front-crossing Ignis horizontal cleave (+132 -> -47 mcYaw, y=3.00)
+                    // Exact FK sweep match: full front-crossing horizontal cleave (+132 -> -47 mcYaw, y=3.00)
                     GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 125.0F - GenshinVfxHelper.easeOutExpo(p) * 172.0F,
                             3.00D, rad, 2.15F, 155.0F, 6.0F, 3.0F);
                 }

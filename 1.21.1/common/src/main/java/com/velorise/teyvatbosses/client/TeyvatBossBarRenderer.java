@@ -21,7 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Custom Cataclysm-inspired layered boss bar renderer for all 5 Teyvat Bosses.
+ * Custom layered boss bar renderer for all Teyvat Bosses.
  * Uses 214x23 ornamental background + overlay bezels centered cleanly around
  * vanilla's 182x5 progress bar slot, preserving crisp readability and row spacing,
  * with a Genshin/Souls-style delayed white-gold damage drain trail behind the HP fill.

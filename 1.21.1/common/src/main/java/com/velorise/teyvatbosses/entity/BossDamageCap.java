@@ -12,7 +12,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 
 /**
- * Cataclysm-inspired 3-layer Boss Damage Cap (Range Cap + Soft Per-Hit Cap + 20-tick Rolling DPS Cap)
+ * 3-layer Boss Damage Cap (Range Cap + Soft Per-Hit Cap + 20-tick Rolling DPS Cap)
  * with dedicated Anti-Mob-Army / Iron-Golem cheese protection and Stun/Paralyze reward windows.
  */
 public final class BossDamageCap {
@@ -42,7 +42,7 @@ public final class BossDamageCap {
 
         TeyvatBossesConfig cfg = TeyvatBossesConfig.get();
 
-        // 0. Cataclysm-style Range Cap: full damage within arena, falloff -> immune beyond configured distance
+        // 0. Range Cap: full damage within arena, falloff -> immune beyond configured distance
         Entity attacker = source.getEntity();
         if (cfg.enableRangeCap && attacker != null && attacker != boss) {
             double dist = boss.distanceTo(attacker);

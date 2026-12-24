@@ -3,7 +3,7 @@ package com.velorise.teyvatbosses.client;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
-import com.velorise.teyvatbosses.TeyvatBossesMod;
+import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -28,15 +28,15 @@ public final class ElementalSigilRenderer {
         public final ResourceLocation innerTex;
 
         SigilStyle(String outerPath, String innerPath) {
-            this.outerTex = ResourceLocation.fromNamespaceAndPath(TeyvatBossesMod.MOD_ID, outerPath);
-            this.innerTex = ResourceLocation.fromNamespaceAndPath(TeyvatBossesMod.MOD_ID, innerPath);
+            this.outerTex = TeyvatBossesConstants.id(outerPath);
+            this.innerTex = TeyvatBossesConstants.id(innerPath);
         }
     }
 
-    public static final ResourceLocation TEX_TELEGRAPH_FILL = ResourceLocation.fromNamespaceAndPath(
-            TeyvatBossesMod.MOD_ID, "textures/vfx/sigil_telegraph_fill.png");
-    public static final ResourceLocation TEX_ENERGY_SKIRT = ResourceLocation.fromNamespaceAndPath(
-            TeyvatBossesMod.MOD_ID, "textures/vfx/sigil_energy_skirt.png");
+    public static final ResourceLocation TEX_TELEGRAPH_FILL =
+            TeyvatBossesConstants.id("textures/vfx/sigil_telegraph_fill.png");
+    public static final ResourceLocation TEX_ENERGY_SKIRT =
+            TeyvatBossesConstants.id("textures/vfx/sigil_energy_skirt.png");
 
     private ElementalSigilRenderer() {}
 
