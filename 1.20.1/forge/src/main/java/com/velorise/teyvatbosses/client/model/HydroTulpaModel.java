@@ -198,7 +198,7 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         PartDefinition arm_l_hand = arm_l_fore.addOrReplaceChild("arm_l_hand", CubeListBuilder.create(), PartPose.offset(0.000F, 11.800F, 0.000F));
         arm_l_hand.addOrReplaceChild("ah_l_wrist_cuff", CubeListBuilder.create().texOffs(224, 82).addBox(-1.900F, -0.400F, -2.200F, 3.800F, 1.800F, 4.400F, deform), PartPose.ZERO);
         arm_l_hand.addOrReplaceChild("ah_l_palm", CubeListBuilder.create().texOffs(188, 32).addBox(-1.600F, 1.200F, -3.200F, 3.200F, 4.600F, 6.400F, deform), PartPose.offset(0.150F, 0.000F, 0.000F));
-        arm_l_hand.addOrReplaceChild("ah_l_knuckle_plate", CubeListBuilder.create().texOffs(210, 32).addBox(-2.350F, 1.600F, -3.300F, 1.200F, 3.800F, 6.600F, deform), PartPose.ZERO);
+        arm_l_hand.addOrReplaceChild("ah_l_knuckle_plate", CubeListBuilder.create().texOffs(210, 32).addBox(-1.950F, 1.600F, -3.300F, 1.200F, 3.800F, 6.600F, deform), PartPose.ZERO);
 
         // Separate sculpted human / Ruin-Mech hand (palm +X inward, knuckles -X outward, thumb -Z forward, distinct fingers)
         PartDefinition hand_l_rig = arm_l_hand.addOrReplaceChild("hand_l_rig", CubeListBuilder.create(), PartPose.ZERO);
@@ -229,7 +229,7 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         PartDefinition arm_r_hand = arm_r_fore.addOrReplaceChild("arm_r_hand", CubeListBuilder.create(), PartPose.offset(0.000F, 11.800F, 0.000F));
         arm_r_hand.addOrReplaceChild("ah_r_wrist_cuff", CubeListBuilder.create().texOffs(224, 82).mirror(true).addBox(-1.900F, -0.400F, -2.200F, 3.800F, 1.800F, 4.400F, deform), PartPose.ZERO);
         arm_r_hand.addOrReplaceChild("ah_r_palm", CubeListBuilder.create().texOffs(188, 32).mirror(true).addBox(-1.600F, 1.200F, -3.200F, 3.200F, 4.600F, 6.400F, deform), PartPose.offset(-0.150F, 0.000F, 0.000F));
-        arm_r_hand.addOrReplaceChild("ah_r_knuckle_plate", CubeListBuilder.create().texOffs(210, 32).mirror(true).addBox(1.150F, 1.600F, -3.300F, 1.200F, 3.800F, 6.600F, deform), PartPose.ZERO);
+        arm_r_hand.addOrReplaceChild("ah_r_knuckle_plate", CubeListBuilder.create().texOffs(210, 32).mirror(true).addBox(0.750F, 1.600F, -3.300F, 1.200F, 3.800F, 6.600F, deform), PartPose.ZERO);
 
         // Separate sculpted human / Ruin-Mech hand (palm -X inward, knuckles +X outward, thumb -Z forward, distinct fingers)
         PartDefinition hand_r_rig = arm_r_hand.addOrReplaceChild("hand_r_rig", CubeListBuilder.create(), PartPose.ZERO);
