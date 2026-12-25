@@ -36,7 +36,7 @@ public class HydroSpearProjectileEntity extends Projectile {
     public static final int STUCK_HOLD_TICKS = 44;
     public static final int STUCK_FADE_TICKS = 16;
     public static final int STUCK_DURATION_TICKS = STUCK_HOLD_TICKS + STUCK_FADE_TICKS;
-    public static final int ENTITY_STUCK_DURATION_TICKS = 24;
+    public static final int ENTITY_STUCK_DURATION_TICKS = 10;
 
     private static final EntityDataAccessor<Boolean> DATA_ENHANCED =
             SynchedEntityData.defineId(HydroSpearProjectileEntity.class, EntityDataSerializers.BOOLEAN);
@@ -101,7 +101,7 @@ public class HydroSpearProjectileEntity extends Projectile {
     }
 
     private double getVisualScale() {
-        return (isEnhanced() ? 1.32D : 1.0D) * 2.15D;
+        return (isEnhanced() ? 1.35D : 1.0D) * 1.48D;
     }
 
     @Override
@@ -112,7 +112,7 @@ public class HydroSpearProjectileEntity extends Projectile {
             int shake = getShakeTicks();
             if (level().isClientSide()) {
                 Vec3 imp = getImpactPos();
-                if (stuck >= (hasStuckBlock() ? STUCK_HOLD_TICKS : 10)) {
+                if (stuck >= (hasStuckBlock() ? STUCK_HOLD_TICKS : 2)) {
                     for (int i = 0; i < 4; i++) {
                         level().addParticle(ParticleTypes.SPLASH,
                                 imp.x + (random.nextDouble() - 0.5D) * 1.8D,
@@ -155,13 +155,13 @@ public class HydroSpearProjectileEntity extends Projectile {
         Vec3 v = getDeltaMovement();
         Vec3 dir = v.lengthSqr() > 1.0E-4D ? v.normalize() : Vec3.directionFromRotation(-getXRot(), getYRot());
         double s = getVisualScale();
-        double tipLead = 3.55D * s;
+        double tipLead = 3.65D * s;
 
         Vec3 start = position();
         Vec3 end = start.add(v);
         EntityHitResult entHit = ProjectileUtil.getEntityHitResult(
-                level(), this, start, end.add(dir.scale(tipLead * 0.55D)),
-                getBoundingBox().expandTowards(v.add(dir.scale(tipLead * 0.55D))).inflate(0.65D),
+                level(), this, start, end.add(dir.scale(tipLead * 0.85D)),
+                getBoundingBox().expandTowards(v.add(dir.scale(tipLead * 0.85D))).inflate(0.55D),
                 this::canHitEntity);
         if (entHit != null) {
             onHitEntity(entHit);
@@ -178,24 +178,23 @@ public class HydroSpearProjectileEntity extends Projectile {
         }
 
         setPos(end.x, end.y, end.z);
-        setDeltaMovement(v.x, v.y - 0.028D, v.z);
+        setDeltaMovement(v.x, v.y - 0.022D, v.z);
         if (v.lengthSqr() > 1.0E-4D) {
             setYRot((float) Math.toDegrees(Math.atan2(v.x, v.z)));
             setXRot((float) Math.toDegrees(Math.atan2(v.y, Math.hypot(v.x, v.z))));
         }
 
         if (level().isClientSide()) {
-            for (int i = 0; i < 2; i++) {
+            for (int i = 0; i < 3; i++) {
+                double along = (i / 2.0D) * (1.60D * s);
                 level().addParticle(ParticleTypes.SPLASH,
-                        getX() + (random.nextDouble() - 0.5D) * 0.45D,
-                        getY() + (random.nextDouble() - 0.5D) * 0.45D,
-                        getZ() + (random.nextDouble() - 0.5D) * 0.45D,
-                        -v.x * 0.15D, 0.05D, -v.z * 0.15D);
+                        getX() + dir.x * along + (random.nextDouble() - 0.5D) * 0.40D,
+                        getY() + dir.y * along + (random.nextDouble() - 0.5D) * 0.40D,
+                        getZ() + dir.z * along + (random.nextDouble() - 0.5D) * 0.40D,
+                        -v.x * 0.14D, 0.05D, -v.z * 0.14D);
             }
             level().addParticle(ParticleTypes.FALLING_WATER, getX(), getY(), getZ(), 0.0D, -0.05D, 0.0D);
-            if (tickCount % 2 == 0) {
-                level().addParticle(ParticleTypes.BUBBLE_POP, getX(), getY(), getZ(), 0.0D, 0.02D, 0.0D);
-            }
+            level().addParticle(ParticleTypes.BUBBLE_POP, getX() + dir.x * s, getY() + dir.y * s, getZ() + dir.z * s, 0.0D, 0.02D, 0.0D);
         }
     }
 
@@ -222,52 +221,73 @@ public class HydroSpearProjectileEntity extends Projectile {
 
         entityData.set(DATA_STUCK_YAW, yDeg);
         entityData.set(DATA_STUCK_PITCH, pDeg);
-        entityData.set(DATA_IMPACT_X, (float) impactPos.x);
-        entityData.set(DATA_IMPACT_Y, (float) impactPos.y);
-        entityData.set(DATA_IMPACT_Z, (float) impactPos.z);
+
+        double s = getVisualScale();
+        double tipLead = 3.65D * s;
+        double embedDepth = 1.15D * s;
+
+        Vec3 embedTarget = impactPos;
+        if (stuckBlock == null) {
+            BlockHitResult groundHit = sl.clip(new ClipContext(
+                    impactPos, impactPos.add(dir.scale(4.5D)),
+                    ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            if (groundHit.getType() != HitResult.Type.BLOCK) {
+                groundHit = sl.clip(new ClipContext(
+                        impactPos, impactPos.add(0.0D, -3.5D, 0.0D),
+                        ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this));
+            }
+            if (groundHit.getType() == HitResult.Type.BLOCK) {
+                stuckBlock = groundHit.getBlockPos();
+                hitState = sl.getBlockState(stuckBlock);
+                embedTarget = groundHit.getLocation();
+            }
+        }
+
+        entityData.set(DATA_IMPACT_X, (float) embedTarget.x);
+        entityData.set(DATA_IMPACT_Y, (float) embedTarget.y);
+        entityData.set(DATA_IMPACT_Z, (float) embedTarget.z);
 
         if (stuckBlock != null && hitState != null) {
-            double s = getVisualScale();
-            double tipLead = 3.55D * s;
-            double embedDepth = 1.05D * s;
-            Vec3 embeddedPos = impactPos.subtract(dir.scale(tipLead - embedDepth));
+            Vec3 embeddedPos = embedTarget.subtract(dir.scale(tipLead - embedDepth));
             entityData.set(DATA_STUCK_BLOCK, stuckBlock);
             entityData.set(DATA_HAS_STUCK_BLOCK, true);
             entityData.set(DATA_SHAKE_TICKS, 6);
             setPos(embeddedPos.x, embeddedPos.y, embeddedPos.z);
 
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, hitState),
-                    impactPos.x, impactPos.y + 0.1D, impactPos.z, 28, 0.35D, 0.2D, 0.35D, 0.22D);
-            sl.playSound(null, impactPos.x, impactPos.y, impactPos.z,
+                    embedTarget.x, embedTarget.y + 0.1D, embedTarget.z, 28, 0.35D, 0.2D, 0.35D, 0.22D);
+            sl.playSound(null, embedTarget.x, embedTarget.y, embedTarget.z,
                     SoundEvents.TRIDENT_HIT_GROUND, SoundSource.HOSTILE, 1.55F, enh ? 0.72F : 0.90F);
-            sl.playSound(null, impactPos.x, impactPos.y, impactPos.z,
+            sl.playSound(null, embedTarget.x, embedTarget.y, embedTarget.z,
                     hitState.getSoundType().getBreakSound(), SoundSource.HOSTILE, 1.1F, 0.85F);
         } else {
+            Vec3 midAirPos = impactPos.subtract(dir.scale(tipLead * 0.72D));
             entityData.set(DATA_HAS_STUCK_BLOCK, false);
             entityData.set(DATA_SHAKE_TICKS, 0);
-            setPos(impactPos.x, impactPos.y, impactPos.z);
+            setPos(midAirPos.x, midAirPos.y, midAirPos.z);
         }
         entityData.set(DATA_STUCK_TICKS, 1);
         setDeltaMovement(Vec3.ZERO);
 
-        AABB box = new AABB(impactPos.x - radius, impactPos.y - 2.0D, impactPos.z - radius,
-                impactPos.x + radius, impactPos.y + 3.0D, impactPos.z + radius);
+        Vec3 burstPos = embedTarget;
+        AABB box = new AABB(burstPos.x - radius, burstPos.y - 2.0D, burstPos.z - radius,
+                burstPos.x + radius, burstPos.y + 3.0D, burstPos.z + radius);
         for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, box)) {
             if (living == owner || living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;
-            if (living.position().distanceToSqr(impactPos) <= radius * radius) {
+            if (living.position().distanceToSqr(burstPos) <= radius * radius) {
                 StavesElementBridge.dealElementalDamage(living, lo, "HYDRO", dmg, 1.0F, false, 0.30F);
-                Vec3 push = living.position().subtract(impactPos);
+                Vec3 push = living.position().subtract(burstPos);
                 if (push.lengthSqr() > 1.0E-4D) {
                     push = push.normalize().scale(enh ? 0.85D : 0.55D);
                     living.push(push.x, 0.32D, push.z);
                 }
             }
         }
-        sl.sendParticles(ParticleTypes.SPLASH, impactPos.x, impactPos.y + 0.5D, impactPos.z, enh ? 96 : 54, radius * 0.48D, 1.2D, radius * 0.48D, 0.32D);
-        sl.sendParticles(ParticleTypes.BUBBLE_POP, impactPos.x, impactPos.y + 0.7D, impactPos.z, enh ? 42 : 24, radius * 0.38D, 0.8D, radius * 0.38D, 0.16D);
-        sl.sendParticles(ParticleTypes.FALLING_WATER, impactPos.x, impactPos.y + 1.4D, impactPos.z, enh ? 36 : 20, radius * 0.40D, 1.1D, radius * 0.40D, 0.10D);
-        sl.playSound(null, impactPos.x, impactPos.y, impactPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, enh ? 1.6F : 1.2F, enh ? 0.72F : 0.95F);
-        sl.playSound(null, impactPos.x, impactPos.y, impactPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, enh ? 1.4F : 1.0F, enh ? 0.80F : 1.05F);
+        sl.sendParticles(ParticleTypes.SPLASH, burstPos.x, burstPos.y + 0.5D, burstPos.z, enh ? 96 : 54, radius * 0.48D, 1.2D, radius * 0.48D, 0.32D);
+        sl.sendParticles(ParticleTypes.BUBBLE_POP, burstPos.x, burstPos.y + 0.7D, burstPos.z, enh ? 42 : 24, radius * 0.38D, 0.8D, radius * 0.38D, 0.16D);
+        sl.sendParticles(ParticleTypes.FALLING_WATER, burstPos.x, burstPos.y + 1.4D, burstPos.z, enh ? 36 : 20, radius * 0.40D, 1.1D, radius * 0.40D, 0.10D);
+        sl.playSound(null, burstPos.x, burstPos.y, burstPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, enh ? 1.6F : 1.2F, enh ? 0.72F : 0.95F);
+        sl.playSound(null, burstPos.x, burstPos.y, burstPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, enh ? 1.4F : 1.0F, enh ? 0.80F : 1.05F);
     }
 
     @Override

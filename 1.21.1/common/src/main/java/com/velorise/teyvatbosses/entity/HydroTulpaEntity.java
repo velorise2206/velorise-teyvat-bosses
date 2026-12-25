@@ -857,46 +857,46 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     /**
      * Exact deterministic 3D FK world-space grip position of {@code weapon_spear} at release
-     * tick 37 ({@code t=1.85s}), mirroring {@code HydroTulpaRenderer} bone order and pitch weights
-     * ({@code torso -0.30, chest -0.25, arm_r_upper -0.45}) so spawned projectile matches held spear.
+     * tick 36 ({@code t=1.80s}), mirroring {@code HydroTulpaRenderer} bone order and pitch weights
+     * ({@code torso -0.25, chest -0.25, arm_r_upper -0.50}) so spawned projectile matches held spear.
      */
     private Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg) {
         double renderScale = 2.0D * enhScale;
-        float pdel = (pitchDeg + 4.5F) * SPEAR_REL_DEG_TO_RAD;
+        float pdel = pitchDeg * SPEAR_REL_DEG_TO_RAD;
         Matrix4f m = new Matrix4f();
         m.rotateY((180.0F - yBodyRot) * SPEAR_REL_DEG_TO_RAD);
         m.scale((float) -renderScale, (float) -renderScale, (float) renderScale);
         m.translate(0.0F, -1.501F, 0.0F);
         // root
         m.translate(0.0F, 24.0F / 16.0F, 0.0F);
-        // vortex_base (dp = (0, -1, -3.4), y -= dp.y)
-        m.translate(0.0F, (-2.0F + 1.0F) / 16.0F, -3.4F / 16.0F);
+        // vortex_base (dp = (0, 0.6, -1.6), py = by - dp.y, pz = bz + dp.z)
+        m.translate(0.0F, (-2.0F - 0.6F) / 16.0F, -1.6F / 16.0F);
         // vortex_mid
         m.translate(0.0F, -8.0F / 16.0F, 0.0F);
-        // torso (dr = (-8, +18, -3), erx -= dr.x, ery += dr.y, erz -= dr.z, aim: erx -= pdel*0.30)
+        // torso (dr = (-6, +14, -2), erx -= dr.x, ery += dr.y, erz -= dr.z, aim: erx -= pdel*0.25)
         m.translate(0.0F, -6.5F / 16.0F, 1.0F / 16.0F);
-        m.rotateZ(3.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(18.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(8.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.30F);
-        // chest (dr = (-10, +18, -4), aim: erx -= pdel*0.25)
+        m.rotateZ(2.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(14.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(6.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
+        // chest (dr = (-8, +14, -3), aim: erx -= pdel*0.25)
         m.translate(0.0F, -10.0F / 16.0F, -3.5F / 16.0F);
-        m.rotateZ(4.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(18.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(10.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
-        // arm_r_upper (base rot z=-0.2618, dr = (+76, +8, -4), aim: erx -= pdel*0.45)
+        m.rotateZ(3.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(14.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(8.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
+        // arm_r_upper (base rot z=-0.2618, dr = (+122, +4, -24), aim: erx -= pdel*0.50)
         m.translate(13.5F / 16.0F, -4.5F / 16.0F, 0.5F / 16.0F);
-        m.rotateZ(-0.2618F + 4.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(8.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(-76.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.45F);
+        m.rotateZ(-0.2618F + 24.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(4.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(-122.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.50F);
         // arm_r_fore (base rot x=-0.220, z=+0.2618, dr = (+10, 0, 0))
         m.translate(0.0F, 12.2F / 16.0F, 0.0F);
         m.rotateZ(0.2618F);
         m.rotateX(-0.220F - 10.0F * SPEAR_REL_DEG_TO_RAD);
-        // arm_r_hand (dr = (+94.3, -0.8, +59.6))
+        // arm_r_hand (dr = (+57.3, +36.2, +28.8))
         m.translate(0.0F, 11.8F / 16.0F, 0.0F);
-        m.rotateZ(-59.6F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(-0.8F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(-94.3F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateZ(-28.8F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(36.2F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(-57.3F * SPEAR_REL_DEG_TO_RAD);
         // weapon_spear offset (-2.2, 4.9, -0.2)
         m.translate(-2.2F / 16.0F, 4.9F / 16.0F, -0.2F / 16.0F);
         Vector4f p = new Vector4f(0.0F, 0.0F, 0.0F, 1.0F).mul(m);
@@ -911,17 +911,17 @@ public class HydroTulpaEntity extends PathfinderMob {
         return Mth.clamp((float) (Mth.atan2(vy, Math.max(1.0E-4D, speed)) * Mth.RAD_TO_DEG), -55.0F, 55.0F);
     }
 
-    // Animation #5: spear_toss (3.3s = 66 ticks; release at t=37 matching exact weapon_spear handoff!)
+    // Animation #5: spear_toss (3.3s = 66 ticks; high-overhead release at t=36 matching weapon_spear handoff)
     private void tickSpearToss(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         boolean enh = isEnhanced();
         double enhScale = enh ? 1.35D : 1.0D;
-        double speed = enh ? 1.95D : 1.65D;
-        double gravity = 0.028D;
-        if (ticks < 37 && target != null) {
+        double speed = enh ? 2.25D : 1.90D;
+        double gravity = 0.022D;
+        if (ticks < 36 && target != null) {
             facePos(target.position(), 26.0F);
             lockTelegraph(target.position());
-            Vec3 aimPos = target.position().add(0.0D, 0.9D, 0.0D);
+            Vec3 aimPos = target.position().add(0.0D, 0.45D, 0.0D);
             float prevPitch = getSyncedSpearAimPitch();
             Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
             float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
@@ -929,15 +929,16 @@ public class HydroTulpaEntity extends PathfinderMob {
             float aimPitch = solveSpearAimPitchDeg(origin2, aimPos, speed, gravity);
             entityData.set(DATA_SPEAR_AIM_PITCH, aimPitch);
         }
-        if (ticks == 12) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.1F, 1.25F);
+        if (ticks == 10) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.15F, 1.25F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 0.75F, 1.15F);
         }
-        if (ticks == 37) {
+        if (ticks == 36) {
             if (target != null) {
-                facePos(target.position(), 26.0F);
+                facePos(target.position(), 36.0F);
             }
             Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
-            Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.9D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.9D, 0.0D);
+            Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.45D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.45D, 0.0D);
             float prevPitch = getSyncedSpearAimPitch();
             Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
             float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
@@ -960,8 +961,10 @@ public class HydroTulpaEntity extends PathfinderMob {
             spear.hasImpulse = true;
             sl.addFreshEntity(spear);
 
-            sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 26, 0.7D, 0.7D, 0.7D, 0.22D);
+            sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 32, 0.75D, 0.75D, 0.75D, 0.25D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, origin.x, origin.y, origin.z, 18, 0.6D, 0.6D, 0.6D, 0.14D);
             sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_THROW.value(), SoundSource.HOSTILE, 1.6F, enh ? 0.78F : 0.96F);
+            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.HOSTILE, 1.25F, enh ? 0.85F : 1.05F);
             if (enh) enhancedConsumedThisAttack = true;
         }
         if (ticks == 54 && enhancedConsumedThisAttack) {

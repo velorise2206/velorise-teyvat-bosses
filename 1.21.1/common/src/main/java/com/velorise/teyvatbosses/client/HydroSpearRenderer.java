@@ -38,44 +38,68 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         int bodyLight = LightTexture.pack(Math.max(13, LightTexture.block(packedLight)), Math.max(13, LightTexture.sky(packedLight)));
         boolean enh = entity.isEnhanced();
-        // Exact 1:1 scale parity with held spear in HydroTulpaRenderer (renderScale 2.0 * 1.06)
-        float s = (enh ? 1.32F : 1.0F) * 2.15F;
+        // Exact 1:1 scale parity with held spear in HydroTulpaRenderer (renderScale 2.0 * 0.74)
+        float s = (enh ? 1.35F : 1.0F) * 1.48F;
         float alpha = 1.0F;
         int stuckTicks = entity.getStuckTicks();
 
-        // Conical water burst + star flare anchored right at the surface impact point
+        // Conical water burst + glowing ground ring + ripples + star flare anchored at surface impact
         if (stuckTicks > 0) {
             float stuckAge = stuckTicks + partialTicks;
+            int holdTicks = entity.hasStuckBlock() ? HydroSpearProjectileEntity.STUCK_HOLD_TICKS : 2;
+            Vec3 lerpedEntityPos = new Vec3(
+                    Mth.lerp(partialTicks, entity.xo, entity.getX()),
+                    Mth.lerp(partialTicks, entity.yo, entity.getY()),
+                    Mth.lerp(partialTicks, entity.zo, entity.getZ())
+            );
+            Vec3 rel = entity.getImpactPos().subtract(lerpedEntityPos);
+
             if (stuckAge <= 16.0F) {
                 float burstProg = Mth.clamp(stuckAge / 16.0F, 0.0F, 1.0F);
-                float burstRad = enh ? 5.2F : 3.4F;
-                float burstH = enh ? 3.8F : 2.6F;
-
-                Vec3 lerpedEntityPos = new Vec3(
-                        Mth.lerp(partialTicks, entity.xo, entity.getX()),
-                        Mth.lerp(partialTicks, entity.yo, entity.getY()),
-                        Mth.lerp(partialTicks, entity.zo, entity.getZ())
-                );
-                Vec3 rel = entity.getImpactPos().subtract(lerpedEntityPos);
+                float easeOut = GenshinVfxHelper.easeOutExpo(burstProg);
+                float burstRad = enh ? 5.2F : 3.6F;
+                float burstH = enh ? 4.4F : 3.2F;
 
                 VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
                 GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, rel.y, rel.z, burstRad, burstH, burstProg);
+                // Layer 2: bright expanding circular Hydro ground shockwave ring
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                        poseStack, skirtVc, rel.x, rel.y + 0.14D, rel.z,
+                        burstRad * (0.35F + 0.55F * easeOut),
+                        burstRad * (0.52F + 0.60F * easeOut),
+                        0.38F * (1.0F - burstProg),
+                        3.0F, burstProg * 0.45F,
+                        204, 249, 255, Mth.clamp((int) ((1.0F - burstProg) * 245.0F), 0, 255), 30
+                );
 
                 if (burstProg < 0.45F) {
                     float fp = burstProg / 0.45F;
                     VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
                     GenshinVfxHelper.drawBillboardFlare(
                             poseStack, flareVc, rel.x, rel.y + 0.65D, rel.z,
-                            (enh ? 2.4F : 1.7F) * (1.0F - fp * 0.45F), fp * 75.0F,
+                            (enh ? 2.6F : 1.85F) * (1.0F - fp * 0.45F), fp * 75.0F,
                             225, 252, 255, (int) ((1.0F - fp) * 245.0F)
                     );
                 }
             }
 
-            int holdTicks = entity.hasStuckBlock() ? HydroSpearProjectileEntity.STUCK_HOLD_TICKS : 10;
+            // Layer 4: gentle looping ground water ripple while embedded
+            if (entity.hasStuckBlock() && stuckAge > 6.0F && stuckAge <= holdTicks) {
+                float wave = ((stuckAge - 6.0F) * 0.085F) % 1.0F;
+                float maxRippleR = enh ? 4.4F : 3.0F;
+                float rIn = 0.65F + wave * maxRippleR;
+                VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                        poseStack, skirtVc, rel.x, rel.y + 0.11D, rel.z,
+                        rIn, rIn + 0.55F, 0.14F,
+                        3.0F, wave * 0.25F,
+                        130, 232, 255, Mth.clamp((int) ((1.0F - wave) * 185.0F), 0, 255), 18
+                );
+            }
+
             if (stuckAge > holdTicks) {
-                float fade = Mth.clamp((stuckAge - holdTicks)
-                        / (float) HydroSpearProjectileEntity.STUCK_FADE_TICKS, 0.0F, 1.0F);
+                float fadeDiv = entity.hasStuckBlock() ? (float) HydroSpearProjectileEntity.STUCK_FADE_TICKS : 8.0F;
+                float fade = Mth.clamp((stuckAge - holdTicks) / fadeDiv, 0.0F, 1.0F);
                 alpha = Mth.clamp(1.0F - fade * fade, 0.0F, 1.0F);
                 s *= (1.0F - fade * 0.25F);
             }
@@ -112,6 +136,20 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
             }
             poseStack.mulPose(Axis.YP.rotationDegrees(yDeg));
             poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
+            // In-flight conical Hydro wake trailing behind the spearhead guard along -velocity
+            float ageSec = (entity.tickCount + partialTicks) * 0.05F;
+            float wakePulse = 0.92F + 0.08F * Mth.sin(ageSec * 28.0F);
+            VertexConsumer wakeVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+            poseStack.pushPose();
+            poseStack.translate(0.0F, 0.0F, 1.55F * s);
+            poseStack.mulPose(Axis.XP.rotationDegrees(-90.0F));
+            GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                    poseStack, wakeVc, 0.0D, 0.0D, 0.0D,
+                    0.34F * s * wakePulse, 1.05F * s * wakePulse, 3.6F * s,
+                    3.0F, ageSec * 4.5F,
+                    155, 240, 255, 25, 205
+            );
+            poseStack.popPose();
         }
         // Model tip points along -Z; rotate 180 deg around Y so the spearhead flies tip-first along +velocity
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));

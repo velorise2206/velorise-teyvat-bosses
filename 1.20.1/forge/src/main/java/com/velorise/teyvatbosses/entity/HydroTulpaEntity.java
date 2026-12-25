@@ -861,33 +861,33 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     private Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg) {
         double renderScale = 2.0D * enhScale;
-        float pdel = (pitchDeg + 4.5F) * SPEAR_REL_DEG_TO_RAD;
+        float pdel = pitchDeg * SPEAR_REL_DEG_TO_RAD;
         Matrix4f m = new Matrix4f();
         m.rotateY((180.0F - yBodyRot) * SPEAR_REL_DEG_TO_RAD);
         m.scale((float) -renderScale, (float) -renderScale, (float) renderScale);
         m.translate(0.0F, -1.501F, 0.0F);
         m.translate(0.0F, 24.0F / 16.0F, 0.0F);
-        m.translate(0.0F, (-2.0F + 1.0F) / 16.0F, -3.4F / 16.0F);
+        m.translate(0.0F, (-2.0F - 0.6F) / 16.0F, -1.6F / 16.0F);
         m.translate(0.0F, -8.0F / 16.0F, 0.0F);
         m.translate(0.0F, -6.5F / 16.0F, 1.0F / 16.0F);
-        m.rotateZ(3.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(18.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(8.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.30F);
+        m.rotateZ(2.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(14.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(6.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
         m.translate(0.0F, -10.0F / 16.0F, -3.5F / 16.0F);
-        m.rotateZ(4.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(18.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(10.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
+        m.rotateZ(3.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(14.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(8.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
         m.translate(13.5F / 16.0F, -4.5F / 16.0F, 0.5F / 16.0F);
-        m.rotateZ(-0.2618F + 4.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(8.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(-76.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.45F);
+        m.rotateZ(-0.2618F + 24.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(4.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(-122.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.50F);
         m.translate(0.0F, 12.2F / 16.0F, 0.0F);
         m.rotateZ(0.2618F);
         m.rotateX(-0.220F - 10.0F * SPEAR_REL_DEG_TO_RAD);
         m.translate(0.0F, 11.8F / 16.0F, 0.0F);
-        m.rotateZ(-59.6F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(-0.8F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(-94.3F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateZ(-28.8F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(36.2F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(-57.3F * SPEAR_REL_DEG_TO_RAD);
         m.translate(-2.2F / 16.0F, 4.9F / 16.0F, -0.2F / 16.0F);
         Vector4f p = new Vector4f(0.0F, 0.0F, 0.0F, 1.0F).mul(m);
         return position().add(p.x, p.y, p.z);
@@ -901,17 +901,17 @@ public class HydroTulpaEntity extends PathfinderMob {
         return Mth.clamp((float) (Mth.atan2(vy, Math.max(1.0E-4D, speed)) * Mth.RAD_TO_DEG), -55.0F, 55.0F);
     }
 
-    // Animation #5: spear_toss (3.3s = 66 ticks; release at t=37 matching exact weapon_spear handoff!)
+    // Animation #5: spear_toss (3.3s = 66 ticks; high-overhead release at t=36 matching weapon_spear handoff)
     private void tickSpearToss(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         boolean enh = isEnhanced();
         double enhScale = enh ? 1.35D : 1.0D;
-        double speed = enh ? 1.95D : 1.65D;
-        double gravity = 0.028D;
-        if (ticks < 37 && target != null) {
+        double speed = enh ? 2.25D : 1.90D;
+        double gravity = 0.022D;
+        if (ticks < 36 && target != null) {
             facePos(target.position(), 26.0F);
             lockTelegraph(target.position());
-            Vec3 aimPos = target.position().add(0.0D, 0.9D, 0.0D);
+            Vec3 aimPos = target.position().add(0.0D, 0.45D, 0.0D);
             float prevPitch = getSyncedSpearAimPitch();
             Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
             float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
@@ -919,15 +919,16 @@ public class HydroTulpaEntity extends PathfinderMob {
             float aimPitch = solveSpearAimPitchDeg(origin2, aimPos, speed, gravity);
             entityData.set(DATA_SPEAR_AIM_PITCH, aimPitch);
         }
-        if (ticks == 12) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.1F, 1.25F);
+        if (ticks == 10) {
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.15F, 1.25F);
+            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 0.75F, 1.15F);
         }
-        if (ticks == 37) {
+        if (ticks == 36) {
             if (target != null) {
-                facePos(target.position(), 26.0F);
+                facePos(target.position(), 36.0F);
             }
             Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
-            Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.9D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.9D, 0.0D);
+            Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.45D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.45D, 0.0D);
             float prevPitch = getSyncedSpearAimPitch();
             Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
             float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
@@ -950,8 +951,10 @@ public class HydroTulpaEntity extends PathfinderMob {
             spear.hasImpulse = true;
             sl.addFreshEntity(spear);
 
-            sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 26, 0.7D, 0.7D, 0.7D, 0.22D);
+            sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 32, 0.75D, 0.75D, 0.75D, 0.25D);
+            sl.sendParticles(ParticleTypes.BUBBLE_POP, origin.x, origin.y, origin.z, 18, 0.6D, 0.6D, 0.6D, 0.14D);
             sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_THROW, SoundSource.HOSTILE, 1.6F, enh ? 0.78F : 0.96F);
+            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_RIPTIDE_2, SoundSource.HOSTILE, 1.25F, enh ? 0.85F : 1.05F);
             if (enh) enhancedConsumedThisAttack = true;
         }
         if (ticks == 54 && enhancedConsumedThisAttack) {
