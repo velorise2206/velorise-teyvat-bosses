@@ -206,8 +206,11 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             sm.wasHitstop = false;
         }
 
-        if (idleMoving && !sm.wasHitstop) {
-            float pace = Mth.clamp(sm.smoothHorizSpeed * 4.2F, 0.70F, 1.75F);
+        if ((idleMoving || (animState == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && sm.smoothHorizSpeed > 0.025F))
+                && !sm.wasHitstop) {
+            float pace = (animState == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS)
+                    ? Mth.clamp(sm.smoothHorizSpeed * 6.0F, 0.90F, 2.20F)
+                    : Mth.clamp(sm.smoothHorizSpeed * 4.2F, 0.70F, 1.75F);
             sm.walkCycleSec += dt * pace;
         }
 
@@ -382,6 +385,32 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         } else if (animState == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN && torso != null) {
             torso.xRot += Mth.sin(clientSec * 5.2F) * 0.035F;
         }
+
+        // 5. Speed-reactive alternating bird-step overlay during Rapid Pecks so feet march with lunge movement
+        if (animState == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && sm.smoothHorizSpeed > 0.025F) {
+            float strideW = Mth.clamp((sm.smoothHorizSpeed - 0.025F) / 0.14F, 0.0F, 1.0F);
+            float phase = sm.walkCycleSec * (float) (Math.PI * 2.0D / 1.12D);
+            float sL = Mth.sin(phase);
+            float sR = -sL;
+            float liftL = Math.max(0.0F, Mth.cos(phase));
+            float liftR = Math.max(0.0F, -Mth.cos(phase));
+
+            ModelPart pelvis = bodyModel.getBone("pelvis");
+            ModelPart lThigh = bodyModel.getBone("leg_l_thigh");
+            ModelPart lShin = bodyModel.getBone("leg_l_shin");
+            ModelPart lFoot = bodyModel.getBone("leg_l_foot");
+            ModelPart rThigh = bodyModel.getBone("leg_r_thigh");
+            ModelPart rShin = bodyModel.getBone("leg_r_shin");
+            ModelPart rFoot = bodyModel.getBone("leg_r_foot");
+
+            if (lThigh != null) lThigh.xRot += sL * 0.44F * strideW;
+            if (lShin != null) lShin.xRot += liftL * 0.48F * strideW;
+            if (lFoot != null) lFoot.xRot -= (sL * 0.24F + liftL * 0.28F) * strideW;
+            if (rThigh != null) rThigh.xRot += sR * 0.44F * strideW;
+            if (rShin != null) rShin.xRot += liftR * 0.48F * strideW;
+            if (rFoot != null) rFoot.xRot -= (sR * 0.24F + liftR * 0.28F) * strideW;
+            if (pelvis != null) pelvis.zRot += sL * 0.045F * strideW;
+        }
     }
 
     private static float computeImpactShudder(int animState, float evalSec, boolean inHitstop, int elState) {
@@ -453,8 +482,9 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         int vb = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 55  : (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED ? 95  : 120);
         float liveTicks = entity.tickCount + partialTicks;
 
-        // 0. Continuous Activated Fury ambient aura (rotating Dendro ring + rising energy veil)
+        // 0. Continuous Activated Fury ambient aura (skip during Furious Charge so nothing glues to the sprinting boss)
         if (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED
+                && st != JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE
                 && st != JadeplumeTerrorshroomEntity.STATE_DEFEATED
                 && st != JadeplumeTerrorshroomEntity.STATE_SUBDUED
                 && st != JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN) {
@@ -639,9 +669,6 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                     GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.2D, 0.0D, 1.3F + rp * 1.6F, ticks * 18.0F, 240, 255, 130, (int) (Math.sin(rp * Math.PI) * 235));
                 }
             }
-            if (entity.isActivelyCharging()) {
-                drawChargeWindAura(poseStack, buffer, bodyYaw, ticks, vr, vg, vb);
-            }
             float[] launchTicks = isFury ? new float[]{25.0F, 91.0F, 157.0F} : new float[]{25.0F};
             for (float launchTick : launchTicks) {
                 if (ticks >= launchTick && ticks <= launchTick + 10.0F) {
@@ -807,45 +834,6 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             GenshinVfxHelper.vfxVertex(vc, mat, c1 * rBot, 0.0F,   s1 * rBot, u1, v1, r, g, b, alphaBot);
             GenshinVfxHelper.vfxVertex(vc, mat, c1 * rTop, height, s1 * rTop, u1, v0, r, g, b, alphaTop);
             GenshinVfxHelper.vfxVertex(vc, mat, c0 * rTop, height, s0 * rTop, u0, v0, r, g, b, alphaTop);
-        }
-        poseStack.popPose();
-    }
-
-    private static void drawChargeWindAura(
-            PoseStack poseStack, MultiBufferSource buffer,
-            float bodyYaw, float ticks, int r, int g, int b
-    ) {
-        // Front curved emerald-lime wind-barrier crescent
-        float waveP = (ticks * 0.14F) % 1.0F;
-        drawGenshinDendroSlash(poseStack, buffer, 0.25F + 0.50F * waveP, bodyYaw, 1.55D, 2.85F, 1.25F, 145.0F, 12.0F, r, g, b);
-
-        // 4 streaming speed ribbons + rushing leaves trailing behind the boss
-        poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.BEAM_FLOW_TEX));
-        double[][] ribbonAnchors = {
-                {-1.55D, 1.25D, -0.4D, 4.8D},
-                { 1.55D, 1.25D, -0.4D, 4.8D},
-                {-1.15D, 2.35D,  0.2D, 4.4D},
-                { 1.15D, 2.35D,  0.2D, 4.4D}
-        };
-        for (int i = 0; i < ribbonAnchors.length; i++) {
-            double[] ra = ribbonAnchors[i];
-            Vec3 start = new Vec3(ra[0], ra[1], ra[2]);
-            Vec3 end = new Vec3(ra[0] * 1.18D, ra[1] - 0.15D, ra[2] + ra[3]);
-            GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, start, end, 0.24F, ticks * 0.34F + i * 0.25F, r, g, b, 175);
-            GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, start, end, 0.09F, ticks * 0.42F + i * 0.25F, 240, 255, 200, 210);
-        }
-
-        VertexConsumer leafVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_LEAF_TEX));
-        for (int i = 0; i < 6; i++) {
-            float lp = ((ticks * 0.16F) + i / 6.0F) % 1.0F;
-            float side = (i % 2 == 0) ? -1.0F : 1.0F;
-            double lx = side * (1.05D + 0.55D * ((i % 3) * 0.5D));
-            double ly = 0.75D + (i % 3) * 0.65D + Math.sin(ticks * 0.3F + i) * 0.25D;
-            double lz = -0.8D + lp * 5.2D;
-            int la = (int) (Math.sin(lp * Math.PI) * 225.0D);
-            GenshinVfxHelper.drawBillboardFlare(poseStack, leafVc, lx, ly, lz, 0.26F, ticks * 14.0F + i * 60.0F, 185, 255, 105, la);
         }
         poseStack.popPose();
     }

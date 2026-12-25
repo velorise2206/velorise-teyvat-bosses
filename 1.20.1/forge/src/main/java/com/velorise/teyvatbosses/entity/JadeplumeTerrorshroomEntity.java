@@ -1006,15 +1006,27 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 return;
             }
 
-            if (ticks % 2 == 0) {
-                sl.sendParticles(DENDRO_LIME_DUST, getX(), getY() + 0.8D, getZ(), 4, 0.8D, 0.45D, 0.8D, 0.04D);
-                sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.6D, getZ(), 3, 0.7D, 0.3D, 0.7D, 0.04D);
+            // Detached world-space running wake left behind the sprinting boss
+            Vec3 back = chargeDir.scale(-1.5D);
+            sl.sendParticles(DENDRO_LIME_DUST,
+                    getX() + back.x, getY() + 0.75D, getZ() + back.z,
+                    3, 0.75D, 0.35D, 0.75D, 0.03D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
+                    getX() + back.x, getY() + 0.85D, getZ() + back.z,
+                    2, 0.65D, 0.30D, 0.65D, 0.03D);
+            if (ticks % 3 == 0) {
+                sl.sendParticles(DENDRO_GOLD_DUST,
+                        getX() + back.x * 0.8D, getY() + 0.30D, getZ() + back.z * 0.8D,
+                        3, 0.65D, 0.15D, 0.65D, 0.04D);
+                sl.sendParticles(ParticleTypes.CLOUD,
+                        getX() + back.x * 0.6D, getY() + 0.25D, getZ() + back.z * 0.6D,
+                        2, 0.55D, 0.12D, 0.55D, 0.02D);
             }
             if (ticks % 5 == 0) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.35F, 0.92F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.65F, 0.95F);
-                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.3D, getZ(), 3, 0.5D, 0.1D, 0.5D, 0.02D);
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.4D, getZ(), 4, 0.6D, 0.15D, 0.6D, 0.04D);
+                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() + back.x * 0.6D, getY() + 0.28D, getZ() + back.z * 0.6D, 3, 0.5D, 0.1D, 0.5D, 0.02D);
+                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + back.x * 0.7D, getY() + 0.4D, getZ() + back.z * 0.7D, 4, 0.6D, 0.15D, 0.6D, 0.04D);
             }
             if (ticks % 4 == 0) {
                 dealCircleDamage(sl, position(), 3.4D, 15.0F, 1.7D, false);
@@ -1051,6 +1063,11 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                     || (ticks >= 73 && ticks <= 79) || (ticks >= 98 && ticks <= 104);
             if (distanceTo(target) > 2.6D && ticks >= 20) {
                 moveToward(target.position(), peckLunge ? 0.50D : 0.32D);
+                if (ticks % 8 == 0) {
+                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.2F, 0.90F);
+                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.45F, 0.95F);
+                    sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.18D, getZ(), 2, 0.45D, 0.08D, 0.45D, 0.02D);
+                }
             }
             lockTelegraph(position(), getYRot());
         }

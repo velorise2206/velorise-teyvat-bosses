@@ -559,7 +559,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             // 6 ringed Electro vortex portals in a curved wing-arc tethered to boss wings
             Vec3 forward = Vec3.directionFromRotation(0.0F, bodyYaw);
             Vec3 right = Vec3.directionFromRotation(0.0F, bodyYaw + 90.0F);
-            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+            // Pass 1: orbs, sonic rings, and shoulder tether bolts
             for (int i = 0; i < 6; i++) {
                 float fireTick = 14.0F + i * 2.0F;
                 if (stateTicks > fireTick + 1.0F) continue;
@@ -573,7 +573,6 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                 float orbR = (0.38F + 0.07F * Mth.sin(clientSec * 12.0F + i)) * appear;
                 ThunderVfxHelper.drawElectroSphereShockwave(poseStack, buffer, 0.0D, orbR, 0.90F * appear);
                 ThunderVfxHelper.drawElectroSonicRing(poseStack, buffer, 0.0D, 0.0D, 0.0D, orbR * 1.55F, 0.16F, 0.85F * appear);
-                GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 0.0D, 0.0D, orbR * 2.1F, clientSec * 180.0F + i * 45.0F, 252, 224, 255, (int) (appear * 235));
                 poseStack.popPose();
                 float shoulderX = (float) (right.x * (arcT < 0 ? -1.4D : 1.4D));
                 float shoulderZ = (float) (right.z * (arcT < 0 ? -1.4D : 1.4D));
@@ -581,11 +580,25 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                         shoulderX, 2.7F, shoulderZ, (float) lx, (float) ly, (float) lz,
                         0.06F, 0.18F, 4, flickerSeed * 7 + i, 0.72F * appear);
             }
+            // Pass 2: batched portal star flares (separate from ThunderVfxHelper buffer switches)
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+            for (int i = 0; i < 6; i++) {
+                float fireTick = 14.0F + i * 2.0F;
+                if (stateTicks > fireTick + 1.0F) continue;
+                float appear = Mth.clamp((stateTicks - 4.0F) / 6.0F, 0.0F, 1.0F);
+                double arcT = (i - 2.5D) / 2.5D;
+                double lx = right.x * (arcT * 3.1D) + forward.x * (1.6D - Math.abs(arcT) * 0.55D);
+                double ly = 2.6D + (1.0D - arcT * arcT) * 1.15D;
+                double lz = right.z * (arcT * 3.1D) + forward.z * (1.6D - Math.abs(arcT) * 0.55D);
+                float orbR = (0.38F + 0.07F * Mth.sin(clientSec * 12.0F + i)) * appear;
+                GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, lx, ly, lz, orbR * 2.1F, clientSec * 180.0F + i * 45.0F, 252, 224, 255, (int) (appear * 235));
+            }
         } else if (st == ThunderManifestationEntity.STATE_WALLS_OF_LIGHTNING && stateTicks >= 8.0F && stateTicks <= 36.0F) {
             // Crackling wingtip arcs & plasma flares channeling the twin clamping walls
             float p = (stateTicks - 8.0F) / 28.0F;
             float fade = Mth.sin(p * (float) Math.PI);
             Vec3 right = Vec3.directionFromRotation(0.0F, bodyYaw + 90.0F);
+            // Pass 1: batched wingtip starburst flares
             VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
             for (int side : new int[]{-1, 1}) {
                 double wx = right.x * (side * 3.8D);
@@ -593,6 +606,11 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                 GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, wx, 2.8D, wz,
                         1.75F * (0.65F + 0.35F * fade), stateTicks * 14.0F * side,
                         248, 215, 255, (int) (fade * 235));
+            }
+            // Pass 2: wingtip lightning arcs
+            for (int side : new int[]{-1, 1}) {
+                double wx = right.x * (side * 3.8D);
+                double wz = right.z * (side * 3.8D);
                 ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
                         (float) wx, 2.8F, (float) wz,
                         (float) (wx + right.x * side * 3.8D), 1.4F + Mth.sin(clientSec * 8.0F + side) * 1.1F, (float) (wz + right.z * side * 3.8D),
