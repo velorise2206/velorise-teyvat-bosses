@@ -106,7 +106,17 @@ public class AnemoHypostasisEntity extends Monster {
     private Vec3 arenaCenter = Vec3.ZERO;
     private boolean arenaInit = false;
     private static final double ARENA_SOFT_LEASH_RADIUS = 48.0D;
+    private static final double MODEL_UNIT_TO_BLOCK = 1.875D / 16.0D;
+    // Exact visual divider notch positions on anemo_hypostasis_overlay.png (182px fill bar)
+    private static final float[] VULNERABLE_NOTCH_FRACTIONS = {
+            155.0F / 182.0F,
+            125.0F / 182.0F,
+             91.0F / 182.0F,
+             58.0F / 182.0F,
+             28.0F / 182.0F
+    };
     private float savedSpawnYaw = 0.0F;
+    private float vulnerableWakeHp = -1.0F;
 
     private int stateTick = 0;
     private int noTargetTicks = 0;
@@ -245,6 +255,30 @@ public class AnemoHypostasisEntity extends Monster {
         entityData.set(DATA_ANIM_EPOCH, getAnimEpoch() + 1);
         entityData.set(DATA_TELEGRAPH_ACTIVE, false);
         stateTick = 0;
+        if (newState == STATE_VULNERABLE) {
+            float maxHp = getMaxHealth();
+            float ratio = maxHp > 0.0F ? (getHealth() / maxHp) : 0.0F;
+            float nextWake = -1.0F;
+            for (float notch : VULNERABLE_NOTCH_FRACTIONS) {
+                if (notch < ratio - 0.015F) {
+                    nextWake = maxHp * notch;
+                    break;
+                }
+            }
+            this.vulnerableWakeHp = nextWake;
+        } else {
+            this.vulnerableWakeHp = -1.0F;
+        }
+    }
+
+    private void wakeFromVulnerable(ServerLevel sl) {
+        this.vulnerableWakeHp = -1.0F;
+        sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.15F, 1.25F);
+        sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 1.35F);
+        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.6D, getZ(), 18, 0.9D, 0.9D, 0.9D, 0.10D);
+        sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.6D, getZ(), 10, 0.8D, 0.6D, 0.8D, 0.08D);
+        transitionTo(STATE_COMBAT, ANIM_IDLE);
+        attackCooldown = isPhase2() ? 14 : 20;
     }
 
     private void setTelegraph(Vec3 pos) {
@@ -304,7 +338,14 @@ public class AnemoHypostasisEntity extends Monster {
 
         amount = damageCap.apply(this, source, amount, isCoreExposed());
         if (amount <= 0.0F) return false;
-        return super.hurt(source, amount);
+        boolean damaged = super.hurt(source, amount);
+        if (damaged && !level().isClientSide() && level() instanceof ServerLevel sl
+                && isAlive() && getBossState() == STATE_VULNERABLE
+                && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && vulnerableWakeHp > 0.0F && getHealth() <= vulnerableWakeHp) {
+            wakeFromVulnerable(sl);
+        }
+        return damaged;
     }
 
     @Override
@@ -508,6 +549,10 @@ public class AnemoHypostasisEntity extends Monster {
                 }
             }
             case STATE_VULNERABLE -> {
+                if (vulnerableWakeHp > 0.0F && getHealth() <= vulnerableWakeHp) {
+                    wakeFromVulnerable(sl);
+                    break;
+                }
                 int vulnLimit = isPhase2() ? 92 : 125;
                 if (stateTick >= vulnLimit) {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 0.95F);
@@ -695,8 +740,9 @@ public class AnemoHypostasisEntity extends Monster {
 
     private void tickButterflySweep(ServerLevel sl, LivingEntity target) {
         if (stateTick == 26 || stateTick == 46 || stateTick == 66) {
-            Vec3 origin = position().add(0.0D, 3.0D, 0.0D);
-            Vec3 dir = target.position().add(0.0D, 0.9D, 0.0D).subtract(origin).normalize();
+            Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
+            Vec3 origin = position().add(fwd.scale(-3.2D * MODEL_UNIT_TO_BLOCK)).add(0.0D, 52.0D * MODEL_UNIT_TO_BLOCK, 0.0D);
+            Vec3 dir = target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D).subtract(origin).normalize();
             boolean p2 = isPhase2();
             double spd = p2 ? 1.22D : 1.05D;
             float dmg = p2 ? 14.0F : 12.0F;
@@ -717,8 +763,9 @@ public class AnemoHypostasisEntity extends Monster {
     private void tickMissileCircle(ServerLevel sl, LivingEntity target) {
         int interval = isPhase2() ? 11 : 16;
         if (stateTick >= 36 && stateTick <= 116 && (stateTick - 36) % interval == 0) {
-            Vec3 origin = position().add(0.0D, 3.2D, 0.0D);
-            Vec3 dir = target.position().add(0.0D, 0.85D, 0.0D).subtract(origin).normalize();
+            double coreY = (48.0D - Math.sin((stateTick / 20.0D) * 2.5D) * 1.5D) * MODEL_UNIT_TO_BLOCK;
+            Vec3 origin = position().add(0.0D, coreY, 0.0D);
+            Vec3 dir = target.position().add(0.0D, target.getBbHeight() * 0.55D, 0.0D).subtract(origin).normalize();
             double spd = isPhase2() ? 1.40D : 1.22D;
             AnemoMissileProjectile.launch(sl, this, origin, dir.scale(spd), isPhase2() ? 11.0F : 9.5F, AnemoMissileProjectile.KIND_ORB_BOLT);
             sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.15F, 1.35F);
@@ -961,7 +1008,8 @@ public class AnemoHypostasisEntity extends Monster {
                 }
             }
 
-            Vec3 origin = position().add(0.0D, 2.2D, 0.0D);
+            double coreY = (21.0D - Math.sin((stateTick / 20.0D) * 3.0D) * 1.4D) * MODEL_UNIT_TO_BLOCK;
+            Vec3 origin = position().add(0.0D, coreY, 0.0D);
             double spd = p2 ? 1.32D : 1.15D;
             float projDmg = p2 ? 13.0F : 11.0F;
             AnemoMissileProjectile.launch(sl, this, origin, fwd.scale(spd), projDmg, AnemoMissileProjectile.KIND_WIND_BLADE);
@@ -1105,6 +1153,7 @@ public class AnemoHypostasisEntity extends Monster {
         entityData.set(DATA_BOSS_STATE, STATE_DORMANT);
         entityData.set(DATA_ANIM_ID, ANIM_DORMANT);
         revivalUsed = false;
+        vulnerableWakeHp = -1.0F;
         bossEvent.setVisible(false);
         setHealth(getMaxHealth());
         setDeltaMovement(Vec3.ZERO);

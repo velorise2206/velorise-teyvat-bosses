@@ -246,15 +246,21 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         if (anim == AnemoHypostasisEntity.ANIM_MISSILE_CIRCLE && animTick >= 10.0F && animTick <= 132.0F) {
             float fade = animTick < 22.0F ? (animTick - 10.0F) / 12.0F
                     : (animTick > 120.0F ? Math.max(0.0F, (132.0F - animTick) / 12.0F) : 1.0F);
+            float sec = animTick / 20.0F;
+            float enterRaw = Mth.clamp(sec / 0.9F, 0.0F, 1.0F);
+            float enter = enterRaw * enterRaw * (3.0F - 2.0F * enterRaw);
+            double bodyYModel = Mth.lerp(enter, -28.0F, -48.0F) + Mth.sin(sec * 2.5F) * 1.5F;
+            double mandalaY = (-bodyYModel) * (RENDER_SCALE / 16.0D);
+            float radScale = Mth.lerp(enter, 0.60F, 1.0F);
             poseStack.pushPose();
-            poseStack.translate(0.0D, 3.65D, 0.0D);
+            poseStack.translate(0.0D, mandalaY, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-            poseStack.translate(0.0D, 0.0D, -0.78D);
+            poseStack.translate(0.0D, 0.0D, -10.0D * (RENDER_SCALE / 16.0D));
             poseStack.mulPose(Axis.ZP.rotationDegrees(liveTick * 3.0F));
             Matrix4f m = poseStack.last().pose();
             VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-            drawVerticalRing(vc, m, 1.85F, 2.08F, 28, 120, 252, 224, (int) (185 * fade));
-            drawVerticalRing(vc, m, 1.15F, 1.30F, 24, 210, 255, 246, (int) (165 * fade));
+            drawVerticalRing(vc, m, 1.85F * radScale, 2.08F * radScale, 28, 120, 252, 224, (int) (185 * fade));
+            drawVerticalRing(vc, m, 1.15F * radScale, 1.30F * radScale, 24, 210, 255, 246, (int) (165 * fade));
             poseStack.popPose();
         }
 
@@ -324,13 +330,13 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
                 float env = GenshinVfxHelper.slashEnvelope(pr);
                 float rad = entity.isPhase2() ? 7.6F : 6.8F;
                 VertexConsumer slashVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
-                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.25D, rad, 1.85F, 145.0F, 22.0F, 0.0F,
+                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.46D, rad, 1.85F, 145.0F, 2.5F, 0.0F,
                         4, 2, pr * 0.35F, 110, 255, 226, (int) (225 * env));
-                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.25D, rad, 1.85F, 145.0F, -22.0F, 0.0F,
+                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.46D, rad, 1.85F, 145.0F, -2.5F, 0.0F,
                         4, 2, pr * 0.35F, 110, 255, 226, (int) (225 * env));
-                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.25D, rad * 0.96F, 0.92F, 130.0F, 22.0F, 0.0F,
+                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.46D, rad * 0.96F, 0.92F, 130.0F, 0.0F, 0.0F,
                         4, 2, pr * 0.45F, 215, 255, 248, (int) (240 * env));
-                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.25D, rad * 0.96F, 0.92F, 130.0F, -22.0F, 0.0F,
+                GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.46D, rad * 0.96F, 0.92F, 130.0F, 0.0F, 0.0F,
                         4, 2, pr * 0.45F, 215, 255, 248, (int) (240 * env));
             }
         }

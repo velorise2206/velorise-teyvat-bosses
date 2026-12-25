@@ -152,21 +152,21 @@ public final class AnemoHypostasisAnimations {
         float endFade = sec > 3.8F ? smoothstep((4.5F - sec) / 0.7F) : 1.0F;
         float recoilZ = 0.0F;
         float flap = 0.0F;
-        if (sec >= 0.9F && sec <= 3.75F) {
-            float cycle = ((sec - 0.9F) / 0.95F) % 1.0F;
-            // Deep anticipation pull-back -> ultra-fast 0.13s whip forward -> recoil follow-through
-            if (cycle < 0.44F) {
-                float p = smoothstep(cycle / 0.44F);
-                flap = -0.95F * p;
-                recoilZ = -2.2F * p;
-            } else if (cycle < 0.58F) {
-                float p = (cycle - 0.44F) / 0.14F;
-                flap = Mth.lerp(p * p * p, -0.95F, 1.15F);
-                recoilZ = Mth.lerp(p * p, -2.2F, 5.2F);
+        if (sec >= 0.75F && sec < 3.75F) {
+            float cycle = (sec - 0.75F) % 1.00F;
+            // Anticipation pull-back -> fast forward whip synced to ticks 26/46/66 -> recoil follow-through
+            if (cycle < 0.42F) {
+                float p = smoothstep(cycle / 0.42F);
+                flap = -0.88F * p;
+                recoilZ = -2.0F * p;
+            } else if (cycle < 0.55F) {
+                float p = (cycle - 0.42F) / 0.13F;
+                flap = Mth.lerp(p * p * p, -0.88F, 1.08F);
+                recoilZ = Mth.lerp(p * p, -2.0F, 3.2F);
             } else {
-                float p = smoothstep((cycle - 0.58F) / 0.42F);
-                flap = Mth.lerp(p, 1.15F, 0.0F);
-                recoilZ = Mth.lerp(p, 5.2F, 0.0F);
+                float p = smoothstep((cycle - 0.55F) / 0.45F);
+                flap = Mth.lerp(p, 1.08F, 0.0F);
+                recoilZ = Mth.lerp(p, 3.2F, 0.0F);
             }
         }
         body.y = Mth.lerp(rise * endFade, -28.0F, -52.0F);
@@ -176,20 +176,20 @@ public final class AnemoHypostasisAnimations {
                 {-22.0F, -14.0F, -3.0F}, {-36.0F, -6.0F, -1.0F}, {-31.0F, 8.0F, 2.0F}, {-18.0F, 12.0F, 4.0F},
                 { 22.0F, -14.0F, -3.0F}, { 36.0F, -6.0F, -1.0F}, { 31.0F, 8.0F, 2.0F}, { 18.0F, 12.0F, 4.0F}
         };
-        float stretch = 0.92F + Math.max(0.0F, flap) * 0.14F;
+        float cosF = Mth.cos(flap);
+        float sinF = Mth.sin(flap);
+        float stretch = 0.92F + Math.max(0.0F, flap) * 0.12F;
         for (int i = 0; i < 8; i++) {
             ModelPart s = model.getBone("shell_" + i);
             float side = (i < 4) ? -1.0F : 1.0F;
             float wx = wingBase[i][0];
             float wy = wingBase[i][1];
             float wz = wingBase[i][2];
-            float cosF = Mth.cos(flap * side);
-            float sinF = Mth.sin(flap * side);
             s.x = wx * cosF;
-            s.z = wz - Math.abs(wx) * sinF * 0.62F;
-            s.y = wy + flap * 4.8F;
-            s.yRot = -flap * side * 0.85F;
-            s.zRot = side * (0.28F + flap * 0.28F);
+            s.z = wz - Math.abs(wx) * sinF * 0.68F;
+            s.y = wy + flap * 3.6F;
+            s.yRot = flap * side * 0.85F;
+            s.zRot = side * (0.24F + flap * 0.22F);
             s.xScale = stretch;
             s.yScale = 0.92F;
             s.zScale = 0.92F;
@@ -525,77 +525,67 @@ public final class AnemoHypostasisAnimations {
         thumb.zScale = 1.05F;
     }
 
-    // Attack 8: Twin X-Shear Scissor Snap (4.6s = 92 ticks; Snip #1 @ 1.70s, Snip #2 @ 3.00s)
+    // Attack 8: Horizontal Shear Scissor Snap (4.6s = 92 ticks; Snip #1 @ 1.70s, Snip #2 @ 3.00s)
     private static void applyScissorSnap(ModelPart body, ModelPart core, ModelPart frame, ModelPart ring, AnemoHypostasisModel<?> model, float sec) {
         float openAngle;
-        float rollZ = 0.28F;
         float scatter = 0.0F;
-        float vib = 0.0F;
 
         if (sec < 0.95F) {
             float p = smoothstep(sec / 0.95F);
             openAngle = Mth.lerp(p, 0.15F, 0.88F);
-            rollZ = 0.28F * p;
         } else if (sec < 1.50F) {
             float p = (sec - 0.95F) / 0.55F;
-            openAngle = Mth.lerp(p, 0.88F, 0.98F) + Mth.sin(sec * 56.0F) * 0.03F;
-            vib = Mth.sin(sec * 62.0F) * 0.025F;
+            openAngle = Mth.lerp(p, 0.88F, 0.96F) + Mth.sin(sec * 56.0F) * 0.025F;
         } else if (sec < 1.70F) {
             float p = (sec - 1.50F) / 0.20F;
-            openAngle = Mth.lerp(p * p * p, 0.98F, -0.38F);
+            openAngle = Mth.lerp(p * p * p, 0.96F, 0.0F);
         } else if (sec < 2.20F) {
             float dt = sec - 1.70F;
             float decay = (float) Math.exp(-dt * 8.0D);
-            openAngle = -0.38F + Mth.sin(dt * 95.0F) * decay * 0.08F;
-            vib = Mth.sin(dt * 90.0F) * decay * 0.06F;
+            openAngle = Math.abs(Mth.sin(dt * 45.0F)) * decay * 0.06F;
         } else if (sec < 2.80F) {
             float p = smoothstep((sec - 2.20F) / 0.60F);
-            openAngle = Mth.lerp(p, -0.38F, 0.92F);
-            rollZ = Mth.lerp(p, 0.28F, -0.28F);
+            openAngle = Mth.lerp(p, 0.0F, 0.92F);
         } else if (sec < 3.00F) {
             float p = (sec - 2.80F) / 0.20F;
-            openAngle = Mth.lerp(p * p * p, 0.92F, -0.40F);
-            rollZ = -0.28F;
+            openAngle = Mth.lerp(p * p * p, 0.92F, 0.0F);
         } else if (sec < 3.45F) {
             float dt = sec - 3.00F;
             float decay = (float) Math.exp(-dt * 8.0D);
-            openAngle = -0.40F + Mth.sin(dt * 95.0F) * decay * 0.08F;
-            rollZ = -0.28F;
-            vib = Mth.sin(dt * 90.0F) * decay * 0.06F;
+            openAngle = Math.abs(Mth.sin(dt * 45.0F)) * decay * 0.06F;
         } else {
             float p = smoothstep((sec - 3.45F) / 1.15F);
-            openAngle = Mth.lerp(p, -0.40F, 0.55F);
-            rollZ = Mth.lerp(p, -0.28F, 0.0F);
-            scatter = p * 14.0F;
+            openAngle = Mth.lerp(p, 0.0F, 0.58F);
+            scatter = p * 12.0F;
         }
 
         body.y = -21.0F + Mth.sin(sec * 3.0F) * 1.4F;
-        ring.zRot = rollZ + vib;
-        core.z = -4.0F;
-        core.xScale = core.yScale = core.zScale = 1.22F + 0.14F * Mth.sin(sec * 8.0F);
+        ring.zRot = 0.0F;
+        core.z = 0.0F;
+        core.xScale = core.yScale = core.zScale = 1.20F + 0.12F * Mth.sin(sec * 8.0F);
 
-        float[] localDist = {11.0F, -10.0F, -25.0F, -39.0F};
-        float[] scX = {0.66F, 0.52F, 0.42F, 0.28F};
-        float[] scY = {0.42F, 0.34F, 0.28F, 0.22F};
-        float[] scZ = {0.90F, 1.22F, 1.22F, 1.05F};
+        float[] localLen = {11.0F, 26.8F, 42.2F, 57.0F};
+        float[] cubeScale = {0.90F, 0.88F, 0.86F, 0.82F};
         float hingeZ = -4.0F;
+        float sinA = Mth.sin(openAngle);
+        float cosA = Mth.cos(openAngle);
 
         for (int b = 0; b < 2; b++) {
             float side = (b == 0) ? -1.0F : 1.0F;
-            float yOff = (b == 0) ? -3.2F : 3.2F;
-            float ang = side * -openAngle; // b=0 -> +openAngle (left blade), b=1 -> -openAngle (right blade)
-            float sinA = Mth.sin(ang);
-            float cosA = Mth.cos(ang);
+            float hingeX = side * 8.0F;
             for (int k = 0; k < 4; k++) {
                 ModelPart s = model.getBone("shell_" + (b * 4 + k));
-                float d = localDist[k] - scatter * (k >= 2 ? 0.6F : 0.2F);
-                s.x = -sinA * d + side * scatter * 0.45F;
-                s.z = hingeZ + cosA * d;
-                s.y = yOff;
-                s.yRot = -ang;
-                s.xScale = scX[k];
-                s.yScale = scY[k];
-                s.zScale = scZ[k];
+                float len = localLen[k] + scatter * (0.25F + k * 0.15F);
+                s.x = hingeX + side * (sinA * len + scatter * 0.45F);
+                s.z = hingeZ - cosA * len;
+                s.y = 0.0F;
+                s.xRot = 0.0F;
+                s.yRot = -side * openAngle;
+                s.zRot = 0.0F;
+                float sc = cubeScale[k];
+                s.xScale = sc * 0.94F;
+                s.yScale = sc * 0.90F;
+                s.zScale = sc;
             }
         }
     }
