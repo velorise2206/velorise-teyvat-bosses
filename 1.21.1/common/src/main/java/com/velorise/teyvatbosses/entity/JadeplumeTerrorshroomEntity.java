@@ -47,7 +47,10 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Boss #7: Jadeplume Terrorshroom — Sumeru Dendro Forest Boss.
@@ -139,6 +142,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private float lockedAttackYaw = 0.0F;
     private Vec3 chargeDir = Vec3.ZERO;
     private int chargeStuckTicks = 0;
+    private final Set<UUID> chargeHitTargets = new HashSet<>();
+    private boolean pendingActivatedRoar = false;
+    private boolean pendingScorched = false;
 
     public JadeplumeTerrorshroomEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -190,17 +196,26 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     }
 
     private void triggerScorchedState(ServerLevel sl) {
-        // Genshin parity: Pyro drains Fury progress; Scorched cannot override Activated and has an 18s (360t) cooldown
+        // Pyro drains Fury progress; Scorched cannot override Activated and has an 18s (360t) cooldown
         if (getElementalState() == ELEMENTAL_NORMAL && furyGauge > 0) {
             furyGauge = Math.max(0, furyGauge - 30);
         }
-        if (getElementalState() != ELEMENTAL_NORMAL || scorchedCooldownTicks > 0 || getAnimState() != STATE_IDLE) return;
+        if (getElementalState() != ELEMENTAL_NORMAL || scorchedCooldownTicks > 0) return;
+        if (getAnimState() != STATE_IDLE) {
+            pendingScorched = true;
+            return;
+        }
+        executeScorchedTransition(sl);
+    }
+
+    private void executeScorchedTransition(ServerLevel sl) {
+        pendingScorched = false;
         furyGauge = 0;
         scorchedCooldownTicks = 360;
         setElementalState(ELEMENTAL_SCORCHED);
         setAnimState(STATE_PROLIFERATING_SPORES);
         lockTelegraph(position(), getYRot());
-        playScorchedSound(sl);
+        JadeplumeSfxHelper.playScorchedIgnition(sl, getX(), getY(), getZ());
         notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.jadeplume_terrorshroom.scorched", ChatFormatting.GOLD);
     }
 
@@ -209,13 +224,15 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         furyGauge += delta;
         if (furyGauge >= 100) {
             furyGauge = 100;
+            pendingScorched = false;
             setElementalState(ELEMENTAL_ACTIVATED);
             if (getAnimState() == STATE_IDLE) {
+                pendingActivatedRoar = false;
                 setAnimState(STATE_ACTIVATED_ROAR);
+                JadeplumeSfxHelper.playActivatedRoarCharge(sl, getX(), getY(), getZ());
+            } else {
+                pendingActivatedRoar = true;
             }
-            playRoarSound(sl);
-            sl.playSound(null, getX(), getY() + 2.0D, getZ(),
-                    SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.HOSTILE, 0.75F, 1.75F);
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 28, 1.4D, 1.2D, 1.4D, 0.2D);
             notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.jadeplume_terrorshroom.activated", ChatFormatting.LIGHT_PURPLE);
         }
@@ -254,6 +271,24 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 || (t > CHARGE_AIM3_END && t <= CHARGE_RUN3_END)));
     }
 
+    public boolean isPreparingCharge() {
+        if (getAnimState() != STATE_FURIOUS_CHARGE) return false;
+        int t = getStateTicks();
+        boolean isFury = (getElementalState() == ELEMENTAL_ACTIVATED);
+        return (t <= CHARGE_AIM1_END)
+                || (isFury && ((t > CHARGE_PASS1_END && t <= CHARGE_AIM2_END)
+                || (t > CHARGE_PASS2_END && t <= CHARGE_AIM3_END)));
+    }
+
+    public boolean isBrakingCharge() {
+        if (getAnimState() != STATE_FURIOUS_CHARGE) return false;
+        int t = getStateTicks();
+        boolean isFury = (getElementalState() == ELEMENTAL_ACTIVATED);
+        return (t > CHARGE_RUN1_END && t <= CHARGE_PASS1_END)
+                || (isFury && ((t > CHARGE_RUN2_END && t <= CHARGE_PASS2_END)
+                || (t > CHARGE_RUN3_END && t <= CHARGE_PASS3_END)));
+    }
+
     public String getActiveAnimationClip() {
         return switch (getAnimState()) {
             case STATE_SPAWN_ROAR           -> "spawn_roar";
@@ -261,7 +296,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             case STATE_BARRAGE              -> "barrage";
             case STATE_VOLATILE_SPORE_CLOUD -> "volatile_spore_cloud";
             case STATE_FEATHER_SPREADING    -> "feather_spreading";
-            case STATE_FURIOUS_CHARGE       -> isActivelyCharging() ? "furious_charge" : "idle";
+            case STATE_FURIOUS_CHARGE       -> isActivelyCharging() ? "furious_charge"
+                    : (isBrakingCharge() ? "charge_brake" : "charge_prepare");
             case STATE_RAPID_PECKS          -> "rapid_pecks";
             case STATE_PROLIFERATING_SPORES -> "proliferating_spores";
             case STATE_EXHAUSTED_STUN, STATE_SUBDUED -> "exhausted_stun";
@@ -277,6 +313,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         entityData.set(DATA_ANIM_EPOCH, entityData.get(DATA_ANIM_EPOCH) + 1);
         if (state == STATE_FURIOUS_CHARGE) {
             chargeStuckTicks = 0;
+            chargeHitTargets.clear();
         }
         if (state != STATE_EXHAUSTED_STUN) {
             exhaustedWakeHp = -1.0F;
@@ -392,7 +429,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             boolean isPyro = source.is(DamageTypeTags.IS_FIRE) || source.is(DamageTypeTags.IS_EXPLOSION);
             boolean isElectro = source.is(DamageTypeTags.IS_LIGHTNING) || source.is(DamageTypeTags.WITCH_RESISTANT_TO);
 
-            if (isPyro && getElementalState() != ELEMENTAL_SCORCHED && getAnimState() == STATE_IDLE) {
+            if (isPyro && getElementalState() != ELEMENTAL_SCORCHED) {
                 triggerScorchedState(sl);
             } else if (getElementalState() == ELEMENTAL_NORMAL) {
                 int gain = isElectro ? 34 : Math.max(10, (int) (finalDmg * 1.15F));
@@ -418,7 +455,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         if (level() instanceof ServerLevel sl) {
             DeviceEnergyHelper.clearAggroTargeting(sl, this, 64.0D);
             spawnRewardAndAnchor(sl);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.3F, 1.15F);
+            JadeplumeSfxHelper.playSubdueTame(sl, getX(), getY(), getZ(), false);
             sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.0D, getZ(), 14, 1.4D, 0.8D, 1.4D, 0.03D);
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.4D, getZ(), 28, 1.6D, 0.8D, 1.6D, 0.06D);
         }
@@ -438,7 +475,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 mount.setHealth(mount.getMaxHealth());
                 sl.addFreshEntity(mount);
                 player.startRiding(mount);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.3F, 1.35F);
+                JadeplumeSfxHelper.playSubdueTame(sl, getX(), getY(), getZ(), true);
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.0D, getZ(), 20, 1.4D, 0.9D, 1.4D, 0.04D);
                 player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.jadeplume_mount.tamed")
                         .withStyle(ChatFormatting.GREEN), true);
@@ -520,8 +557,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             entityData.set(DATA_STATE_TICKS, deathTicks);
             setDeltaMovement(Vec3.ZERO);
             if (deathTicks == 38) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 0.85F, 0.95F);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.4F, 0.8F);
+                JadeplumeSfxHelper.playDeathCollapse(sl, getX(), getY(), getZ());
                 sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.2D, getZ(), 40, 2.0D, 0.8D, 2.0D, 0.08D);
             }
             if (deathTicks >= 76) {
@@ -589,7 +625,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         if (!awakened) {
             awakened = true;
             setAnimState(STATE_SPAWN_ROAR);
-            playRoarSound(sl);
+            JadeplumeSfxHelper.playSpawnRoarWindup(sl, getX(), getY(), getZ());
             return;
         }
 
@@ -639,8 +675,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 moveToward(target.position(), 0.20D * alignScale);
             }
             if (tickCount % 12 == 0) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.15F, 0.85F);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.42F, 0.90F);
+                JadeplumeSfxHelper.playFootstep(sl, getX(), getY(), getZ(), false);
             }
         } else {
             getNavigation().stop();
@@ -648,6 +683,18 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             double nx = Math.abs(dm.x) < 0.01D ? 0.0D : dm.x * 0.32D;
             double nz = Math.abs(dm.z) < 0.01D ? 0.0D : dm.z * 0.32D;
             setDeltaMovement(nx, dm.y, nz);
+        }
+
+        // Flush queued state transitions reliably before choosing the next attack
+        if (pendingActivatedRoar && getElementalState() == ELEMENTAL_ACTIVATED) {
+            pendingActivatedRoar = false;
+            setAnimState(STATE_ACTIVATED_ROAR);
+            JadeplumeSfxHelper.playActivatedRoarCharge(sl, getX(), getY(), getZ());
+            return;
+        }
+        if (pendingScorched && getElementalState() == ELEMENTAL_NORMAL && scorchedCooldownTicks <= 0) {
+            executeScorchedTransition(sl);
+            return;
         }
 
         if (dist <= 5.6D && attackCooldown > 14) {
@@ -730,6 +777,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private void tickSpawnRoar(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         if (ticks == 22) {
+            JadeplumeSfxHelper.playSpawnRoar(sl, getX(), getY(), getZ());
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 2.5D, getZ(), 28, 1.5D, 1.0D, 1.5D, 0.05D);
         }
         if (ticks >= 56) {
@@ -741,6 +789,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private void tickActivatedRoar(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 16.0F);
         if (ticks == 10) {
+            JadeplumeSfxHelper.playActivatedRoar(sl, getX(), getY(), getZ());
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.4D, getZ(), 24, 1.5D, 1.2D, 1.5D, 0.22D);
         }
         if (ticks >= 40) {
@@ -781,31 +830,33 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 yHeadRot = next;
             }
         }
-        if (ticks == 18) {
-            playTailWhipSound(sl);
+        if (ticks == 12) {
+            JadeplumeSfxHelper.playTailWhipWindup(sl, getX(), getY(), getZ());
+        } else if (ticks == 18) {
+            JadeplumeSfxHelper.playTailWhipSlash(sl, getX(), getY(), getZ());
             dealCircleDamage(sl, position(), 6.2D, 12.0F, 1.2D, false);
             spawnDendroShockwaveRing(sl, 5.5D, 22);
+        } else if (ticks == 42) {
+            JadeplumeSfxHelper.playBeakCleaveWindup(sl, getX(), getY(), getZ(), 0.0F);
         } else if (ticks == 48) {
-            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.35F, 1.32F);
-            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PHANTOM_BITE, SoundSource.HOSTILE, 1.15F, 0.78F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.2F, 0.85F);
+            JadeplumeSfxHelper.playBeakCleaveImpact(sl, getX(), getY(), getZ(), 0.0F);
             dealConeDamage(sl, 5.8D, 75.0D, 13.5F, 0.9D);
             Vec3 f = Vec3.directionFromRotation(0.0F, lockedAttackYaw).scale(3.0D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + f.x, getY() + 0.6D, getZ() + f.z, 18, 1.2D, 0.3D, 1.2D, 0.08D);
         } else if (ticks == 72) {
-            // High vertical leap directly toward the locked target ground zone (apex tick 79, lands tick 90)
+            // High vertical leap directly toward the locked target ground zone (drag-compensated 18t arc)
             Vec3 fixedLanding = getSyncedTelegraphPos();
             Vec3 horiz = new Vec3(fixedLanding.x - getX(), 0.0D, fixedLanding.z - getZ());
             if (horiz.lengthSqr() > 0.1D) {
-                horiz = horiz.normalize().scale(Math.min(1.30D, horiz.length() / 8.8D));
+                horiz = horiz.normalize().scale(Math.min(1.42D, horiz.length() / 9.05D));
             }
             setDeltaMovement(horiz.x, 0.68D, horiz.z);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.2F, 1.2F);
+            JadeplumeSfxHelper.playLeapTakeoff(sl, getX(), getY(), getZ());
             sl.sendParticles(DENDRO_LIME_DUST, getX(), getY() + 0.5D, getZ(), 14, 1.1D, 0.3D, 1.1D, 0.06D);
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.8D, getZ(), 12, 1.0D, 0.4D, 1.0D, 0.06D);
         } else if (ticks == 90) {
             Vec3 slamPos = getSyncedTelegraphPos();
-            playSlamSound(sl);
+            JadeplumeSfxHelper.playLeapSlamImpact(sl, slamPos.x, slamPos.y, slamPos.z);
             dealCircleDamage(sl, slamPos, 6.8D, 16.0F, 1.4D, true);
             spawnDendroShockwaveRingAt(sl, slamPos, 6.5D, 30);
             sl.sendParticles(DENDRO_GOLD_DUST, slamPos.x, slamPos.y + 0.6D, slamPos.z, 22, 2.6D, 0.4D, 2.6D, 0.08D);
@@ -822,11 +873,13 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private void tickBarrage(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
         if (ticks == 26 || ticks == 51 || ticks == 73 || ticks == 101) {
-            playBarrageSound(sl);
+            int volleyIdx = (ticks == 26) ? 0 : (ticks == 51 ? 1 : (ticks == 73 ? 2 : 3));
+            JadeplumeSfxHelper.playBarrageWhipLaunch(sl, getX(), getY(), getZ(), volleyIdx);
             int count = (ticks == 101) ? 5 : 4;
+            float sideOff = (volleyIdx == 0) ? -1.4F : (volleyIdx == 1 ? 1.4F : 0.0F);
             for (int i = 0; i < count; i++) {
                 float spread = (i - (count - 1) * 0.5F) * 14.0F;
-                spawnSporeProjectile(sl, target, spread, false, true);
+                spawnSporeProjectile(sl, target, spread, false, true, sideOff);
             }
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 3.0D, getZ(), 14, 1.3D, 0.6D, 1.3D, 0.08D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 2.8D, getZ(), 10, 1.2D, 0.5D, 1.2D, 0.06D);
@@ -834,6 +887,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
         if (ticks == 86) {
             setDeltaMovement(0.0D, 0.62D, 0.0D);
+            JadeplumeSfxHelper.playLeapTakeoff(sl, getX(), getY(), getZ());
             sl.sendParticles(DENDRO_LIME_DUST, getX(), getY() + 0.4D, getZ(), 14, 1.0D, 0.3D, 1.0D, 0.06D);
             sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.3D, getZ(), 8, 0.9D, 0.2D, 0.9D, 0.04D);
         }
@@ -854,12 +908,16 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                     sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 1.1D, getZ(), 8, 2.4D, 0.5D, 2.4D, 0.05D);
                 }
             }
+            if (ticks >= 16 && ticks % 16 == 0) {
+                JadeplumeSfxHelper.playSporeCloudChargeTick(sl, getX(), getY(), getZ(), ticks / 88.0F);
+            }
         }
         if (ticks == 89) {
-            playRoarSound(sl);
+            JadeplumeSfxHelper.playSporeCloudRoar(sl, getX(), getY(), getZ());
         }
         if (ticks == 96 || ticks == 104 || ticks == 112) {
-            playSporeBurstSound(sl);
+            int waveIdx = (ticks == 96) ? 0 : (ticks == 104 ? 1 : 2);
+            JadeplumeSfxHelper.playSporeCloudPulse(sl, getX(), getY(), getZ(), waveIdx);
             double waveRadius = (ticks == 96) ? 6.2D : (ticks == 104 ? 7.6D : 8.8D);
             dealCircleDamage(sl, position(), waveRadius, 9.0F, 1.1D, ticks == 112);
             spawnDendroShockwaveRing(sl, waveRadius, 28);
@@ -912,18 +970,21 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             sl.sendParticles(DENDRO_LIME_DUST, getX(), getY() + 2.0D, getZ(), 8, 1.6D, 1.0D, 1.6D, 0.05D);
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 2.2D, getZ(), 6, 1.2D, 0.9D, 1.2D, 0.04D);
         }
+        if (ticks >= 16 && ticks <= 76 && ticks % 20 == 0) {
+            JadeplumeSfxHelper.playFeatherCocoonCharge(sl, getX(), getY(), getZ(), ticks / 84.0F);
+        }
         if (ticks == 84) {
-            playRoarSound(sl);
+            JadeplumeSfxHelper.playFeatherSnapOpen(sl, getX(), getY(), getZ());
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 2.2D, getZ(), 24, 2.2D, 1.1D, 2.2D, 0.12D);
             sl.sendParticles(DENDRO_LIME_DUST, getX(), getY() + 2.0D, getZ(), 20, 2.0D, 1.0D, 2.0D, 0.10D);
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 2.4D, getZ(), 24, 2.4D, 1.2D, 2.4D, 0.08D);
         }
         if (ticks >= 96 && ticks <= 196 && ticks % 8 == 0) {
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.0F, 1.4F);
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 0.9F, 1.25F);
+            int volleyIdx = (ticks - 96) / 8;
+            JadeplumeSfxHelper.playFeatherOrbVolley(sl, getX(), getY(), getZ(), volleyIdx);
             float baseAng = ((ticks - 96) * 9.0F) - 90.0F;
-            spawnSporeProjectile(sl, target, baseAng, false, false);
-            spawnSporeProjectile(sl, target, -baseAng, false, false);
+            spawnSporeProjectile(sl, target, baseAng, false, false, -1.6F);
+            spawnSporeProjectile(sl, target, -baseAng, false, false, 1.6F);
             sl.sendParticles(DENDRO_LIME_DUST, getX(), getY() + 2.4D, getZ(), 10, 1.5D, 0.8D, 1.5D, 0.08D);
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 2.4D, getZ(), 8, 1.3D, 0.7D, 1.3D, 0.08D);
             sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 8, 1.4D, 0.8D, 1.4D, 0.12D);
@@ -965,10 +1026,19 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             chargeDir = rawDir.lengthSqr() > 0.01D ? rawDir.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
             float dirYaw = (float) (Math.toDegrees(Math.atan2(chargeDir.z, chargeDir.x)) - 90.0D);
             lockTelegraph(position(), dirYaw);
-            if (ticks == 20 || ticks == 86 || ticks == 152) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.35F, 1.3F);
+            if (ticks == 7 || ticks == 73 || ticks == 139) {
+                JadeplumeSfxHelper.playChargePrepareScrape(sl, getX(), getY(), getZ(), false);
+                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.2D, getZ(), 6, 0.65D, 0.15D, 0.65D, 0.03D);
+            } else if (ticks == 17 || ticks == 83 || ticks == 149) {
+                chargeHitTargets.clear();
+                JadeplumeSfxHelper.playChargePrepareScrape(sl, getX(), getY(), getZ(), true);
+                sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.3D, getZ(), 8, 0.75D, 0.2D, 0.75D, 0.05D);
             }
         } else if (chargingPass1 || chargingPass2 || chargingPass3) {
+            if (ticks == CHARGE_AIM1_END + 1 || ticks == CHARGE_AIM2_END + 1 || ticks == CHARGE_AIM3_END + 1) {
+                chargeHitTargets.clear();
+                JadeplumeSfxHelper.playChargeLaunch(sl, getX(), getY(), getZ());
+            }
             if (chargeDir.lengthSqr() < 0.01D) {
                 chargeDir = Vec3.directionFromRotation(0.0F, getYRot());
             }
@@ -994,8 +1064,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             if (chargeStuckTicks >= 4 || outOfArena) {
                 chargeStuckTicks = 0;
                 setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.35F, 0.80F);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.90F, 0.82F);
+                JadeplumeSfxHelper.playChargeSkidBrake(sl, getX(), getY(), getZ());
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.35D, getZ(), 8, 0.6D, 0.2D, 0.6D, 0.04D);
                 int runEnd = chargingPass1 ? CHARGE_RUN1_END : (chargingPass2 ? CHARGE_RUN2_END : CHARGE_RUN3_END);
                 entityData.set(DATA_STATE_TICKS, runEnd);
@@ -1019,18 +1088,31 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                         2, 0.55D, 0.12D, 0.55D, 0.02D);
             }
             if (ticks % 5 == 0) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.35F, 0.92F);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.65F, 0.95F);
+                JadeplumeSfxHelper.playFootstep(sl, getX(), getY(), getZ(), true);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() + back.x * 0.6D, getY() + 0.28D, getZ() + back.z * 0.6D, 3, 0.5D, 0.1D, 0.5D, 0.02D);
                 sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + back.x * 0.7D, getY() + 0.4D, getZ() + back.z * 0.7D, 4, 0.6D, 0.15D, 0.6D, 0.04D);
             }
-            if (ticks % 4 == 0) {
-                dealCircleDamage(sl, position(), 3.4D, 15.0F, 1.7D, false);
+            // Forward-offset single-hit-per-pass collision sweep
+            Vec3 hitCenter = position().add(chargeDir.scale(1.4D));
+            double hitR = 3.0D;
+            AABB hitBox = new AABB(hitCenter.x - hitR, hitCenter.y - 1.5D, hitCenter.z - hitR,
+                    hitCenter.x + hitR, hitCenter.y + 3.8D, hitCenter.z + hitR);
+            List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, hitBox,
+                    e -> e != this && e.isAlive() && !(e instanceof Player p && (p.isCreative() || p.isSpectator())));
+            for (LivingEntity v : victims) {
+                if (chargeHitTargets.add(v.getUUID())) {
+                    StavesElementBridge.dealElementalDamage(v, this, "DENDRO", 15.0F, 1.0F, false, 0.25F);
+                    v.push(chargeDir.x * 0.85D, 0.36D, chargeDir.z * 0.85D);
+                    JadeplumeSfxHelper.playChargeHitImpact(sl, v.getX(), v.getY(), v.getZ());
+                    sl.sendParticles(DENDRO_GOLD_DUST, v.getX(), v.getY() + 1.0D, v.getZ(), 10, 0.55D, 0.45D, 0.55D, 0.10D);
+                    sl.sendParticles(ParticleTypes.CRIT, v.getX(), v.getY() + 1.0D, v.getZ(), 8, 0.45D, 0.45D, 0.45D, 0.12D);
+                }
             }
         } else if (braking) {
             Vec3 dm = getDeltaMovement();
             setDeltaMovement(dm.x * 0.45D, dm.y, dm.z * 0.45D);
             if (ticks == CHARGE_RUN1_END + 1 || ticks == CHARGE_RUN2_END + 1 || ticks == CHARGE_RUN3_END + 1) {
+                JadeplumeSfxHelper.playChargeSkidBrake(sl, getX(), getY(), getZ());
                 sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.35D, getZ(), 10, 0.9D, 0.25D, 0.9D, 0.06D);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.30D, getZ(), 6, 0.8D, 0.2D, 0.8D, 0.04D);
             }
@@ -1051,28 +1133,37 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // Activated Fury #3: 4 multi-direction circling beak slams (6.60s / 132t) -> Exhausted Stun
+    // Activated Fury #3: 4 multi-direction circling beak slams (6.60s / 132t) with fair lock-on windows -> Exhausted Stun
     private void tickRapidPecks(ServerLevel sl, LivingEntity target, int ticks) {
+        boolean lockedWindow = (ticks >= 25 && ticks <= 31) || (ticks >= 49 && ticks <= 55)
+                || (ticks >= 74 && ticks <= 80) || (ticks >= 99 && ticks <= 105);
         if (ticks < 105) {
-            faceTarget(target, 16.0F);
+            if (!lockedWindow) {
+                faceTarget(target, 16.0F);
+                lockTelegraph(position(), getYRot());
+            } else {
+                // Keep telegraph anchored during the final 6 ticks before strike so dodging is fair
+                lockTelegraph(position(), lockedAttackYaw);
+            }
             boolean peckLunge = (ticks >= 24 && ticks <= 30) || (ticks >= 48 && ticks <= 54)
                     || (ticks >= 73 && ticks <= 79) || (ticks >= 98 && ticks <= 104);
             if (distanceTo(target) > 2.6D && ticks >= 20) {
                 moveToward(target.position(), peckLunge ? 0.50D : 0.32D);
                 if (ticks % 8 == 0) {
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.HOSTILE, 1.2F, 0.90F);
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 0.45F, 0.95F);
+                    JadeplumeSfxHelper.playFootstep(sl, getX(), getY(), getZ(), true);
                     sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.18D, getZ(), 2, 0.45D, 0.08D, 0.45D, 0.02D);
                 }
             }
-            lockTelegraph(position(), getYRot());
+        }
+        if (ticks == 25 || ticks == 49 || ticks == 74 || ticks == 99) {
+            float pBoost = (ticks == 99) ? 0.15F : ((ticks - 25) / 25.0F) * 0.05F;
+            JadeplumeSfxHelper.playBeakCleaveWindup(sl, getX(), getY(), getZ(), pBoost);
         }
         if (ticks == 31 || ticks == 55 || ticks == 80 || ticks == 105) {
-            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.30F, 1.38F);
-            sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PHANTOM_BITE, SoundSource.HOSTILE, 1.15F, 0.82F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.2F, 0.85F);
-            dealConeDamage(sl, 5.8D, 95.0D, 13.0F, 0.9D);
-            Vec3 f = Vec3.directionFromRotation(0.0F, getYRot()).scale(2.8D);
+            float pBoost = (ticks == 105) ? -0.06F : ((ticks == 80) ? 0.08F : 0.02F);
+            JadeplumeSfxHelper.playBeakCleaveImpact(sl, getX(), getY(), getZ(), pBoost);
+            dealConeDamage(sl, 5.8D, 95.0D, (ticks == 105) ? 15.5F : 13.0F, (ticks == 105) ? 1.25D : 0.9D);
+            Vec3 f = Vec3.directionFromRotation(0.0F, lockedAttackYaw).scale(2.8D);
             sl.sendParticles(DENDRO_GOLD_DUST, getX() + f.x, getY() + 0.65D, getZ() + f.z, 12, 0.9D, 0.3D, 0.9D, 0.10D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + f.x, getY() + 0.7D, getZ() + f.z, 8, 0.8D, 0.3D, 0.8D, 0.08D);
             sl.sendParticles(ParticleTypes.CRIT, getX() + f.x, getY() + 0.6D, getZ() + f.z, 12, 0.8D, 0.2D, 0.8D, 0.12D);
@@ -1086,9 +1177,10 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     private void tickProliferatingSpores(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 10.0F);
         if (ticks == 45 || ticks == 60 || ticks == 75) {
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.1F, 0.9F);
-            float spread = (ticks == 45) ? -22.0F : (ticks == 60 ? 0.0F : 22.0F);
-            spawnSporeProjectile(sl, target, spread, true);
+            int idx = (ticks == 45) ? 0 : (ticks == 60 ? 1 : 2);
+            JadeplumeSfxHelper.playScorchedPodFling(sl, getX(), getY(), getZ(), idx);
+            float spread = (idx == 0) ? -22.0F : (idx == 1 ? 0.0F : 22.0F);
+            spawnSporeProjectile(sl, target, spread, true, false, (idx - 1) * 0.9F);
         }
         if (ticks >= 112) {
             setElementalState(ELEMENTAL_NORMAL);
@@ -1099,6 +1191,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
 
     private void enterExhaustedStun(ServerLevel sl) {
         furyGauge = 0;
+        pendingActivatedRoar = false;
         setElementalState(ELEMENTAL_NORMAL);
         setAnimState(STATE_EXHAUSTED_STUN);
         float maxHp = getMaxHealth();
@@ -1111,17 +1204,14 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             }
         }
         this.exhaustedWakeHp = nextWake;
-        sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.PHANTOM_HURT, SoundSource.HOSTILE, 1.25F, 0.72F);
-        sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.30F, 0.75F);
+        JadeplumeSfxHelper.playExhaustedCollapse(sl, getX(), getY(), getZ());
         sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.0D, getZ(), 24, 1.6D, 0.6D, 1.6D, 0.04D);
         notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.jadeplume_terrorshroom.exhausted", ChatFormatting.GREEN);
     }
 
     private void wakeFromExhaustedStun(ServerLevel sl) {
         this.exhaustedWakeHp = -1.0F;
-        sl.playSound(null, getX(), getY() + 1.4D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.35F, 1.15F);
-        sl.playSound(null, getX(), getY() + 1.4D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.15F, 1.25F);
-        sl.playSound(null, getX(), getY() + 1.4D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.15F, 1.40F);
+        JadeplumeSfxHelper.playExhaustedWakeUp(sl, getX(), getY(), getZ());
         sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.4D, getZ(), 22, 1.4D, 0.8D, 1.4D, 0.08D);
         sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.2D, getZ(), 16, 1.3D, 0.7D, 1.3D, 0.06D);
         sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.0D, getZ(), 10, 1.0D, 0.5D, 1.0D, 0.05D);
@@ -1145,25 +1235,38 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    private void spawnSporeProjectile(ServerLevel sl, LivingEntity target, float yawOffsetDeg, boolean scorched) {
-        spawnSporeProjectile(sl, target, yawOffsetDeg, scorched, false);
-    }
-
-    private void spawnSporeProjectile(ServerLevel sl, LivingEntity target, float yawOffsetDeg, boolean scorched, boolean leafDart) {
+    private void spawnSporeProjectile(ServerLevel sl, LivingEntity target, float yawOffsetDeg, boolean scorched, boolean leafDart, float sideOffset) {
         JadeplumeSporeProjectileEntity proj = new JadeplumeSporeProjectileEntity(
                 TeyvatBossesEntities.jadeplumeSpore(), sl, this, scorched);
         proj.setLeafDart(leafDart && !scorched);
-        proj.setPos(getX(), getY() + 3.6D, getZ());
+        Vec3 right = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
+        Vec3 back = Vec3.directionFromRotation(0.0F, getYRot()).scale(-0.65D);
+        double spawnY = getY() + (scorched ? 2.9D : 3.5D);
+        proj.setPos(getX() + right.x * sideOffset + back.x, spawnY, getZ() + right.z * sideOffset + back.z);
         Vec3 to = target.position().add(0.0D, target.getBbHeight() * 0.5D, 0.0D).subtract(proj.position());
         double horiz = Math.max(0.1D, Math.hypot(to.x, to.z));
-        float baseYaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)) + yawOffsetDeg;
-        double rad = Math.toRadians(baseYaw);
-        double vx = -Math.sin(rad);
-        double vz = Math.cos(rad);
-        double vy = scorched ? 0.42D : Mth.clamp(to.y / horiz, -0.35D, 0.35D);
-        double speed = scorched ? 0.72D : 0.78D;
-        proj.setDeltaMovement(new Vec3(vx, vy, vz).normalize().scale(speed));
-        proj.setHomingTarget(scorched ? null : target);
+        if (scorched) {
+            // Solve ballistic parabolic arc toward the player's zone with lateral fan spread
+            double flightTicks = Mth.clamp(horiz / 0.58D, 12.0D, 32.0D);
+            double gravity = 0.045D;
+            double baseYaw = Math.toDegrees(Math.atan2(-to.x, to.z)) + yawOffsetDeg;
+            double rad = Math.toRadians(baseYaw);
+            double hSpeed = Mth.clamp(horiz / flightTicks, 0.32D, 0.78D);
+            double vx = -Math.sin(rad) * hSpeed;
+            double vz = Math.cos(rad) * hSpeed;
+            double vy = Mth.clamp((to.y + 0.5D * gravity * flightTicks * flightTicks) / flightTicks, 0.25D, 0.82D);
+            proj.setDeltaMovement(new Vec3(vx, vy, vz));
+            proj.setHomingTarget(null);
+        } else {
+            float baseYaw = (float) Math.toDegrees(Math.atan2(-to.x, to.z)) + yawOffsetDeg;
+            double rad = Math.toRadians(baseYaw);
+            double vx = -Math.sin(rad);
+            double vz = Math.cos(rad);
+            double vy = Mth.clamp(to.y / horiz, -0.35D, 0.35D);
+            double speed = leafDart ? 0.84D : 0.76D;
+            proj.setDeltaMovement(new Vec3(vx, vy, vz).normalize().scale(speed));
+            proj.setHomingTarget(target);
+        }
         sl.addFreshEntity(proj);
     }
 
@@ -1298,48 +1401,8 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         return closestMob;
     }
 
-    // Layered vanilla Minecraft 1.21.1 SoundEvents
-    private void playRoarSound(ServerLevel sl) {
-        // Layered avian-fungal shriek + tail-fan snap + Dendro crystalline chime
-        sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.PHANTOM_AMBIENT, SoundSource.HOSTILE, 1.45F, 1.42F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.10F, 1.62F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.35F, 0.92F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.35F, 1.35F);
-    }
-
-    private void playTailWhipSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.4F, 0.65F);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.15F, 1.25F);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.2F, 0.9F);
-    }
-
-    private void playSlamSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.35F, 0.75F);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.4F, 0.70F);
-    }
-
-    private void playBarrageSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BREEZE_SHOOT, SoundSource.HOSTILE, 1.25F, 1.15F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 1.05F, 1.42F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 0.85F, 1.45F);
-        sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.95F, 1.55F);
-    }
-
-    private void playSporeBurstSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.5F, 0.75F);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.4F, 0.75F);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.3F, 1.25F);
-    }
-
-    private void playScorchedSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BLAZE_HURT, SoundSource.HOSTILE, 1.3F, 1.20F);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.1F, 1.10F);
-    }
-
     private void playDeathSound(ServerLevel sl) {
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.PHANTOM_DEATH, SoundSource.HOSTILE, 1.45F, 0.78F);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.35F, 0.70F);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 1.3F, 0.75F);
+        JadeplumeSfxHelper.playDeathStart(sl, getX(), getY(), getZ());
     }
 
     private void spawnClientAmbientParticles() {

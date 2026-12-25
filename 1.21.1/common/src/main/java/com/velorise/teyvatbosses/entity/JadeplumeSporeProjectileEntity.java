@@ -85,10 +85,11 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         Vec3 vel = getDeltaMovement();
         if (isScorched()) {
             vel = vel.add(0.0D, -0.045D, 0.0D);
-        } else if (!level().isClientSide() && homingTarget != null && homingTarget.isAlive() && lifeTicks > 6 && lifeTicks < 45) {
-            Vec3 desired = homingTarget.position().add(0.0D, homingTarget.getBbHeight() * 0.5D, 0.0D)
+        } else if (!level().isClientSide() && homingTarget != null && homingTarget.isAlive() && lifeTicks > 6 && lifeTicks < 52) {
+            Vec3 desired = homingTarget.position().add(0.0D, homingTarget.getBbHeight() * 0.55D, 0.0D)
                     .subtract(position()).normalize().scale(vel.length());
-            vel = vel.scale(0.93D).add(desired.scale(0.07D));
+            double turn = isLeafDart() ? 0.085D : 0.105D;
+            vel = vel.scale(1.0D - turn).add(desired.scale(turn));
         }
 
         HitResult hit = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
@@ -105,6 +106,13 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                 level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
                 if (lifeTicks % 3 == 0) {
                     level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
+                }
+                if (vel.y < -0.10D && lifeTicks % 2 == 0) {
+                    level().addParticle(DENDRO_GOLD_DUST,
+                            getX() + (random.nextDouble() - 0.5D) * 0.5D,
+                            getY() - 0.25D,
+                            getZ() + (random.nextDouble() - 0.5D) * 0.5D,
+                            0.0D, -0.02D, 0.0D);
                 }
             } else if (isLeafDart()) {
                 level().addParticle(DENDRO_GOLD_DUST, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
@@ -173,16 +181,12 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                 }
             }
         }
-        sl.playSound(null, getX(), getY(), getZ(),
-                isScorched() ? SoundEvents.GENERIC_EXPLODE.value() : SoundEvents.BREEZE_WIND_CHARGE_BURST.value(),
-                SoundSource.HOSTILE, 0.85F, isScorched() ? 1.1F : 1.35F);
+        JadeplumeSfxHelper.playSporeImpact(sl, getX(), getY(), getZ(), isScorched(), isLeafDart());
         if (isScorched()) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.75F, 1.15F);
-            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.2D, getZ(), 16, 0.65D, 0.45D, 0.65D, 0.09D);
+            sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.2D, getZ(), 18, 0.65D, 0.45D, 0.65D, 0.09D);
             sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 0.3D, getZ(), 8, 0.55D, 0.35D, 0.55D, 0.04D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.3D, getZ(), 10, 0.65D, 0.35D, 0.65D, 0.05D);
         } else {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.80F, 1.55F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 0.90F, 1.15F);
             sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.25D, getZ(), 14, 0.55D, 0.35D, 0.55D, 0.07D);
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.28D, getZ(), 10, 0.45D, 0.30D, 0.45D, 0.08D);
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.30D, getZ(), 5, 0.25D, 0.25D, 0.25D, 0.10D);

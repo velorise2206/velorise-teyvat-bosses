@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
 import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.JadeplumeTerrorshroomEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -26,15 +27,16 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Ruin-Guard-grade Renderer for Boss #7 {@link JadeplumeTerrorshroomEntity}:
+ * High-precision Renderer for Boss #7 {@link JadeplumeTerrorshroomEntity}:
  * <ul>
- *   <li>27-bone Pose-Snapshot Shortest-Arc Crossfade state machine ({@link AnimSM} + {@link BonePose})
- *       with {@code animEpoch} tracking and per-skill adaptive blend durations.</li>
+ *   <li>47-bone Pose-Snapshot Shortest-Arc C2-Quintic Crossfade state machine ({@link AnimSM} + {@link BonePose})
+ *       with {@code animEpoch} tracking, sub-clip reset for {@code charge_prepare}/{@code furious_charge}/{@code charge_brake},
+ *       and per-skill adaptive blend durations.</li>
  *   <li>True Hitstop freeze-frame ({@code frozenEvalSec}) + high-frequency impact body shudder
  *       ({@link #computeImpactShudder}) on heavy slams, spore detonations, and scorched/exhausted states.</li>
- *   <li>Procedural secondary motion layer: live neck/head look-at tracking toward the player,
- *       tail-fan breathing/flare inertia, hurt recoil, and Activated/Scorched energy vibration.</li>
- *   <li>Dendro/Activated/Scorched ground danger telegraphs + 3D dual-layer shockwaves and slash arcs.</li>
+ *   <li>Procedural secondary motion layer: exponentially-damped neck/head look-at tracking toward the player,
+ *       turn-in-place foot stepping, critically-damped tail-fan spring physics, hurt recoil, and Activated crest pulse.</li>
+ *   <li>Cohesive Dendro/Activated/Scorched ground danger telegraphs + 3D dual-layer shockwaves, vertical leap pillars, and slash ribbons.</li>
  * </ul>
  */
 public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerrorshroomEntity> {
@@ -96,6 +98,11 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         float lastClientSec = 0.0F;
         float smoothHorizSpeed = 0.0F;
         float walkCycleSec = 0.0F;
+        float chargeCycleSec = 0.0F;
+        float smoothLookYaw = 0.0F;
+        float smoothLookPitch = 0.0F;
+        float smoothTurnRate = 0.0F;
+        float turnStepPhase = 0.0F;
         boolean hasLastPose = false;
         boolean wasHitstop = false;
         float frozenEvalSec = 0.0F;
@@ -184,11 +191,13 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         // Smoothly drive running stride animation when chasing/returning in STATE_IDLE
         double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
         sm.smoothHorizSpeed = Mth.lerp(Math.min(1.0F, dt * 10.0F), sm.smoothHorizSpeed, (float) hSpeed);
+        float instTurnRate = Math.abs(Mth.wrapDegrees(entity.yBodyRot - entity.yBodyRotO));
+        sm.smoothTurnRate = Mth.lerp(Math.min(1.0F, dt * 8.0F), sm.smoothTurnRate, instTurnRate);
         boolean idleMoving = animState == JadeplumeTerrorshroomEntity.STATE_IDLE
                 && sm.smoothHorizSpeed > 0.035F;
         String targetClip = idleMoving ? "walk" : entity.getActiveAnimationClip();
 
-        // Detect clip or animEpoch transition -> snapshot all 27 bones into fromPose for shortest-arc crossfade
+        // Detect clip or animEpoch transition -> snapshot all 47 bones into fromPose for shortest-arc crossfade
         if (sm.lastClip != null && (!sm.lastClip.equals(targetClip) || sm.lastEpoch != animEpoch)) {
             if (sm.hasLastPose) {
                 for (Map.Entry<String, BonePose> e : sm.lastPose.entrySet()) {
@@ -197,8 +206,13 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             }
             sm.blendStartTick = liveTick;
             sm.blendDurTicks = blendDurationFor(animState, idleMoving);
-            if (sm.lastEpoch != animEpoch || sm.lastAnimState != animState) {
+            boolean subClipSwitch = animState == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE
+                    && !targetClip.equals(sm.lastClip);
+            if (sm.lastEpoch != animEpoch || sm.lastAnimState != animState || subClipSwitch) {
                 sm.clipStartTick = liveTick;
+                if ("furious_charge".equals(targetClip)) {
+                    sm.chargeCycleSec = 0.0F;
+                }
             }
             sm.lastClip = targetClip;
             sm.lastEpoch = animEpoch;
@@ -213,19 +227,26 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                     : Mth.clamp(sm.smoothHorizSpeed * 4.2F, 0.70F, 1.75F);
             sm.walkCycleSec += dt * pace;
         }
+        if ("furious_charge".equals(targetClip) && !sm.wasHitstop) {
+            float chargePace = Mth.clamp(sm.smoothHorizSpeed * 2.2F, 0.85F, 1.55F);
+            sm.chargeCycleSec += dt * chargePace;
+        }
+        if (animState == JadeplumeTerrorshroomEntity.STATE_IDLE && !idleMoving && sm.smoothTurnRate > 0.75F) {
+            sm.turnStepPhase += dt * Mth.clamp(sm.smoothTurnRate * 1.65F, 2.8F, 7.2F);
+        }
 
         float rawClipSec = Math.max(0.0F, (liveTick - sm.clipStartTick) / 20.0F);
-        float liveEvalSec = idleMoving ? sm.walkCycleSec : switch (animState) {
+        float liveEvalSec = idleMoving ? sm.walkCycleSec : ("furious_charge".equals(targetClip) ? sm.chargeCycleSec : switch (animState) {
             case JadeplumeTerrorshroomEntity.STATE_IDLE -> clientSec;
             case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN, JadeplumeTerrorshroomEntity.STATE_SUBDUED ->
                     (rawClipSec < 1.20F) ? rawClipSec : (1.20F + ((rawClipSec - 1.20F) % 2.80F));
             default -> rawClipSec;
-        };
+        });
 
         // Distance-attenuated cinematic camera shake & hitstop triggers
         triggerCombatCameraShake(entity, sm);
 
-        // True Ruin-Guard-style Hitstop pose freeze
+        // True Hitstop pose freeze
         float evalSec;
         if (BossCameraShake.isHitstopActive()) {
             if (!sm.wasHitstop) {
@@ -238,19 +259,20 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             evalSec = liveEvalSec;
         }
 
-        // Evaluate target clip into bodyModel
+        // Evaluate target clip into bodyModel (wrap yaw cleanly on spin recovery)
         bodyModel.resetPose();
         BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", targetClip);
         if (clip != null) {
-            BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, evalSec, 1.0F, false);
+            boolean wrapYaw = (animState != JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE);
+            BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, evalSec, 1.0F, wrapYaw);
         }
 
-        // Shortest-arc 3-axis Pose-Snapshot crossfade from fromPose -> current pose
+        // Shortest-arc 3-axis Pose-Snapshot C2 quintic crossfade from fromPose -> current pose
         float rawAlpha = (sm.blendDurTicks > 0.01F)
                 ? Mth.clamp((liveTick - sm.blendStartTick) / sm.blendDurTicks, 0.0F, 1.0F)
                 : 1.0F;
         if (rawAlpha < 0.999F && !sm.fromPose.isEmpty()) {
-            float alpha = rawAlpha * rawAlpha * (3.0F - 2.0F * rawAlpha);
+            float alpha = SmoothPoseBlender.quinticEase(rawAlpha);
             for (String bname : JadeplumeTerrorshroomModel.ALL_BONES) {
                 ModelPart part = bodyModel.getBone(bname);
                 BonePose from = sm.fromPose.get(bname);
@@ -325,7 +347,10 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         ModelPart crest = bodyModel.getBone("crest_cap");
         int el = entity.getElementalState();
 
-        // 1. Live neck + head look-at tracking toward the player during idle, walk, and ranged windups
+        // 1. Exponentially-damped smooth neck + head look-at tracking toward the player (20% neck_1, 35% neck_2, 45% head)
+        ModelPart neck1 = bodyModel.getBone("neck_1");
+        float targetLookYaw = 0.0F;
+        float targetLookPitch = 0.0F;
         if (head != null && animState != JadeplumeTerrorshroomEntity.STATE_DEFEATED
                 && animState != JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN
                 && animState != JadeplumeTerrorshroomEntity.STATE_SUBDUED) {
@@ -337,17 +362,31 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 double dz = localPlayer.getZ() - entity.getZ();
                 double horiz = Math.max(0.5D, Math.hypot(dx, dz));
                 float desiredYaw = (float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F;
-                float relYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - bodyYaw), -34.0F, 34.0F);
+                float relYaw = Mth.clamp(Mth.wrapDegrees(desiredYaw - bodyYaw), -36.0F, 36.0F);
                 float relPitch = Mth.clamp((float) (-Mth.atan2(dy, horiz) * Mth.RAD_TO_DEG), -22.0F, 22.0F);
                 float weight = (animState == JadeplumeTerrorshroomEntity.STATE_IDLE
                         || animState == JadeplumeTerrorshroomEntity.STATE_BARRAGE
-                        || animState == JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING) ? 0.85F : 0.35F;
-                if (neck2 != null) {
-                    neck2.yRot += relYaw * Mth.DEG_TO_RAD * weight * 0.45F;
-                    neck2.xRot += relPitch * Mth.DEG_TO_RAD * weight * 0.35F;
-                }
-                head.yRot += relYaw * Mth.DEG_TO_RAD * weight * 0.55F;
-                head.xRot += relPitch * Mth.DEG_TO_RAD * weight * 0.65F;
+                        || animState == JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING
+                        || entity.isPreparingCharge()) ? 0.90F : 0.30F;
+                targetLookYaw = relYaw * Mth.DEG_TO_RAD * weight;
+                targetLookPitch = relPitch * Mth.DEG_TO_RAD * weight;
+            }
+        }
+        float lookAlpha = 1.0F - (float) Math.exp(-dt * 9.5F);
+        sm.smoothLookYaw = Mth.lerp(lookAlpha, sm.smoothLookYaw, targetLookYaw);
+        sm.smoothLookPitch = Mth.lerp(lookAlpha, sm.smoothLookPitch, targetLookPitch);
+        if (Math.abs(sm.smoothLookYaw) > 1.0E-4F || Math.abs(sm.smoothLookPitch) > 1.0E-4F) {
+            if (neck1 != null) {
+                neck1.yRot += sm.smoothLookYaw * 0.20F;
+                neck1.xRot += sm.smoothLookPitch * 0.20F;
+            }
+            if (neck2 != null) {
+                neck2.yRot += sm.smoothLookYaw * 0.35F;
+                neck2.xRot += sm.smoothLookPitch * 0.30F;
+            }
+            if (head != null) {
+                head.yRot += sm.smoothLookYaw * 0.45F;
+                head.xRot += sm.smoothLookPitch * 0.50F;
             }
         }
 
@@ -411,6 +450,21 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             if (rFoot != null) rFoot.xRot -= (sR * 0.24F + liftR * 0.28F) * strideW;
             if (pelvis != null) pelvis.zRot += sL * 0.045F * strideW;
         }
+
+        // 6. Subtle turn-in-place foot stepping when pivoting in STATE_IDLE so feet never look glued
+        if (animState == JadeplumeTerrorshroomEntity.STATE_IDLE && sm.smoothHorizSpeed <= 0.035F && sm.smoothTurnRate > 0.75F) {
+            float turnW = Mth.clamp((sm.smoothTurnRate - 0.75F) / 3.0F, 0.0F, 0.75F);
+            float liftL = Math.max(0.0F, Mth.sin(sm.turnStepPhase));
+            float liftR = Math.max(0.0F, -Mth.sin(sm.turnStepPhase));
+            ModelPart lThigh = bodyModel.getBone("leg_l_thigh");
+            ModelPart lShin = bodyModel.getBone("leg_l_shin");
+            ModelPart rThigh = bodyModel.getBone("leg_r_thigh");
+            ModelPart rShin = bodyModel.getBone("leg_r_shin");
+            if (lThigh != null) lThigh.xRot -= liftL * 0.24F * turnW;
+            if (lShin != null) lShin.xRot += liftL * 0.30F * turnW;
+            if (rThigh != null) rThigh.xRot -= liftR * 0.24F * turnW;
+            if (rShin != null) rShin.xRot += liftR * 0.30F * turnW;
+        }
     }
 
     private static float computeImpactShudder(int animState, float evalSec, boolean inHitstop, int elState) {
@@ -443,14 +497,22 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_ACTIVATED_ROAR && t == 10) {
             BossCameraShake.triggerAt(pos, 0.50F, 28.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && (t == 18 || t == 48)) {
+            BossCameraShake.triggerAt(pos, (t == 18) ? 0.38F : 0.42F, 24.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && t == 90) {
             BossCameraShake.triggerHitstop(pos, 3, 0.68F, 26.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && (t == 96 || t == 104 || t == 112)) {
             BossCameraShake.triggerHitstop(pos, 2, 0.64F, 28.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING && t == 84) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.52F, 28.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 25 || t == 91 || t == 157)) {
-            BossCameraShake.triggerAt(pos, 0.38F, 24.0D);
+            BossCameraShake.triggerAt(pos, 0.40F, 24.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 59 || t == 125 || t == 191)) {
+            BossCameraShake.triggerAt(pos, 0.28F, 22.0D);
+        } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && (t == 31 || t == 55 || t == 80)) {
+            BossCameraShake.triggerAt(pos, 0.36F, 22.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && t == 105) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.56F, 24.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.58F, 24.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && t == 2) {
             BossCameraShake.triggerHitstop(pos, 2, 0.48F, 24.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_DEFEATED && t == 38) {
@@ -572,9 +634,14 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             }
             if (ticks >= 72.0F && ticks <= 90.0F) {
                 float lp = (ticks - 72.0F) / 18.0F;
-                drawRisingAuraColumn(poseStack, buffer, 0.0D, -0.35D, 0.0D, 1.6F, 2.5F, 2.1F, ticks * 0.09F, 155, 255, 100, (int) (135 * (1.0F - lp * 0.35F)), 0);
+                if (ticks <= 82.0F) {
+                    float tp = (ticks - 72.0F) / 10.0F;
+                    drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.12D, 0.0D, 1.2F + tp * 3.8F, 1.15F, tp, 175, 255, 100);
+                }
+                // Rising golden-emerald leap pillar echoing reference aerial tuck
+                drawRisingAuraColumn(poseStack, buffer, 0.0D, -0.35D, 0.0D, 1.7F, 2.7F, 2.6F, ticks * 0.11F, 195, 255, 95, (int) (160 * (1.0F - lp * 0.32F)), 0);
                 VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
-                GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, 0.45D, 0.0D, 2.1F * (1.0F - lp * 0.3F), ticks * 7.0F, 165, 255, 105, (int) (155 * (1.0F - lp * 0.35F)));
+                GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, 0.45D, 0.0D, 2.3F * (1.0F - lp * 0.3F), ticks * 7.0F, 215, 255, 105, (int) (175 * (1.0F - lp * 0.35F)));
             }
             if (ticks >= 90.0F && ticks <= 112.0F) {
                 if (ticks <= 106.0F) {
@@ -661,6 +728,14 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             } else if (isFury && ticks >= 133.0F && ticks <= 156.0F) {
                 GenshinVfxHelper.drawTelegraphLane(poseStack, buffer, ox, oy + 0.04D, oz, lockedYaw, 3.4F, 18.0F, Mth.clamp((ticks - 133.0F) / 23.0F, 0.0F, 1.0F));
             }
+            float[] scrapeStarts = isFury ? new float[]{6.0F, 16.0F, 72.0F, 82.0F, 138.0F, 148.0F} : new float[]{6.0F, 16.0F};
+            for (int si = 0; si < scrapeStarts.length; si++) {
+                float ss = scrapeStarts[si];
+                if (ticks >= ss && ticks <= ss + 8.0F) {
+                    float sp = (ticks - ss) / 8.0F;
+                    drawLeafPetalBurst(poseStack, buffer, 0.0D, 0.35D, 0.0D, sp, 5, 2.8F, 0.9F, ss + si, 210, 255, 100, (int) ((1.0F - sp) * 205));
+                }
+            }
             float[] readyStarts = isFury ? new float[]{18.0F, 84.0F, 150.0F} : new float[]{18.0F};
             for (float rs : readyStarts) {
                 if (ticks >= rs && ticks <= rs + 6.0F) {
@@ -673,15 +748,15 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             for (float launchTick : launchTicks) {
                 if (ticks >= launchTick && ticks <= launchTick + 10.0F) {
                     float p = (ticks - launchTick) / 10.0F;
-                    drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.1F + p * 4.0F, 1.10F, p, vr, vg, vb);
+                    drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.1F + p * 4.2F, 1.25F, p, vr, vg, vb);
                 }
             }
             float[] skidTicks = isFury ? new float[]{58.0F, 124.0F, 190.0F} : new float[]{58.0F};
             for (float skidTick : skidTicks) {
                 if (ticks >= skidTick && ticks <= skidTick + 8.0F) {
                     float p = (ticks - skidTick) / 8.0F;
-                    drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.2F + p * 3.8F, 0.95F, p, 225, 255, 105);
-                    drawLeafPetalBurst(poseStack, buffer, 0.0D, 0.8D, 0.0D, p, 8, 4.2F, 1.6F, skidTick, 210, 255, 105, (int) ((1.0F - p) * 225));
+                    drawGenshinDendroShockwave(poseStack, buffer, 0.0D, 0.14D, 0.0D, 1.2F + p * 4.2F, 1.05F, p, 225, 255, 105);
+                    drawLeafPetalBurst(poseStack, buffer, 0.0D, 0.8D, 0.0D, p, 10, 4.5F, 1.7F, skidTick, 210, 255, 105, (int) ((1.0F - p) * 230));
                 }
             }
         }
@@ -749,11 +824,16 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             }
         }
 
-        // 9. Exhausted Stun collapse spore puff
-        if (st == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN && ticks <= 22.0F) {
-            float p = Mth.clamp(ticks / 22.0F, 0.0F, 1.0F);
-            drawGroundSigil(poseStack, buffer, DENDRO_ORB_TEX, 0.0D, 0.10D, 0.0D, 3.2F + p * 2.0F, ticks * 0.6F, 145, 255, 115, (int) ((1.0F - p) * 120));
-            drawLeafPetalBurst(poseStack, buffer, 0.0D, 1.8D, 0.0D, p, 6, 3.6F, -0.7F, 7.0F, 155, 255, 120, (int) ((1.0F - p) * 200));
+        // 9. Exhausted Stun collapse spore puff + soft breathing emerald pollen shimmer
+        if (st == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN) {
+            if (ticks <= 22.0F) {
+                float p = Mth.clamp(ticks / 22.0F, 0.0F, 1.0F);
+                drawGroundSigil(poseStack, buffer, DENDRO_ORB_TEX, 0.0D, 0.10D, 0.0D, 3.2F + p * 2.0F, ticks * 0.6F, 145, 255, 115, (int) ((1.0F - p) * 120));
+                drawLeafPetalBurst(poseStack, buffer, 0.0D, 1.8D, 0.0D, p, 6, 3.6F, -0.7F, 7.0F, 155, 255, 120, (int) ((1.0F - p) * 200));
+            } else {
+                float breath = 0.5F + 0.5F * Mth.sin(liveTicks * 0.12F);
+                drawGroundSigil(poseStack, buffer, DENDRO_ORB_TEX, 0.0D, 0.08D, 0.0D, 2.6F + breath * 0.35F, liveTicks * 0.4F, 135, 255, 110, (int) (26 + breath * 22));
+            }
         }
 
         // 10. Defeated emerald spore dissipation
@@ -918,129 +998,5 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             vc.vertex(mat, c0 * radius, 0.08F, s0 * radius).color(r, g, b, alpha).endVertex();
         }
         poseStack.popPose();
-    }
-
-    private static void drawDendroSlashArc(PoseStack poseStack, VertexConsumer vc, float centerYawDeg,
-                                           float radius, float heightY, float arcDeg, int r, int g, int b, int alpha) {
-        if (alpha <= 4) return;
-        poseStack.pushPose();
-        poseStack.translate(0.0D, heightY, 0.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - centerYawDeg));
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 22;
-        float halfRad = (arcDeg * 0.5F) * Mth.DEG_TO_RAD;
-        float rIn = Math.max(0.5F, radius - 1.35F);
-        for (int i = 0; i < segs; i++) {
-            float f0 = (float) i / segs;
-            float f1 = (float) (i + 1) / segs;
-            float a0 = -halfRad + f0 * (halfRad * 2.0F);
-            float a1 = -halfRad + f1 * (halfRad * 2.0F);
-            float s0 = Mth.sin(a0), c0 = -Mth.cos(a0);
-            float s1 = Mth.sin(a1), c1 = -Mth.cos(a1);
-            int aOuter0 = (int) (alpha * Mth.sin(f0 * (float) Math.PI));
-            int aOuter1 = (int) (alpha * Mth.sin(f1 * (float) Math.PI));
-            vc.vertex(mat, s0 * rIn, -0.18F, c0 * rIn).color(r, g, b, aOuter0 / 4).endVertex();
-            vc.vertex(mat, s1 * rIn, -0.18F, c1 * rIn).color(r, g, b, aOuter1 / 4).endVertex();
-            vc.vertex(mat, s1 * radius, 0.28F, c1 * radius).color(235, 255, 200, aOuter1).endVertex();
-            vc.vertex(mat, s0 * radius, 0.28F, c0 * radius).color(235, 255, 200, aOuter0).endVertex();
-        }
-        poseStack.popPose();
-    }
-
-    private static void drawWarningCircle(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
-                                          float radius, float progress) {
-        poseStack.pushPose();
-        poseStack.translate(ox, oy, oz);
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 40;
-        float fillR = Math.max(0.25F, radius * progress);
-        float rIn = Math.max(0.10F, radius - 0.34F);
-        float leadIn = Math.max(0.10F, fillR - 0.26F);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            addRingQuad(vc, mat, c0, s0, c1, s1, rIn, radius, 0.01F, 235, 28, 36, 225);
-            addRingQuad(vc, mat, c0, s0, c1, s1, 0.10F, rIn, 0.0F, 200, 18, 24, 42);
-            addRingQuad(vc, mat, c0, s0, c1, s1, 0.10F, fillR, 0.015F, 255, 42, 48, 88);
-            addRingQuad(vc, mat, c0, s0, c1, s1, leadIn, fillR, 0.025F, 255, 85, 78, 210);
-        }
-        poseStack.popPose();
-    }
-
-    private static void drawWarningCone(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
-                                        float bodyYaw, float radius, float halfAngleDeg, float progress) {
-        poseStack.pushPose();
-        poseStack.translate(ox, oy, oz);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 24;
-        float halfRad = (float) Math.toRadians(halfAngleDeg);
-        float fillR = Math.max(0.35F, radius * progress);
-        float rIn = Math.max(0.10F, radius - 0.34F);
-        float leadIn = Math.max(0.10F, fillR - 0.26F);
-        for (int i = 0; i < segs; i++) {
-            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
-            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
-            float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
-            float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
-            addRingQuad(vc, mat, x0, z0, x1, z1, rIn, radius, 0.01F, 235, 28, 36, 225);
-            addRingQuad(vc, mat, x0, z0, x1, z1, 0.10F, rIn, 0.0F, 200, 18, 24, 42);
-            addRingQuad(vc, mat, x0, z0, x1, z1, 0.10F, fillR, 0.015F, 255, 42, 48, 88);
-            addRingQuad(vc, mat, x0, z0, x1, z1, leadIn, fillR, 0.025F, 255, 85, 78, 210);
-        }
-        poseStack.popPose();
-    }
-
-    private static void drawWarningLane(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
-                                        float bodyYaw, float halfWidth, float length, float progress) {
-        poseStack.pushPose();
-        poseStack.translate(ox, oy, oz);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        Matrix4f mat = poseStack.last().pose();
-        float curL = Math.max(0.6F, length * progress);
-        float b = 0.28F;
-        vc.vertex(mat, -halfWidth, 0.0F, 0.0F).color(200, 18, 24, 42).endVertex();
-        vc.vertex(mat,  halfWidth, 0.0F, 0.0F).color(200, 18, 24, 42).endVertex();
-        vc.vertex(mat,  halfWidth, 0.0F, -length).color(200, 18, 24, 42).endVertex();
-        vc.vertex(mat, -halfWidth, 0.0F, -length).color(200, 18, 24, 42).endVertex();
-
-        vc.vertex(mat, -halfWidth, 0.01F, 0.0F).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat, -halfWidth + b, 0.01F, 0.0F).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat, -halfWidth + b, 0.01F, -length).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat, -halfWidth, 0.01F, -length).color(235, 28, 36, 225).endVertex();
-
-        vc.vertex(mat, halfWidth - b, 0.01F, 0.0F).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat, halfWidth, 0.01F, 0.0F).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat, halfWidth, 0.01F, -length).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat, halfWidth - b, 0.01F, -length).color(235, 28, 36, 225).endVertex();
-
-        vc.vertex(mat, -halfWidth, 0.01F, -length + b).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat,  halfWidth, 0.01F, -length + b).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat,  halfWidth, 0.01F, -length).color(235, 28, 36, 225).endVertex();
-        vc.vertex(mat, -halfWidth, 0.01F, -length).color(235, 28, 36, 225).endVertex();
-
-        vc.vertex(mat, -halfWidth + b, 0.015F, 0.0F).color(255, 42, 48, 88).endVertex();
-        vc.vertex(mat,  halfWidth - b, 0.015F, 0.0F).color(255, 42, 48, 88).endVertex();
-        vc.vertex(mat,  halfWidth - b, 0.015F, -curL).color(255, 42, 48, 120).endVertex();
-        vc.vertex(mat, -halfWidth + b, 0.015F, -curL).color(255, 42, 48, 120).endVertex();
-
-        float leadZ = Math.max(0.0F, curL - b);
-        vc.vertex(mat, -halfWidth + b, 0.025F, -leadZ).color(255, 85, 78, 210).endVertex();
-        vc.vertex(mat,  halfWidth - b, 0.025F, -leadZ).color(255, 85, 78, 210).endVertex();
-        vc.vertex(mat,  halfWidth - b, 0.025F, -curL).color(255, 85, 78, 210).endVertex();
-        vc.vertex(mat, -halfWidth + b, 0.025F, -curL).color(255, 85, 78, 210).endVertex();
-        poseStack.popPose();
-    }
-
-    private static void addRingQuad(VertexConsumer vc, Matrix4f mat,
-                                    float c0, float s0, float c1, float s1,
-                                    float rIn, float rOut, float y,
-                                    int r, int g, int b, int a) {
-        vc.vertex(mat, c0 * rIn,  y, s0 * rIn).color(r, g, b, a).endVertex();
-        vc.vertex(mat, c1 * rIn,  y, s1 * rIn).color(r, g, b, a).endVertex();
-        vc.vertex(mat, c1 * rOut, y, s1 * rOut).color(r, g, b, a).endVertex();
-        vc.vertex(mat, c0 * rOut, y, s0 * rOut).color(r, g, b, a).endVertex();
     }
 }
