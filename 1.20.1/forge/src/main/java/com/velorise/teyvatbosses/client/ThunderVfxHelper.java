@@ -130,7 +130,7 @@ public final class ThunderVfxHelper {
         poseStack.popPose();
     }
 
-    /** Multi-layer 3D curved Electro crescent slash ribbon (4x2 erosion body + lavender mid + white-magenta razor core). */
+    /** Multi-layer 3D curved Electro crescent slash ribbon (dark-violet backing + erosion body + lavender mid + white-magenta razor core). */
     public static void drawDualLayerElectroSlash(
             PoseStack poseStack, MultiBufferSource buffer,
             float progress, float centerYawDeg, double yOffset,
@@ -138,10 +138,15 @@ public final class ThunderVfxHelper {
     ) {
         if (progress <= 0.0F || progress >= 1.0F) return;
         float env = GenshinVfxHelper.slashEnvelope(progress);
+        int backA = Mth.clamp((int) (env * 175.0F), 0, 255);
         int bodyA = Mth.clamp((int) (env * 245.0F), 0, 255);
         int midA  = Mth.clamp((int) (env * 235.0F), 0, 255);
         int coreA = Mth.clamp((int) (env * 255.0F), 0, 255);
         VertexConsumer erosionVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
+        GenshinVfxHelper.drawTexturedTiltedSlashArc(
+                poseStack, erosionVc, progress, centerYawDeg, yOffset - 0.03D,
+                radius * 0.99F, width * 1.14F, arcDeg * 1.03F, tiltDeg, pitchDeg,
+                4, 2, progress * 0.50F, 78, 22, 165, backA);
         GenshinVfxHelper.drawTexturedTiltedSlashArc(
                 poseStack, erosionVc, progress, centerYawDeg, yOffset,
                 radius, width, arcDeg, tiltDeg, pitchDeg,
@@ -155,6 +160,62 @@ public final class ThunderVfxHelper {
                 poseStack, ribbonVc, progress, centerYawDeg, yOffset + 0.09D,
                 radius * 1.03F, width * 0.40F, arcDeg * 0.90F, tiltDeg, pitchDeg,
                 1, 1, progress * 0.70F, 255, 238, 255, coreA);
+    }
+
+    /** Flaring dual-layer textured Electro ground shockwave skirt (outer violet wall + inner white-lavender crown). */
+    public static void drawElectroShockwaveSkirt(
+            PoseStack poseStack, MultiBufferSource buffer,
+            double x, double y, double z,
+            float radius, float height, float progress, float alphaScale
+    ) {
+        float fade = (1.0F - Mth.clamp(progress, 0.0F, 1.0F)) * Mth.clamp(alphaScale, 0.0F, 1.0F);
+        int aOuter = Mth.clamp((int) (225.0F * fade), 0, 255);
+        if (aOuter <= 4) return;
+        float h = height * (0.45F + 0.55F * (1.0F - progress * 0.65F));
+        VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+        GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                poseStack, skirtVc, x, y, z,
+                radius * 0.74F, radius, h,
+                6.0F, progress * 0.55F,
+                165, 65, 255, aOuter, (int) (aOuter * 0.30F));
+        GenshinVfxHelper.drawTexturedShockwaveSkirt(
+                poseStack, skirtVc, x, y + 0.04D, z,
+                radius * 0.58F, radius * 0.84F, h * 0.58F,
+                4.0F, -progress * 0.45F,
+                252, 224, 255, Mth.clamp((int) (aOuter * 0.88F), 0, 255), 0);
+    }
+
+    /** Camera-aligned expanding circular Electro sonic shockwave ring (matching Lock-On Roar burst). */
+    public static void drawElectroSonicRing(
+            PoseStack poseStack, MultiBufferSource buffer,
+            double x, double y, double z,
+            float radius, float thickness, float alphaScale
+    ) {
+        int a = Mth.clamp((int) (235.0F * Mth.clamp(alphaScale, 0.0F, 1.0F)), 0, 255);
+        if (a <= 4 || radius <= 0.1F) return;
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        poseStack.pushPose();
+        poseStack.translate(x, y, z);
+        poseStack.mulPose(net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        Matrix4f mat = poseStack.last().pose();
+        int segs = 36;
+        float rIn = Math.max(0.05F, radius - thickness);
+        float rMid = Math.max(0.05F, radius - thickness * 0.38F);
+        for (int i = 0; i < segs; i++) {
+            float a0 = (float) (Math.PI * 2.0D * i / segs);
+            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            vc.vertex(mat, c0 * rIn,  s0 * rIn,  0.0F).color(158, 62, 255, a / 4).endVertex();
+            vc.vertex(mat, c1 * rIn,  s1 * rIn,  0.0F).color(158, 62, 255, a / 4).endVertex();
+            vc.vertex(mat, c1 * rMid, s1 * rMid, 0.0F).color(255, 224, 255, a).endVertex();
+            vc.vertex(mat, c0 * rMid, s0 * rMid, 0.0F).color(255, 224, 255, a).endVertex();
+
+            vc.vertex(mat, c0 * rMid,   s0 * rMid,   0.01F).color(255, 238, 255, a).endVertex();
+            vc.vertex(mat, c1 * rMid,   s1 * rMid,   0.01F).color(255, 238, 255, a).endVertex();
+            vc.vertex(mat, c1 * radius, s1 * radius, 0.01F).color(195, 98, 255, a / 3).endVertex();
+            vc.vertex(mat, c0 * radius, s0 * radius, 0.01F).color(195, 98, 255, a / 3).endVertex();
+        }
+        poseStack.popPose();
     }
 
     /** Procedural 3D jagged lightning bolt between two local-space points (purple outer glow + blazing white core). */

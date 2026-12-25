@@ -686,9 +686,9 @@ public class ThunderManifestationEntity extends PathfinderMob {
             Vec3 right = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
             for (int side : new int[]{-1, 1}) {
                 ThunderWallEntity wall = new ThunderWallEntity(TeyvatBossesEntities.thunderWall(), sl, this);
-                Vec3 start = target.position().add(right.scale(side * 8.5D));
+                Vec3 start = target.position().add(right.scale(side * 9.5D));
                 wall.setPos(start.x, target.getY(), start.z);
-                wall.setMoveDir(right.scale(-side * 0.34D));
+                wall.setMoveDir(right.scale(-side * 0.38D));
                 wall.setYRot(getYRot());
                 sl.addFreshEntity(wall);
             }

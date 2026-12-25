@@ -79,7 +79,7 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         VertexConsumer bvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(BOLT));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
-        float h = 4.6F;
+        float h = 5.8F;
         float uShift = ((int) (age * 0.65F) % 4) * 0.25F;
         int alpha = Mth.clamp((int) ((0.82F + 0.18F * Mth.sin(age * 0.9F)) * 255.0F), 180, 255);
         for (int i = 0; i < 4; i++) {
@@ -103,14 +103,22 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         for (int i = 0; i < 4; i++) {
             float x0 = corners[i][0], z0 = corners[i][1];
             float x1 = corners[(i + 1) % 4][0], z1 = corners[(i + 1) % 4][1];
-            float yLow = 1.15F + 0.35F * Mth.sin(age * 0.45F + i);
-            float yHigh = 3.25F + 0.40F * Mth.cos(age * 0.52F + i * 1.7F);
+            float yLow = 1.25F + 0.35F * Mth.sin(age * 0.45F + i);
+            float yHigh = 4.25F + 0.45F * Mth.cos(age * 0.52F + i * 1.7F);
             ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
                     x0, yLow, z0, x1, yHigh, z1,
                     0.09F, 0.24F, 5, seed * 7 + i, 0.92F);
             ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
                     x0, yHigh, z0, x1, yLow, z1,
                     0.08F, 0.22F, 5, seed * 11 + i + 19, 0.78F);
+            // 2 vertical jagged bolts per wall face
+            for (float f : new float[]{0.32F, 0.68F}) {
+                float mx = Mth.lerp(f, x0, x1);
+                float mz = Mth.lerp(f, z0, z1);
+                ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                        mx, 0.1F, mz, mx, h, mz,
+                        0.10F, 0.28F, 6, seed * 17 + i * 5 + (int) (f * 10), 0.88F);
+            }
         }
 
         // Pass 4: Inazuma Electro Seal on cage floor + corner frame

@@ -17,10 +17,8 @@ import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
 /**
- * Renders Genshin-authentic Wall of Lightning:
- * - Ticks 0..9: glowing Electro lavender floor strip + rising plasma curtains
- * - Ticks 10..34: multi-layered blooming jagged lightning walls converging inward
- * - Ticks 35..44: rising purple-white plasma spark shatter beams (Genshin 01:02).
+ * Renders full-length (16.8-block) Wall of Lightning with 3x-tiled crackling plasma curtain,
+ * procedural jagged lattice bolts, scaled twin anchor blades, and full-seam collision bursts.
  */
 public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/thunder_wall_anchor.png");
@@ -39,67 +37,75 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
     public void render(ThunderWallEntity entity, float yaw, float partialTicks,
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float age = entity.tickCount + partialTicks;
-        float halfLen = 2.8F;
+        float halfLen = ThunderWallEntity.WALL_HALF_LENGTH;
+
+        poseStack.pushPose();
+        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entity.getYRot()));
 
         if (age >= ThunderWallEntity.COLLIDE_TICK) {
-            // Collision shatter burst: rising purple-white plasma spark beams + translucent flash sphere (Genshin 01:02)
+            // Full-length collision shatter burst across 4 seam stations
             float p = Mth.clamp((age - ThunderWallEntity.COLLIDE_TICK) / 10.0F, 0.0F, 1.0F);
             float fade = 1.0F - p;
             if (fade > 0.03F) {
-                ThunderVfxHelper.drawElectroSphereShockwave(poseStack, buffer, 2.0D, 1.2F + p * 3.8F, fade * 0.85F);
                 int seed = entity.tickCount / 2;
-                for (int i = 0; i < 6; i++) {
-                    float ang = (float) (Math.PI * 2.0D * i / 6.0D + p * 0.7F);
-                    float bx = Mth.cos(ang) * (0.4F + p * 1.4F);
-                    float bz = Mth.sin(ang) * (0.4F + p * 1.4F);
-                    float tx = Mth.cos(ang) * (1.2F + p * 2.8F);
-                    float tz = Mth.sin(ang) * (1.2F + p * 2.8F);
-                    ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
-                            bx, 0.2F, bz, tx, 5.5F + p * 4.5F, tz,
-                            0.14F, 0.34F, 6, seed * 9 + i, fade);
+                float[] stations = {-6.0F, -2.0F, 2.0F, 6.0F};
+                for (int s = 0; s < stations.length; s++) {
+                    float sz = stations[s];
+                    poseStack.pushPose();
+                    poseStack.translate(0.0D, 0.0D, sz);
+                    ThunderVfxHelper.drawElectroSphereShockwave(poseStack, buffer, 2.2D, 1.1F + p * 3.2F, fade * 0.65F);
+                    for (int i = 0; i < 3; i++) {
+                        float ang = (float) (Math.PI * 2.0D * i / 3.0D + p * 0.7F + s * 0.8F);
+                        float bx = Mth.cos(ang) * (0.35F + p * 1.1F);
+                        float bz = Mth.sin(ang) * (0.35F + p * 1.1F);
+                        float tx = Mth.cos(ang) * (1.1F + p * 2.2F);
+                        float tz = Mth.sin(ang) * (1.1F + p * 2.2F);
+                        ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                                bx, 0.2F, bz, tx, 6.2F + p * 4.5F, tz,
+                                0.14F, 0.34F, 6, seed * 13 + s * 7 + i, fade);
+                    }
+                    poseStack.popPose();
                 }
             }
+            poseStack.popPose();
             super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);
             return;
         }
 
         float rise = Mth.clamp(age / (float) ThunderWallEntity.MOVE_START_TICK, 0.15F, 1.0F);
-        float h = 5.4F * rise;
+        float h = ThunderWallEntity.WALL_HEIGHT * rise;
         int bodyLight = LightTexture.pack(Math.max(12, LightTexture.block(packedLight)), Math.max(12, LightTexture.sky(packedLight)));
 
-        poseStack.pushPose();
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entity.getYRot()));
-
-        // Pass 1: Twin sleek anchor blades (backface-culled diffuse)
+        // Pass 1: Twin scaled anchor blades (backface-culled diffuse)
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutout(TEX));
         for (double zOff : new double[]{-halfLen, halfLen}) {
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.0D, zOff);
-            poseStack.scale(-1.0F, -1.0F, 1.0F);
+            poseStack.scale(-1.05F, -1.15F, 1.05F);
             poseStack.translate(0.0D, -1.501D, 0.0D);
             model.renderToBuffer(poseStack, vc, bodyLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             poseStack.popPose();
         }
 
-        // Pass 2: Twin sleek anchor blades (fullbright emissive)
+        // Pass 2: Twin scaled anchor blades (fullbright emissive)
         VertexConsumer em = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EM));
         for (double zOff : new double[]{-halfLen, halfLen}) {
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.0D, zOff);
-            poseStack.scale(-1.0F, -1.0F, 1.0F);
+            poseStack.scale(-1.05F, -1.15F, 1.05F);
             poseStack.translate(0.0D, -1.501D, 0.0D);
             model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
             poseStack.popPose();
         }
 
-        // Pass 3: Multi-layered blooming jagged Electro lightning curtain (double-sided)
+        // Pass 3: 3x-tiled blooming jagged Electro lightning curtain (double-sided)
         VertexConsumer bvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(BOLT));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f mat = pose.pose();
         float u0 = ((int) (age * 0.75F) % 4) * 0.25F;
-        float u1 = u0 + 1.0F;
+        float u1 = u0 + 3.0F;
         int alpha = Mth.clamp((int) ((0.84F + 0.16F * Mth.sin(age * 1.1F)) * 255.0F), 190, 255);
-        for (float xOff : new float[]{-0.12F, 0.12F}) {
+        for (float xOff : new float[]{-0.14F, 0.14F}) {
             bvc.addVertex(mat, xOff, 0.04F, -halfLen).setColor(255, 228, 255, alpha).setUv(u0, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 1.0F, 0.0F, 0.0F);
             bvc.addVertex(mat, xOff, 0.04F, halfLen).setColor(255, 228, 255, alpha).setUv(u1, 1.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 1.0F, 0.0F, 0.0F);
             bvc.addVertex(mat, xOff, h, halfLen).setColor(245, 200, 255, alpha).setUv(u1, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, 1.0F, 0.0F, 0.0F);
@@ -111,10 +117,29 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
             bvc.addVertex(mat, xOff, h, halfLen).setColor(245, 200, 255, alpha).setUv(u1, 0.0F).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(pose, -1.0F, 0.0F, 0.0F);
         }
 
-        // Pass 4: Electro lavender-purple ground strip (white-magenta glow during windup, deep violet while sliding)
+        // Pass 3b: Full-length procedural jagged lightning lattice (5 vertical + 2 horizontal plasma arcs)
+        int seed = entity.tickCount / 2;
+        float[] zPosts = {-6.8F, -3.4F, 0.0F, 3.4F, 6.8F};
+        for (int i = 0; i < zPosts.length; i++) {
+            float z0 = zPosts[i];
+            float z1 = z0 + Mth.sin(age * 0.45F + i * 1.9F) * 1.2F;
+            ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                    0.0F, 0.1F, z0, 0.0F, h, z1,
+                    0.12F, 0.34F, 6, seed * 11 + i * 5, 0.90F);
+        }
+        if (rise > 0.45F) {
+            ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                    0.0F, 2.0F * rise, -halfLen + 0.3F, 0.0F, 2.0F * rise, halfLen - 0.3F,
+                    0.10F, 0.48F, 10, seed * 17 + 3, 0.85F);
+            ThunderVfxHelper.drawJaggedLightningBolt(poseStack, buffer,
+                    0.0F, 4.6F * rise, -halfLen + 0.3F, 0.0F, 4.6F * rise, halfLen - 0.3F,
+                    0.11F, 0.52F, 10, seed * 23 + 9, 0.88F);
+        }
+
+        // Pass 4: Electro lavender-purple ground strip spanning full 16.8 blocks
         VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         boolean windup = age < ThunderWallEntity.MOVE_START_TICK;
-        float railHalfW = windup ? 0.56F : 0.30F;
+        float railHalfW = windup ? 0.62F : 0.34F;
         int wr = windup ? 232 : 195, wg = windup ? 145 : 88,  wb = 255, wa = windup ? 215 : 190;
         int er = windup ? 255 : 242, eg = windup ? 218 : 175, eb = 255, ea = windup ? 245 : 220;
         lvc.addVertex(mat, -railHalfW, 0.05F, -halfLen).setColor(wr, wg, wb, wa);
