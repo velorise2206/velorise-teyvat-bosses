@@ -158,12 +158,12 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                 double strafeDot = dx * rightX + dz * rightZ;
 
                 boolean reversing = "walk".equals(targetClipName) && !entity.isWallClimbing() && fwdDot < -0.015D;
-                float mult = "walk".equals(targetClipName) ? 3.2F : 2.9F;
-                float pace = Mth.clamp((float) (moveSpeed * mult), 0.65F, 1.45F);
+                float mult = "walk".equals(targetClipName) ? 2.4F : 1.75F;
+                float pace = Mth.clamp((float) (moveSpeed * mult), 0.60F, 1.25F);
                 if (reversing) {
                     st.strideAnimSec -= dt * pace * 0.80F;
                     if (st.strideAnimSec < 0.0F) {
-                        st.strideAnimSec = (st.strideAnimSec % 1.12F) + 1.12F;
+                        st.strideAnimSec = (st.strideAnimSec % 1.24F) + 1.24F;
                     }
                 } else {
                     st.strideAnimSec += dt * pace;

@@ -209,4 +209,28 @@ public final class JadeplumeSfxHelper {
             play(level, x, y, z, SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 0.60F, 1.20F);
         }
     }
+
+    public static void playOrbitalSpearDive(Level level, double x, double y, double z) {
+        play(level, x, y, z, SoundEvents.PHANTOM_SWOOP, SoundSource.HOSTILE, 0.95F, 1.55F);
+        play(level, x, y, z, SoundEvents.SHULKER_SHOOT, SoundSource.HOSTILE, 0.85F, 1.42F);
+        play(level, x, y, z, SoundEvents.ARROW_SHOOT, SoundSource.HOSTILE, 0.80F, 0.75F);
+    }
+
+    public static void playSporePodPlant(Level level, double x, double y, double z) {
+        play(level, x, y + 0.2D, z, SoundEvents.MOSS_PLACE, SoundSource.HOSTILE, 1.15F, 0.82F);
+        play(level, x, y + 0.2D, z, SoundEvents.AZALEA_LEAVES_STEP, SoundSource.HOSTILE, 1.05F, 0.92F);
+        play(level, x, y + 0.2D, z, SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 0.45F, 1.25F);
+    }
+
+    public static void playSporePodDestroyed(Level level, double x, double y, double z) {
+        play(level, x, y + 0.3D, z, SoundEvents.MOSS_BREAK, SoundSource.NEUTRAL, 1.25F, 1.22F);
+        play(level, x, y + 0.3D, z, SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.NEUTRAL, 1.20F, 1.18F);
+        play(level, x, y + 0.3D, z, SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.NEUTRAL, 0.65F, 1.35F);
+    }
+
+    public static void playMajesticFissureCrack(Level level, double x, double y, double z) {
+        play(level, x, y + 0.2D, z, SoundEvents.ROOTED_DIRT_BREAK, SoundSource.HOSTILE, 1.35F, 0.72F);
+        play(level, x, y + 0.2D, z, SoundEvents.MOSS_BREAK, SoundSource.HOSTILE, 1.30F, 0.78F);
+        play(level, x, y + 0.2D, z, SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.HOSTILE, 1.20F, 0.70F);
+    }
 }

@@ -17,11 +17,11 @@ import net.minecraft.util.Mth;
  */
 public final class JadeplumeTailPhysics {
     private static final String[] FEATHERS = {"feather_c", "feather_l1", "feather_r1", "feather_l2", "feather_r2"};
-    private static final float[] FEATHER_SIDE = {0.0F, 1.0F, -1.0F, 1.65F, -1.65F};
+    private static final float[] FEATHER_SIDE = {0.0F, 0.52F, -0.52F, 1.14F, -1.14F};
     private static final float[] FEATHER_PHASE = {0.0F, 0.45F, 0.52F, 0.92F, 0.98F};
 
     private static final String[] WEBS = {"web_l1", "web_r1", "web_l2", "web_r2"};
-    private static final float[] WEB_SIDE = {0.5F, -0.5F, 1.35F, -1.35F};
+    private static final float[] WEB_SIDE = {0.26F, -0.26F, 0.83F, -0.83F};
     private static final float[] WEB_PHASE = {0.22F, 0.28F, 0.68F, 0.74F};
 
     private JadeplumeTailPhysics() {}
@@ -116,7 +116,7 @@ public final class JadeplumeTailPhysics {
         //    - Running streams tail backward gracefully
         //    - Rising pulls plumes down behind; falling buoys plumes up slightly; landing bounces down
         //    - Wall climbing tilts tail back away from the vertical wall for block clearance
-        float windDragTarget = -0.26F * runFactor
+        float windDragTarget = -0.16F * runFactor
                 - Mth.clamp(vSpeed * 0.72F, -0.34F, 0.34F)
                 + st.landBounceImpulse * 0.55F
                 - climbFrac * 0.24F;
@@ -147,71 +147,62 @@ public final class JadeplumeTailPhysics {
         float flutterFreq = (energized ? 4.4F : 2.2F) + runFactor * 2.1F;
         float flutterAmp  = (energized ? 0.026F : 0.014F) + runFactor * 0.018F;
 
-        // Apply subtle root hub follow-through
+        // Apply unified root hub follow-through (all yaw/roll sway stays cleanly on root!)
         ModelPart tailRoot = model.getBone("tail_fan_root");
         if (tailRoot != null) {
             tailRoot.xRot += (pRoot * 0.45F + Mth.sin(clientSec * flutterFreq) * flutterAmp * 0.45F) * w;
-            tailRoot.yRot += (tRoot * 0.55F) * w;
-            tailRoot.zRot += (tRoot * 0.38F + Mth.cos(clientSec * flutterFreq * 0.72F) * flutterAmp * 0.35F) * w;
+            tailRoot.yRot += (tRoot * 0.65F) * w;
+            tailRoot.zRot += (tRoot * 0.42F + Mth.cos(clientSec * flutterFreq * 0.72F) * flutterAmp * 0.35F) * w;
         }
 
-        // Apply 3-segment progressive cascade to all 5 tail plumes
+        // Apply 3-segment progressive pitch cascade to all 5 tail plumes (zero sideways mid/tip twisting!)
         for (int i = 0; i < FEATHERS.length; i++) {
             String fName = FEATHERS[i];
             float side = FEATHER_SIDE[i];
             float ph = FEATHER_PHASE[i];
-            float outerBoost = 1.0F + 0.18F * Math.abs(side);
+            float outerBoost = 1.0F + 0.08F * Math.abs(side);
 
-            // Base segment
+            // Base segment: proportional tuck using exact bind Z ratio keeps webs locked at midpoints
             ModelPart fBase = model.getBone(fName);
             if (fBase != null) {
-                float fl0 = Mth.sin(clientSec * flutterFreq - ph) * flutterAmp * 0.65F;
-                fBase.xRot += (pRoot * 0.38F * outerBoost + fl0) * w;
-                fBase.yRot += (tRoot * 0.42F) * w;
-                // Positive tuck pulls left (side>0, negative rest zRot) toward 0 (+zRot) and right (side<0) toward 0 (-zRot)
-                fBase.zRot += (tuck * side * 0.85F + tRoot * 0.25F) * w;
+                float fl0 = Mth.sin(clientSec * flutterFreq - ph) * flutterAmp * 0.55F;
+                fBase.xRot += (pRoot * 0.36F * outerBoost + fl0) * w;
+                fBase.zRot += (tuck * side * 0.35F) * w;
             }
 
-            // Mid segment (softer spring + -0.72 rad phase lag)
+            // Mid segment (silky pitch-only follow-through, -0.72 rad phase lag)
             ModelPart fMid = model.getBone(fName + "_mid");
             if (fMid != null) {
-                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.72F) * flutterAmp * 0.95F;
-                fMid.xRot += (pMid * 0.52F * outerBoost + fl1) * w;
-                fMid.yRot += (tMid * 0.48F) * w;
-                fMid.zRot += (tuck * side * 0.25F + tMid * 0.34F + fl1 * 0.32F * side) * w;
+                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.72F) * flutterAmp * 0.85F;
+                fMid.xRot += (pMid * 0.48F * outerBoost + fl1) * w;
             }
 
-            // Tip segment (softest spring + -1.48 rad phase lag — silky feather-tip whip!)
+            // Tip segment (softest pitch-only follow-through, -1.48 rad phase lag)
             ModelPart fTip = model.getBone(fName + "_tip");
             if (fTip != null) {
-                float fl2 = Mth.sin(clientSec * flutterFreq - ph - 1.48F) * flutterAmp * 1.25F;
-                fTip.xRot += (pTip * 0.68F * outerBoost + fl2) * w;
-                fTip.yRot += (tTip * 0.55F) * w;
-                fTip.zRot += (tTip * 0.44F + fl2 * 0.45F * side) * w;
+                float fl2 = Mth.sin(clientSec * flutterFreq - ph - 1.48F) * flutterAmp * 1.15F;
+                fTip.xRot += (pTip * 0.62F * outerBoost + fl2) * w;
             }
         }
 
-        // Apply 2-segment cascade to all 4 glowing eye-spot webs so they flow seamlessly between plumes
+        // Apply identical midpoint cascade to all 4 glowing eye-spot webs so they stay welded between plumes
         for (int i = 0; i < WEBS.length; i++) {
             String wName = WEBS[i];
             float side = WEB_SIDE[i];
             float ph = WEB_PHASE[i];
-            float outerBoost = 1.0F + 0.15F * Math.abs(side);
+            float outerBoost = 1.0F + 0.08F * Math.abs(side);
 
             ModelPart wBase = model.getBone(wName);
             if (wBase != null) {
-                float fl0 = Mth.sin(clientSec * flutterFreq - ph) * flutterAmp * 0.60F;
+                float fl0 = Mth.sin(clientSec * flutterFreq - ph) * flutterAmp * 0.55F;
                 wBase.xRot += (pRoot * 0.36F * outerBoost + fl0) * w;
-                wBase.yRot += (tRoot * 0.38F) * w;
-                wBase.zRot += (tuck * side * 0.80F + tRoot * 0.22F) * w;
+                wBase.zRot += (tuck * side * 0.35F) * w;
             }
 
             ModelPart wTip = model.getBone(wName + "_tip");
             if (wTip != null) {
-                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.78F) * flutterAmp * 0.90F;
-                wTip.xRot += (pMid * 0.50F * outerBoost + fl1) * w;
-                wTip.yRot += (tMid * 0.44F) * w;
-                wTip.zRot += (tuck * side * 0.22F + tMid * 0.30F) * w;
+                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.72F) * flutterAmp * 0.85F;
+                wTip.xRot += (pMid * 0.48F * outerBoost + fl1) * w;
             }
         }
 

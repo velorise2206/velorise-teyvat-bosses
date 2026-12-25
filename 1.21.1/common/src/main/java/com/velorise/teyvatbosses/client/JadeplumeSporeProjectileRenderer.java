@@ -51,24 +51,31 @@ public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSp
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float ageTicks = entity.tickCount + partialTicks;
         boolean scorched = entity.isScorched();
-        boolean leafDart = !scorched && entity.isLeafDart();
+        boolean planted = entity.isPlanted();
+        boolean leafDart = !scorched && (entity.isLeafDart() || entity.isOrbital());
 
         Vec3 vel = entity.getDeltaMovement();
         poseStack.pushPose();
-        poseStack.translate(0.0D, 0.28D, 0.0D);
-
-        if (!scorched && vel.lengthSqr() > 1.0E-4D) {
-            float yawDeg = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
-            float pitchDeg = (float) Math.toDegrees(Math.atan2(vel.y, Math.hypot(vel.x, vel.z)));
-            poseStack.mulPose(Axis.YP.rotationDegrees(yawDeg));
-            poseStack.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
+        if (planted) {
+            float prog = Mth.clamp((float) entity.getPlantedTicks() / (float) JadeplumeSporeProjectileEntity.MAX_PLANTED_TICKS, 0.0F, 1.0F);
+            float beat = 1.0F + 0.14F * Mth.sin(ageTicks * (0.28F + prog * 0.45F));
+            poseStack.translate(0.0D, 0.36D * beat, 0.0D);
+            float podScale = 0.48F * beat;
+            poseStack.scale(-podScale, -podScale, podScale);
+            model.configurePose(true, false, ageTicks * 0.35F);
+        } else {
+            poseStack.translate(0.0D, 0.28D, 0.0D);
+            if (!scorched && vel.lengthSqr() > 1.0E-4D) {
+                float yawDeg = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
+                float pitchDeg = (float) Math.toDegrees(Math.atan2(vel.y, Math.hypot(vel.x, vel.z)));
+                poseStack.mulPose(Axis.YP.rotationDegrees(yawDeg));
+                poseStack.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
+            }
+            // Model coordinates are authored at 2x resolution for crisp alpha-cutout leaf detail.
+            float scale = scorched ? 0.41F : (leafDart ? 0.46F : 0.33F);
+            poseStack.scale(-scale, -scale, scale);
+            model.configurePose(scorched, leafDart, ageTicks);
         }
-
-        // Model coordinates are authored at 2x resolution for crisp alpha-cutout leaf detail.
-        float scale = scorched ? 0.41F : (leafDart ? 0.40F : 0.33F);
-        poseStack.scale(-scale, -scale, scale);
-
-        model.configurePose(scorched, leafDart, ageTicks);
 
         VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         model.renderToBuffer(poseStack, bodyVc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
@@ -89,7 +96,22 @@ public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSp
         double cy = 0.28D;
         double speed = vel.length();
 
-        if (scorched) {
+        if (planted) {
+            float prog = Mth.clamp((float) entity.getPlantedTicks() / (float) JadeplumeSporeProjectileEntity.MAX_PLANTED_TICKS, 0.0F, 1.0F);
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.05D, 0.0D, 3.8F, prog);
+            int gr = (int) Mth.lerp(prog, 145.0F, 255.0F);
+            int gg = (int) Mth.lerp(prog, 255.0F, 175.0F);
+            int gb = (int) Mth.lerp(prog, 95.0F, 55.0F);
+            VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, 0.36D, 0.0D,
+                    0.56F + 0.22F * prog + 0.10F * Mth.sin(ageTicks * (0.28F + prog * 0.45F)),
+                    ageTicks * 3.5F, gr, gg, gb, 185);
+            if (prog >= 0.55F) {
+                VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+                GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 0.45D, 0.0D,
+                        0.42F + 0.24F * (prog - 0.55F), -ageTicks * 12.0F, 255, 230, 120, 225);
+            }
+        } else if (scorched) {
             VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
             GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
                     0.48F * (0.92F + 0.12F * Mth.sin(ageTicks * 0.55F)), ageTicks * 5.0F,
@@ -109,39 +131,39 @@ public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSp
                         0.07F, ageTicks * 0.26F, 255, 232, 165, 220);
             }
         } else if (leafDart) {
-            int dr = energized ? 210 : 185;
+            int dr = energized ? 245 : 230;
             int dg = 255;
-            int db = energized ? 115 : 110;
+            int db = energized ? 105 : 95;
             VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
             GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
-                    0.24F, ageTicks * 9.0F, dr, dg, db, 170);
+                    0.30F, ageTicks * 9.0F, dr, dg, db, 185);
             VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
             GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, cy, 0.0D,
-                    0.34F, ageTicks * 12.0F, 240, 255, 145, 225);
+                    0.42F, ageTicks * 12.0F, 255, 245, 115, 238);
             if (speed > 0.08D) {
                 Vec3 backDir = vel.scale(-1.0D / speed);
-                double trailLen = Mth.clamp((float) (speed * 2.85D), 0.90F, 2.25F);
+                double trailLen = Mth.clamp((float) (speed * 3.2D), 1.15F, 2.80F);
                 Vec3 headPos = new Vec3(0.0D, cy, 0.0D);
                 VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.BEAM_FLOW_TEX));
                 GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen)),
-                        0.14F, ageTicks * 0.24F, dr, dg, db, 185);
-                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen * 0.62D)),
-                        0.06F, ageTicks * 0.30F, 250, 255, 220, 230);
+                        0.17F, ageTicks * 0.26F, dr, dg, db, 200);
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen * 0.68D)),
+                        0.08F, ageTicks * 0.34F, 255, 245, 115, 245);
             }
         } else {
-            // Smooth circular glowing Dendro Spore Orb + 2 orbiting billboard leaf petals
-            int or = energized ? 165 : 115;
+            // Smooth circular glowing golden-yellow Dendro Spore Orb + 2 orbiting billboard leaf petals
+            int or = energized ? 210 : 185;
             int og = 255;
-            int ob = energized ? 105 : 105;
+            int ob = energized ? 85 : 85;
             float orbPulse = 0.92F + 0.12F * Mth.sin(ageTicks * 0.48F);
 
             VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
             GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
-                    0.54F * orbPulse, ageTicks * 4.5F, or, og, ob, 155);
+                    0.56F * orbPulse, ageTicks * 4.5F, or, og, ob, 165);
             GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
-                    0.36F * orbPulse, -ageTicks * 6.5F, 235, 255, 110, 225);
+                    0.38F * orbPulse, -ageTicks * 6.5F, 255, 238, 85, 235);
             GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
-                    0.20F, ageTicks * 8.0F, 255, 255, 215, 245);
+                    0.22F, ageTicks * 8.0F, 255, 252, 195, 250);
 
             VertexConsumer leafVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_LEAF_TEX));
             for (int i = 0; i < 2; i++) {

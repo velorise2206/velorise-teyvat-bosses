@@ -89,15 +89,12 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             new DustParticleOptions(new Vector3f(0.45F, 1.00F, 0.35F), 1.25F);
     private static final DustParticleOptions DENDRO_GOLD_DUST =
             new DustParticleOptions(new Vector3f(0.92F, 1.00F, 0.38F), 1.15F);
-    private static final int CHARGE_AIM1_END       = 24;
-    private static final int CHARGE_RUN1_END       = 58;
-    private static final int CHARGE_PASS1_END      = 66;
-    private static final int CHARGE_AIM2_END       = 90;
-    private static final int CHARGE_RUN2_END       = 124;
-    private static final int CHARGE_PASS2_END      = 132;
-    private static final int CHARGE_AIM3_END       = 156;
-    private static final int CHARGE_RUN3_END       = 190;
-    private static final int CHARGE_PASS3_END      = 198;
+    private static final int CHARGE_AIM1_END       = 16;
+    private static final int CHARGE_RUN1_END       = 52;
+    private static final int CHARGE_PASS1_END      = 62;
+    private static final int CHARGE_AIM2_END       = 78;
+    private static final int CHARGE_RUN2_END       = 114;
+    private static final int CHARGE_PASS2_END      = 124;
     private static boolean stavesAuraHooked = false;
 
     private static final EntityDataAccessor<Integer> DATA_ANIM_STATE =
@@ -267,8 +264,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         int t = getStateTicks();
         boolean isFury = (getElementalState() == ELEMENTAL_ACTIVATED);
         return (t > CHARGE_AIM1_END && t <= CHARGE_RUN1_END)
-                || (isFury && ((t > CHARGE_AIM2_END && t <= CHARGE_RUN2_END)
-                || (t > CHARGE_AIM3_END && t <= CHARGE_RUN3_END)));
+                || (isFury && t > CHARGE_AIM2_END && t <= CHARGE_RUN2_END);
     }
 
     public boolean isPreparingCharge() {
@@ -276,8 +272,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         int t = getStateTicks();
         boolean isFury = (getElementalState() == ELEMENTAL_ACTIVATED);
         return (t <= CHARGE_AIM1_END)
-                || (isFury && ((t > CHARGE_PASS1_END && t <= CHARGE_AIM2_END)
-                || (t > CHARGE_PASS2_END && t <= CHARGE_AIM3_END)));
+                || (isFury && t > CHARGE_PASS1_END && t <= CHARGE_AIM2_END);
     }
 
     public boolean isBrakingCharge() {
@@ -285,8 +280,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         int t = getStateTicks();
         boolean isFury = (getElementalState() == ELEMENTAL_ACTIVATED);
         return (t > CHARGE_RUN1_END && t <= CHARGE_PASS1_END)
-                || (isFury && ((t > CHARGE_RUN2_END && t <= CHARGE_PASS2_END)
-                || (t > CHARGE_RUN3_END && t <= CHARGE_PASS3_END)));
+                || (isFury && t > CHARGE_RUN2_END && t <= CHARGE_PASS2_END);
     }
 
     public String getActiveAnimationClip() {
@@ -840,9 +834,16 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             JadeplumeSfxHelper.playBeakCleaveWindup(sl, getX(), getY(), getZ(), 0.0F);
         } else if (ticks == 48) {
             JadeplumeSfxHelper.playBeakCleaveImpact(sl, getX(), getY(), getZ(), 0.0F);
+            JadeplumeSfxHelper.playMajesticFissureCrack(sl, getX(), getY(), getZ());
             dealConeDamage(sl, 5.8D, 75.0D, 13.5F, 0.9D);
-            Vec3 f = Vec3.directionFromRotation(0.0F, lockedAttackYaw).scale(3.0D);
+            Vec3 fDir = Vec3.directionFromRotation(0.0F, lockedAttackYaw);
+            Vec3 f = fDir.scale(3.0D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + f.x, getY() + 0.6D, getZ() + f.z, 18, 1.2D, 0.3D, 1.2D, 0.08D);
+            for (int step = 1; step <= 6; step++) {
+                double d = step * 0.95D;
+                sl.sendParticles(DENDRO_LIME_DUST, getX() + fDir.x * d, getY() + 0.25D, getZ() + fDir.z * d, 3, 0.25D, 0.1D, 0.25D, 0.02D);
+                sl.sendParticles(DENDRO_GOLD_DUST, getX() + fDir.x * d, getY() + 0.30D, getZ() + fDir.z * d, 2, 0.20D, 0.1D, 0.20D, 0.03D);
+            }
         } else if (ticks == 72) {
             // High vertical leap directly toward the locked target ground zone (drag-compensated 18t arc)
             Vec3 fixedLanding = getSyncedTelegraphPos();
@@ -869,21 +870,44 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // 4-volley barrage synced to barrage.bbmodel (6.80s / 136t): L whip (t=26), R whip (t=51), sweep (t=73), high leap (t=86) & aerial volley (t=101)
+    // 4-volley barrage synced to barrage.bbmodel (6.80s / 136t): L whip (t=26), R whip (t=51), sweep (t=73), high leap (t=86) & sky-launch orbital spears (t=101)
     private void tickBarrage(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 14.0F);
-        if (ticks == 26 || ticks == 51 || ticks == 73 || ticks == 101) {
-            int volleyIdx = (ticks == 26) ? 0 : (ticks == 51 ? 1 : (ticks == 73 ? 2 : 3));
+        if (ticks == 26 || ticks == 51 || ticks == 73) {
+            int volleyIdx = (ticks == 26) ? 0 : (ticks == 51 ? 1 : 2);
             JadeplumeSfxHelper.playBarrageWhipLaunch(sl, getX(), getY(), getZ(), volleyIdx);
-            int count = (ticks == 101) ? 5 : 4;
             float sideOff = (volleyIdx == 0) ? -1.4F : (volleyIdx == 1 ? 1.4F : 0.0F);
-            for (int i = 0; i < count; i++) {
-                float spread = (i - (count - 1) * 0.5F) * 14.0F;
+            for (int i = 0; i < 4; i++) {
+                float spread = (i - 1.5F) * 14.0F;
                 spawnSporeProjectile(sl, target, spread, false, true, sideOff);
             }
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 3.0D, getZ(), 14, 1.3D, 0.6D, 1.3D, 0.08D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 2.8D, getZ(), 10, 1.2D, 0.5D, 1.2D, 0.06D);
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 3.1D, getZ(), 12, 1.4D, 0.6D, 1.4D, 0.06D);
+        } else if (ticks == 101) {
+            JadeplumeSfxHelper.playBarrageWhipLaunch(sl, getX(), getY(), getZ(), 3);
+            Vec3 predCenter = target.position().add(target.getDeltaMovement().multiply(8.0D, 0.0D, 8.0D));
+            Vec3 back = Vec3.directionFromRotation(0.0F, getYRot()).scale(-0.7D);
+            for (int i = 0; i < 5; i++) {
+                double ang = (Math.PI * 2.0D * i) / 5.0D;
+                double rad = (i == 0) ? 0.0D : 2.35D;
+                double lx = predCenter.x + Math.cos(ang) * rad;
+                double lz = predCenter.z + Math.sin(ang) * rad;
+                double ly = findSafeGroundY(sl, lx, target.getY(), lz);
+                JadeplumeSporeProjectileEntity proj = new JadeplumeSporeProjectileEntity(
+                        TeyvatBossesEntities.jadeplumeSpore(), sl, this, false);
+                proj.setLeafDart(true);
+                proj.setOrbital(true, new Vec3(lx, ly, lz));
+                double ox = Math.cos(ang) * 0.55D;
+                double oz = Math.sin(ang) * 0.55D;
+                proj.setPos(getX() + back.x + ox, getY() + 3.6D, getZ() + back.z + oz);
+                proj.setDeltaMovement(new Vec3(ox * 0.22D, 1.22D + (i % 2) * 0.08D, oz * 0.22D));
+                proj.setHomingTarget(null);
+                sl.addFreshEntity(proj);
+            }
+            sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 3.6D, getZ(), 24, 1.1D, 1.2D, 1.1D, 0.12D);
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 3.8D, getZ(), 14, 0.7D, 1.4D, 0.7D, 0.10D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 3.2D, getZ(), 16, 1.2D, 0.9D, 1.2D, 0.08D);
         }
         if (ticks == 86) {
             setDeltaMovement(0.0D, 0.62D, 0.0D);
@@ -994,18 +1018,15 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // Activated Fury #2: 3-pass raptor charge (198t fury, 66t normal) with single-step physics & clean pass termination -> Exhausted Stun
+    // Activated Fury #2: tight 2-pass raptor charge (124t fury, 62t normal) -> direct collapse into Exhausted Stun
     private void tickFuriousCharge(ServerLevel sl, LivingEntity target, int ticks) {
         getNavigation().stop();
         boolean chargingPass1 = (ticks > CHARGE_AIM1_END && ticks <= CHARGE_RUN1_END);
         boolean chargingPass2 = (currentAttackIsFury && ticks > CHARGE_AIM2_END && ticks <= CHARGE_RUN2_END);
-        boolean chargingPass3 = (currentAttackIsFury && ticks > CHARGE_AIM3_END && ticks <= CHARGE_RUN3_END);
         boolean aiming = (ticks <= CHARGE_AIM1_END)
-                || (currentAttackIsFury && ticks > CHARGE_PASS1_END && ticks <= CHARGE_AIM2_END)
-                || (currentAttackIsFury && ticks > CHARGE_PASS2_END && ticks <= CHARGE_AIM3_END);
+                || (currentAttackIsFury && ticks > CHARGE_PASS1_END && ticks <= CHARGE_AIM2_END);
         boolean braking = (ticks > CHARGE_RUN1_END && ticks <= CHARGE_PASS1_END)
-                || (currentAttackIsFury && ticks > CHARGE_RUN2_END && ticks <= CHARGE_PASS2_END)
-                || (currentAttackIsFury && ticks > CHARGE_RUN3_END && ticks <= CHARGE_PASS3_END);
+                || (currentAttackIsFury && ticks > CHARGE_RUN2_END && ticks <= CHARGE_PASS2_END);
 
         if (aiming) {
             chargeStuckTicks = 0;
@@ -1015,7 +1036,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             double dz = target.getZ() - getZ();
             if (dx * dx + dz * dz > 0.04D) {
                 float desiredYaw = (float) (Math.toDegrees(Math.atan2(dz, dx)) - 90.0D);
-                float nextYaw = Mth.approachDegrees(getYRot(), desiredYaw, 18.0F);
+                float nextYaw = Mth.approachDegrees(getYRot(), desiredYaw, 20.0F);
                 setYRot(nextYaw);
                 yBodyRot = nextYaw;
                 yHeadRot = nextYaw;
@@ -1026,16 +1047,16 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             chargeDir = rawDir.lengthSqr() > 0.01D ? rawDir.normalize() : Vec3.directionFromRotation(0.0F, getYRot());
             float dirYaw = (float) (Math.toDegrees(Math.atan2(chargeDir.z, chargeDir.x)) - 90.0D);
             lockTelegraph(position(), dirYaw);
-            if (ticks == 7 || ticks == 73 || ticks == 139) {
+            if (ticks == 7 || ticks == 69) {
                 JadeplumeSfxHelper.playChargePrepareScrape(sl, getX(), getY(), getZ(), false);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.2D, getZ(), 6, 0.65D, 0.15D, 0.65D, 0.03D);
-            } else if (ticks == 17 || ticks == 83 || ticks == 149) {
+            } else if (ticks == 13 || ticks == 75) {
                 chargeHitTargets.clear();
                 JadeplumeSfxHelper.playChargePrepareScrape(sl, getX(), getY(), getZ(), true);
                 sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.3D, getZ(), 8, 0.75D, 0.2D, 0.75D, 0.05D);
             }
-        } else if (chargingPass1 || chargingPass2 || chargingPass3) {
-            if (ticks == CHARGE_AIM1_END + 1 || ticks == CHARGE_AIM2_END + 1 || ticks == CHARGE_AIM3_END + 1) {
+        } else if (chargingPass1 || chargingPass2) {
+            if (ticks == CHARGE_AIM1_END + 1 || ticks == CHARGE_AIM2_END + 1) {
                 chargeHitTargets.clear();
                 JadeplumeSfxHelper.playChargeLaunch(sl, getX(), getY(), getZ());
             }
@@ -1049,7 +1070,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             yHeadRot = nextYaw;
             yawAngularVel = 0.0F;
 
-            double spd = currentAttackIsFury ? 0.62D : 0.56D;
+            double spd = currentAttackIsFury ? 0.66D : 0.58D;
             setDeltaMovement(chargeDir.x * spd, getDeltaMovement().y, chargeDir.z * spd);
 
             double moved = Math.hypot(getX() - xo, getZ() - zo);
@@ -1066,7 +1087,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
                 JadeplumeSfxHelper.playChargeSkidBrake(sl, getX(), getY(), getZ());
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.35D, getZ(), 8, 0.6D, 0.2D, 0.6D, 0.04D);
-                int runEnd = chargingPass1 ? CHARGE_RUN1_END : (chargingPass2 ? CHARGE_RUN2_END : CHARGE_RUN3_END);
+                int runEnd = chargingPass1 ? CHARGE_RUN1_END : CHARGE_RUN2_END;
                 entityData.set(DATA_STATE_TICKS, runEnd);
                 return;
             }
@@ -1111,7 +1132,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         } else if (braking) {
             Vec3 dm = getDeltaMovement();
             setDeltaMovement(dm.x * 0.45D, dm.y, dm.z * 0.45D);
-            if (ticks == CHARGE_RUN1_END + 1 || ticks == CHARGE_RUN2_END + 1 || ticks == CHARGE_RUN3_END + 1) {
+            if (ticks == CHARGE_RUN1_END + 1 || ticks == CHARGE_RUN2_END + 1) {
                 JadeplumeSfxHelper.playChargeSkidBrake(sl, getX(), getY(), getZ());
                 sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.35D, getZ(), 10, 0.9D, 0.25D, 0.9D, 0.06D);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.30D, getZ(), 6, 0.8D, 0.2D, 0.8D, 0.04D);
@@ -1121,7 +1142,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             }
         }
 
-        int endTick = currentAttackIsFury ? CHARGE_PASS3_END : CHARGE_PASS1_END;
+        int endTick = currentAttackIsFury ? CHARGE_PASS2_END : CHARGE_PASS1_END;
         if (ticks >= endTick) {
             chargeStuckTicks = 0;
             if (currentAttackIsFury) {
@@ -1133,60 +1154,81 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
     }
 
-    // Activated Fury #3: 4 multi-direction circling beak slams (6.60s / 132t) with fair lock-on windows -> Exhausted Stun
+    // Activated Fury #3: 4 ferocious crescent beak slams (5.40s / 108t, strikes at 31, 47, 63, 79) -> Exhausted Stun
     private void tickRapidPecks(ServerLevel sl, LivingEntity target, int ticks) {
-        boolean lockedWindow = (ticks >= 25 && ticks <= 31) || (ticks >= 49 && ticks <= 55)
-                || (ticks >= 74 && ticks <= 80) || (ticks >= 99 && ticks <= 105);
-        if (ticks < 105) {
+        boolean lockedWindow = (ticks >= 25 && ticks <= 31) || (ticks >= 41 && ticks <= 47)
+                || (ticks >= 57 && ticks <= 63) || (ticks >= 73 && ticks <= 79);
+        if (ticks < 80) {
             if (!lockedWindow) {
-                faceTarget(target, 16.0F);
+                faceTarget(target, 18.0F);
                 lockTelegraph(position(), getYRot());
             } else {
-                // Keep telegraph anchored during the final 6 ticks before strike so dodging is fair
                 lockTelegraph(position(), lockedAttackYaw);
             }
-            boolean peckLunge = (ticks >= 24 && ticks <= 30) || (ticks >= 48 && ticks <= 54)
-                    || (ticks >= 73 && ticks <= 79) || (ticks >= 98 && ticks <= 104);
-            if (distanceTo(target) > 2.6D && ticks >= 20) {
-                moveToward(target.position(), peckLunge ? 0.50D : 0.32D);
+            boolean peckLunge = (ticks >= 24 && ticks <= 30) || (ticks >= 40 && ticks <= 46)
+                    || (ticks >= 56 && ticks <= 62) || (ticks >= 72 && ticks <= 78);
+            if (distanceTo(target) > 2.6D && ticks >= 18) {
+                moveToward(target.position(), peckLunge ? 0.52D : 0.34D);
                 if (ticks % 8 == 0) {
                     JadeplumeSfxHelper.playFootstep(sl, getX(), getY(), getZ(), true);
                     sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.18D, getZ(), 2, 0.45D, 0.08D, 0.45D, 0.02D);
                 }
             }
         }
-        if (ticks == 25 || ticks == 49 || ticks == 74 || ticks == 99) {
-            float pBoost = (ticks == 99) ? 0.15F : ((ticks - 25) / 25.0F) * 0.05F;
+        if (ticks == 25 || ticks == 41 || ticks == 57 || ticks == 73) {
+            float pBoost = (ticks == 73) ? 0.15F : ((ticks - 25) / 16.0F) * 0.05F;
             JadeplumeSfxHelper.playBeakCleaveWindup(sl, getX(), getY(), getZ(), pBoost);
         }
-        if (ticks == 31 || ticks == 55 || ticks == 80 || ticks == 105) {
-            float pBoost = (ticks == 105) ? -0.06F : ((ticks == 80) ? 0.08F : 0.02F);
+        if (ticks == 31 || ticks == 47 || ticks == 63 || ticks == 79) {
+            float pBoost = (ticks == 79) ? -0.06F : ((ticks == 63) ? 0.08F : 0.02F);
             JadeplumeSfxHelper.playBeakCleaveImpact(sl, getX(), getY(), getZ(), pBoost);
-            dealConeDamage(sl, 5.8D, 95.0D, (ticks == 105) ? 15.5F : 13.0F, (ticks == 105) ? 1.25D : 0.9D);
+            dealConeDamage(sl, 5.8D, 95.0D, (ticks == 79) ? 15.5F : 13.0F, (ticks == 79) ? 1.25D : 0.9D);
             Vec3 f = Vec3.directionFromRotation(0.0F, lockedAttackYaw).scale(2.8D);
             sl.sendParticles(DENDRO_GOLD_DUST, getX() + f.x, getY() + 0.65D, getZ() + f.z, 12, 0.9D, 0.3D, 0.9D, 0.10D);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + f.x, getY() + 0.7D, getZ() + f.z, 8, 0.8D, 0.3D, 0.8D, 0.08D);
             sl.sendParticles(ParticleTypes.CRIT, getX() + f.x, getY() + 0.6D, getZ() + f.z, 12, 0.8D, 0.2D, 0.8D, 0.12D);
         }
-        if (ticks >= 132) {
+        if (ticks >= 108) {
             enterExhaustedStun(sl);
         }
     }
 
-    // Scorched reaction: flinch + fling 3 fiery Scorched Spore Pods (5.60s / 112t)
+    // Scorched reaction: flinch + fling 3 destructible planted Scorched Spore Pods (4.80s / 96t)
     private void tickProliferatingSpores(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 10.0F);
-        if (ticks == 45 || ticks == 60 || ticks == 75) {
-            int idx = (ticks == 45) ? 0 : (ticks == 60 ? 1 : 2);
+        if (ticks == 34 || ticks == 48 || ticks == 62) {
+            int idx = (ticks == 34) ? 0 : (ticks == 48 ? 1 : 2);
             JadeplumeSfxHelper.playScorchedPodFling(sl, getX(), getY(), getZ(), idx);
-            float spread = (idx == 0) ? -22.0F : (idx == 1 ? 0.0F : 22.0F);
-            spawnSporeProjectile(sl, target, spread, true, false, (idx - 1) * 0.9F);
+            float spread = (idx == 0) ? -36.0F : (idx == 1 ? 0.0F : 36.0F);
+            spawnScorchedPlantedPod(sl, target, spread, (idx - 1) * 1.1F, 5.5D + idx * 1.1D);
         }
-        if (ticks >= 112) {
+        if (ticks >= 96) {
             setElementalState(ELEMENTAL_NORMAL);
             setAnimState(STATE_IDLE);
             attackCooldown = 50;
         }
+    }
+
+    private void spawnScorchedPlantedPod(ServerLevel sl, LivingEntity target, float yawOffsetDeg, float sideOffset, double targetDist) {
+        JadeplumeSporeProjectileEntity proj = new JadeplumeSporeProjectileEntity(
+                TeyvatBossesEntities.jadeplumeSpore(), sl, this, true);
+        Vec3 right = Vec3.directionFromRotation(0.0F, getYRot() + 90.0F);
+        Vec3 back = Vec3.directionFromRotation(0.0F, getYRot()).scale(-0.65D);
+        proj.setPos(getX() + right.x * sideOffset + back.x, getY() + 3.0D, getZ() + right.z * sideOffset + back.z);
+        Vec3 to = new Vec3(target.getX() - getX(), 0.0D, target.getZ() - getZ());
+        float baseYaw = to.lengthSqr() > 0.04D
+                ? (float) Math.toDegrees(Math.atan2(-to.x, to.z)) + yawOffsetDeg
+                : getYRot() + yawOffsetDeg;
+        double rad = Math.toRadians(baseYaw);
+        double dist = Mth.clamp(targetDist, 5.5D, 8.5D);
+        double flightTicks = 22.0D;
+        double gravity = 0.045D;
+        double vx = (-Math.sin(rad) * dist) / flightTicks;
+        double vz = (Math.cos(rad) * dist) / flightTicks;
+        double vy = 0.5D * gravity * flightTicks - (3.0D / flightTicks);
+        proj.setDeltaMovement(new Vec3(vx, Mth.clamp(vy, 0.34D, 0.72D), vz));
+        proj.setHomingTarget(null);
+        sl.addFreshEntity(proj);
     }
 
     private void enterExhaustedStun(ServerLevel sl) {

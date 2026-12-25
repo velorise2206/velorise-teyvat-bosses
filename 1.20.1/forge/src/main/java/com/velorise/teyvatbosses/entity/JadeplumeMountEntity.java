@@ -441,7 +441,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
             case JadeplumeMountControlPayload.ACTION_LMB_PECK -> tryMeleeCleave(player);
             case JadeplumeMountControlPayload.ACTION_BARRAGE_START -> {
                 inputBarrage = true;
-                if (getStamina() >= 10.0F && getActionState() == ACTION_NONE) {
+                if (getStamina() >= 14.0F && getActionState() == ACTION_NONE) {
                     setAction(ACTION_BARRAGE);
                 }
             }
@@ -774,12 +774,12 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 setAction(ACTION_NONE);
             }
         } else if (act == ACTION_BARRAGE) {
-            if (!inputBarrage || getStamina() < 7.0F || !(rider instanceof ServerPlayer sp)) {
+            if (!inputBarrage || getStamina() < 14.0F || !(rider instanceof ServerPlayer sp)) {
                 setAction(ACTION_NONE);
             } else {
                 int tMod = (ticks - 1) % BARRAGE_CYCLE_TICKS;
                 if (tMod == BARRAGE_WHIP_1_TICK || tMod == BARRAGE_WHIP_2_TICK) {
-                    setStamina(getStamina() - 7.0F);
+                    setStamina(getStamina() - 14.0F);
                     Vec3 look = sp.getLookAngle().normalize();
                     double mx = getX() + look.x * 3.1D;
                     double my = getY() + 4.08D;
