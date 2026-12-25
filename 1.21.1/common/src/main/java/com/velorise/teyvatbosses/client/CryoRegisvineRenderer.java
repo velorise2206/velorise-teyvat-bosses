@@ -6,7 +6,6 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineAnimations;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineModel;
-import com.velorise.teyvatbosses.client.model.CryoWeakpointCoreModel;
 import com.velorise.teyvatbosses.entity.CryoRegisvineEntity;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -41,8 +40,6 @@ import java.util.WeakHashMap;
 public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_regisvine_boss.png");
     public static final ResourceLocation EMISSIVE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_regisvine_boss_emissive.png");
-    private static final ResourceLocation CORE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_weakpoint_core.png");
-    private static final ResourceLocation CORE_EMISSIVE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_weakpoint_core_emissive.png");
     private static final ResourceLocation BEAM_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_frost_beam.png");
     private static final ResourceLocation FLARE_TEXTURE = TeyvatBossesConstants.id("textures/entity/cryo_beam_flare.png");
     private static final ResourceLocation FROST_PATCH_TEX = TeyvatBossesConstants.id("textures/vfx/cryo_frost_patch.png");
@@ -115,8 +112,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
 
     private final CryoRegisvineModel<CryoRegisvineEntity> model;
     private final CryoRegisvineModel<CryoRegisvineEntity> emissiveModel;
-    private final CryoWeakpointCoreModel<CryoRegisvineEntity> coreModel;
-    private final CryoWeakpointCoreModel<CryoRegisvineEntity> coreEmissiveModel;
     private final Map<CryoRegisvineEntity, AnimStateMachine> stateMachines = new WeakHashMap<>();
 
     public CryoRegisvineRenderer(EntityRendererProvider.Context context) {
@@ -124,8 +119,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         this.shadowRadius = 3.9F;
         this.model = new CryoRegisvineModel<>(context.bakeLayer(CryoRegisvineModel.LAYER_LOCATION));
         this.emissiveModel = new CryoRegisvineModel<>(context.bakeLayer(CryoRegisvineModel.LAYER_LOCATION_EMISSIVE));
-        this.coreModel = new CryoWeakpointCoreModel<>(context.bakeLayer(CryoWeakpointCoreModel.LAYER_LOCATION));
-        this.coreEmissiveModel = new CryoWeakpointCoreModel<>(context.bakeLayer(CryoWeakpointCoreModel.LAYER_LOCATION_EMISSIVE));
     }
 
     private static void hideBone(CryoRegisvineModel<?> model, String name) {
@@ -254,15 +247,41 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         hideBone(model, "lash_beam_l");
         hideBone(model, "frost_ring");
 
+        // Show only the boss's native flush core bone for the active Cryo shield phase
+        boolean shieldUp = (entity.getBossState() == CryoRegisvineEntity.STATE_COMBAT
+                && entity.getShieldProgress() > 0.001F);
+        int phase = entity.getCorollaPhase();
+        ModelPart nativeRootCore = model.getBone("root_core");
+        ModelPart nativeCorollaCore = model.getBone("corolla_core");
+        if (shieldUp && phase == 0) {
+            if (nativeRootCore != null) {
+                nativeRootCore.visible = true;
+                float p = 1.0F + 0.04F * Mth.sin(liveTick * 0.20F);
+                nativeRootCore.xScale = p;
+                nativeRootCore.yScale = p;
+                nativeRootCore.zScale = p;
+            }
+            hideBone(model, "corolla_core");
+        } else if (shieldUp && phase != 0) {
+            hideBone(model, "root_core");
+            if (nativeCorollaCore != null) {
+                nativeCorollaCore.visible = true;
+                float p = 1.0F + 0.04F * Mth.sin(liveTick * 0.20F);
+                nativeCorollaCore.xScale = p;
+                nativeCorollaCore.yScale = p;
+                nativeCorollaCore.zScale = p;
+            }
+        } else {
+            hideBone(model, "root_core");
+            hideBone(model, "corolla_core");
+        }
+
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
         model.renderToBuffer(poseStack, vc, packedLight, overlay, 0xFFFFFFFF);
         emissiveModel.copyPoseFrom(model);
         VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-
-        // Emissive Cryo Weakpoint Core Aura (Root Core vs Corolla Core)
-        renderSolidWeakpointCore(entity, model, coreModel, coreEmissiveModel, liveTick, packedLight, poseStack, bufferSource);
 
         poseStack.popPose();
 
@@ -388,44 +407,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         tv(vc, mat, x1, y1, z, 1.0F, v0, r, g, b, a);
         tv(vc, mat, x1, y0, z, 1.0F, v1, r, g, b, a);
         tv(vc, mat, x0, y0, z, 0.0F, v1, r, g, b, a);
-    }
-
-    private static void renderSolidWeakpointCore(
-            CryoRegisvineEntity entity,
-            CryoRegisvineModel<?> model,
-            CryoWeakpointCoreModel<CryoRegisvineEntity> coreModel,
-            CryoWeakpointCoreModel<CryoRegisvineEntity> coreEmissiveModel,
-            float time,
-            int packedLight,
-            PoseStack poseStack,
-            MultiBufferSource bufferSource
-    ) {
-        if (entity.getBossState() != CryoRegisvineEntity.STATE_COMBAT) return;
-        float shield = entity.getShieldProgress();
-        if (shield <= 0.001F) return;
-
-        int phase = entity.getCorollaPhase();
-        String[] chain = (phase == 0) ? CHAIN_ROOT_CORE : CHAIN_COROLLA_CORE;
-        float pulse = 1.0F + 0.07F * Mth.sin(time * 0.22F);
-        float baseScale = (phase == 0 ? 1.05F : 1.08F) * (phase == 0 ? (0.62F + 0.38F * shield) : (0.72F + 0.28F * shield)) * pulse;
-
-        poseStack.pushPose();
-        for (String name : chain) {
-            ModelPart part = model.getBone(name);
-            if (part != null) part.translateAndRotate(poseStack);
-        }
-        poseStack.scale(baseScale, baseScale, baseScale);
-
-        coreModel.setCorollaForm(phase != 0);
-        coreModel.animate(time);
-        coreEmissiveModel.copyPoseFrom(coreModel);
-
-        // Opaque solid 3D faceted crystal core + emissive glow overlay
-        VertexConsumer solidVc = bufferSource.getBuffer(RenderType.entityCutout(CORE_TEXTURE));
-        coreModel.renderToBuffer(poseStack, solidVc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-        VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(CORE_EMISSIVE_TEXTURE));
-        coreEmissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
-        poseStack.popPose();
     }
 
     /**

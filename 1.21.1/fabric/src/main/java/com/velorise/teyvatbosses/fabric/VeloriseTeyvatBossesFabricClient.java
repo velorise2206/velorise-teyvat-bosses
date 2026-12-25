@@ -75,7 +75,6 @@ import com.velorise.teyvatbosses.client.WindCurrentRenderer;
 import com.velorise.teyvatbosses.client.model.AnemoHypostasisModel;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineModel;
-import com.velorise.teyvatbosses.client.model.CryoWeakpointCoreModel;
 import com.velorise.teyvatbosses.client.model.DepthMineModel;
 import com.velorise.teyvatbosses.client.model.GeoDrillerModel;
 import com.velorise.teyvatbosses.client.model.PrimoGeovishapModel;
@@ -123,8 +122,6 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
         });
         EntityModelLayerRegistry.registerModelLayer(CryoRegisvineModel.LAYER_LOCATION, CryoRegisvineModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(CryoRegisvineModel.LAYER_LOCATION_EMISSIVE, CryoRegisvineModel::createEmissiveLayer);
-        EntityModelLayerRegistry.registerModelLayer(CryoWeakpointCoreModel.LAYER_LOCATION, CryoWeakpointCoreModel::createBodyLayer);
-        EntityModelLayerRegistry.registerModelLayer(CryoWeakpointCoreModel.LAYER_LOCATION_EMISSIVE, CryoWeakpointCoreModel::createEmissiveLayer);
         EntityModelLayerRegistry.registerModelLayer(AnemoHypostasisModel.LAYER_LOCATION, AnemoHypostasisModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(TrounceBlossomModel.LAYER_LOCATION, TrounceBlossomModel::createBodyLayer);
         EntityModelLayerRegistry.registerModelLayer(RuinGuardModel.LAYER_LOCATION, RuinGuardModel::createBodyLayer);
