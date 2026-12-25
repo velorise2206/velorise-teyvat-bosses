@@ -29,9 +29,9 @@ function Read-GradleProp {
 
 # All supported Velorise: Teyvat Bosses loader targets
 $AllPorts = @(
-    @{ Target = '1.20.1-forge';    Props = '1.20.1\forge\gradle.properties';    JarPrefix = 'velorise_teyvat_bosses-1.20.1-forge';    GameVersions = @('1.20.1'); Java = 'Java 17'; CfLoaders = @('Forge');    MrLoaders = @('forge') },
+    @{ Target = '1.21.1-fabric';   Props = '1.21.1\fabric\gradle.properties';   JarPrefix = 'velorise_teyvat_bosses-1.21.1-fabric';   GameVersions = @('1.21.1'); Java = 'Java 21'; CfLoaders = @('Fabric');   MrLoaders = @('fabric') },
     @{ Target = '1.21.1-neoforge'; Props = '1.21.1\neoforge\gradle.properties'; JarPrefix = 'velorise_teyvat_bosses-1.21.1-neoforge'; GameVersions = @('1.21.1'); Java = 'Java 21'; CfLoaders = @('NeoForge'); MrLoaders = @('neoforge') },
-    @{ Target = '1.21.1-fabric';   Props = '1.21.1\fabric\gradle.properties';   JarPrefix = 'velorise_teyvat_bosses-1.21.1-fabric';   GameVersions = @('1.21.1'); Java = 'Java 21'; CfLoaders = @('Fabric');   MrLoaders = @('fabric') }
+    @{ Target = '1.20.1-forge';    Props = '1.20.1\forge\gradle.properties';    JarPrefix = 'velorise_teyvat_bosses-1.20.1-forge';    GameVersions = @('1.20.1'); Java = 'Java 17'; CfLoaders = @('Forge');    MrLoaders = @('forge') }
 )
 
 if ($Targets -and $Targets.Count -gt 0) {

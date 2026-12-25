@@ -1,6 +1,6 @@
 # Velorise: Teyvat Bosses
 
-[![Modrinth](https://img.shields.io/modrinth/v/velorise-teyvat-bosses?style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00af5c)](https://modrinth.com/mod/velorise-teyvat-bosses) [![CurseForge](https://img.shields.io/curseforge/v/1886338?style=for-the-badge&logo=curseforge&logoColor=white&label=CurseForge&color=f16436)](https://www.curseforge.com/minecraft/mc-mods/velorise-teyvat-bosses) [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/velorise2206/velorise-teyvat-bosses) [![Addon For](https://img.shields.io/badge/Addon_For-Velorise%27s_Staves-8b5cf6?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/velorises-staves-elements) [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/velorise2206)
+[![Modrinth](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.modrinth.com%2Fv2%2Fproject%2Fvelorise-teyvat-bosses%2Fversion&query=%24%5B0%5D.version_type&style=for-the-badge&logo=modrinth&logoColor=white&label=Modrinth&color=00af5c)](https://modrinth.com/mod/velorise-teyvat-bosses) [![CurseForge](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.cfwidget.com%2F1886338&query=%24.download.type&style=for-the-badge&logo=curseforge&logoColor=white&label=CurseForge&color=f16436)](https://www.curseforge.com/minecraft/mc-mods/velorise-teyvat-bosses) [![GitHub](https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/velorise2206/velorise-teyvat-bosses) [![Pairs With](https://img.shields.io/badge/Pairs_With-Velorise%27s_Staves-8b5cf6?style=for-the-badge&logo=curseforge&logoColor=white)](https://www.curseforge.com/minecraft/mc-mods/velorises-staves-elements) [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub_Sponsors-ea4aaa?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/velorise2206)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-red.svg)](LICENSE)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.1%20%7C%201.20.1-brightgreen.svg)](https://minecraft.net/)
@@ -40,16 +40,17 @@ An action-focused boss, vehicle, and mount expansion for **Minecraft 1.21.1** (*
   </tr>
 </table>
 
-| Boss | Base Stats (`HP` / `Armor` / `ATK`) | Arena Structure | Key Mechanics | Notable Drops |
-| :--- | :---: | :--- | :--- | :--- |
-| **Cryo Regisvine**<br/>`cryo_regisvine` | `520` / `4` / `22` | `cryo_regisvine_arena`<br/>*(underground ice cavern + surface tunnel)* | Root & corolla weakpoint breaks, frost darts, ice pillars, sweeping beams | **Cryo Turret** parts (Root, Stem, Corolla), Trophy, *Frostbound Bloom* Disc |
-| **Anemo Hypostasis**<br/>`anemo_hypostasis` | `420` / `6` / `14` | `anemo_hypostasis_arena` | Innate Anemo aura, tornadoes, wind updrafts, Wind Crystal revival phase | **Anemo Prism Cubes** (Anemo Boots, Anemo Cube Companion), Trophy, *Gale of Beth* Disc |
-| **Ruin Guard**<br/>`ruin_guard` | `580` / `8` / `14` | `thousand_winds_temple_arena` | Physical boss, eye-core stun, 6-missile barrage, 3-hit combo, cyclone spin, Phase 2 Overdrive | 5 **Ruin Mech** salvage parts, Trophy, *Iron Sentinel* Disc |
-| **Primo Geovishap**<br/>`primo_geovishap` | `680` / `10` / `20` | `primo_geovishap_arena` | Multi-part Geo colossus, Pyro/Hydro/Cryo/Electro infusion, Primordial Shower, shield counter-reflect | **Primordial Jade** (Geovishap Armor, **Geo Tunnel Driller** parts), Trophy, *Sovereign of the Ancient Veins* Disc |
-| **Goldflame Qucusaur Tyrant**<br/>`goldflame_qucusaur` | `680` / `10` / `24` | `goldflame_qucusaur_arena` | Aerial Pyro dragon, `24 U` Golden Flame Ward (chip with Snowballs/Tridents/Hydro), sweeping flame breath, **subdue-to-tame at `1 HP`** | **Goldflame Qucusaur Mount**, Trophy, *Goldflame Tyrant* Disc |
-| **Jadeplume Terrorshroom**<br/>`jadeplume_terrorshroom` | `460` / `10` / `14` | `jadeplume_terrorshroom_arena` | Normal / Activated Fury → Exhausted Stun / Scorched states, Majestic Dance, Furious Charge, spore volleys, **subdue-to-tame at `1 HP`** | **Jadeplume Mount**, **Majestic Hooked Beaks** (Verdant Spore Chestplate), Trophy, *Sumeru Fungal Sanctuary* Disc |
-| **Thunder Manifestation**<br/>`thunder_manifestation` | `520` / `10` / `15` | `thunder_manifestation_arena`<br/>*(floating End arena)* | Lightning Strike Probes, Lock-On Enrage, Sundering Plumes, Walls of Lightning, Homing Thunder Cage, Dive Bomb | **Storm Beads** (Thunder Surge Elytra, Thunder Dash Leggings, **Eternal Storm Battery**), Trophy, *Tempest of Amakumo Peak* Disc |
-| **Hydro Tulpa**<br/>`hydro_tulpa` | `580` / `10` / `16` | `hydro_tulpa_arena`<br/>*(flooded cavern sanctuary)* | 9 combat moves, Half-Tulpa (`48 HP`) summons & `1.35×` Enhanced absorption | **Water That Failed To Transcend** (Tidebreaker trident, Abyssal Diving Helmet), Trophy, *Lament of the Sunken Cavern* Disc |
+
+| Boss                                               | Base Stats (`HP` / `Armor` / `ATK`) | Arena Structure                                                   | Key Mechanics                                                                                                                            | Notable Drops                                                                                                                    |
+| :--------------------------------------------------- | :-----------------------------------: | :------------------------------------------------------------------ | :----------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- |
+| **Cryo Regisvine**`cryo_regisvine`                 |         `520` / `4` / `22`         | `cryo_regisvine_arena`*(underground ice cavern + surface tunnel)* | Root & corolla weakpoint breaks, frost darts, ice pillars, sweeping beams                                                                | **Cryo Turret** parts (Root, Stem, Corolla), Trophy, *Frostbound Bloom* Disc                                                     |
+| **Anemo Hypostasis**`anemo_hypostasis`             |         `420` / `6` / `14`         | `anemo_hypostasis_arena`                                          | Innate Anemo aura, tornadoes, wind updrafts, Wind Crystal revival phase                                                                  | **Anemo Prism Cubes** (Anemo Boots, Anemo Cube Companion), Trophy, *Gale of Beth* Disc                                           |
+| **Ruin Guard**`ruin_guard`                         |         `580` / `8` / `14`         | `thousand_winds_temple_arena`                                     | Physical boss, eye-core stun, 6-missile barrage, 3-hit combo, cyclone spin, Phase 2 Overdrive                                            | 5 **Ruin Mech** salvage parts, Trophy, *Iron Sentinel* Disc                                                                      |
+| **Primo Geovishap**`primo_geovishap`               |         `680` / `10` / `20`         | `primo_geovishap_arena`                                           | Multi-part Geo colossus, Pyro/Hydro/Cryo/Electro infusion, Primordial Shower, shield counter-reflect                                     | **Primordial Jade** (Geovishap Armor, **Geo Tunnel Driller** parts), Trophy, *Sovereign of the Ancient Veins* Disc               |
+| **Goldflame Qucusaur Tyrant**`goldflame_qucusaur`  |         `680` / `10` / `24`         | `goldflame_qucusaur_arena`                                        | Aerial Pyro dragon, `24 U` Golden Flame Ward (chip with Snowballs/Tridents/Hydro), sweeping flame breath, **subdue-to-tame at `1 HP`**   | **Goldflame Qucusaur Mount**, Trophy, *Goldflame Tyrant* Disc                                                                    |
+| **Jadeplume Terrorshroom**`jadeplume_terrorshroom` |         `460` / `10` / `14`         | `jadeplume_terrorshroom_arena`                                    | Normal / Activated Fury → Exhausted Stun / Scorched states, Majestic Dance, Furious Charge, spore volleys, **subdue-to-tame at `1 HP`** | **Jadeplume Mount**, **Majestic Hooked Beaks** (Verdant Spore Chestplate), Trophy, *Sumeru Fungal Sanctuary* Disc                |
+| **Thunder Manifestation**`thunder_manifestation`   |         `520` / `10` / `15`         | `thunder_manifestation_arena`*(floating End arena)*               | Lightning Strike Probes, Lock-On Enrage, Sundering Plumes, Walls of Lightning, Homing Thunder Cage, Dive Bomb                            | **Storm Beads** (Thunder Surge Elytra, Thunder Dash Leggings, **Eternal Storm Battery**), Trophy, *Tempest of Amakumo Peak* Disc |
+| **Hydro Tulpa**`hydro_tulpa`                       |         `580` / `10` / `16`         | `hydro_tulpa_arena`*(flooded cavern sanctuary)*                   | 9 combat moves, Half-Tulpa (`48 HP`) summons & `1.35×` Enhanced absorption                                                              | **Water That Failed To Transcend** (Tidebreaker trident, Abyssal Diving Helmet), Trophy, *Lament of the Sunken Cavern* Disc      |
 
 ### Ocean Mini-Boss
 
@@ -60,7 +61,7 @@ An action-focused boss, vehicle, and mount expansion for **Minecraft 1.21.1** (*
       <b>Entity ID:</b> <code>velorise_teyvat_bosses:ruin_nautilus</code><br/>
       <b>Base Stats:</b> <code>200 HP</code> / <code>6 Armor</code><br/>
       <b>Spawn:</b> Patrolling naturally in Deep Ocean biomes (no fixed arena or respawn anchor; displays Boss Bar).<br/>
-      <b>Combat &amp; Drops:</b> Torpedo salvos, hydro-jet rams, sonar shockwaves, and Dorsal Railgun phase; drops <b>Abyssal Clockwork Gears</b> (crafts <b>Ruin Submersible</b> parts) and the <b>Ruin Nautilus Trophy</b>.
+      <b>Combat & Drops:</b> Torpedo salvos, hydro-jet rams, sonar shockwaves, and Dorsal Railgun phase; drops <b>Abyssal Clockwork Gears</b> (crafts <b>Ruin Submersible</b> parts) and the <b>Ruin Nautilus Trophy</b>.
     </td>
   </tr>
 </table>
@@ -70,12 +71,15 @@ An action-focused boss, vehicle, and mount expansion for **Minecraft 1.21.1** (*
 ## Pilotable Vehicles, Turrets & Tameable Mounts
 
 ### Unified Redstone Energy & Durability System
+
 All mechanical vehicles (**Ruin Mech**, **Ruin Submersible**, **Geo Tunnel Driller**) share a unified power and protection model:
+
 - **Energy Capacity:** `900` base max energy (`+900` per level of **Core Capacity**). **Energy Conservation** reduces drain by `15%` per level (down to a `25%` minimum drain floor).
 - **Fuel Sources:** Right-click with a **Redstone Block** (`+100 Energy`), **Condensed Redstone Block** (`+900 Energy`), or install an **Eternal Storm Battery** (`Infinite Energy`, crafted from `4` Storm Beads + `1` Condensed Redstone Block).
 - **Keep 1 HP / Explosion Rule (`enableDeviceKeepOneHp`):** Enabled (`true`) by default—disabled machines halt at `1 HP` so you can repair or dismantle them (`Shift + RMB`). When set to `false`, hitting `0 HP` triggers an explosion and scatters `1` to `max(1, parts - 1)` random welded parts while preserving chest cargo and any installed **Eternal Storm Battery**.
 
 ### Ruin Mech (`ruin_mech` — `360 HP` / `14 Armor`)
+
 - **Assembly:** Place `ruin_mech_core` outdoors, then weld `ruin_mech_left_arm`, `ruin_mech_right_arm`, `ruin_mech_left_leg`, and `ruin_mech_right_leg`.
 - **Repair:** **Iron Ingot** (`+40 HP`) or **Iron Block** (`+180 HP`).
 - **Features & Controls:** 1st-person Khaenri'ah visor HUD, 6-missile magazine (recharged by melee hits), and 3rd-person detached camera.
@@ -85,11 +89,13 @@ All mechanical vehicles (**Ruin Mech**, **Ruin Submersible**, **Geo Tunnel Drill
   - `MMB`: Toggle Hard Lock-On (`[LOCK]` radar)
 
 ### Ruin Submersible (`ruin_submersible` — `320 HP` / `12 Armor`)
+
 - **Assembly:** 3 parts crafted from Ruin Nautilus gears (Hull, Propeller, Torpedo Pod).
 - **Repair:** **Iron Ingot** or **Iron Block**.
 - **Combat & Exploration:** Dynamic underwater lighting, `6`-torpedo magazine (auto-regenerates `1` torpedo every `5s`, or `+1` immediately on Sonar hit), Sonar Shockwave, and Hydro Torpedo fire (`LMB` / `RMB` / `R`).
 
 ### Geo Tunnel Driller (`geo_driller` — `340 HP` / `14 Armor`)
+
 - **Assembly:** 3 parts crafted from Primo Geovishap drops. Right-click with up to `2` **Chests** to add `27` / `54` cargo slots (`Shift + RMB` to open cargo).
 - **Repair:** **Iron Ingot** (`+45 HP`) or **Iron Block** (`+180 HP`).
 - **Excavation & Controls:** Supports `3×3` to `5×4` digging profiles and **Sweeping Edge**, **Efficiency**, **Fortune**, and **Silk Touch** enchantments.
@@ -97,14 +103,17 @@ All mechanical vehicles (**Ruin Mech**, **Ruin Submersible**, **Geo Tunnel Drill
   - `R` / Action: Activate **Turbo Surge** for high-speed boring (higher fuel consumption per block traveled).
 
 ### Cryo Turret (`cryo_turret` — `220 HP` / `10 Armor`)
+
 - **Assembly:** Craftable 3-part base defense turret (Root, Stem, Corolla) scaled to `3/4` (`0.75×`, `1.80F` scale / `3.83×6.98` hitbox) of the Cryo Regisvine boss.
 - **Combat & Repair:** Fires long-range Frost Darts and close-range Frost Nova pulses at hostile mobs. Repair with **Packed Ice** (`+40 HP`) or **Blue Ice** (`+80 HP`).
 
 ### Goldflame Qucusaur Mount (`goldflame_qucusaur_mount` — `320 HP` / `8 Armor`)
+
 - **Taming & Care:** Subdue **Goldflame Qucusaur Tyrant** at `1 HP` and right-click to tame. Heal with normal food or fire items (`Blaze Rod`, `Magma Cream`, `Fire Charge`). Store/summon with **Goldflame Qucusaur Crest**, or recall (`64` blocks) / toggle Follow & Stay (`Shift + RMB`) with the **Phlogiston Flute**.
 - **Controls:** `LMB` Hold = heat-scaling Pyro breath (`5 → 15` damage/hit, blue core above `55%` heat), `RMB` Tap = Flame Dash, `RMB` Hold (Mid-Air) = Aerial Drill Dash, `Space` / `C` = Ascend / Descend.
 
 ### Jadeplume Mount (`jadeplume_mount` — `300 HP` / `8 Armor`)
+
 - **Taming & Care:** Subdue **Jadeplume Terrorshroom** at `1 HP` and right-click to tame. Heal with Red/Brown Mushrooms, Moss Blocks, Bone Meal, or Sweet Berries.
 - **Controls:** Push into vertical surfaces to **Wall Climb**. `LMB` = Rapid Pecks / Tail Whip, `RMB` = Furious Charge / Volatile Spore Nova, `Space` = Jump.
 
@@ -120,11 +129,12 @@ All mechanical vehicles (**Ruin Mech**, **Ruin Submersible**, **Geo Tunnel Drill
 
 ## Default Keybindings
 
-| Key | Action |
-| :--- | :--- |
-| `C` | Mount Descend / Mount Special |
+
+| Key | Action                                                        |
+| :---- | :-------------------------------------------------------------- |
+| `C` | Mount Descend / Mount Special                                 |
 | `R` | Vehicle Action (Ruin Mech / Submersible / Geo Tunnel Driller) |
-| `B` | Toggle Geo Tunnel Driller Auto-Pave |
+| `B` | Toggle Geo Tunnel Driller Auto-Pave                           |
 
 *(Standard combat and utility actions use `LMB` / `RMB` for attacks and abilities, `Space` for jump/ascend, `MMB` for Ruin Mech Lock-On, and `Shift + RMB` for vehicle chests or dismantling.)*
 
@@ -134,17 +144,18 @@ All mechanical vehicles (**Ruin Mech**, **Ruin Submersible**, **Geo Tunnel Drill
 
 Configure in-game via **Mod Menu** (Fabric) or the native **NeoForge Config** screen, or edit `config/velorise_teyvat_bosses.toml`:
 
-| Setting | Default | Description |
-| :--- | :---: | :--- |
-| `enableDamageCap` | `true` | Cataclysm-style per-hit (`6%` soft / `10%` hard) & DPS (`15%/s`) caps |
-| `enableRangeCap` | `true` | Ranged falloff starting at `22` blocks, immune beyond `30` blocks |
-| `enableAntiMobArmyCap` | `true` | Prevents boss cheesing via massive non-player mob swarms |
-| `enableBossBlockBreaking` | `true` | Allows boss heavy attacks to break terrain |
-| `globalHealthMultiplier` / `globalDamageMultiplier` | `1.0` | Global & per-boss HP/damage scaling multipliers |
-| `enableDeviceKeepOneHp` | `true` | `true`: machines stop at `1 HP`; `false`: explode & scatter `1..(parts-1)` parts |
-| `enableDrillerPaveFromInventory` | `false` | `false`: auto-pave uses onboard chests only; `true`: also pulls from pilot inventory |
-| `enableMountFireBlockIgnition` | `false` | Allows Qucusaur fire attacks to ignite blocks when `true` |
-| `musicDiscDropChance` | `0.50` | Base drop chance for boss Music Discs |
+
+| Setting                                             | Default | Description                                                                          |
+| :---------------------------------------------------- | :-------: | :------------------------------------------------------------------------------------- |
+| `enableDamageCap`                                   | `true` | Cataclysm-style per-hit (`6%` soft / `10%` hard) & DPS (`15%/s`) caps                |
+| `enableRangeCap`                                    | `true` | Ranged falloff starting at `22` blocks, immune beyond `30` blocks                    |
+| `enableAntiMobArmyCap`                              | `true` | Prevents boss cheesing via massive non-player mob swarms                             |
+| `enableBossBlockBreaking`                           | `true` | Allows boss heavy attacks to break terrain                                           |
+| `globalHealthMultiplier` / `globalDamageMultiplier` |  `1.0`  | Global & per-boss HP/damage scaling multipliers                                      |
+| `enableDeviceKeepOneHp`                             | `true` | `true`: machines stop at `1 HP`; `false`: explode & scatter `1..(parts-1)` parts     |
+| `enableDrillerPaveFromInventory`                    | `false` | `false`: auto-pave uses onboard chests only; `true`: also pulls from pilot inventory |
+| `enableMountFireBlockIgnition`                      | `false` | Allows Qucusaur fire attacks to ignite blocks when `true`                            |
+| `musicDiscDropChance`                               | `0.50` | Base drop chance for boss Music Discs                                                |
 
 - **Velorise's Staves *(Optional)*:** Automatically bridges elemental reactions, innate auras, elemental shields, ambient Pyro/Electro effects, and Redstone-style electric arc discharge + contact Electro aura on placed **Condensed Redstone Blocks** and **Eternal Storm Batteries**.
 - **Optional Integrations:** **JEI** (recipes & info pages), **Jade** (boss/turret/vehicle HUD tooltips), **Mod Menu**, and **Curios / Trinkets** tags.
