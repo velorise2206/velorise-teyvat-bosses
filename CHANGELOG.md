@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.0.1-beta] - 2026-12-25
+
+Model, texture, VFX, and animation polish update plus critical **Forge 1.20.1** and client rendering crash fixes across **Minecraft 1.21.1 (Fabric & NeoForge)** and **Minecraft 1.20.1 (Forge 47.3.0)**.
+
+### Changed & Improved
+- **Boss Models, Textures & UVs**: Overhauled 3D geometry, 512px HD textures, and UV symmetry across **Primo Geovishap** (v3 model/head/belly/back polish and infusion visuals), **Jadeplume Terrorshroom**, **Goldflame Qucusaur Tyrant** (back-face UV symmetry and wing membranes), **Hydro Tulpa** (articulated hands/grip and cleaner body), **Thunder Manifestation** (redesigned Strike Probes), **Cryo Regisvine**, and **Ruin Guard**.
+- **Combat VFX & Animations**:
+  - **Hydro Tulpa**: Overhauled `spear_toss` overhead animation, yaw-invariant alignment, exact projectile handoff, ground-embed behavior, and launch/flight/impact water VFX.
+  - **Thunder Manifestation**: Fixed inverted wing animations, stretched **Walls of Lightning** `3×`, and upgraded electro combat VFX and layered audio.
+  - **Jadeplume Terrorshroom**: Redesigned spore/leaf-dart projectiles, replaced glued-on charge beams/auras with detached world-space running wakes, and added alternating stepping leg keyframes + stride motion for Rapid Pecks.
+  - **Cryo Regisvine & Anemo Hypostasis**: Removed blocky `frost_ring` cubes, aligned laser sweep hitboxes, and refined Anemo wing/scissor animations and core spawn alignment.
+- **Items, Blocks & Trophies**: Updated textures for **Condensed Redstone Block**, **Hydro Membrane**, **Eternal Storm Battery**, vehicle part icons, and the **Ruin Guard Trophy** angle.
+
+### Fixed
+- **Forge 1.20.1 Launcher Crash**: Added missing `refmap` declaration to Forge `velorise_teyvat_bosses.mixins.json` so all mixins resolve cleanly in production launchers.
+- **Client Render Crashes**: Fixed stale `VertexConsumer` / `BufferBuilder` crashes in **Thunder Manifestation** VFX (`STATE_SUNDERING_PLUMES`, `STATE_WALLS_OF_LIGHTNING`) and mount rendering.
+- **Gameplay & Mount Polish**: Added HP-threshold stun wake-ups for **Anemo Hypostasis** and **Jadeplume Terrorshroom** (`75% / 50% / 25%`), fixed mount camera/rider saddle alignment and shared-model flight animations, and removed separate **Cryo Regisvine** weakpoint core construct models so hitting the root/flower hitbox breaks the Cryo shield directly.
+
+---
+
 ## [1.0.0-beta] - 2026-12-19
 
 Initial public beta release for **Minecraft 1.21.1** (**Fabric** & **NeoForge**).

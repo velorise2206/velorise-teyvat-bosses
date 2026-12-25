@@ -8,7 +8,7 @@
 
 An action-focused boss, vehicle, and mount expansion for **Minecraft 1.21.1** (**NeoForge** & **Fabric**) and **1.20.1** (**Forge**). **Velorise: Teyvat Bosses** plays completely **standalone**, or pairs with **[Velorise's Staves](https://www.curseforge.com/minecraft/mc-mods/velorises-staves-elements)** via `StavesElementBridge` for elemental reactions, innate auras, elemental shields, and electric battery discharge.
 
-> **Release Scope (`v1.0.0-beta`):** Available on **Minecraft 1.21.1 (Fabric & NeoForge)** and **Minecraft 1.20.1 (Forge 47.3.0)** with 8 World Bosses, 1 Ocean Mini-Boss, 8 custom arenas, 3 pilotable vehicles, 1 defensive turret, 2 tameable boss mounts, boss gear, 3D trophies, original boss music, and full in-game configuration.
+> **Release Scope (`v1.0.1-beta`):** Available on **Minecraft 1.21.1 (Fabric & NeoForge)** and **Minecraft 1.20.1 (Forge 47.3.0)** with 8 World Bosses, 1 Ocean Mini-Boss, 8 custom arenas, 3 pilotable vehicles, 1 defensive turret, 2 tameable boss mounts, boss gear, 3D trophies, original boss music, and full in-game configuration.
 
 ---
 
