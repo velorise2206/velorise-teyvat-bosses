@@ -99,6 +99,10 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private Vec3 dashDir = Vec3.ZERO;
     private float prevBankRoll = 0.0F;
     private float prevFlightPitch = 0.0F;
+    private boolean localBoosting = false;
+    private boolean localForwardInput = false;
+    private float localBankRoll = 0.0F;
+    private float localFlightPitch = 0.0F;
     private double smoothSeatH = 3.855D;
     private double smoothSeatFwd = 0.306D;
 
@@ -134,17 +138,21 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         this.entityData.define(DATA_FLIGHT_PITCH, 0.0F);
     }
 
+    private boolean isLocallyControlled() {
+        return level().isClientSide() && getControllingPassenger() instanceof Player p && p.isLocalPlayer();
+    }
+
     public boolean isSaddled() { return true; }
     public void setSaddled(boolean saddled) { entityData.set(DATA_SADDLED, saddled); }
     public boolean isFlying() { return entityData.get(DATA_FLYING); }
-    public boolean isBoosting() { return entityData.get(DATA_BOOSTING); }
+    public boolean isBoosting() { return isLocallyControlled() ? localBoosting : entityData.get(DATA_BOOSTING); }
     public int getActionState() { return entityData.get(DATA_ACTION); }
     public int getActionTicks() { return entityData.get(DATA_ACTION_TICKS); }
     public float getPhlogiston() { return entityData.get(DATA_PHLOGISTON); }
     public void setPhlogiston(float v) { entityData.set(DATA_PHLOGISTON, Mth.clamp(v, 0.0F, MAX_PHLOGISTON)); }
-    public float getBankRoll() { return entityData.get(DATA_BANK_ROLL); }
+    public float getBankRoll() { return isLocallyControlled() ? localBankRoll : entityData.get(DATA_BANK_ROLL); }
     public float getPrevBankRoll() { return prevBankRoll; }
-    public float getFlightPitch() { return entityData.get(DATA_FLIGHT_PITCH); }
+    public float getFlightPitch() { return isLocallyControlled() ? localFlightPitch : entityData.get(DATA_FLIGHT_PITCH); }
     public float getPrevFlightPitch() { return prevFlightPitch; }
     public boolean isBreathing() { return getActionState() == ACTION_BREATH; }
 
@@ -227,6 +235,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         if (act == ACTION_DASH) return "dive_bomb";
         if (act == ACTION_COMBO) return "wing_swipe";
         if (act == ACTION_BREATH) return isFlying() ? "mount_breath_air" : "breath_sweep";
+        double hMove = Math.max(Math.hypot(getX() - xo, getZ() - zo), getDeltaMovement().horizontalDistance());
         if (isFlying()) {
             if (isBoosting()) return "mount_boost";
             double dy = getY() - yo;
@@ -234,11 +243,14 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
             if (climbing) {
                 return "fly_hover";
             }
-            double hSpeed = getDeltaMovement().horizontalDistance();
-            if (hSpeed > 0.36D) return "fly_glide";
+            boolean divingOrCoasting = (inputDescend || dy < -0.055D)
+                    || (!localForwardInput && getControllingPassenger() != null && hMove > 0.42D);
+            if (divingOrCoasting && hMove > 0.30D) {
+                return "fly_glide";
+            }
             return isNearGround() ? "low_altitude_hover" : "fly_hover";
         }
-        return getDeltaMovement().horizontalDistance() > 0.04D ? "walk" : "idle_ground";
+        return hMove > 0.02D ? "walk" : "idle_ground";
     }
 
     @Override
@@ -324,6 +336,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     protected void removePassenger(Entity passenger) {
         super.removePassenger(passenger);
         inputAscend = inputDescend = inputBreath = inputBoost = inputAimDive = false;
+        localBoosting = false;
+        localForwardInput = false;
         entityData.set(DATA_BOOSTING, false);
         int act = getActionState();
         if (act == ACTION_DIVE || act == ACTION_DASH || act == ACTION_BREATH) {
@@ -577,7 +591,11 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                     Vec3 drillVel = getDeltaMovement().lerp(aim.scale(1.65D), 0.35D);
                     setDeltaMovement(drillVel);
                     float targetPitch = Mth.clamp(player.getXRot() * 0.85F, -55.0F, 55.0F);
-                    entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.30F, getFlightPitch(), targetPitch));
+                    if (level().isClientSide()) {
+                        localFlightPitch = Mth.lerp(0.30F, localFlightPitch, targetPitch);
+                    } else {
+                        entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.30F, entityData.get(DATA_FLIGHT_PITCH), targetPitch));
+                    }
                     move(MoverType.SELF, getDeltaMovement());
                     if (onGround() || verticalCollision || horizontalCollision) {
                         if (!level().isClientSide()) {
@@ -591,15 +609,27 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 if (act == ACTION_DASH) {
                     Vec3 dVel = (dashDir.lengthSqr() > 0.01D ? dashDir : player.getLookAngle().normalize()).scale(1.55D);
                     setDeltaMovement(dVel);
-                    entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.30F, getFlightPitch(), Mth.clamp(player.getXRot() * 0.65F, -35.0F, 35.0F)));
+                    float targetPitch = Mth.clamp(player.getXRot() * 0.65F, -35.0F, 35.0F);
+                    if (level().isClientSide()) {
+                        localFlightPitch = Mth.lerp(0.30F, localFlightPitch, targetPitch);
+                    } else {
+                        entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.30F, entityData.get(DATA_FLIGHT_PITCH), targetPitch));
+                    }
                     move(MoverType.SELF, getDeltaMovement());
                     return;
                 }
 
-                boolean boosting = inputBoost && forward > 0.05F && getPhlogiston() > 2.0F;
-                entityData.set(DATA_BOOSTING, boosting);
-                if (boosting && !level().isClientSide()) {
-                    setPhlogiston(getPhlogiston() - 1.1F);
+                boolean boosting;
+                if (level().isClientSide()) {
+                    localForwardInput = Math.abs(forward) > 0.05F;
+                    boosting = inputBoost && forward > 0.05F && getPhlogiston() > 2.0F;
+                    localBoosting = boosting;
+                } else {
+                    boosting = inputBoost && getPhlogiston() > 2.0F && Math.hypot(getX() - xo, getZ() - zo) > 0.15D;
+                    entityData.set(DATA_BOOSTING, boosting);
+                    if (boosting) {
+                        setPhlogiston(getPhlogiston() - 1.1F);
+                    }
                 }
 
                 boolean wantsAirMove = Math.abs(forward) > 0.05F || Math.abs(strafe) > 0.05F || inputAscend || inputDescend;
@@ -649,25 +679,46 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 setDeltaMovement(nextVel);
                 move(MoverType.SELF, getDeltaMovement());
 
-                float bankTarget = Mth.clamp(strafe * 16.0F - yawDelta * 0.65F, -24.0F, 24.0F);
-                entityData.set(DATA_BANK_ROLL, Mth.lerp(0.18F, getBankRoll(), bankTarget));
-                float pitchTarget = Mth.clamp((float) (-nextVel.y * 34.0D) + (boosting ? 9.0F : 0.0F), -24.0F, 26.0F);
-                entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.16F, getFlightPitch(), pitchTarget));
+                if (level().isClientSide()) {
+                    float bankTarget = Mth.clamp(strafe * 16.0F - yawDelta * 0.65F, -24.0F, 24.0F);
+                    localBankRoll = Mth.lerp(0.18F, localBankRoll, bankTarget);
+                    float pitchTarget = Mth.clamp((float) (-nextVel.y * 34.0D) + (boosting ? 9.0F : 0.0F), -24.0F, 26.0F);
+                    localFlightPitch = Mth.lerp(0.16F, localFlightPitch, pitchTarget);
+                } else {
+                    float srvBankTarget = Mth.clamp(-yawDelta * 0.85F, -24.0F, 24.0F);
+                    float srvPitchTarget = Mth.clamp((float) (-(getY() - yo) * 34.0D) + (boosting ? 9.0F : 0.0F), -24.0F, 26.0F);
+                    entityData.set(DATA_BANK_ROLL, Mth.lerp(0.18F, entityData.get(DATA_BANK_ROLL), srvBankTarget));
+                    entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.16F, entityData.get(DATA_FLIGHT_PITCH), srvPitchTarget));
+                }
 
                 // Smoothly land when touching ground while descending or moving slowly downward
                 if (onGround() && !inputAscend && vy <= 0.02D && act != ACTION_TAKEOFF) {
                     entityData.set(DATA_FLYING, false);
-                    entityData.set(DATA_BOOSTING, false);
                     setNoGravity(false);
-                    entityData.set(DATA_BANK_ROLL, 0.0F);
-                    entityData.set(DATA_FLIGHT_PITCH, 0.0F);
+                    if (level().isClientSide()) {
+                        localBoosting = false;
+                        localForwardInput = false;
+                        localBankRoll = 0.0F;
+                        localFlightPitch = 0.0F;
+                    } else {
+                        entityData.set(DATA_BOOSTING, false);
+                        entityData.set(DATA_BANK_ROLL, 0.0F);
+                        entityData.set(DATA_FLIGHT_PITCH, 0.0F);
+                    }
                 }
                 return;
             } else {
                 setNoGravity(false);
-                entityData.set(DATA_BOOSTING, false);
-                entityData.set(DATA_BANK_ROLL, Mth.lerp(0.25F, getBankRoll(), 0.0F));
-                entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.25F, getFlightPitch(), 0.0F));
+                if (level().isClientSide()) {
+                    localBoosting = false;
+                    localForwardInput = Math.abs(forward) > 0.05F;
+                    localBankRoll = Mth.lerp(0.25F, localBankRoll, 0.0F);
+                    localFlightPitch = Mth.lerp(0.25F, localFlightPitch, 0.0F);
+                } else {
+                    entityData.set(DATA_BOOSTING, false);
+                    entityData.set(DATA_BANK_ROLL, Mth.lerp(0.25F, entityData.get(DATA_BANK_ROLL), 0.0F));
+                    entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.25F, entityData.get(DATA_FLIGHT_PITCH), 0.0F));
+                }
                 if (getActionState() == ACTION_DASH) {
                     Vec3 dVel = (dashDir.lengthSqr() > 0.01D ? dashDir : Vec3.directionFromRotation(0.0F, getYRot())).scale(1.35D);
                     setDeltaMovement(dVel.x, getDeltaMovement().y, dVel.z);
@@ -702,10 +753,17 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         // Unridden (e.g., rider died or dismounted mid-air): re-enable gravity and descend cleanly to ground
         prevBankRoll = getBankRoll();
         prevFlightPitch = getFlightPitch();
-        entityData.set(DATA_BANK_ROLL, Mth.lerp(0.20F, getBankRoll(), 0.0F));
-        entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.20F, getFlightPitch(), 0.0F));
+        if (level().isClientSide()) {
+            localBoosting = false;
+            localForwardInput = false;
+            localBankRoll = Mth.lerp(0.20F, localBankRoll, 0.0F);
+            localFlightPitch = Mth.lerp(0.20F, localFlightPitch, 0.0F);
+        } else {
+            entityData.set(DATA_BANK_ROLL, Mth.lerp(0.20F, entityData.get(DATA_BANK_ROLL), 0.0F));
+            entityData.set(DATA_FLIGHT_PITCH, Mth.lerp(0.20F, entityData.get(DATA_FLIGHT_PITCH), 0.0F));
+            entityData.set(DATA_BOOSTING, false);
+        }
         inputAscend = inputDescend = inputBreath = inputBoost = inputAimDive = false;
-        entityData.set(DATA_BOOSTING, false);
         if (fluteRecallTicks <= 0) {
             setNoGravity(false);
             if (isFlying()) {

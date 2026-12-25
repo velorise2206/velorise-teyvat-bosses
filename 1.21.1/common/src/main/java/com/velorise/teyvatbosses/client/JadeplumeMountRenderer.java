@@ -43,6 +43,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         float blendStartSec;
         float lastClientSec;
         float lastAnimSec;
+        float lastBlend = 1.0F;
         float strideAnimSec;
         float smoothStrafeYaw = 0.0F;
         float actionTimeSec;
@@ -63,6 +64,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
     private final Map<JadeplumeMountEntity, BlendState> blendStates = new WeakHashMap<>();
     private final JadeplumeTerrorshroomModel<JadeplumeMountEntity> bodyModel;
     private final JadeplumeTerrorshroomModel<JadeplumeMountEntity> emissiveModel;
+    private JadeplumeMountEntity lastPosedEntity = null;
 
     public JadeplumeMountRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -98,100 +100,113 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
             return b;
         });
 
-        if (st.lastEvalTick == entity.tickCount && Math.abs(st.lastEvalPartial - partialTicks) < 1.0E-5F) {
+        boolean sameFrame = (st.lastEvalTick == entity.tickCount && Math.abs(st.lastEvalPartial - partialTicks) < 1.0E-5F);
+        if (sameFrame && this.lastPosedEntity == entity) {
             return;
         }
-        st.lastEvalTick = entity.tickCount;
-        st.lastEvalPartial = partialTicks;
 
-        float dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
-        st.lastClientSec = clientSec;
+        float dt;
+        float curAnimSec;
+        float blend;
+        if (!sameFrame) {
+            st.lastEvalTick = entity.tickCount;
+            st.lastEvalPartial = partialTicks;
 
-        // Smooth monotonic action clock reset whenever a new skill begins
-        if (act != st.lastAction || serverActTicks < st.lastActionTicks) {
-            st.lastAction = act;
-            st.actionTimeSec = 0.0F;
-            st.lastBarrageCycle = 0;
-        } else {
-            st.actionTimeSec += dt;
-        }
-        st.lastActionTicks = serverActTicks;
+            dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
+            st.lastClientSec = clientSec;
 
-        float curAnimSec = switch (act) {
-            case JadeplumeMountEntity.ACTION_PECK ->
-                    JadeplumeMountEntity.PECK_CLIP_START_SEC + st.actionTimeSec * JadeplumeMountEntity.PECK_CLIP_SPEED;
-            case JadeplumeMountEntity.ACTION_TAIL_WHIP ->
-                    st.actionTimeSec * JadeplumeMountEntity.TAIL_WHIP_CLIP_SPEED;
-            case JadeplumeMountEntity.ACTION_SPORE_NOVA ->
-                    JadeplumeMountEntity.NOVA_CLIP_START_SEC + st.actionTimeSec * JadeplumeMountEntity.NOVA_CLIP_SPEED;
-            case JadeplumeMountEntity.ACTION_BARRAGE -> {
-                float cycleSec = JadeplumeMountEntity.BARRAGE_CYCLE_TICKS / 20.0F;
-                yield JadeplumeMountEntity.BARRAGE_CLIP_START_SEC
-                        + (st.actionTimeSec % cycleSec) * JadeplumeMountEntity.BARRAGE_CLIP_SPEED;
-            }
-            default -> clientSec;
-        };
-
-        float targetStrafeYaw = 0.0F;
-        if ("walk".equals(targetClipName) || "furious_charge".equals(targetClipName)) {
-            double dx = entity.getX() - entity.xo;
-            double dz = entity.getZ() - entity.zo;
-            double hSpeed = Math.hypot(dx, dz);
-            double vSpeed = entity.isWallClimbing() ? Math.abs(entity.getY() - entity.yo) : 0.0D;
-            double moveSpeed = Math.max(hSpeed, vSpeed * 1.15D);
-
-            // Project horizontal motion onto mount forward & right vectors for reverse-walk & strafe leg yaw
-            float yawRad = bodyYaw * Mth.DEG_TO_RAD;
-            double fwdX = -Mth.sin(yawRad);
-            double fwdZ = Mth.cos(yawRad);
-            double rightX = -fwdZ;
-            double rightZ = fwdX;
-            double fwdDot = dx * fwdX + dz * fwdZ;
-            double strafeDot = dx * rightX + dz * rightZ;
-
-            boolean reversing = "walk".equals(targetClipName) && !entity.isWallClimbing() && fwdDot < -0.015D;
-            float mult = "walk".equals(targetClipName) ? 3.2F : 2.9F;
-            float pace = Mth.clamp((float) (moveSpeed * mult), 0.65F, 1.45F);
-            if (reversing) {
-                st.strideAnimSec -= dt * pace * 0.80F;
-                if (st.strideAnimSec < 0.0F) {
-                    st.strideAnimSec = (st.strideAnimSec % 1.12F) + 1.12F;
-                }
+            // Smooth monotonic action clock reset whenever a new skill begins
+            if (act != st.lastAction || serverActTicks < st.lastActionTicks) {
+                st.lastAction = act;
+                st.actionTimeSec = 0.0F;
+                st.lastBarrageCycle = 0;
             } else {
-                st.strideAnimSec += dt * pace;
+                st.actionTimeSec += dt;
             }
-            curAnimSec = st.strideAnimSec;
+            st.lastActionTicks = serverActTicks;
 
-            if (hSpeed > 0.025D && !entity.isWallClimbing()) {
-                float rawAngle = (float) Math.atan2(strafeDot, Math.max(0.04D, Math.abs(fwdDot)));
-                if (reversing) rawAngle = -rawAngle;
-                targetStrafeYaw = Mth.clamp(rawAngle * 0.55F, -0.42F, 0.42F);
+            curAnimSec = switch (act) {
+                case JadeplumeMountEntity.ACTION_PECK ->
+                        JadeplumeMountEntity.PECK_CLIP_START_SEC + st.actionTimeSec * JadeplumeMountEntity.PECK_CLIP_SPEED;
+                case JadeplumeMountEntity.ACTION_TAIL_WHIP ->
+                        st.actionTimeSec * JadeplumeMountEntity.TAIL_WHIP_CLIP_SPEED;
+                case JadeplumeMountEntity.ACTION_SPORE_NOVA ->
+                        JadeplumeMountEntity.NOVA_CLIP_START_SEC + st.actionTimeSec * JadeplumeMountEntity.NOVA_CLIP_SPEED;
+                case JadeplumeMountEntity.ACTION_BARRAGE -> {
+                    float cycleSec = JadeplumeMountEntity.BARRAGE_CYCLE_TICKS / 20.0F;
+                    yield JadeplumeMountEntity.BARRAGE_CLIP_START_SEC
+                            + (st.actionTimeSec % cycleSec) * JadeplumeMountEntity.BARRAGE_CLIP_SPEED;
+                }
+                default -> clientSec;
+            };
+
+            float targetStrafeYaw = 0.0F;
+            if ("walk".equals(targetClipName) || "furious_charge".equals(targetClipName)) {
+                double dx = entity.getX() - entity.xo;
+                double dz = entity.getZ() - entity.zo;
+                double hSpeed = Math.hypot(dx, dz);
+                double vSpeed = entity.isWallClimbing() ? Math.abs(entity.getY() - entity.yo) : 0.0D;
+                double moveSpeed = Math.max(hSpeed, vSpeed * 1.15D);
+
+                // Project horizontal motion onto mount forward & right vectors for reverse-walk & strafe leg yaw
+                float yawRad = bodyYaw * Mth.DEG_TO_RAD;
+                double fwdX = -Mth.sin(yawRad);
+                double fwdZ = Mth.cos(yawRad);
+                double rightX = -fwdZ;
+                double rightZ = fwdX;
+                double fwdDot = dx * fwdX + dz * fwdZ;
+                double strafeDot = dx * rightX + dz * rightZ;
+
+                boolean reversing = "walk".equals(targetClipName) && !entity.isWallClimbing() && fwdDot < -0.015D;
+                float mult = "walk".equals(targetClipName) ? 3.2F : 2.9F;
+                float pace = Mth.clamp((float) (moveSpeed * mult), 0.65F, 1.45F);
+                if (reversing) {
+                    st.strideAnimSec -= dt * pace * 0.80F;
+                    if (st.strideAnimSec < 0.0F) {
+                        st.strideAnimSec = (st.strideAnimSec % 1.12F) + 1.12F;
+                    }
+                } else {
+                    st.strideAnimSec += dt * pace;
+                }
+                curAnimSec = st.strideAnimSec;
+
+                if (hSpeed > 0.025D && !entity.isWallClimbing()) {
+                    float rawAngle = (float) Math.atan2(strafeDot, Math.max(0.04D, Math.abs(fwdDot)));
+                    if (reversing) rawAngle = -rawAngle;
+                    targetStrafeYaw = Mth.clamp(rawAngle * 0.55F, -0.42F, 0.42F);
+                }
             }
-        }
-        st.smoothStrafeYaw = Mth.lerp(1.0F - (float) Math.exp(-Math.max(0.001F, dt) * 10.0F), st.smoothStrafeYaw, targetStrafeYaw);
+            st.smoothStrafeYaw = Mth.lerp(1.0F - (float) Math.exp(-Math.max(0.001F, dt) * 10.0F), st.smoothStrafeYaw, targetStrafeYaw);
 
-        boolean barrageWrapped = false;
-        if (act == JadeplumeMountEntity.ACTION_BARRAGE && "barrage".equals(st.curClip)) {
-            float cycleSec = JadeplumeMountEntity.BARRAGE_CYCLE_TICKS / 20.0F;
-            int cycleIdx = (int) (st.actionTimeSec / cycleSec);
-            if (cycleIdx != st.lastBarrageCycle) {
-                st.lastBarrageCycle = cycleIdx;
-                barrageWrapped = true;
+            boolean barrageWrapped = false;
+            if (act == JadeplumeMountEntity.ACTION_BARRAGE && "barrage".equals(st.curClip)) {
+                float cycleSec = JadeplumeMountEntity.BARRAGE_CYCLE_TICKS / 20.0F;
+                int cycleIdx = (int) (st.actionTimeSec / cycleSec);
+                if (cycleIdx != st.lastBarrageCycle) {
+                    st.lastBarrageCycle = cycleIdx;
+                    barrageWrapped = true;
+                }
             }
-        }
 
-        if (!targetClipName.equals(st.curClip) || barrageWrapped) {
-            st.prevClip = st.curClip;
-            st.prevTimeSec = st.lastAnimSec;
-            st.curClip = targetClipName;
-            st.blendStartSec = clientSec;
-        } else if (st.prevClip != null) {
-            st.prevTimeSec += dt;
-        }
-        st.lastAnimSec = curAnimSec;
+            if (!targetClipName.equals(st.curClip) || barrageWrapped) {
+                st.prevClip = st.curClip;
+                st.prevTimeSec = st.lastAnimSec;
+                st.curClip = targetClipName;
+                st.blendStartSec = clientSec;
+            } else if (st.prevClip != null) {
+                st.prevTimeSec += dt;
+            }
+            st.lastAnimSec = curAnimSec;
 
-        float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
-        float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
+            float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
+            blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
+            st.lastBlend = blend;
+        } else {
+            // Re-posing shared bodyModel/emissiveModel for this entity after another Jadeplume mount rendered
+            dt = 0.0F;
+            curAnimSec = st.lastAnimSec;
+            blend = st.lastBlend;
+        }
 
         bodyModel.resetPose();
         BedrockAnimationLoader.Clip curClip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", st.curClip);
@@ -265,6 +280,7 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         st.lastSmoothBank = smoothBank;
         st.lastSmoothClimbPitch = smoothClimbPitch;
         st.lastClimbFrac = climbFrac;
+        this.lastPosedEntity = entity;
     }
 
     @Override

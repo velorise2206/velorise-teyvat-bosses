@@ -45,6 +45,11 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         float lastAnimSec;
         float walkAnimSec;
         float breathAimBlend;
+        int lastAction = GoldflameQucusaurMountEntity.ACTION_NONE;
+        int lastActionTicks = 0;
+        float actionTimeSec = 0.0F;
+        float lastActionSec = 0.0F;
+        float lastBlend = 1.0F;
         int lastEvalTick = -1;
         float lastEvalPartial = -1.0F;
         float lastBodyYaw = 0.0F;
@@ -55,6 +60,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
     private final Map<GoldflameQucusaurMountEntity, BlendState> blendStates = new WeakHashMap<>();
     private final GoldflameQucusaurModel<GoldflameQucusaurMountEntity> bodyModel;
     private final GoldflameQucusaurModel<GoldflameQucusaurMountEntity> emissiveModel;
+    private GoldflameQucusaurMountEntity lastPosedEntity = null;
 
     public GoldflameQucusaurMountRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -77,13 +83,12 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
         float clientSec = (entity.tickCount + partialTicks) / 20.0F;
         int act = entity.getActionState();
-        float actionSec = (entity.getActionTicks() + partialTicks) / 20.0F;
+        int serverActTicks = entity.getActionTicks();
         boolean usesActionClock = (act == GoldflameQucusaurMountEntity.ACTION_TAKEOFF
                 || act == GoldflameQucusaurMountEntity.ACTION_DIVE
                 || act == GoldflameQucusaurMountEntity.ACTION_DASH
                 || act == GoldflameQucusaurMountEntity.ACTION_COMBO
                 || act == GoldflameQucusaurMountEntity.ACTION_BREATH);
-        float curAnimSec = usesActionClock ? actionSec : clientSec;
 
         String targetClipName = entity.getActiveAnimationClip();
         BlendState st = blendStates.computeIfAbsent(entity, e -> {
@@ -91,38 +96,68 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             b.curClip = targetClipName;
             b.blendStartSec = clientSec - BLEND_DURATION_SEC;
             b.lastClientSec = clientSec;
+            b.lastAction = act;
+            b.lastActionTicks = serverActTicks;
             return b;
         });
 
-        if (st.lastEvalTick == entity.tickCount && Math.abs(st.lastEvalPartial - partialTicks) < 1.0E-5F) {
+        boolean sameFrame = (st.lastEvalTick == entity.tickCount && Math.abs(st.lastEvalPartial - partialTicks) < 1.0E-5F);
+        if (sameFrame && this.lastPosedEntity == entity) {
             return;
         }
-        st.lastEvalTick = entity.tickCount;
-        st.lastEvalPartial = partialTicks;
 
-        float dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
-        st.lastClientSec = clientSec;
-        if ("walk".equals(targetClipName)) {
-            double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
-            float walkRate = Mth.clamp((float) (hSpeed * 8.2D), 0.55F, 1.85F);
-            st.walkAnimSec += dt * walkRate;
-            curAnimSec = st.walkAnimSec;
-        }
-        if (!targetClipName.equals(st.curClip)) {
-            boolean breathTransition = "breath_sweep".equals(targetClipName) || "breath_sweep".equals(st.curClip)
-                    || "mount_breath_air".equals(targetClipName) || "mount_breath_air".equals(st.curClip);
-            st.prevClip = st.curClip;
-            st.prevTimeSec = st.lastAnimSec;
-            st.curClip = targetClipName;
-            st.blendStartSec = clientSec;
-            st.blendDurationSec = breathTransition ? BREATH_BLEND_DURATION_SEC : BLEND_DURATION_SEC;
-        } else if (st.prevClip != null) {
-            st.prevTimeSec += dt;
-        }
-        st.lastAnimSec = curAnimSec;
+        float dt;
+        float actionSec;
+        float curAnimSec;
+        float blend;
+        if (!sameFrame) {
+            st.lastEvalTick = entity.tickCount;
+            st.lastEvalPartial = partialTicks;
 
-        float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / Math.max(0.05F, st.blendDurationSec), 0.0F, 1.0F);
-        float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend); // smoothstep
+            dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
+            st.lastClientSec = clientSec;
+
+            // Smooth monotonic client action clock reset whenever a new skill begins
+            if (act != st.lastAction || serverActTicks < st.lastActionTicks) {
+                st.lastAction = act;
+                st.actionTimeSec = 0.0F;
+            } else {
+                st.actionTimeSec += dt;
+            }
+            st.lastActionTicks = serverActTicks;
+            actionSec = st.actionTimeSec;
+            curAnimSec = usesActionClock ? actionSec : clientSec;
+
+            if ("walk".equals(targetClipName)) {
+                double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+                float walkRate = Mth.clamp((float) (hSpeed * 8.2D), 0.55F, 1.85F);
+                st.walkAnimSec += dt * walkRate;
+                curAnimSec = st.walkAnimSec;
+            }
+            if (!targetClipName.equals(st.curClip)) {
+                boolean breathTransition = "breath_sweep".equals(targetClipName) || "breath_sweep".equals(st.curClip)
+                        || "mount_breath_air".equals(targetClipName) || "mount_breath_air".equals(st.curClip);
+                st.prevClip = st.curClip;
+                st.prevTimeSec = st.lastAnimSec;
+                st.curClip = targetClipName;
+                st.blendStartSec = clientSec;
+                st.blendDurationSec = breathTransition ? BREATH_BLEND_DURATION_SEC : BLEND_DURATION_SEC;
+            } else if (st.prevClip != null) {
+                st.prevTimeSec += dt;
+            }
+            st.lastAnimSec = curAnimSec;
+            st.lastActionSec = actionSec;
+
+            float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / Math.max(0.05F, st.blendDurationSec), 0.0F, 1.0F);
+            blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend); // smoothstep
+            st.lastBlend = blend;
+        } else {
+            // Re-posing shared bodyModel/emissiveModel for this entity after another dragon rendered
+            dt = 0.0F;
+            actionSec = st.lastActionSec;
+            curAnimSec = st.lastAnimSec;
+            blend = st.lastBlend;
+        }
 
         bodyModel.resetPose(true);
         BedrockAnimationLoader.Clip curClip = BedrockAnimationLoader.getClip("goldflame_qucusaur", st.curClip);
@@ -248,6 +283,7 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         st.lastBodyYaw = bodyYaw;
         st.lastSmoothBank = smoothBank;
         st.lastSmoothPitch = smoothPitch;
+        this.lastPosedEntity = entity;
     }
 
     @Override
