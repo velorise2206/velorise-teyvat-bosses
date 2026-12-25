@@ -8,7 +8,6 @@ import com.velorise.teyvatbosses.client.model.JadeplumeSporeModel;
 import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeSporeProjectileEntity;
 import com.velorise.teyvatbosses.entity.JadeplumeTerrorshroomEntity;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -17,25 +16,29 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Renders {@link JadeplumeSporeProjectileEntity} using the baked 3D {@link JadeplumeSporeModel}
- * (Dendro Spore Orb with spinning leaf fins &amp; orbiting specks, or mushroom-shaped Scorched Spore Pod
- * with molten glowing gills, cracked cap veins, and spiraling flame embers).
+ * Renders {@link JadeplumeSporeProjectileEntity} using the tri-form {@link JadeplumeSporeModel}
+ * paired with smooth circular Dendro orb halos, orbiting leaf petals, and comet trails.
  */
 public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSporeProjectileEntity> {
     private static final ResourceLocation TEXTURE =
             TeyvatBossesConstants.id("textures/entity/jadeplume_spore_3d.png");
     private static final ResourceLocation EMISSIVE_TEXTURE =
             TeyvatBossesConstants.id("textures/entity/jadeplume_spore_3d_emissive.png");
+    private static final ResourceLocation DENDRO_ORB_TEX =
+            TeyvatBossesConstants.id("textures/vfx/dendro_spore_orb.png");
+    private static final ResourceLocation DENDRO_LEAF_TEX =
+            TeyvatBossesConstants.id("textures/vfx/dendro_leaf_petal.png");
 
     private final JadeplumeSporeModel model;
 
     public JadeplumeSporeProjectileRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         this.model = new JadeplumeSporeModel(ctx.bakeLayer(JadeplumeSporeModel.LAYER_LOCATION));
-        this.shadowRadius = 0.30F;
+        this.shadowRadius = 0.22F;
     }
 
     @Override
@@ -48,11 +51,12 @@ public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSp
                        PoseStack poseStack, MultiBufferSource buffer, int packedLight) {
         float ageTicks = entity.tickCount + partialTicks;
         boolean scorched = entity.isScorched();
-
-        poseStack.pushPose();
-        poseStack.translate(0.0D, 0.32D, 0.0D);
+        boolean leafDart = !scorched && entity.isLeafDart();
 
         Vec3 vel = entity.getDeltaMovement();
+        poseStack.pushPose();
+        poseStack.translate(0.0D, 0.28D, 0.0D);
+
         if (!scorched && vel.lengthSqr() > 1.0E-4D) {
             float yawDeg = (float) Math.toDegrees(Math.atan2(vel.x, vel.z));
             float pitchDeg = (float) Math.toDegrees(Math.atan2(vel.y, Math.hypot(vel.x, vel.z)));
@@ -60,68 +64,105 @@ public class JadeplumeSporeProjectileRenderer extends EntityRenderer<JadeplumeSp
             poseStack.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
         }
 
-        float scale = scorched ? 1.15F : 0.95F;
+        // Model coordinates are authored at 2x resolution for crisp alpha-cutout leaf detail.
+        float scale = scorched ? 0.41F : (leafDart ? 0.40F : 0.33F);
         poseStack.scale(-scale, -scale, scale);
 
-        model.configurePose(scorched, ageTicks);
+        model.configurePose(scorched, leafDart, ageTicks);
 
         VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
         model.renderToBuffer(poseStack, bodyVc, packedLight, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
 
-        float pulse = 0.78F + 0.22F * Mth.sin(ageTicks * (scorched ? 0.55F : 0.35F));
-        int alpha = Mth.clamp((int) (pulse * 255.0F), 150, 255);
-        int emColor = (alpha << 24) | 0xFFFFFF;
+        float pulse = 0.80F + 0.20F * Mth.sin(ageTicks * (scorched ? 0.55F : 0.36F));
+        int emAlpha = Mth.clamp((int) (pulse * 255.0F), 155, 255);
+        int emColor = (emAlpha << 24) | 0xFFFFFF;
         VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
         model.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emColor);
 
         poseStack.popPose();
 
-        // Genshin-style luminous star-flare core + scrolling comet ribbon trail
         Entity owner = entity.getOwner();
         boolean energized = (owner instanceof JadeplumeTerrorshroomEntity boss
                 && boss.getElementalState() == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED)
                 || (owner instanceof JadeplumeMountEntity mount && mount.isOverdriveActive());
 
-        int fr = scorched ? 255 : (energized ? 195 : 115);
-        int fg = scorched ? 155 : 255;
-        int fb = scorched ? 45  : (energized ? 135 : 125);
-        float flareSize = (scorched ? 0.68F : 0.56F) * (0.90F + 0.14F * Mth.sin(ageTicks * 0.55F));
-
-        VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
-        GenshinVfxHelper.drawBillboardFlare(
-                poseStack, flareVc,
-                0.0D, 0.32D, 0.0D,
-                flareSize, ageTicks * (scorched ? 7.5F : 11.0F),
-                fr, fg, fb, 215
-        );
-        GenshinVfxHelper.drawBillboardFlare(
-                poseStack, flareVc,
-                0.0D, 0.32D, 0.0D,
-                flareSize * 0.52F, -ageTicks * 8.0F,
-                250, 255, scorched ? 210 : 230, 235
-        );
-
+        double cy = 0.28D;
         double speed = vel.length();
-        if (speed > 0.08D) {
-            Vec3 backDir = vel.scale(-1.0D / speed);
-            double trailLen = Mth.clamp((float) (speed * 2.35D), 0.75F, scorched ? 1.45F : 1.95F);
-            Vec3 headPos = new Vec3(0.0D, 0.32D, 0.0D);
-            Vec3 tailPos = headPos.add(backDir.scale(trailLen));
-            VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.BEAM_FLOW_TEX));
-            GenshinVfxHelper.drawTexturedBeam(
-                    poseStack, beamVc,
-                    headPos, tailPos,
-                    scorched ? 0.22F : 0.18F,
-                    ageTicks * 0.18F,
-                    fr, fg, fb, 185
-            );
-            GenshinVfxHelper.drawTexturedBeam(
-                    poseStack, beamVc,
-                    headPos, headPos.add(backDir.scale(trailLen * 0.60D)),
-                    scorched ? 0.10F : 0.085F,
-                    ageTicks * 0.24F,
-                    245, 255, scorched ? 210 : 230, 225
-            );
+
+        if (scorched) {
+            VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
+                    0.48F * (0.92F + 0.12F * Mth.sin(ageTicks * 0.55F)), ageTicks * 5.0F,
+                    255, 150, 48, 195);
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, cy, 0.0D,
+                    0.32F, -ageTicks * 7.5F,
+                    255, 220, 130, 215);
+            if (speed > 0.08D) {
+                Vec3 backDir = vel.scale(-1.0D / speed);
+                double trailLen = Mth.clamp((float) (speed * 2.0D), 0.55F, 1.25F);
+                Vec3 headPos = new Vec3(0.0D, cy, 0.0D);
+                VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.BEAM_FLOW_TEX));
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen)),
+                        0.16F, ageTicks * 0.20F, 255, 145, 45, 175);
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen * 0.55D)),
+                        0.07F, ageTicks * 0.26F, 255, 232, 165, 220);
+            }
+        } else if (leafDart) {
+            int dr = energized ? 210 : 185;
+            int dg = 255;
+            int db = energized ? 115 : 110;
+            VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
+                    0.24F, ageTicks * 9.0F, dr, dg, db, 170);
+            VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, cy, 0.0D,
+                    0.34F, ageTicks * 12.0F, 240, 255, 145, 225);
+            if (speed > 0.08D) {
+                Vec3 backDir = vel.scale(-1.0D / speed);
+                double trailLen = Mth.clamp((float) (speed * 2.85D), 0.90F, 2.25F);
+                Vec3 headPos = new Vec3(0.0D, cy, 0.0D);
+                VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.BEAM_FLOW_TEX));
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen)),
+                        0.14F, ageTicks * 0.24F, dr, dg, db, 185);
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen * 0.62D)),
+                        0.06F, ageTicks * 0.30F, 250, 255, 220, 230);
+            }
+        } else {
+            // Smooth circular glowing Dendro Spore Orb + 2 orbiting billboard leaf petals
+            int or = energized ? 165 : 115;
+            int og = 255;
+            int ob = energized ? 105 : 105;
+            float orbPulse = 0.92F + 0.12F * Mth.sin(ageTicks * 0.48F);
+
+            VertexConsumer orbVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_ORB_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
+                    0.54F * orbPulse, ageTicks * 4.5F, or, og, ob, 155);
+            GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
+                    0.36F * orbPulse, -ageTicks * 6.5F, 235, 255, 110, 225);
+            GenshinVfxHelper.drawBillboardFlare(poseStack, orbVc, 0.0D, cy, 0.0D,
+                    0.20F, ageTicks * 8.0F, 255, 255, 215, 245);
+
+            VertexConsumer leafVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(DENDRO_LEAF_TEX));
+            for (int i = 0; i < 2; i++) {
+                float ang = ageTicks * 0.24F + i * (float) Math.PI;
+                double lx = Math.cos(ang) * 0.34D;
+                double ly = cy + Math.sin(ang * 1.5F) * 0.10D;
+                double lz = Math.sin(ang) * 0.34D;
+                GenshinVfxHelper.drawBillboardFlare(poseStack, leafVc, lx, ly, lz,
+                        0.13F, ang * Mth.RAD_TO_DEG + 45.0F, 175, 255, 125, 220);
+            }
+
+            if (speed > 0.08D) {
+                Vec3 backDir = vel.scale(-1.0D / speed);
+                double trailLen = Mth.clamp((float) (speed * 2.1D), 0.65F, 1.55F);
+                Vec3 headPos = new Vec3(0.0D, cy, 0.0D);
+                VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.BEAM_FLOW_TEX));
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen)),
+                        0.13F, ageTicks * 0.18F, or, og, ob, 165);
+                GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc, headPos, headPos.add(backDir.scale(trailLen * 0.58D)),
+                        0.055F, ageTicks * 0.24F, 252, 255, 218, 215);
+            }
         }
 
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);

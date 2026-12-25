@@ -36,11 +36,15 @@ import java.util.List;
 public class JadeplumeSporeProjectileEntity extends Projectile {
 
     private static final DustParticleOptions DENDRO_TRAIL_DUST =
-            new DustParticleOptions(new Vector3f(0.28F, 0.98F, 0.44F), 1.15F);
+            new DustParticleOptions(new Vector3f(0.62F, 1.00F, 0.34F), 0.72F);
+    private static final DustParticleOptions DENDRO_GOLD_DUST =
+            new DustParticleOptions(new Vector3f(0.95F, 1.00F, 0.42F), 0.85F);
     private static final DustParticleOptions DENDRO_BURST_DUST =
-            new DustParticleOptions(new Vector3f(0.34F, 1.00F, 0.48F), 1.55F);
+            new DustParticleOptions(new Vector3f(0.55F, 1.00F, 0.36F), 1.15F);
 
     private static final EntityDataAccessor<Boolean> DATA_SCORCHED =
+            SynchedEntityData.defineId(JadeplumeSporeProjectileEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Boolean> DATA_LEAF_DART =
             SynchedEntityData.defineId(JadeplumeSporeProjectileEntity.class, EntityDataSerializers.BOOLEAN);
 
     private int lifeTicks = 0;
@@ -59,11 +63,14 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
     }
 
     public boolean isScorched() { return entityData.get(DATA_SCORCHED); }
+    public boolean isLeafDart() { return entityData.get(DATA_LEAF_DART); }
+    public void setLeafDart(boolean leafDart) { entityData.set(DATA_LEAF_DART, leafDart); }
     public void setHomingTarget(@Nullable LivingEntity target) { this.homingTarget = target; }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         builder.define(DATA_SCORCHED, false);
+        builder.define(DATA_LEAF_DART, false);
     }
 
     @Override
@@ -96,10 +103,18 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         if (level().isClientSide()) {
             if (isScorched()) {
                 level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+                if (lifeTicks % 3 == 0) {
+                    level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
+                }
+            } else if (isLeafDart()) {
+                level().addParticle(DENDRO_GOLD_DUST, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
+                if (lifeTicks % 3 == 0) {
+                    level().addParticle(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
+                }
             } else {
-                level().addParticle(DENDRO_TRAIL_DUST, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+                level().addParticle(DENDRO_TRAIL_DUST, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
                 if (lifeTicks % 2 == 0) {
-                    level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+                    level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
                 }
             }
         }
@@ -168,9 +183,11 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         } else {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.80F, 1.55F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AZALEA_LEAVES_BREAK, SoundSource.HOSTILE, 0.90F, 1.15F);
-            sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.25D, getZ(), 18, 0.65D, 0.4D, 0.65D, 0.08D);
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.2D, getZ(), 10, 0.6D, 0.4D, 0.6D, 0.08D);
-            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.3D, getZ(), 12, 0.6D, 0.4D, 0.6D, 0.05D);
+            sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.25D, getZ(), 14, 0.55D, 0.35D, 0.55D, 0.07D);
+            sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.28D, getZ(), 10, 0.45D, 0.30D, 0.45D, 0.08D);
+            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.30D, getZ(), 5, 0.25D, 0.25D, 0.25D, 0.10D);
+            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.2D, getZ(), 8, 0.55D, 0.35D, 0.55D, 0.07D);
+            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.3D, getZ(), 10, 0.55D, 0.35D, 0.55D, 0.05D);
         }
         discard();
     }
@@ -179,6 +196,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
     protected void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putBoolean("Scorched", isScorched());
+        tag.putBoolean("LeafDart", isLeafDart());
         tag.putInt("LifeTicks", lifeTicks);
     }
 
@@ -186,6 +204,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
     protected void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         entityData.set(DATA_SCORCHED, tag.getBoolean("Scorched"));
+        entityData.set(DATA_LEAF_DART, tag.getBoolean("LeafDart"));
         lifeTicks = tag.getInt("LifeTicks");
     }
 }
