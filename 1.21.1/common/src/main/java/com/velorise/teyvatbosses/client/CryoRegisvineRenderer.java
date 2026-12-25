@@ -252,6 +252,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         hideBone(model, "rotary_beam");
         hideBone(model, "lash_beam_r");
         hideBone(model, "lash_beam_l");
+        hideBone(model, "frost_ring");
 
         VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
         int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
@@ -263,10 +264,10 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         // Emissive Cryo Weakpoint Core Aura (Root Core vs Corolla Core)
         renderSolidWeakpointCore(entity, model, coreModel, coreEmissiveModel, liveTick, packedLight, poseStack, bufferSource);
 
-        // Ground-sweeping Bone-Anchored Frost Lasers
-        renderBoneAnchoredLasers(entity, model, animTicksF, poseStack, bufferSource);
-
         poseStack.popPose();
+
+        // Ground-sweeping Bone-Anchored Frost Lasers in pure entity-origin space (matches server FK 1:1)
+        renderBoneAnchoredLasers(entity, model, rootYaw, animTicksF, poseStack, bufferSource);
 
         // Track exact live ground-impact azimuth of the rotary laser in entity-local world axes
         if (entity.getAnimId() == CryoRegisvineEntity.ANIM_ROTARY_SPRAY && animTicksF >= 16.0F && animTicksF <= 86.0F) {
@@ -275,11 +276,10 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             fkLaser.scale(-BOSS_RENDER_SCALE, -BOSS_RENDER_SCALE, BOSS_RENDER_SCALE);
             fkLaser.translate(0.0D, -1.501D, 0.0D);
             Vec3[] localRay = sampleBoneRay(model, fkLaser, CHAIN_ROTARY);
-            Vec3 beamEnd = localRay[0].add(
-                    localRay[1].x * 18.0D,
-                    Math.min(localRay[1].y * 18.0D, -localRay[0].y * 0.96D),
-                    localRay[1].z * 18.0D
-            );
+            double hLen = Math.hypot(localRay[1].x, localRay[1].z);
+            double hx = (hLen < 1e-4D) ? 0.0D : (localRay[1].x / hLen);
+            double hz = (hLen < 1e-4D) ? 1.0D : (localRay[1].z / hLen);
+            Vec3 beamEnd = new Vec3(localRay[0].x + hx * 17.5D, 0.18D, localRay[0].z + hz * 17.5D);
             float beamAzimuth = (float) Math.atan2(-beamEnd.x, beamEnd.z);
             if (sm.rotarySweepEpoch != currEpoch) {
                 sm.rotarySweepEpoch = currEpoch;
@@ -616,6 +616,7 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
     private static void renderBoneAnchoredLasers(
             CryoRegisvineEntity entity,
             CryoRegisvineModel<?> model,
+            float rootYaw,
             float t,
             PoseStack poseStack,
             MultiBufferSource bufferSource
@@ -623,40 +624,44 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         int anim = entity.getAnimId();
         if (anim != CryoRegisvineEntity.ANIM_ICE_BEAMS_CROSS && anim != CryoRegisvineEntity.ANIM_ROTARY_SPRAY) return;
 
-        Matrix4f identity = new Matrix4f();
+        PoseStack fk = new PoseStack();
+        fk.mulPose(Axis.YP.rotationDegrees(180.0F - rootYaw));
+        fk.scale(-BOSS_RENDER_SCALE, -BOSS_RENDER_SCALE, BOSS_RENDER_SCALE);
+        fk.translate(0.0D, -1.501D, 0.0D);
+        Matrix4f mat = poseStack.last().pose();
 
         if (anim == CryoRegisvineEntity.ANIM_ICE_BEAMS_CROSS) {
-            Vec3[] rayR = sampleBoneRay(model, poseStack, CHAIN_LASH_R);
-            Vec3[] rayL = sampleBoneRay(model, poseStack, CHAIN_LASH_L);
+            Vec3[] rayR = sampleBoneRay(model, fk, CHAIN_LASH_R);
+            Vec3[] rayL = sampleBoneRay(model, fk, CHAIN_LASH_L);
 
             if (t >= 6.0F && t < 16.0F) {
                 float charge = (t - 6.0F) / 10.0F;
                 VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FLARE_TEXTURE));
-                drawTexturedFlare(flareVc, identity, rayR[0], 0.35F + 0.85F * charge, t * 0.25F, 240);
-                drawTexturedFlare(flareVc, identity, rayL[0], 0.35F + 0.85F * charge, -t * 0.25F, 240);
+                drawTexturedFlare(flareVc, mat, rayR[0], 0.35F + 0.85F * charge, t * 0.25F, 240);
+                drawTexturedFlare(flareVc, mat, rayL[0], 0.35F + 0.85F * charge, -t * 0.25F, 240);
             } else if (t >= 16.0F && t <= 33.0F) {
                 float fade = (t < 18.0F) ? (t - 16.0F) / 2.0F : (t > 30.0F ? Math.max(0.0F, (33.0F - t) / 3.0F) : 1.0F);
-                drawTexturedGroundedBeam(bufferSource, identity, rayR[0], rayR[1], 16.5D, 0.22F * fade, 0.56F * fade, t);
-                drawTexturedGroundedBeam(bufferSource, identity, rayL[0], rayL[1], 16.5D, 0.22F * fade, 0.56F * fade, -t);
+                drawTexturedGroundedBeam(bufferSource, mat, rayR[0], rayR[1], 16.5D, 0.22F * fade, 0.56F * fade, t);
+                drawTexturedGroundedBeam(bufferSource, mat, rayL[0], rayL[1], 16.5D, 0.22F * fade, 0.56F * fade, -t);
             } else if (t > 33.0F && t < 38.0F) {
                 float charge = (t - 33.0F) / 5.0F;
                 VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FLARE_TEXTURE));
-                drawTexturedFlare(flareVc, identity, rayR[0], 0.45F + 0.65F * charge, t * 0.32F, 245);
-                drawTexturedFlare(flareVc, identity, rayL[0], 0.45F + 0.65F * charge, -t * 0.32F, 245);
+                drawTexturedFlare(flareVc, mat, rayR[0], 0.45F + 0.65F * charge, t * 0.32F, 245);
+                drawTexturedFlare(flareVc, mat, rayL[0], 0.45F + 0.65F * charge, -t * 0.32F, 245);
             } else if (t >= 38.0F && t <= 55.0F) {
                 float fade = (t < 40.0F) ? (t - 38.0F) / 2.0F : (t > 52.0F ? Math.max(0.0F, (55.0F - t) / 3.0F) : 1.0F);
-                drawTexturedGroundedBeam(bufferSource, identity, rayR[0], rayR[1], 16.5D, 0.24F * fade, 0.60F * fade, t * 1.15F);
-                drawTexturedGroundedBeam(bufferSource, identity, rayL[0], rayL[1], 16.5D, 0.24F * fade, 0.60F * fade, -t * 1.15F);
+                drawTexturedGroundedBeam(bufferSource, mat, rayR[0], rayR[1], 16.5D, 0.24F * fade, 0.60F * fade, t * 1.15F);
+                drawTexturedGroundedBeam(bufferSource, mat, rayL[0], rayL[1], 16.5D, 0.24F * fade, 0.60F * fade, -t * 1.15F);
             }
         } else {
-            Vec3[] ray = sampleBoneRay(model, poseStack, CHAIN_ROTARY);
+            Vec3[] ray = sampleBoneRay(model, fk, CHAIN_ROTARY);
             if (t >= 6.0F && t < 16.0F) {
                 float charge = (t - 6.0F) / 10.0F;
                 VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(FLARE_TEXTURE));
-                drawTexturedFlare(flareVc, identity, ray[0], 0.55F + 1.25F * charge, t * 0.28F, 250);
+                drawTexturedFlare(flareVc, mat, ray[0], 0.55F + 1.25F * charge, t * 0.28F, 250);
             } else if (t >= 16.0F && t <= 86.0F) {
                 float fade = (t < 19.0F) ? (t - 16.0F) / 3.0F : (t > 81.0F ? Math.max(0.0F, (86.0F - t) / 5.0F) : 1.0F);
-                drawTexturedGroundedBeam(bufferSource, identity, ray[0], ray[1], 18.0D, 0.34F * fade, 0.88F * fade, t * 1.25F);
+                drawTexturedGroundedBeam(bufferSource, mat, ray[0], ray[1], 17.5D, 0.34F * fade, 0.88F * fade, t * 1.25F);
             }
         }
     }
@@ -665,7 +670,10 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             MultiBufferSource bufferSource, Matrix4f mat,
             Vec3 origin, Vec3 rawDir, double len, float coreR, float sheathR, float time
     ) {
-        Vec3 end = origin.add(rawDir.x * len, Math.min(rawDir.y * len, -origin.y * 0.96D), rawDir.z * len);
+        double hLen = Math.hypot(rawDir.x, rawDir.z);
+        double hx = (hLen < 1e-4D) ? 0.0D : (rawDir.x / hLen);
+        double hz = (hLen < 1e-4D) ? 1.0D : (rawDir.z / hLen);
+        Vec3 end = new Vec3(origin.x + hx * len, 0.18D, origin.z + hz * len);
         Vec3 delta = end.subtract(origin);
         double actualLen = delta.length();
         if (actualLen < 0.2D || coreR < 0.01F) return;

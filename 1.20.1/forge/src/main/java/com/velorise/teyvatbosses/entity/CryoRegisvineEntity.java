@@ -972,13 +972,13 @@ public class CryoRegisvineEntity extends Monster {
                     boolean spawnFx = (t % 2 == 0);
                     Vec3[] segR = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, true, (float) t);
                     Vec3[] segL = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, false, (float) t);
-                    applyBoneLaserSegmentDamage(sl, segR[0], segR[1], 0.65D, dmg, false, spawnFx);
-                    applyBoneLaserSegmentDamage(sl, segL[0], segL[1], 0.65D, dmg, false, spawnFx);
+                    applyBoneLaserSegmentDamage(sl, segR[0], segR[1], 0.90D, dmg, false, spawnFx);
+                    applyBoneLaserSegmentDamage(sl, segL[0], segL[1], 0.90D, dmg, false, spawnFx);
                     if ((pass1 && t > 16) || (pass2 && t > 38)) {
                         Vec3[] midR = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, true, t - 0.5F);
                         Vec3[] midL = computeBoneLaserSegment(ANIM_ICE_BEAMS_CROSS, false, t - 0.5F);
-                        applyBoneLaserSegmentDamage(sl, midR[0], midR[1], 0.65D, dmg, false, false);
-                        applyBoneLaserSegmentDamage(sl, midL[0], midL[1], 0.65D, dmg, false, false);
+                        applyBoneLaserSegmentDamage(sl, midR[0], midR[1], 0.90D, dmg, false, false);
+                        applyBoneLaserSegmentDamage(sl, midL[0], midL[1], 0.90D, dmg, false, false);
                     }
                 }
             }
@@ -1457,11 +1457,11 @@ public class CryoRegisvineEntity extends Monster {
 
     // ice_beams_cross keyframes (from cryo_regisvine_boss.animation.json)
     private static final float[] IBC_ST1_T = {0.00F, 0.45F, 0.75F, 0.85F, 1.30F, 1.65F, 1.85F, 1.95F, 2.40F, 2.75F, 3.00F};
-    private static final float[] IBC_ST1_X = {0.00F, -14.00F, -18.00F, -21.00F, 8.00F, 10.00F, -16.00F, -19.00F, 9.00F, 7.00F, 0.00F};
-    private static final float[] IBC_ST2_X = {0.00F, -12.00F, -15.00F, -17.00F, 7.00F, 9.00F, -13.00F, -16.00F, 8.00F, 6.00F, 0.00F};
-    private static final float[] IBC_ST3_X = {0.00F, -10.00F, -12.00F, -14.00F, 6.00F, 7.00F, -11.00F, -13.00F, 6.00F, 5.00F, 0.00F};
-    private static final float[] IBC_NCK_X = {0.00F, -8.00F, -10.00F, -11.00F, 5.00F, 6.00F, -9.00F, -11.00F, 5.00F, 4.00F, 0.00F};
-    private static final float[] IBC_COR_X = {0.00F, -10.00F, -13.00F, -15.00F, 6.00F, 8.00F, -11.00F, -13.00F, 6.00F, 5.00F, 0.00F};
+    private static final float[] IBC_ST1_X = {0.00F, -12.00F, 12.00F, 16.00F, 18.00F, 14.00F, 2.00F, 14.00F, 18.00F, 14.00F, 0.00F};
+    private static final float[] IBC_ST2_X = {0.00F, -10.00F, 9.00F, 12.00F, 14.00F, 11.00F, 2.00F, 11.00F, 14.00F, 11.00F, 0.00F};
+    private static final float[] IBC_ST3_X = {0.00F, -8.00F, 7.00F, 10.00F, 11.00F, 9.00F, 1.00F, 9.00F, 11.00F, 9.00F, 0.00F};
+    private static final float[] IBC_NCK_X = {0.00F, -6.00F, 5.00F, 8.00F, 9.00F, 7.00F, 1.00F, 7.00F, 9.00F, 7.00F, 0.00F};
+    private static final float[] IBC_COR_X = {0.00F, -8.00F, -14.00F, -18.00F, -22.00F, -18.00F, -8.00F, -18.00F, -22.00F, -18.00F, 0.00F};
     private static final int[]   IBC_ST_I  = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 
     private static final float[] IBC_LB_T  = {0.00F, 0.45F, 0.80F, 1.25F, 1.65F, 1.90F, 2.35F, 2.75F, 3.00F};
@@ -1591,7 +1591,7 @@ public class CryoRegisvineEntity extends Monster {
             mat4ApplyPart(m, 12.0D * sgn, -2.0D, 0.0D, ltX, ltY, 0.0D);
             mat4ApplyPart(m, 4.0D * sgn, -1.0D, -1.0D, 0.0D, 0.0D, 0.0D);
         } else {
-            beamLen = 18.0D;
+            beamLen = 17.5D;
             double st1X = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST1_X, ROT_ST1_I, sec));
             double st1Y = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST1_Y, ROT_ST1_I, sec)) + stemDeltaRad;
             double st2X = Math.toRadians(sampleAnimCurve(ROT_ST1_T, ROT_ST2_X, ROT_ST1_I, sec));
@@ -1610,11 +1610,10 @@ public class CryoRegisvineEntity extends Monster {
         Vec3 localOrigin = new Vec3(m[3], m[7], m[11]);
         Vec3 rawDir = new Vec3(-m[2], -m[6], -m[10]);
         rawDir = rawDir.lengthSqr() < 1e-6D ? new Vec3(0.0D, 0.0D, -1.0D) : rawDir.normalize();
-        Vec3 localEnd = localOrigin.add(
-                rawDir.x * beamLen,
-                Math.min(rawDir.y * beamLen, -localOrigin.y * 0.96D),
-                rawDir.z * beamLen
-        );
+        double hLen = Math.hypot(rawDir.x, rawDir.z);
+        double hx = (hLen < 1e-4D) ? 0.0D : (rawDir.x / hLen);
+        double hz = (hLen < 1e-4D) ? 1.0D : (rawDir.z / hLen);
+        Vec3 localEnd = new Vec3(localOrigin.x + hx * beamLen, 0.18D, localOrigin.z + hz * beamLen);
         return new Vec3[]{position().add(localOrigin), position().add(localEnd)};
     }
 

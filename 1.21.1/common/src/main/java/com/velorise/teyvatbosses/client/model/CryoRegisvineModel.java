@@ -405,15 +405,8 @@ public class CryoRegisvineModel<T extends Entity> extends EntityModel<T> {
     }
 
     private static PartDefinition build_frost_ring(PartDefinition parent, float inflate) {
-        PartDefinition part = parent.addOrReplaceChild("frost_ring", CubeListBuilder.create()
-                , PartPose.offset(0.000F, -1.000F, 0.000F));
-        part.addOrReplaceChild("c_0", CubeListBuilder.create().texOffs(108, 40).addBox(-1.500F, -4.500F, -1.500F, 3.000F, 9.000F, 3.000F, new CubeDeformation(inflate + 0.000F)), PartPose.offsetAndRotation(0.000F, -3.500F, 24.000F, 0.3142F, 0.0000F, -0.0000F));
-        part.addOrReplaceChild("c_1", CubeListBuilder.create().texOffs(108, 40).addBox(-1.500F, -4.500F, -1.500F, 3.000F, 9.000F, 3.000F, new CubeDeformation(inflate + 0.018F)), PartPose.offsetAndRotation(20.785F, -3.500F, 12.000F, 0.3142F, 1.0472F, -0.0000F));
-        part.addOrReplaceChild("c_2", CubeListBuilder.create().texOffs(108, 40).addBox(-1.500F, -4.500F, -1.500F, 3.000F, 9.000F, 3.000F, new CubeDeformation(inflate + 0.036F)), PartPose.offsetAndRotation(20.785F, -3.500F, -12.000F, 0.3142F, 2.0944F, -0.0000F));
-        part.addOrReplaceChild("c_3", CubeListBuilder.create().texOffs(108, 40).addBox(-1.500F, -4.500F, -1.500F, 3.000F, 9.000F, 3.000F, new CubeDeformation(inflate + 0.054F)), PartPose.offsetAndRotation(0.000F, -3.500F, -24.000F, 0.3142F, 3.1416F, -0.0000F));
-        part.addOrReplaceChild("c_4", CubeListBuilder.create().texOffs(108, 40).addBox(-1.500F, -4.500F, -1.500F, 3.000F, 9.000F, 3.000F, new CubeDeformation(inflate + 0.072F)), PartPose.offsetAndRotation(-20.785F, -3.500F, -12.000F, 0.3142F, 4.1888F, -0.0000F));
-        part.addOrReplaceChild("c_5", CubeListBuilder.create().texOffs(108, 40).addBox(-1.500F, -4.500F, -1.500F, 3.000F, 9.000F, 3.000F, new CubeDeformation(inflate + 0.090F)), PartPose.offsetAndRotation(-20.785F, -3.500F, 12.000F, 0.3142F, 5.2360F, -0.0000F));
-        return part;
+        return parent.addOrReplaceChild("frost_ring", CubeListBuilder.create(),
+                PartPose.offset(0.000F, -1.000F, 0.000F));
     }
 
     private static PartDefinition build_fx_anchor(PartDefinition parent, float inflate) {
