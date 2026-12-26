@@ -159,7 +159,7 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
 
         float deathDissolve = (st == RuinNautilusEntity.STATE_DEATH)
                 ? BossDeathDissolveHelper.computeProgress(entity.getAnimTick() + partialTicks, 34.0F, 69.0F)
-                : 0.0F;
+                : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
         if (deathDissolve > 0.0F) {
             BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x62E6D0);
         }

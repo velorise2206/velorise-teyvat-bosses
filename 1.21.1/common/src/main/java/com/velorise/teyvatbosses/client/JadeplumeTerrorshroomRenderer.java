@@ -105,6 +105,8 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         float turnStepPhase = 0.0F;
         boolean hasLastPose = false;
         boolean wasHitstop = false;
+        boolean wasIdleMoving = false;
+        float smoothPhysWeight = 0.35F;
         float frozenEvalSec = 0.0F;
         int lastShakeState = -1;
         int lastShakeTick = -1;
@@ -129,18 +131,35 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         return TEXTURE;
     }
 
-    private static float blendDurationFor(int animState, boolean idleMoving) {
-        if (idleMoving) return 3.0F;
-        return switch (animState) {
-            case JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE,
-                 JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS -> 2.0F;
+    private static float blendDurationFor(int prevState, int nextState, String prevClip, String nextClip) {
+        // Standing up from prone belly-flat stun/subdued -> smooth weighty recovery (0.70s)
+        if ((prevState == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN
+                || prevState == JadeplumeTerrorshroomEntity.STATE_SUBDUED)
+                && nextState != JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN
+                && nextState != JadeplumeTerrorshroomEntity.STATE_SUBDUED
+                && nextState != JadeplumeTerrorshroomEntity.STATE_DEFEATED) {
+            return 14.0F;
+        }
+        // Returning from any attack back to idle/walk -> smooth 0.425s settle (never snap to 3t on walk)
+        if (nextState == JadeplumeTerrorshroomEntity.STATE_IDLE && prevState != JadeplumeTerrorshroomEntity.STATE_IDLE) {
+            return 8.5F;
+        }
+        // Idle <-> Walk locomotion transition
+        if (nextState == JadeplumeTerrorshroomEntity.STATE_IDLE) {
+            return 7.0F;
+        }
+        // Sub-clip switches inside Furious Charge (charge_prepare <-> furious_charge <-> charge_brake)
+        if (nextState == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE
+                && prevState == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE) {
+            return 5.5F;
+        }
+        return switch (nextState) {
             case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN,
-                 JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES -> 2.5F;
-            case JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE,
-                 JadeplumeTerrorshroomEntity.STATE_BARRAGE,
-                 JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD,
-                 JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING -> 3.5F;
-            default -> 6.0F;
+                 JadeplumeTerrorshroomEntity.STATE_SUBDUED,
+                 JadeplumeTerrorshroomEntity.STATE_DEFEATED -> 6.5F;
+            case JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE,
+                 JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS -> 5.5F;
+            default -> 6.5F;
         };
     }
 
@@ -194,7 +213,8 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         float instTurnRate = Math.abs(Mth.wrapDegrees(entity.yBodyRot - entity.yBodyRotO));
         sm.smoothTurnRate = Mth.lerp(Math.min(1.0F, dt * 8.0F), sm.smoothTurnRate, instTurnRate);
         boolean idleMoving = animState == JadeplumeTerrorshroomEntity.STATE_IDLE
-                && sm.smoothHorizSpeed > 0.035F;
+                && (sm.wasIdleMoving ? sm.smoothHorizSpeed > 0.022F : sm.smoothHorizSpeed > 0.044F);
+        sm.wasIdleMoving = idleMoving;
         String targetClip = idleMoving ? "walk" : entity.getActiveAnimationClip();
 
         // Detect clip or animEpoch transition -> snapshot all 47 bones into fromPose for shortest-arc crossfade
@@ -205,7 +225,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 }
             }
             sm.blendStartTick = liveTick;
-            sm.blendDurTicks = blendDurationFor(animState, idleMoving);
+            sm.blendDurTicks = blendDurationFor(sm.lastAnimState, animState, sm.lastClip, targetClip);
             boolean subClipSwitch = animState == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE
                     && !targetClip.equals(sm.lastClip);
             if (sm.lastEpoch != animEpoch || sm.lastAnimState != animState || subClipSwitch) {
@@ -324,7 +344,7 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
 
         float deathDissolve = (animState == JadeplumeTerrorshroomEntity.STATE_DEFEATED)
                 ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 40.0F, 75.0F)
-                : 0.0F;
+                : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
         if (deathDissolve > 0.0F) {
             BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x78E858);
         }
@@ -425,10 +445,11 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                      JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE -> 0.35F;
                 default -> 0.15F;
             };
+            sm.smoothPhysWeight = Mth.lerp(1.0F - (float) Math.exp(-dt * 8.0F), sm.smoothPhysWeight, physWeight);
             JadeplumeTailPhysics.apply(
                     bodyModel, sm.tailPhysics, dt, clientSec,
                     bodyYaw, bossHSpeed, bossVSpeed,
-                    0.0F, 0.0F, physWeight,
+                    0.0F, 0.0F, sm.smoothPhysWeight,
                     el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED
             );
         }

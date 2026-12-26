@@ -101,8 +101,12 @@ public final class BossDeathDissolveHelper {
         }
 
         float maskAlpha = Mth.clamp(dissolve, 0.01F, 0.996F);
-        VertexConsumer alphaVc = buffer.getBuffer(RenderType.dragonExplosionAlpha(DISSOLVE_NOISE));
+        RenderType alphaType = RenderType.dragonExplosionAlpha(DISSOLVE_NOISE);
+        VertexConsumer alphaVc = buffer.getBuffer(alphaType);
         model.renderToBuffer(poseStack, alphaVc, packedLight, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, maskAlpha);
+        if (buffer instanceof MultiBufferSource.BufferSource bs) {
+            bs.endBatch(alphaType);
+        }
 
         VertexConsumer decalVc = buffer.getBuffer(RenderType.entityDecal(bodyTexture));
         model.renderToBuffer(poseStack, decalVc, packedLight, OverlayTexture.NO_OVERLAY, CHAR_R, CHAR_G, CHAR_B, 1.0F);

@@ -679,7 +679,6 @@ public class RuinGuardEntity extends Monster {
     protected void tickDeath() {
         this.deathTime++;
         if (this.deathTime >= DEATH_DURATION_TICKS && !this.level().isClientSide() && !this.isRemoved()) {
-            this.level().broadcastEntityEvent(this, (byte) 60);
             this.remove(Entity.RemovalReason.KILLED);
         }
     }

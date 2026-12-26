@@ -308,7 +308,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
         float deathDissolve = (animState == GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE)
                 ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 16.0F, 47.0F)
-                : 0.0F;
+                : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
         if (deathDissolve > 0.0F) {
             BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0xFF7B28);
         }

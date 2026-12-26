@@ -324,7 +324,7 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
 
         float deathDissolve = (animState == HydroTulpaEntity.STATE_DEFEATED)
                 ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 24.0F, 59.0F)
-                : 0.0F;
+                : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
         if (deathDissolve > 0.0F) {
             BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x55D6FF);
         }

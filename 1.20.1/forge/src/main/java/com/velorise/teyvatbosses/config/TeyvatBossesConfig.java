@@ -38,6 +38,8 @@ public final class TeyvatBossesConfig {
     public float softPerHitCapRatio = 0.06F;
     public float hardPerHitCapRatio = 0.10F;
     public float dpsCapPerSecondRatio = 0.15F;
+    public boolean enableShieldBreakCap = true;
+    public float minShieldBreakSeconds = 5.0F;
 
     // [world_and_visuals]
     public boolean enableBossBlockBreaking = true;
@@ -225,6 +227,8 @@ public final class TeyvatBossesConfig {
                         case "softPerHitCapRatio" -> cfg.softPerHitCapRatio = Float.parseFloat(val);
                         case "hardPerHitCapRatio" -> cfg.hardPerHitCapRatio = Float.parseFloat(val);
                         case "dpsCapPerSecondRatio" -> cfg.dpsCapPerSecondRatio = Float.parseFloat(val);
+                        case "enableShieldBreakCap" -> cfg.enableShieldBreakCap = Boolean.parseBoolean(val);
+                        case "minShieldBreakSeconds" -> cfg.minShieldBreakSeconds = Float.parseFloat(val);
                         case "enableBossBlockBreaking" -> cfg.enableBossBlockBreaking = Boolean.parseBoolean(val);
                         case "enableBossMusic" -> cfg.enableBossMusic = Boolean.parseBoolean(val);
                         case "enableCameraShake" -> cfg.enableCameraShake = Boolean.parseBoolean(val);
@@ -294,7 +298,11 @@ public final class TeyvatBossesConfig {
                     + "# Hard single-hit cap as fraction of Max HP (default 0.10 = 10%%)%n"
                     + "hardPerHitCapRatio = %.4f%n"
                     + "# Rolling 20-tick (1s) DPS cap as fraction of Max HP (default 0.15 = 15%%)%n"
-                    + "dpsCapPerSecondRatio = %.4f%n%n"
+                    + "dpsCapPerSecondRatio = %.4f%n"
+                    + "# Cap how fast rapid-tick elemental weapons (e.g. Arc Caster) can break boss shields%n"
+                    + "enableShieldBreakCap = %s%n"
+                    + "# Minimum seconds required to drain a full 100%% boss shield (0.5 - 30.0, default 5.0)%n"
+                    + "minShieldBreakSeconds = %.2f%n%n"
                     + "[world_and_visuals]%n"
                     + "# Allow Ruin Guard & Primo Geovishap to break obstructing blocks during combat%n"
                     + "enableBossBlockBreaking = %s%n"
@@ -355,6 +363,7 @@ public final class TeyvatBossesConfig {
                     + "enableTrophyDrops = %s%n",
                     c.enableDamageCap, c.enableRangeCap, c.rangeCapFalloffStart, c.rangeCapImmuneDistance,
                     c.enableAntiMobArmyCap, c.softPerHitCapRatio, c.hardPerHitCapRatio, c.dpsCapPerSecondRatio,
+                    c.enableShieldBreakCap, c.minShieldBreakSeconds,
                     c.enableBossBlockBreaking, c.enableBossMusic, c.enableCameraShake, c.enableHitstop, c.enableMountFireBlockIgnition, c.enableDrillerPaveFromInventory, c.enableDeviceKeepOneHp, c.locatorSearchRadiusChunks, c.arenaHeightVarianceBonus, c.arenaMaxSkirtWaterPoints,
                     c.globalHealthMultiplier, c.globalDamageMultiplier,
                     c.cryoRegisvineHealthMultiplier, c.cryoRegisvineDamageMultiplier,
@@ -383,6 +392,7 @@ public final class TeyvatBossesConfig {
         softPerHitCapRatio = (float) clampDouble(softPerHitCapRatio, 0.01D, 1.0D);
         hardPerHitCapRatio = (float) clampDouble(hardPerHitCapRatio, softPerHitCapRatio, 1.0D);
         dpsCapPerSecondRatio = (float) clampDouble(dpsCapPerSecondRatio, 0.03D, 2.0D);
+        minShieldBreakSeconds = (float) clampDouble(minShieldBreakSeconds, 0.5D, 30.0D);
         locatorSearchRadiusChunks = Math.max(16, Math.min(256, locatorSearchRadiusChunks));
         arenaHeightVarianceBonus = Math.max(0, Math.min(16, arenaHeightVarianceBonus));
         arenaMaxSkirtWaterPoints = Math.max(0, Math.min(8, arenaMaxSkirtWaterPoints));

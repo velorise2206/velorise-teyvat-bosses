@@ -59,6 +59,7 @@ public final class StavesElementBridge {
     private static Method mHasShield;
     private static Method mGetShieldElement;
     private static Method mGetShieldProgress;
+    private static Method mGetRemainingShieldUnits;
     private static Method mClearAuras;
     private static Method mHasAura;
     private static Method mGetAuraUnits;
@@ -122,6 +123,11 @@ public final class StavesElementBridge {
                     mGetShieldElement = null;
                 }
                 mGetShieldProgress = clsApi.getMethod("getShieldProgress", LivingEntity.class);
+                try {
+                    mGetRemainingShieldUnits = clsApi.getMethod("getRemainingShieldUnits", LivingEntity.class);
+                } catch (NoSuchMethodException ignored) {
+                    mGetRemainingShieldUnits = null;
+                }
                 try {
                     mClearAuras = clsApi.getMethod("clearAuras", LivingEntity.class);
                 } catch (NoSuchMethodException ignored) {
@@ -541,6 +547,18 @@ public final class StavesElementBridge {
         } catch (Throwable ignored) {
             return 0.0F;
         }
+    }
+
+    public static float getRemainingShieldUnits(@Nullable LivingEntity entity, float fallbackMaxUnits) {
+        if (!isAvailable() || entity == null) return 0.0F;
+        if (mGetRemainingShieldUnits != null) {
+            try {
+                Object res = mGetRemainingShieldUnits.invoke(null, entity);
+                if (res instanceof Float f) return f;
+            } catch (Throwable ignored) {
+            }
+        }
+        return getShieldProgress(entity) * fallbackMaxUnits;
     }
 
     public static @Nullable String getShieldElement(@Nullable LivingEntity entity) {

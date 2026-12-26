@@ -131,6 +131,7 @@ public class GoldflameQucusaurEntity extends Monster {
             BossEvent.BossBarOverlay.PROGRESS
     );
     private final BossDamageCap damageCap = new BossDamageCap();
+    private final BossShieldBreakCap shieldCap = new BossShieldBreakCap();
 
     private Vec3 homePos;
     private Vec3 attackDir = new Vec3(0.0D, 0.0D, 1.0D);
@@ -157,6 +158,7 @@ public class GoldflameQucusaurEntity extends Monster {
     private boolean featherDestroyedThisCycle = false;
     private int deathAnimTicks = 0;
     private boolean blossomSpawned = false;
+    private DamageSource lastDeathCause;
     private int idleOutOfCombatTicks = 0;
     private int destroyBlocksTick = 0;
     private Vec3 lastTrackPos = Vec3.ZERO;
@@ -197,7 +199,11 @@ public class GoldflameQucusaurEntity extends Monster {
             SHIELD_LISTENER_REGISTERED = true;
             StavesElementBridge.registerShieldBreakListener((level, target, attacker, shieldElem, breakerElem) -> {
                 if (target instanceof GoldflameQucusaurEntity boss && boss.isAlive() && boss.isGoldenFlameActive()) {
-                    boss.triggerCrashStun();
+                    if (boss.shieldCap.syncFromStavesAndCheckBreak(boss)) {
+                        boss.triggerCrashStun();
+                    } else {
+                        boss.entityData.set(DATA_PYRO_SHIELD, boss.shieldCap.getProgress() * MAX_PYRO_SHIELD);
+                    }
                 }
             });
         }
@@ -205,14 +211,13 @@ public class GoldflameQucusaurEntity extends Monster {
 
     private void activateGoldenFlameShield() {
         entityData.set(DATA_PYRO_SHIELD, MAX_PYRO_SHIELD);
-        if (StavesElementBridge.isAvailable()) {
-            StavesElementBridge.setElementalShield(this, "PYRO", STAVES_PYRO_SHIELD_UNITS, true, 0.15F);
-        }
+        shieldCap.activate(this, "PYRO", STAVES_PYRO_SHIELD_UNITS, MAX_PYRO_SHIELD, true, 0.15F,
+                TeyvatBossesConfig.get().minShieldBreakSeconds);
     }
 
     private void clearGoldenFlameShield() {
         entityData.set(DATA_PYRO_SHIELD, 0.0F);
-        StavesElementBridge.clearElementalShield(this);
+        shieldCap.clear(this);
     }
 
     public static AttributeSupplier.Builder createAttributes() {
@@ -411,21 +416,10 @@ public class GoldflameQucusaurEntity extends Monster {
         featherDestroyedThisCycle = true;
         entityData.set(DATA_FEATHER_BROKEN, true);
         if (isGoldenFlameActive()) {
-            if (StavesElementBridge.isAvailable() && StavesElementBridge.hasElementalShield(this)) {
-                StavesElementBridge.applyElementalAura(this, null, "HYDRO", 3.0F, true);
-                if (isGoldenFlameActive()) {
-                    float synced = StavesElementBridge.getShieldProgress(this) * MAX_PYRO_SHIELD;
-                    entityData.set(DATA_PYRO_SHIELD, synced);
-                    if (synced <= 0.0F) {
-                        triggerCrashStun();
-                    }
-                }
+            if (shieldCap.applyMechanicDrain(this, 1.0F / 3.0F)) {
+                triggerCrashStun();
             } else {
-                float rem = Math.max(0.0F, getPyroShield() - 80.0F);
-                entityData.set(DATA_PYRO_SHIELD, rem);
-                if (rem <= 0.0F) {
-                    triggerCrashStun();
-                }
+                entityData.set(DATA_PYRO_SHIELD, shieldCap.getProgress() * MAX_PYRO_SHIELD);
             }
         }
     }
@@ -491,10 +485,10 @@ public class GoldflameQucusaurEntity extends Monster {
                     StavesElementBridge.applyImbuedSwordShieldDrain(this, source, imbuedSwordElem, 1.0F);
                 }
                 if (isGoldenFlameActive()) {
-                    float synced = StavesElementBridge.getShieldProgress(this) * MAX_PYRO_SHIELD;
-                    entityData.set(DATA_PYRO_SHIELD, synced);
-                    if (synced <= 0.0F) {
+                    if (shieldCap.syncFromStavesAndCheckBreak(this)) {
                         triggerCrashStun();
+                    } else {
+                        entityData.set(DATA_PYRO_SHIELD, shieldCap.getProgress() * MAX_PYRO_SHIELD);
                     }
                 }
                 return hurt;
@@ -502,10 +496,10 @@ public class GoldflameQucusaurEntity extends Monster {
             float shieldHit = isColdOrWet
                     ? Math.max(18.0F, amount * 2.2F)
                     : Math.max(8.0F, amount * 0.85F);
-            float rem = Math.max(0.0F, getPyroShield() - shieldHit);
-            entityData.set(DATA_PYRO_SHIELD, rem);
-            if (rem <= 0.0F) {
+            if (shieldCap.applyFallbackDrain(this, shieldHit)) {
                 triggerCrashStun();
+            } else {
+                entityData.set(DATA_PYRO_SHIELD, shieldCap.getProgress() * MAX_PYRO_SHIELD);
             }
             return true;
         }
@@ -577,6 +571,18 @@ public class GoldflameQucusaurEntity extends Monster {
     public void die(DamageSource cause) {
         if (!cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && getAnimState() != STATE_SUBDUED) {
             enterSubduedState();
+            return;
+        }
+        if (getAnimState() != STATE_DEATH_COLLAPSE) {
+            this.lastDeathCause = cause;
+            setState(STATE_DEATH_COLLAPSE);
+            clearGoldenFlameShield();
+            setNoGravity(false);
+            setHealth(1.0F);
+            deathAnimTicks = 0;
+            if (level() instanceof ServerLevel sl) {
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.62F);
+            }
             return;
         }
         super.die(cause);
@@ -693,23 +699,34 @@ public class GoldflameQucusaurEntity extends Monster {
             return;
         }
         if (st == STATE_DEATH_COLLAPSE) {
+            BossReturnHomeHelper.clearBossBar(bossEvent);
+            setNoGravity(false);
             setDeltaMovement(0.0D, onGround() ? 0.0D : -0.35D, 0.0D);
             deathAnimTicks++;
-            if (deathAnimTicks >= 48 && !blossomSpawned) {
-                blossomSpawned = true;
-                TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR,
-                        homePos != null ? homePos : position(), getYRot());
+            if (deathAnimTicks >= 48) {
+                if (!blossomSpawned && (lastDeathCause == null || !lastDeathCause.is(DamageTypeTags.BYPASSES_INVULNERABILITY))) {
+                    blossomSpawned = true;
+                    TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_GOLDFLAME_QUCUSAUR,
+                            homePos != null ? homePos : position(), getYRot());
+                }
+                bossEvent.removeAllPlayers();
+                setHealth(0.0F);
+                super.die(lastDeathCause != null ? lastDeathCause : damageSources().generic());
                 discard();
             }
             return;
         }
 
         if (isGoldenFlameActive() && StavesElementBridge.isAvailable()) {
-            if (StavesElementBridge.hasElementalShield(this)) {
-                entityData.set(DATA_PYRO_SHIELD, StavesElementBridge.getShieldProgress(this) * MAX_PYRO_SHIELD);
+            if (!shieldCap.isActive()) {
+                shieldCap.activate(this, "PYRO", STAVES_PYRO_SHIELD_UNITS, MAX_PYRO_SHIELD, true, 0.15F,
+                        TeyvatBossesConfig.get().minShieldBreakSeconds);
+                shieldCap.restoreProgress(this, getPyroShieldProgress());
+            }
+            if (shieldCap.syncFromStavesAndCheckBreak(this)) {
+                triggerCrashStun();
             } else {
-                float restoreUnits = Math.max(1.0F, (getPyroShield() / MAX_PYRO_SHIELD) * STAVES_PYRO_SHIELD_UNITS);
-                StavesElementBridge.setElementalShield(this, "PYRO", restoreUnits, true, 0.15F);
+                entityData.set(DATA_PYRO_SHIELD, shieldCap.getProgress() * MAX_PYRO_SHIELD);
             }
         }
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));

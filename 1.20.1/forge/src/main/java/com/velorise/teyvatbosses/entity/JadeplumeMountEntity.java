@@ -40,6 +40,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.UUID;
@@ -125,7 +126,10 @@ public class JadeplumeMountEntity extends PathfinderMob {
     private int novaCooldown = 0;
     private int comboToggle = 0;
     private Vec3 chargeDir = Vec3.ZERO;
+    private final java.util.Set<UUID> chargeHitTargets = new java.util.HashSet<>();
     private float prevBankRoll = 0.0F;
+    private float localBankRoll = 0.0F;
+    private float clientLastYawForBank = 0.0F;
     private float lastYawForBank = 0.0F;
     private float climbPitch = 0.0F;
     private float prevClimbPitch = 0.0F;
@@ -133,14 +137,15 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
     // Live client-side FK saddle seat state updated every frame by JadeplumeMountRenderer
     private float clientSeatX = 0.0F;
-    private float clientSeatY = 3.142F;
+    private float clientSeatY = 3.062F;
     private float clientSeatZ = 0.09375F;
     private float clientCoSeatX = 0.0F;
-    private float clientCoSeatY = 3.048F;
+    private float clientCoSeatY = 2.98F;
     private float clientCoSeatZ = 0.722F;
     private float clientSaddlePitchDeg = 0.0F;
     private float clientSaddleRollDeg = 0.0F;
     private float clientSaddleBodyYaw = 0.0F;
+    private final Quaternionf clientSaddleRot = new Quaternionf();
     private long lastClientSaddleSyncMs = 0L;
 
     public JadeplumeMountEntity(EntityType<? extends PathfinderMob> type, Level level) {
@@ -181,7 +186,11 @@ public class JadeplumeMountEntity extends PathfinderMob {
     public int getActionTicks() { return entityData.get(DATA_ACTION_TICKS); }
     public float getStamina() { return entityData.get(DATA_STAMINA); }
     public void setStamina(float v) { entityData.set(DATA_STAMINA, Mth.clamp(v, 0.0F, MAX_STAMINA)); }
-    public float getBankRoll() { return entityData.get(DATA_BANK_ROLL); }
+    private boolean isLocallyControlled() {
+        return level().isClientSide() && getControllingPassenger() instanceof Player p && p.isLocalPlayer();
+    }
+
+    public float getBankRoll() { return isLocallyControlled() ? localBankRoll : entityData.get(DATA_BANK_ROLL); }
     public float getPrevBankRoll() { return prevBankRoll; }
     public boolean isWallClimbing() {
         return level().isClientSide() ? (localWallClimbing || entityData.get(DATA_WALL_CLIMBING)) : entityData.get(DATA_WALL_CLIMBING);
@@ -197,7 +206,8 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
     public void setClientSaddleState(float sx, float sy, float sz,
                                      float coX, float coY, float coZ,
-                                     float pitchDeg, float rollDeg, float bodyYaw) {
+                                     float pitchDeg, float rollDeg, float bodyYaw,
+                                     Quaternionf saddleRot) {
         this.clientSeatX = sx;
         this.clientSeatY = sy;
         this.clientSeatZ = sz;
@@ -207,8 +217,11 @@ public class JadeplumeMountEntity extends PathfinderMob {
         this.clientSaddlePitchDeg = pitchDeg;
         this.clientSaddleRollDeg = rollDeg;
         this.clientSaddleBodyYaw = bodyYaw;
+        this.clientSaddleRot.set(saddleRot);
         this.lastClientSaddleSyncMs = System.currentTimeMillis();
     }
+
+    public Quaternionf getClientSaddleRot() { return clientSaddleRot; }
 
     public boolean hasFreshClientSaddleSync() {
         return (System.currentTimeMillis() - this.lastClientSaddleSyncMs) <= 120L;
@@ -295,7 +308,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         // Exact per-frame bank roll, wall-climb pitch, and world-space FK torso motion are applied in LivingEntityRendererMixin.
         int seatIdx = getPassengers().indexOf(passenger);
         boolean isCoPassenger = seatIdx > 0;
-        double seatH = isCoPassenger ? 3.048D : 3.142D;
+        double seatH = isCoPassenger ? 2.98D : 3.062D;
         double baseZ = isCoPassenger ? 0.722D : 0.09375D;
 
         float yawRad = this.yBodyRot * Mth.DEG_TO_RAD;
@@ -305,7 +318,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         double wx = baseZ * sinY;
         double wz = -baseZ * cosY;
 
-        double riderSitOffset = 0.50D;
+        double riderSitOffset = 0.68D;
         callback.accept(passenger, getX() + wx, getY() + seatH - riderSitOffset, getZ() + wz);
         clampPassengerBody(passenger);
     }
@@ -538,6 +551,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         float cYaw = player.getYRot();
         entityData.set(DATA_CHARGE_YAW, cYaw);
         chargeDir = Vec3.directionFromRotation(0.0F, cYaw);
+        chargeHitTargets.clear();
         setAction(ACTION_CHARGE);
         if (level() instanceof ServerLevel sl) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.NEUTRAL, 1.05F, 1.35F);
@@ -615,9 +629,9 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
     @Override
     public void tick() {
-        super.tick();
         prevBankRoll = getBankRoll();
         prevClimbPitch = climbPitch;
+        super.tick();
         float targetClimbPitch = isWallClimbing() ? 74.0F : 0.0F;
         climbPitch = Mth.lerp(0.26F, climbPitch, targetClimbPitch);
         if (Math.abs(climbPitch) < 0.1F && targetClimbPitch == 0.0F) {
@@ -753,12 +767,13 @@ public class JadeplumeMountEntity extends PathfinderMob {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.NEUTRAL, 1.20F, 0.95F);
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.NEUTRAL, 0.55F, 1.00F);
                 }
-                if (ticks % 3 == 0 && rider instanceof ServerPlayer sp) {
+                if (rider instanceof ServerPlayer sp) {
                     float dmg = 16.0F * damageMult();
                     AABB box = getBoundingBox().inflate(2.2D, 1.0D, 2.2D);
                     boolean hitAny = false;
                     for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                             t -> t != this && !hasPassenger(t) && t.isAlive())) {
+                        if (!chargeHitTargets.add(e.getUUID())) continue;
                         StavesElementBridge.dealPlayerElementalDamage(e, sp, "DENDRO", dmg, 1.0F, false, 0.25F);
                         e.push(chargeDir.x * 1.15D, 0.38D, chargeDir.z * 1.15D);
                         sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.6D, e.getZ(), 10, 0.4D, 0.3D, 0.4D, 0.14D);
@@ -771,6 +786,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 }
             }
             if (ticks >= CHARGE_DURATION_TICKS) {
+                chargeHitTargets.clear();
                 setAction(ACTION_NONE);
             }
         } else if (act == ACTION_BARRAGE) {
@@ -811,6 +827,13 @@ public class JadeplumeMountEntity extends PathfinderMob {
             this.yRotO = this.getYRot();
             this.yBodyRot = Mth.rotLerp(0.32F, this.yBodyRot, yaw);
             this.yHeadRot = yaw;
+            if (level().isClientSide()) {
+                float cYawDelta = Mth.wrapDegrees(this.yBodyRot - clientLastYawForBank);
+                clientLastYawForBank = this.yBodyRot;
+                double cHSpeed = Math.hypot(getX() - xo, getZ() - zo);
+                float targetBank = (!localWallClimbing && cHSpeed > 0.10D) ? Mth.clamp(-cYawDelta * 2.2F, -18.0F, 18.0F) : 0.0F;
+                localBankRoll = Mth.lerp(0.24F, localBankRoll, targetBank);
+            }
 
             float fwd = player.zza;
             float strafe = player.xxa * 0.55F;

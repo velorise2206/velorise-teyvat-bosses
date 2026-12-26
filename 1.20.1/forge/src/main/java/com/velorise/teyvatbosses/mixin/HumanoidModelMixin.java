@@ -76,7 +76,7 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
             return;
         }
         if (entity.getVehicle() instanceof JadeplumeMountEntity bird) {
-            float lean = (bird.getActionState() == JadeplumeMountEntity.ACTION_CHARGE || bird.isSprintingMount()) ? 0.28F : 0.10F;
+            float lean = 0.04F;
             this.body.xRot = lean;
             this.body.yRot = 0.0F;
             this.body.zRot = 0.0F;
@@ -94,6 +94,8 @@ public abstract class HumanoidModelMixin<T extends LivingEntity> {
                 this.leftArm.zRot = -0.06F;
                 this.rightArm.zRot = 0.06F;
             }
+            this.head.yRot = Mth.clamp(this.head.yRot, -1.25F, 1.25F);
+            this.hat.copyFrom(this.head);
             if ((Object) this instanceof PlayerModel<?> pm) {
                 pm.leftSleeve.copyFrom(this.leftArm);
                 pm.rightSleeve.copyFrom(this.rightArm);

@@ -98,6 +98,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private int comboStep = 0;
     private int comboWindowTicks = 0;
     private Vec3 dashDir = Vec3.ZERO;
+    private final java.util.Set<UUID> dashHitTargets = new java.util.HashSet<>();
     private float prevBankRoll = 0.0F;
     private float prevFlightPitch = 0.0F;
     private boolean localBoosting = false;
@@ -530,6 +531,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         if (dashCooldown > 0 || getPhlogiston() < 44.0F || getActionState() == ACTION_DIVE) return;
         setPhlogiston(getPhlogiston() - 44.0F);
         dashCooldown = 16;
+        dashHitTargets.clear();
         setAction(ACTION_DASH);
         Vec3 look = player.getLookAngle().normalize();
         if (isFlying()) {
@@ -875,6 +877,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 AABB box = getBoundingBox().inflate(2.2D, 1.4D, 2.2D);
                 for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box,
                         t -> t != this && t != rp && t.isAlive())) {
+                    if (!dashHitTargets.add(e.getUUID())) continue;
                     if (StavesElementBridge.dealPlayerElementalDamage(e, rp, "PYRO", 13.5F, 1.0F, false, 0.25F)) {
                         e.igniteForSeconds(4.0F);
                     }
@@ -883,6 +886,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.0D, getZ(), 10, 0.9D, 0.5D, 0.9D, 0.08D);
             }
             if (ticks >= 9) {
+                dashHitTargets.clear();
                 setAction(ACTION_NONE);
                 setDeltaMovement(getDeltaMovement().scale(0.45D));
             }

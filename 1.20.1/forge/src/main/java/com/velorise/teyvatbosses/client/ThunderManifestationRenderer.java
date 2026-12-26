@@ -253,7 +253,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
 
             float deathDissolve = (animState == ThunderManifestationEntity.STATE_DEATH_COLLAPSE)
                     ? BossDeathDissolveHelper.computeProgress(bst.clipTimeSec * 20.0F, 10.0F, 39.0F)
-                    : 0.0F;
+                    : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
             if (deathDissolve > 0.0F) {
                 BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0xB86BFF);
             }

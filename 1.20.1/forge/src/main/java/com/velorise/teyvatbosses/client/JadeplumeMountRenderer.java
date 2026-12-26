@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
 import com.velorise.teyvatbosses.client.model.JadeplumeTerrorshroomModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.JadeplumeMountEntity;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -16,9 +18,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -26,7 +31,7 @@ import java.util.WeakHashMap;
  * Renderer for {@link JadeplumeMountEntity} sharing {@link JadeplumeTerrorshroomModel}
  * synced 1:1 to {@link JadeplumeTerrorshroomRenderer#BOSS_SCALE} with:
  * <ul>
- *   <li>Smooth 0.24s smoothstep crossfade blending via {@code BedrockAnimationLoader.applyBbmodelWeighted}.</li>
+ *   <li>47-bone Pose-Snapshot Shortest-Arc C2-Quintic Crossfade blending with locomotion speed hysteresis.</li>
  *   <li>Monotonic action-clock playback aligned 1:1 with server skill impact frames.</li>
  *   <li>3D glowing Dendro / Overdrive skill VFX rings, arcs, and charge chevrons + subtle impact camera shake.</li>
  *   <li>Live rider crosshair neck/head tracking ({@code neck_1}, {@code neck_2}, {@code head}) and exact FK saddle sync.</li>
@@ -34,18 +39,79 @@ import java.util.WeakHashMap;
  */
 public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity> {
     public static final float MOUNT_SCALE = JadeplumeTerrorshroomRenderer.BOSS_SCALE;
-    private static final float BLEND_DURATION_SEC = 0.20F;
+
+    private static final class BonePose {
+        float x, y, z;
+        float xRot, yRot, zRot;
+        float xScale = 1.0F, yScale = 1.0F, zScale = 1.0F;
+
+        void capture(ModelPart p) {
+            this.x = p.x;
+            this.y = p.y;
+            this.z = p.z;
+            this.xRot = p.xRot;
+            this.yRot = p.yRot;
+            this.zRot = p.zRot;
+            this.xScale = p.xScale;
+            this.yScale = p.yScale;
+            this.zScale = p.zScale;
+        }
+
+        void copyFrom(BonePose o) {
+            this.x = o.x;
+            this.y = o.y;
+            this.z = o.z;
+            this.xRot = o.xRot;
+            this.yRot = o.yRot;
+            this.zRot = o.zRot;
+            this.xScale = o.xScale;
+            this.yScale = o.yScale;
+            this.zScale = o.zScale;
+        }
+    }
+
+    private static float wrapRad(float rad) {
+        float twoPi = (float) (Math.PI * 2.0D);
+        float r = (rad + (float) Math.PI) % twoPi;
+        if (r < 0.0F) r += twoPi;
+        return r - (float) Math.PI;
+    }
+
+    private static float lerpAngleRad(float from, float to, float alpha) {
+        return from + wrapRad(to - from) * alpha;
+    }
+
+    private static float blendDurationSec(String prevClip, String nextClip, int prevAct, int nextAct, boolean barrageWrapped) {
+        if (barrageWrapped) return 0.22F;
+        if ("furious_charge".equals(prevClip) && ("idle".equals(nextClip) || "walk".equals(nextClip))) {
+            return 0.42F;
+        }
+        if (prevAct != JadeplumeMountEntity.ACTION_NONE && nextAct == JadeplumeMountEntity.ACTION_NONE) {
+            return 0.36F;
+        }
+        if (nextAct != JadeplumeMountEntity.ACTION_NONE) {
+            return 0.18F;
+        }
+        if ("furious_charge".equals(nextClip)) {
+            return 0.28F;
+        }
+        return 0.30F;
+    }
 
     private static final class BlendState {
-        String prevClip;
-        float prevTimeSec;
         String curClip;
+        String locoClip = "idle";
+        int lastBlendAct = JadeplumeMountEntity.ACTION_NONE;
         float blendStartSec;
+        float blendDurSec = 0.30F;
         float lastClientSec;
         float lastAnimSec;
         float lastBlend = 1.0F;
         float strideAnimSec;
+        float smoothHorizSpeed = 0.0F;
         float smoothStrafeYaw = 0.0F;
+        float smoothPhysWeight = 1.0F;
+        float smoothAimWeight = 1.0F;
         float actionTimeSec;
         int lastAction = -1;
         int lastActionTicks = -1;
@@ -58,6 +124,9 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         float lastSmoothBank = 0.0F;
         float lastSmoothClimbPitch = 0.0F;
         float lastClimbFrac = 0.0F;
+        boolean hasLastPose = false;
+        final Map<String, BonePose> fromPose = new HashMap<>(64);
+        final Map<String, BonePose> lastPose = new HashMap<>(64);
         final JadeplumeTailPhysics.State tailPhysics = new JadeplumeTailPhysics.State();
     }
 
@@ -89,11 +158,13 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         int act = entity.getActionState();
         int serverActTicks = entity.getActionTicks();
 
-        String targetClipName = entity.getActiveAnimationClip();
+        String initClip = entity.getActiveAnimationClip();
         BlendState st = blendStates.computeIfAbsent(entity, e -> {
             BlendState b = new BlendState();
-            b.curClip = targetClipName;
-            b.blendStartSec = clientSec - BLEND_DURATION_SEC;
+            b.curClip = initClip;
+            b.locoClip = (act == JadeplumeMountEntity.ACTION_NONE) ? initClip : "idle";
+            b.lastBlendAct = act;
+            b.blendStartSec = clientSec - 1.0F;
             b.lastClientSec = clientSec;
             b.lastAction = act;
             b.lastActionTicks = serverActTicks;
@@ -114,6 +185,35 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
 
             dt = Math.max(0.0F, Math.min(0.15F, clientSec - st.lastClientSec));
             st.lastClientSec = clientSec;
+
+            double rawHSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
+            double rawMotionH = Math.max(rawHSpeed, entity.getDeltaMovement().horizontalDistance());
+            st.smoothHorizSpeed = Mth.lerp(1.0F - (float) Math.exp(-Math.max(0.001F, dt) * 10.0F), st.smoothHorizSpeed, (float) rawMotionH);
+
+            String targetClipName;
+            if (act == JadeplumeMountEntity.ACTION_NONE) {
+                if (entity.isWallClimbing()) {
+                    st.locoClip = (entity.isSprintingMount() || entity.isOverdriveActive()) ? "furious_charge" : "walk";
+                } else {
+                    boolean fastMode = entity.isSprintingMount() || entity.isOverdriveActive();
+                    if ("furious_charge".equals(st.locoClip)) {
+                        if (st.smoothHorizSpeed < (fastMode ? 0.10F : 0.16F)) {
+                            st.locoClip = (st.smoothHorizSpeed > 0.048F) ? "walk" : "idle";
+                        }
+                    } else if (st.smoothHorizSpeed > 0.23F || (fastMode && st.smoothHorizSpeed > 0.14F)) {
+                        st.locoClip = "furious_charge";
+                    } else if ("walk".equals(st.locoClip)) {
+                        if (st.smoothHorizSpeed < 0.024F) {
+                            st.locoClip = "idle";
+                        }
+                    } else if (st.smoothHorizSpeed > 0.048F) {
+                        st.locoClip = "walk";
+                    }
+                }
+                targetClipName = st.locoClip;
+            } else {
+                targetClipName = entity.getActiveAnimationClip();
+            }
 
             // Smooth monotonic action clock reset whenever a new skill begins
             if (act != st.lastAction || serverActTicks < st.lastActionTicks) {
@@ -189,18 +289,33 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
             }
 
             if (!targetClipName.equals(st.curClip) || barrageWrapped) {
-                st.prevClip = st.curClip;
-                st.prevTimeSec = st.lastAnimSec;
+                if (st.hasLastPose) {
+                    for (Map.Entry<String, BonePose> e : st.lastPose.entrySet()) {
+                        st.fromPose.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
+                    }
+                }
+                st.blendDurSec = blendDurationSec(st.curClip, targetClipName, st.lastBlendAct, act, barrageWrapped);
                 st.curClip = targetClipName;
+                st.lastBlendAct = act;
                 st.blendStartSec = clientSec;
-            } else if (st.prevClip != null) {
-                st.prevTimeSec += dt;
             }
             st.lastAnimSec = curAnimSec;
 
-            float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
-            blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
+            float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / Math.max(0.01F, st.blendDurSec), 0.0F, 1.0F);
+            blend = SmoothPoseBlender.quinticEase(rawBlend);
             st.lastBlend = blend;
+
+            float targetAimW = (entity.getControllingPassenger() != null && act != JadeplumeMountEntity.ACTION_TAIL_WHIP) ? 1.0F : 0.0F;
+            st.smoothAimWeight = Mth.lerp(1.0F - (float) Math.exp(-Math.max(0.001F, dt) * 10.0F), st.smoothAimWeight, targetAimW);
+
+            float targetPhysW = switch (act) {
+                case JadeplumeMountEntity.ACTION_TAIL_WHIP -> 0.16F;
+                case JadeplumeMountEntity.ACTION_PECK,
+                     JadeplumeMountEntity.ACTION_BARRAGE,
+                     JadeplumeMountEntity.ACTION_SPORE_NOVA -> 0.32F;
+                default -> 1.0F;
+            };
+            st.smoothPhysWeight = Mth.lerp(1.0F - (float) Math.exp(-Math.max(0.001F, dt) * 8.0F), st.smoothPhysWeight, targetPhysW);
         } else {
             // Re-posing shared bodyModel/emissiveModel for this entity after another Jadeplume mount rendered
             dt = 0.0F;
@@ -210,29 +325,47 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
 
         bodyModel.resetPose();
         BedrockAnimationLoader.Clip curClip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", st.curClip);
-        if (st.prevClip != null && blend < 0.999F) {
-            BedrockAnimationLoader.Clip prevClip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", st.prevClip);
-            if (prevClip != null) {
-                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, prevClip, st.prevTimeSec, 1.0F - blend, true);
-            }
-            if (curClip != null) {
-                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, curClip, curAnimSec, blend, false);
-            }
-        } else {
-            st.prevClip = null;
-            if (curClip != null) {
-                BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, curClip, curAnimSec, 1.0F, false);
+        if (curClip != null) {
+            boolean wrapYaw = (act != JadeplumeMountEntity.ACTION_TAIL_WHIP
+                    && act != JadeplumeMountEntity.ACTION_BARRAGE
+                    && act != JadeplumeMountEntity.ACTION_PECK);
+            BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, curClip, curAnimSec, 1.0F, wrapYaw);
+        }
+
+        if (blend < 0.999F && !st.fromPose.isEmpty()) {
+            for (String bname : JadeplumeTerrorshroomModel.ALL_BONES) {
+                ModelPart part = bodyModel.getBone(bname);
+                BonePose from = st.fromPose.get(bname);
+                if (part == null || from == null) continue;
+                part.x = Mth.lerp(blend, from.x, part.x);
+                part.y = Mth.lerp(blend, from.y, part.y);
+                part.z = Mth.lerp(blend, from.z, part.z);
+                part.xRot = lerpAngleRad(from.xRot, part.xRot, blend);
+                part.yRot = lerpAngleRad(from.yRot, part.yRot, blend);
+                part.zRot = lerpAngleRad(from.zRot, part.zRot, blend);
+                part.xScale = Mth.lerp(blend, from.xScale, part.xScale);
+                part.yScale = Mth.lerp(blend, from.yScale, part.yScale);
+                part.zScale = Mth.lerp(blend, from.zScale, part.zScale);
             }
         }
 
+        // Snapshot pure clip-blended pose into lastPose BEFORE procedural overlays so snapshots stay drift-free
+        for (String bname : JadeplumeTerrorshroomModel.ALL_BONES) {
+            ModelPart part = bodyModel.getBone(bname);
+            if (part != null) {
+                st.lastPose.computeIfAbsent(bname, k -> new BonePose()).capture(part);
+            }
+        }
+        st.hasLastPose = true;
+
         // Dynamically aim neck & head along rider's live crosshair yaw/pitch
         LivingEntity ctrlRider = entity.getControllingPassenger();
-        if (ctrlRider != null && act != JadeplumeMountEntity.ACTION_TAIL_WHIP) {
+        if (ctrlRider != null && st.smoothAimWeight > 0.005F) {
             float riderYaw = Mth.rotLerp(partialTicks, ctrlRider.yRotO, ctrlRider.getYRot());
             float riderPitch = Mth.clamp(Mth.lerp(partialTicks, ctrlRider.xRotO, ctrlRider.getXRot()), -40.0F, 40.0F);
             float relYaw = Mth.clamp(Mth.wrapDegrees(riderYaw - bodyYaw), -48.0F, 48.0F);
-            float pitchRad = riderPitch * Mth.DEG_TO_RAD;
-            float yawRad = relYaw * Mth.DEG_TO_RAD;
+            float pitchRad = riderPitch * Mth.DEG_TO_RAD * st.smoothAimWeight;
+            float yawRad = relYaw * Mth.DEG_TO_RAD * st.smoothAimWeight;
             String[] neckChain = {"neck_1", "neck_2", "head"};
             float[] pitchWeights = {0.25F, 0.35F, 0.40F};
             float[] yawWeights = {0.25F, 0.35F, 0.40F};
@@ -260,17 +393,10 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         // Critically-damped 3-segment spring-chain physics for tail plumes, webs, whiskers & antennae
         float mountHSpeed = (float) Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
         float mountVSpeed = (float) (entity.getY() - entity.yo);
-        float physicsWeight = switch (act) {
-            case JadeplumeMountEntity.ACTION_TAIL_WHIP -> 0.16F;
-            case JadeplumeMountEntity.ACTION_PECK,
-                 JadeplumeMountEntity.ACTION_BARRAGE,
-                 JadeplumeMountEntity.ACTION_SPORE_NOVA -> 0.32F;
-            default -> 1.0F;
-        };
         JadeplumeTailPhysics.apply(
                 bodyModel, st.tailPhysics, dt, clientSec,
                 bodyYaw, mountHSpeed, mountVSpeed,
-                smoothBank, climbFrac, physicsWeight, entity.isOverdriveActive()
+                smoothBank, climbFrac, st.smoothPhysWeight, entity.isOverdriveActive()
         );
 
         emissiveModel.copyPoseFrom(bodyModel);
@@ -572,11 +698,21 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         torso.translateAndRotate(fk);
 
         var mat = fk.last().pose();
-        // Exact v6.2 t_saddle top seat coordinates in torso-local blocks
-        Vector3f seatPos   = mat.transformPosition(new Vector3f(0.0F, -8.4F / 16.0F, -0.5F / 16.0F));
-        Vector3f coSeatPos = mat.transformPosition(new Vector3f(0.0F, -7.4F / 16.0F, 6.2F / 16.0F));
-        Vector3f seatUp    = mat.transformPosition(new Vector3f(0.0F, -24.4F / 16.0F, -0.5F / 16.0F));
-        Vector3f upDir = seatUp.sub(seatPos).normalize();
+        // Exact t_saddle top seat coordinates in torso-local blocks
+        Vector3f seatPos   = mat.transformPosition(new Vector3f(0.0F, -7.55F / 16.0F, -0.5F / 16.0F));
+        Vector3f coSeatPos = mat.transformPosition(new Vector3f(0.0F, -6.80F / 16.0F, 6.2F / 16.0F));
+        Vector3f seatUp    = mat.transformPosition(new Vector3f(0.0F, -23.55F / 16.0F, -0.5F / 16.0F));
+        Vector3f seatBack  = mat.transformPosition(new Vector3f(0.0F, -7.55F / 16.0F, 15.5F / 16.0F));
+        Vector3f upDir   = seatUp.sub(seatPos).normalize();
+        Vector3f backDir = seatBack.sub(seatPos).normalize();
+        Vector3f xDir    = new Vector3f(upDir).cross(backDir);
+        if (xDir.lengthSquared() < 1.0E-5F) {
+            xDir.set(1.0F, 0.0F, 0.0F);
+        } else {
+            xDir.normalize();
+        }
+        backDir = new Vector3f(xDir).cross(upDir).normalize();
+        Quaternionf saddleRot = new Matrix3f(xDir, upDir, backDir).getNormalizedRotation(new Quaternionf());
 
         float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
         float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
@@ -590,7 +726,8 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                 Mth.clamp(coSeatPos.z, -12.0F, 12.0F),
                 Mth.clamp(pitchDeg, -82.0F, 82.0F),
                 Mth.clamp(rollDeg, -55.0F, 55.0F),
-                bodyYaw
+                bodyYaw,
+                saddleRot
         );
     }
 }

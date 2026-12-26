@@ -62,6 +62,7 @@ public class AnemoHypostasisEntity extends Monster {
     public static final int STATE_VULNERABLE = 3;
     public static final int STATE_REVIVAL    = 4;
     public static final int STATE_DEATH      = 5;
+    public static final int DEATH_DURATION_TICKS = 44;
 
     // Animation IDs
     public static final int ANIM_DORMANT          = 0;
@@ -349,6 +350,14 @@ public class AnemoHypostasisEntity extends Monster {
     }
 
     @Override
+    protected void tickDeath() {
+        ++this.deathTime;
+        if (this.deathTime >= DEATH_DURATION_TICKS && !this.level().isClientSide() && !this.isRemoved()) {
+            this.remove(Entity.RemovalReason.KILLED);
+        }
+    }
+
+    @Override
     public void die(DamageSource cause) {
         if (!level().isClientSide() && !customDeathHandled) {
             customDeathHandled = true;
@@ -489,6 +498,7 @@ public class AnemoHypostasisEntity extends Monster {
 
         int st = getBossState();
         if (st == STATE_DEATH) {
+            setDeltaMovement(Vec3.ZERO);
             bossEvent.setVisible(false);
             return;
         }

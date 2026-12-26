@@ -276,8 +276,9 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             hideBone(model, "corolla_core");
         }
 
-        float deathDissolve = (entity.getBossState() == CryoRegisvineEntity.STATE_DEATH)
-                ? BossDeathDissolveHelper.computeProgress(animTicksF, 18.0F, 51.0F)
+        float deathElapsed = Math.max(entity.deathTime, entity.getAnimTick()) + partialTicks;
+        float deathDissolve = (entity.getBossState() == CryoRegisvineEntity.STATE_DEATH || entity.deathTime > 0)
+                ? BossDeathDissolveHelper.computeProgress(deathElapsed, 14.0F, 50.0F)
                 : 0.0F;
         if (deathDissolve > 0.0F) {
             BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x8BE8FF);

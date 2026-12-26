@@ -228,7 +228,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
 
         float deathDissolve = (bossState == PrimoGeovishapEntity.STATE_DEATH)
                 ? BossDeathDissolveHelper.computeProgress(animTick + partialTicks, 34.0F, 71.0F)
-                : 0.0F;
+                : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
         if (deathDissolve > 0.0F) {
             BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0xF2B838);
         }

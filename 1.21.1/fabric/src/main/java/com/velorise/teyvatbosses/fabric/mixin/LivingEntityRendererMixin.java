@@ -36,7 +36,7 @@ public abstract class LivingEntityRendererMixin<T extends LivingEntity> {
             T entity, PoseStack poseStack, float bob, float yBodyRot,
             float partialTick, float scale, CallbackInfo ci
     ) {
-        MountCameraSyncHelper.applyRiderModelTransform(entity, poseStack, partialTick);
+        MountCameraSyncHelper.applyRiderModelTransform(entity, poseStack, yBodyRot, partialTick);
     }
 
     @Inject(require = 0, method = "setupRotations", at = @At("TAIL"))

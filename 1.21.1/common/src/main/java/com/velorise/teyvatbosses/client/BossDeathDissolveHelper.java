@@ -118,8 +118,12 @@ public final class BossDeathDissolveHelper {
 
         int maskAlpha = Mth.clamp((int) (dissolve * 255.0F), 3, 254);
         int maskColor = (maskAlpha << 24) | 0x00FFFFFF;
-        VertexConsumer alphaVc = buffer.getBuffer(RenderType.dragonExplosionAlpha(DISSOLVE_NOISE));
+        RenderType alphaType = RenderType.dragonExplosionAlpha(DISSOLVE_NOISE);
+        VertexConsumer alphaVc = buffer.getBuffer(alphaType);
         model.renderToBuffer(poseStack, alphaVc, packedLight, OverlayTexture.NO_OVERLAY, maskColor);
+        if (buffer instanceof MultiBufferSource.BufferSource bs) {
+            bs.endBatch(alphaType);
+        }
 
         int charColor = (0xFF << 24)
                 | ((int) (CHAR_R * 255.0F) << 16)

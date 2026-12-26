@@ -173,6 +173,7 @@ public class CryoRegisvineEntity extends Monster {
     private float tripleSlamYaw = 0.0F;
     private boolean customDeathHandled = false;
     private final BossDamageCap damageCap = new BossDamageCap();
+    private final BossShieldBreakCap shieldCap = new BossShieldBreakCap();
     private float fallbackShield = 0.0F;
     private boolean phaseShieldActive = false;
     private boolean forwardingVanillaPyro = false;
@@ -193,7 +194,11 @@ public class CryoRegisvineEntity extends Monster {
             StavesElementBridge.registerShieldBreakListener((level, target, attacker, shieldElem, breakerElem) -> {
                 if (target instanceof CryoRegisvineEntity boss && boss.isAlive() && boss.phaseShieldActive
                         && (boss.getBossState() == STATE_COMBAT || boss.getBossState() == STATE_AWAKEN)) {
-                    boss.onCorollaShieldBroken(level);
+                    if (boss.shieldCap.syncFromStavesAndCheckBreak(boss)) {
+                        boss.onCorollaShieldBroken(level);
+                    } else {
+                        boss.entityData.set(DATA_SHIELD_PROGRESS, boss.shieldCap.getProgress());
+                    }
                 }
             });
         }
@@ -300,13 +305,11 @@ public class CryoRegisvineEntity extends Monster {
     }
 
     private void applyPhaseShield() {
-        float shieldUnits = (getCorollaPhase() == 0) ? ROOTS_SHIELD_UNITS : COROLLA_SHIELD_UNITS;
-        if (StavesElementBridge.isAvailable()) {
-            StavesElementBridge.setElementalShield(this, "CRYO", shieldUnits, true, 0.15F);
-            fallbackShield = 0.0F;
-        } else {
-            fallbackShield = shieldUnits * 6.5F;
-        }
+        boolean isRoots = (getCorollaPhase() == 0);
+        float shieldUnits = isRoots ? ROOTS_SHIELD_UNITS : COROLLA_SHIELD_UNITS;
+        float minSec = TeyvatBossesConfig.get().minShieldBreakSeconds * (isRoots ? 1.0F : 0.70F);
+        shieldCap.activate(this, "CRYO", shieldUnits, shieldUnits * 6.5F, true, 0.15F, minSec);
+        fallbackShield = StavesElementBridge.isAvailable() ? 0.0F : shieldUnits * 6.5F;
         phaseShieldActive = true;
         entityData.set(DATA_SHIELD_PROGRESS, 1.0F);
     }
@@ -324,7 +327,7 @@ public class CryoRegisvineEntity extends Monster {
         if (!phaseShieldActive && getBossState() == STATE_STUNNED) return;
         phaseShieldActive = false;
         fallbackShield = 0.0F;
-        StavesElementBridge.clearElementalShield(this);
+        shieldCap.clear(this);
         transitionTo(STATE_STUNNED, ANIM_STUNNED);
         entityData.set(DATA_SHIELD_PROGRESS, 0.0F);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.HOSTILE, 1.5F, 0.65F);
@@ -450,12 +453,10 @@ public class CryoRegisvineEntity extends Monster {
                             forwardingVanillaPyro = false;
                         }
                         if (level() instanceof ServerLevel sl) {
-                            float p = StavesElementBridge.hasElementalShield(this) ? StavesElementBridge.getShieldProgress(this) : 0.0F;
-                            if (phaseShieldActive && p <= 0.005F) {
-                                StavesElementBridge.clearElementalShield(this);
+                            if (phaseShieldActive && shieldCap.syncFromStavesAndCheckBreak(this)) {
                                 onCorollaShieldBroken(sl);
                             } else {
-                                entityData.set(DATA_SHIELD_PROGRESS, p);
+                                entityData.set(DATA_SHIELD_PROGRESS, shieldCap.getProgress());
                             }
                         }
                     }
@@ -478,12 +479,16 @@ public class CryoRegisvineEntity extends Monster {
             if (isCorollaVulnerableWindow()) {
                 shieldMult *= 1.8F;
             }
-            fallbackShield = Math.max(0.0F, fallbackShield - amount * shieldMult);
             float maxShield = ((getCorollaPhase() == 0) ? ROOTS_SHIELD_UNITS : COROLLA_SHIELD_UNITS) * 6.5F;
-            entityData.set(DATA_SHIELD_PROGRESS, fallbackShield / maxShield);
-            if (fallbackShield <= 0.05F && level() instanceof ServerLevel sl) {
+            if (shieldCap.applyFallbackDrain(this, amount * shieldMult)) {
                 fallbackShield = 0.0F;
-                onCorollaShieldBroken(sl);
+                if (level() instanceof ServerLevel sl) {
+                    onCorollaShieldBroken(sl);
+                }
+            } else {
+                float p = shieldCap.getProgress();
+                fallbackShield = p * maxShield;
+                entityData.set(DATA_SHIELD_PROGRESS, p);
             }
             amount *= 0.20F;
         }
@@ -497,26 +502,29 @@ public class CryoRegisvineEntity extends Monster {
                 && getBossState() != STATE_STUNNED && StavesElementBridge.hasElementalShield(this)) {
             float gauge = isCorollaVulnerableWindow() ? 1.35F : 1.0F;
             if (StavesElementBridge.applyImbuedSwordShieldDrain(this, source, imbuedSwordElem, gauge)) {
-                float p = StavesElementBridge.hasElementalShield(this) ? StavesElementBridge.getShieldProgress(this) : 0.0F;
-                if (phaseShieldActive && p <= 0.005F && level() instanceof ServerLevel sl) {
-                    StavesElementBridge.clearElementalShield(this);
+                if (phaseShieldActive && shieldCap.syncFromStavesAndCheckBreak(this) && level() instanceof ServerLevel sl) {
                     onCorollaShieldBroken(sl);
                 } else {
-                    entityData.set(DATA_SHIELD_PROGRESS, p);
+                    entityData.set(DATA_SHIELD_PROGRESS, shieldCap.getProgress());
                 }
             }
         } else if (!level().isClientSide() && isAlive() && getBossState() == STATE_COMBAT
                 && phaseShieldActive && StavesElementBridge.isAvailable()) {
-            boolean hasShield = StavesElementBridge.hasElementalShield(this);
-            float p = hasShield ? StavesElementBridge.getShieldProgress(this) : 0.0F;
-            if ((!hasShield || p <= 0.005F) && level() instanceof ServerLevel sl) {
-                StavesElementBridge.clearElementalShield(this);
+            if (shieldCap.syncFromStavesAndCheckBreak(this) && level() instanceof ServerLevel sl) {
                 onCorollaShieldBroken(sl);
             } else {
-                entityData.set(DATA_SHIELD_PROGRESS, p);
+                entityData.set(DATA_SHIELD_PROGRESS, shieldCap.getProgress());
             }
         }
         return hurt;
+    }
+
+    @Override
+    protected void tickDeath() {
+        ++this.deathTime;
+        if (this.deathTime >= ANIM_DURATIONS_TICKS[ANIM_DEATH] && !this.level().isClientSide() && !this.isRemoved()) {
+            this.remove(Entity.RemovalReason.KILLED);
+        }
     }
 
     @Override
@@ -524,7 +532,7 @@ public class CryoRegisvineEntity extends Monster {
         if (!level().isClientSide() && !customDeathHandled) {
             customDeathHandled = true;
             phaseShieldActive = false;
-            StavesElementBridge.clearElementalShield(this);
+            shieldCap.clear(this);
             transitionTo(STATE_DEATH, ANIM_DEATH);
             if (level() instanceof ServerLevel sl) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.7F, 0.52F);
@@ -594,7 +602,8 @@ public class CryoRegisvineEntity extends Monster {
         tickCryoInfusedOuterRing(sl);
 
         if (st == STATE_DEATH) {
-            if (stateTicks >= ANIM_DURATIONS_TICKS[ANIM_DEATH]) discard();
+            bossEvent.setVisible(false);
+            if (stateTicks >= ANIM_DURATIONS_TICKS[ANIM_DEATH] + 2) discard();
             return;
         }
 
@@ -668,15 +677,14 @@ public class CryoRegisvineEntity extends Monster {
         }
 
         if (StavesElementBridge.isAvailable()) {
-            boolean hasShield = StavesElementBridge.hasElementalShield(this);
-            float prog = hasShield ? StavesElementBridge.getShieldProgress(this) : 0.0F;
-            if (phaseShieldActive && (!hasShield || prog <= 0.005F)) {
-                StavesElementBridge.clearElementalShield(this);
-                onCorollaShieldBroken(sl);
-                return;
+            if (phaseShieldActive) {
+                if (shieldCap.syncFromStavesAndCheckBreak(this)) {
+                    onCorollaShieldBroken(sl);
+                    return;
+                }
+                entityData.set(DATA_SHIELD_PROGRESS, shieldCap.getProgress());
             }
-            entityData.set(DATA_SHIELD_PROGRESS, prog);
-        } else if (phaseShieldActive && fallbackShield <= 0.05F) {
+        } else if (phaseShieldActive && !shieldCap.isActive()) {
             fallbackShield = 0.0F;
             onCorollaShieldBroken(sl);
             return;
@@ -715,7 +723,7 @@ public class CryoRegisvineEntity extends Monster {
                 noPlayerTicks = 0;
                 setHealth(getMaxHealth());
                 phaseShieldActive = false;
-                StavesElementBridge.clearElementalShield(this);
+                shieldCap.clear(this);
                 fallbackShield = 0.0F;
                 entityData.set(DATA_SHIELD_PROGRESS, 0.0F);
                 clearTelegraph();

@@ -491,7 +491,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             enterSubduedState();
             return;
         }
-        if (getAnimState() != STATE_DEFEATED && getAnimState() != STATE_SUBDUED) {
+        if (getAnimState() != STATE_DEFEATED) {
             this.lastDeathCause = cause;
             setAnimState(STATE_DEFEATED);
             setElementalState(ELEMENTAL_NORMAL);
@@ -559,7 +559,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.2D, getZ(), 40, 2.0D, 0.8D, 2.0D, 0.08D);
             }
             if (deathTicks >= 76) {
-                spawnRewardAndAnchor(sl);
+                if (lastDeathCause == null || !lastDeathCause.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
+                    spawnRewardAndAnchor(sl);
+                }
                 bossEvent.removeAllPlayers();
                 setHealth(0.0F);
                 super.die(lastDeathCause != null ? lastDeathCause : damageSources().generic());

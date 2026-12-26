@@ -212,8 +212,9 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         }
         sm.hasLast = true;
 
+        float deathElapsed = Math.max(entity.deathTime, entity.getAnimTick()) + partialTicks;
         float deathDissolve = (entity.getBossState() == AnemoHypostasisEntity.STATE_DEATH || entity.deathTime > 0)
-                ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F)
+                ? BossDeathDissolveHelper.computeProgress(deathElapsed, 10.0F, 42.0F)
                 : 0.0F;
         if (deathDissolve > 0.0F) {
             BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x68F2C8);
