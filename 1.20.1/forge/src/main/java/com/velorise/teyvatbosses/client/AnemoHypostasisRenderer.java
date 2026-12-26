@@ -212,14 +212,28 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         }
         sm.hasLast = true;
 
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
+        float deathDissolve = (entity.getBossState() == AnemoHypostasisEntity.STATE_DEATH || entity.deathTime > 0)
+                ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x68F2C8);
+        }
+        int overlay = (deathDissolve > 0.08F)
+                ? OverlayTexture.NO_OVERLAY
+                : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
         // Pass 1: Solid dark-slate carved stone cubes + core
-        VertexConsumer baseVc = bufferSource.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        model.renderToBuffer(poseStack, baseVc, packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+        BossDeathDissolveHelper.renderModel(
+                model, TEXTURE, RenderType.entityCutoutNoCull(TEXTURE),
+                poseStack, bufferSource, packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F, deathDissolve
+        );
 
         // Pass 2: Full-bright glowing Anemo runes & luminous crystal core!
-        VertexConsumer emisVc = bufferSource.getBuffer(RenderType.eyes(EMISSIVE));
-        model.renderToBuffer(poseStack, emisVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        if (emScale > 0.01F) {
+            float sc = Mth.clamp(emScale, 0.0F, 1.0F);
+            VertexConsumer emisVc = bufferSource.getBuffer(RenderType.eyes(EMISSIVE));
+            model.renderToBuffer(poseStack, emisVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, sc, sc, sc, 1.0F);
+        }
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTicks, poseStack, bufferSource, packedLight);

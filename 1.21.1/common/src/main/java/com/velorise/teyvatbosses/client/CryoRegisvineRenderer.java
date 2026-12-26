@@ -276,12 +276,26 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             hideBone(model, "corolla_core");
         }
 
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
-        model.renderToBuffer(poseStack, vc, packedLight, overlay, 0xFFFFFFFF);
-        emissiveModel.copyPoseFrom(model);
-        VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
-        emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
+        float deathDissolve = (entity.getBossState() == CryoRegisvineEntity.STATE_DEATH)
+                ? BossDeathDissolveHelper.computeProgress(animTicksF, 18.0F, 51.0F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x8BE8FF);
+        }
+        int overlay = (deathDissolve > 0.08F)
+                ? OverlayTexture.NO_OVERLAY
+                : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
+        BossDeathDissolveHelper.renderModel(
+                model, TEXTURE, RenderType.entityCutout(TEXTURE),
+                poseStack, bufferSource, packedLight, overlay, 0xFFFFFFFF, deathDissolve
+        );
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        if (emScale > 0.01F) {
+            emissiveModel.copyPoseFrom(model);
+            VertexConsumer emVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
+            int emColor = BossDeathDissolveHelper.scaleAlpha(0xFFFFFFFF, emScale);
+            emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emColor);
+        }
 
         poseStack.popPose();
 

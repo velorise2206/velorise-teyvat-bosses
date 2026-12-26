@@ -209,7 +209,13 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             boolean subClipSwitch = animState == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE
                     && !targetClip.equals(sm.lastClip);
             if (sm.lastEpoch != animEpoch || sm.lastAnimState != animState || subClipSwitch) {
-                sm.clipStartTick = liveTick;
+                boolean alreadyProneCollapse = (animState == JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN
+                        || animState == JadeplumeTerrorshroomEntity.STATE_SUBDUED)
+                        && (sm.lastAnimState == JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING
+                        || sm.lastAnimState == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS);
+                // feather_spreading & rapid_pecks already end in the exact prone belly-flat pose (0.85s);
+                // jump directly into the panting loop instead of replaying the sprint trip-dive collapse.
+                sm.clipStartTick = alreadyProneCollapse ? (liveTick - 17.0F) : liveTick;
                 if ("furious_charge".equals(targetClip)) {
                     sm.chargeCycleSec = 0.0F;
                 }
@@ -263,7 +269,9 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         bodyModel.resetPose();
         BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("jadeplume_terrorshroom", targetClip);
         if (clip != null) {
-            boolean wrapYaw = (animState != JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE);
+            boolean wrapYaw = (animState != JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE
+                    && animState != JadeplumeTerrorshroomEntity.STATE_BARRAGE
+                    && animState != JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS);
             BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, evalSec, 1.0F, wrapYaw);
         }
 
@@ -314,25 +322,38 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         poseStack.scale(-BOSS_SCALE, -BOSS_SCALE, BOSS_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
+        float deathDissolve = (animState == JadeplumeTerrorshroomEntity.STATE_DEFEATED)
+                ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 40.0F, 75.0F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x78E858);
+        }
+        int overlay = (deathDissolve > 0.08F)
+                ? OverlayTexture.NO_OVERLAY
+                : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
         int el = entity.getElementalState();
         int bodyTint = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED) ? 0xFF7D6E5E : 0xFFFFFFFF;
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
-        bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, bodyTint);
+        BossDeathDissolveHelper.renderModel(
+                bodyModel, TEXTURE, RenderType.entityCutout(TEXTURE),
+                poseStack, buffer, packedLight, overlay, bodyTint, deathDissolve
+        );
 
         // State-reactive pulsing emissive glow (Normal gold-emerald, Activated neon-lime, Scorched fiery-amber)
-        float pulse = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED)
-                ? 0.85F + 0.15F * Mth.sin(clientSec * 9.0F)
-                : 0.65F + 0.22F * Mth.sin(clientSec * 3.5F);
-        int alpha = Mth.clamp((int) (pulse * 255.0F), 95, 255);
-        int rgb = switch (el) {
-            case JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED -> 0xD8FF88;
-            case JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED  -> 0xFF9844;
-            default -> 0xFFFFFF;
-        };
-        int emissiveColor = (alpha << 24) | rgb;
-        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
-        emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        if (emScale > 0.01F) {
+            float pulse = (el == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED)
+                    ? 0.85F + 0.15F * Mth.sin(clientSec * 9.0F)
+                    : 0.65F + 0.22F * Mth.sin(clientSec * 3.5F);
+            int alpha = Mth.clamp((int) (pulse * 255.0F * emScale), 0, 255);
+            int rgb = switch (el) {
+                case JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED -> 0xD8FF88;
+                case JadeplumeTerrorshroomEntity.ELEMENTAL_SCORCHED  -> 0xFF9844;
+                default -> 0xFFFFFF;
+            };
+            int emissiveColor = (alpha << 24) | rgb;
+            VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
+            emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
+        }
         poseStack.popPose();
 
         renderTelegraphsAndCombatVfx(entity, bodyYaw, partialTicks, poseStack, buffer);
@@ -398,11 +419,11 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             float physWeight = switch (animState) {
                 case JadeplumeTerrorshroomEntity.STATE_DEFEATED -> 0.0F;
                 case JadeplumeTerrorshroomEntity.STATE_EXHAUSTED_STUN,
-                     JadeplumeTerrorshroomEntity.STATE_SUBDUED -> 0.35F;
-                case JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING -> 0.25F;
+                     JadeplumeTerrorshroomEntity.STATE_SUBDUED -> 0.15F;
+                case JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING -> 0.18F;
                 case JadeplumeTerrorshroomEntity.STATE_IDLE,
-                     JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE -> 0.85F;
-                default -> 0.30F;
+                     JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE -> 0.35F;
+                default -> 0.15F;
             };
             JadeplumeTailPhysics.apply(
                     bodyModel, sm.tailPhysics, dt, clientSec,

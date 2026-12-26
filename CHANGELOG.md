@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Boss Death Dissolve VFX**: Added a 3-stage obsidian-char and noise-erosion ash disintegration effect with rising dark ash, elemental motes, and subtle dissipation audio across all 9 bosses (**Jadeplume Terrorshroom**, **Goldflame Qucusaur Tyrant**, **Primo Geovishap**, **Cryo Regisvine**, **Hydro Tulpa**, **Thunder Manifestation**, **Anemo Hypostasis**, **Ruin Guard**, and **Ruin Nautilus**).
+
+### Changed & Improved
+- **Jadeplume Terrorshroom**: Overhauled animations (forward-gait leg IK, cohesive lotus-fan tail choreography, Fury Pass 2 direct trip-collapse into Exhausted Stun, and smooth prone transitions), UV-exact painterly HD textures, tail spring physics, Scorched destructible Spore Pods, orbital Barrage spears, and doubled **Jadeplume Mount** barrage stamina cost.
+
+---
+
 ## [1.0.1-beta] - 2026-12-25
 
 Model, texture, VFX, and animation polish update plus critical **Forge 1.20.1** and client rendering crash fixes across **Minecraft 1.21.1 (Fabric & NeoForge)** and **Minecraft 1.20.1 (Forge 47.3.0)**.

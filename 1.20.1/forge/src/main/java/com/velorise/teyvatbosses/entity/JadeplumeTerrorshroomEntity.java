@@ -282,9 +282,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     public boolean isBrakingCharge() {
         if (getAnimState() != STATE_FURIOUS_CHARGE) return false;
         int t = getStateTicks();
-        boolean isFury = (getElementalState() == ELEMENTAL_ACTIVATED);
-        return (t > CHARGE_RUN1_END && t <= CHARGE_PASS1_END)
-                || (isFury && t > CHARGE_RUN2_END && t <= CHARGE_PASS2_END);
+        // Pass 1 turnaround and normal single-pass charge use charge_brake;
+        // Fury Pass 2 transitions directly from furious_charge sprint into exhausted_stun trip-collapse.
+        return (t > CHARGE_RUN1_END && t <= CHARGE_PASS1_END);
     }
 
     public String getActiveAnimationClip() {
@@ -1029,8 +1029,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         boolean chargingPass2 = (currentAttackIsFury && ticks > CHARGE_AIM2_END && ticks <= CHARGE_RUN2_END);
         boolean aiming = (ticks <= CHARGE_AIM1_END)
                 || (currentAttackIsFury && ticks > CHARGE_PASS1_END && ticks <= CHARGE_AIM2_END);
-        boolean braking = (ticks > CHARGE_RUN1_END && ticks <= CHARGE_PASS1_END)
-                || (currentAttackIsFury && ticks > CHARGE_RUN2_END && ticks <= CHARGE_PASS2_END);
+        boolean braking = (ticks > CHARGE_RUN1_END && ticks <= CHARGE_PASS1_END);
 
         if (aiming) {
             chargeStuckTicks = 0;
@@ -1136,7 +1135,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         } else if (braking) {
             Vec3 dm = getDeltaMovement();
             setDeltaMovement(dm.x * 0.45D, dm.y, dm.z * 0.45D);
-            if (ticks == CHARGE_RUN1_END + 1 || ticks == CHARGE_RUN2_END + 1) {
+            if (ticks == CHARGE_RUN1_END + 1) {
                 JadeplumeSfxHelper.playChargeSkidBrake(sl, getX(), getY(), getZ());
                 sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.35D, getZ(), 10, 0.9D, 0.25D, 0.9D, 0.06D);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.30D, getZ(), 6, 0.8D, 0.2D, 0.8D, 0.04D);
@@ -1146,7 +1145,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             }
         }
 
-        int endTick = currentAttackIsFury ? CHARGE_PASS2_END : CHARGE_PASS1_END;
+        int endTick = currentAttackIsFury ? CHARGE_RUN2_END : CHARGE_PASS1_END;
         if (ticks >= endTick) {
             chargeStuckTicks = 0;
             if (currentAttackIsFury) {

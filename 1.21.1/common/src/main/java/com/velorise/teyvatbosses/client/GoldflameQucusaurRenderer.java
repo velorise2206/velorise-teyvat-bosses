@@ -306,21 +306,34 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.scale(-modelScale, -modelScale, modelScale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutout(TEXTURE));
-        bodyModel.renderToBuffer(poseStack, bodyVc, packedLight, overlay, 0xFFFFFFFF);
+        float deathDissolve = (animState == GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE)
+                ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 16.0F, 47.0F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0xFF7B28);
+        }
+        int overlay = (deathDissolve > 0.08F)
+                ? OverlayTexture.NO_OVERLAY
+                : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
+        BossDeathDissolveHelper.renderModel(
+                bodyModel, TEXTURE, RenderType.entityCutout(TEXTURE),
+                poseStack, buffer, packedLight, overlay, 0xFFFFFFFF, deathDissolve
+        );
 
         // Pulsing molten-gold emissive layer (brightens during Golden Flame airborne form)
-        boolean airborneGolden = entity.isGoldenFlameActive() && entity.isAirborneState();
-        float pulse = entity.isDormant()
-                ? 0.28F + 0.10F * Mth.sin(clientSec * 1.6F)
-                : (airborneGolden
-                    ? 0.85F + 0.15F * Mth.sin(clientSec * 8.0F)
-                    : 0.65F + 0.20F * Mth.sin(clientSec * 3.5F));
-        int alpha = Mth.clamp((int) (pulse * 255.0F), 90, 255);
-        int emissiveColor = (alpha << 24) | 0x00FFFFFF;
-        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
-        emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        if (emScale > 0.01F) {
+            boolean airborneGolden = entity.isGoldenFlameActive() && entity.isAirborneState();
+            float pulse = entity.isDormant()
+                    ? 0.28F + 0.10F * Mth.sin(clientSec * 1.6F)
+                    : (airborneGolden
+                        ? 0.85F + 0.15F * Mth.sin(clientSec * 8.0F)
+                        : 0.65F + 0.20F * Mth.sin(clientSec * 3.5F));
+            int alpha = Mth.clamp((int) (pulse * 255.0F * emScale), 0, 255);
+            int emissiveColor = (alpha << 24) | 0x00FFFFFF;
+            VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
+            emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
+        }
         poseStack.popPose();
 
         // Rich 3D Combat VFX (Wing Slash Crescents, Breath Torrent, Molten Drill Vortex, Shockwave Rings, Blazing Dive Cone, Golden Halo)

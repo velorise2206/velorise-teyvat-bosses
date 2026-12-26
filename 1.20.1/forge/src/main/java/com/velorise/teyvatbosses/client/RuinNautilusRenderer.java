@@ -157,21 +157,33 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
             setVis("torpedo_tip_" + i, (firedMask & (1 << i)) == 0);
         }
 
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
-        VertexConsumer baseVc = buffers.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        model.renderToBuffer(poseStack, baseVc, packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F);
+        float deathDissolve = (st == RuinNautilusEntity.STATE_DEATH)
+                ? BossDeathDissolveHelper.computeProgress(entity.getAnimTick() + partialTicks, 34.0F, 69.0F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x62E6D0);
+        }
+        int overlay = (deathDissolve > 0.08F)
+                ? OverlayTexture.NO_OVERLAY
+                : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
+        BossDeathDissolveHelper.renderModel(
+                model, TEXTURE, RenderType.entityCutoutNoCull(TEXTURE),
+                poseStack, buffers, packedLight, overlay, 1.0F, 1.0F, 1.0F, 1.0F, deathDissolve
+        );
 
-        if (st != RuinNautilusEntity.STATE_DORMANT) {
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        if (st != RuinNautilusEntity.STATE_DORMANT && emScale > 0.01F) {
+            float sc = Mth.clamp(emScale, 0.0F, 1.0F);
             poseStack.pushPose();
             poseStack.scale(1.003F, 1.003F, 1.003F);
             VertexConsumer emVc = buffers.getBuffer(RenderType.eyes(EMISSIVE));
-            model.renderToBuffer(poseStack, emVc, 0x00F000F0, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+            model.renderToBuffer(poseStack, emVc, 0x00F000F0, OverlayTexture.NO_OVERLAY, sc, sc, sc, 1.0F);
             poseStack.popPose();
         }
 
         // Translucent 4-face panoramic cockpit glass so the Drowned Captain & levers are clearly visible inside!
         ModelPart glassBone = model.getBone("sub_cockpit_glass");
-        if (glassBone != null && hullPitch != null) {
+        if (glassBone != null && hullPitch != null && deathDissolve < 0.34F) {
             poseStack.pushPose();
             ModelPart rootPart = model.getBone("root");
             if (rootPart != null) rootPart.translateAndRotate(poseStack);

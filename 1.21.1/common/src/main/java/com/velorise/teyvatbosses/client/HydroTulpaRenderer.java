@@ -322,22 +322,37 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         poseStack.scale(-renderScale, -renderScale, renderScale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
+        float deathDissolve = (animState == HydroTulpaEntity.STATE_DEFEATED)
+                ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 24.0F, 59.0F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0x55D6FF);
+        }
+        int overlay = (deathDissolve > 0.08F)
+                ? OverlayTexture.NO_OVERLAY
+                : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
         int bodyLight = LightTexture.pack(
                 Math.max(11, LightTexture.block(packedLight)),
                 Math.max(11, LightTexture.sky(packedLight))
         );
-        VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        bodyModel.renderToBuffer(poseStack, bodyVc, bodyLight, overlay, 0xFFFFFFFF);
+        BossDeathDissolveHelper.renderModel(
+                bodyModel, TEXTURE, RenderType.entityCutoutNoCull(TEXTURE),
+                poseStack, buffer, bodyLight, overlay, 0xFFFFFFFF, deathDissolve
+        );
 
         float pulse = entity.isEnhanced()
                 ? 0.88F + 0.12F * Mth.sin(clientSec * 8.0F)
                 : 0.78F + 0.14F * Mth.sin(clientSec * 3.5F);
-        int alpha = Mth.clamp((int) (pulse * 255.0F), 170, 255);
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        int alpha = Mth.clamp((int) (pulse * 255.0F * emScale), 0, 255);
         int rgb = entity.isEnhanced() ? 0xCCF9FF : 0x7CEBFF;
-        VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
-        emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (alpha << 24) | rgb);
-        renderRealBossWeapons(entity, animState, stateTicks, bodyYaw, sm.smoothSpearPitch, renderScale, poseStack, buffer, bodyLight, overlay, clientSec, alpha, rgb);
+        if (emScale > 0.01F) {
+            VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
+            emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (alpha << 24) | rgb);
+        }
+        if (deathDissolve < 0.34F) {
+            renderRealBossWeapons(entity, animState, stateTicks, bodyYaw, sm.smoothSpearPitch, renderScale, poseStack, buffer, bodyLight, overlay, clientSec, alpha, rgb);
+        }
         poseStack.popPose();
 
         // 3D Eye Glint Star telegraph before major strikes (Ruin Guard style)

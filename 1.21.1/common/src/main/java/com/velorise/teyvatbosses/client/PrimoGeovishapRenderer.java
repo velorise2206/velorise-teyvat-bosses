@@ -226,26 +226,39 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         poseStack.scale(-BOSS_SCALE, -BOSS_SCALE, BOSS_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
-        int overlay = entity.hurtTime > 0
+        float deathDissolve = (bossState == PrimoGeovishapEntity.STATE_DEATH)
+                ? BossDeathDissolveHelper.computeProgress(animTick + partialTicks, 34.0F, 71.0F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0xF2B838);
+        }
+        int overlay = (deathDissolve <= 0.08F && entity.hurtTime > 0)
                 ? OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(true))
                 : OverlayTexture.NO_OVERLAY;
-        model.renderToBuffer(poseStack, buf.getBuffer(RenderType.entityCutout(TEXTURE)), packedLight, overlay, 0xFFFFFFFF);
+        BossDeathDissolveHelper.renderModel(
+                model, TEXTURE, RenderType.entityCutout(TEXTURE),
+                poseStack, buf, packedLight, overlay, 0xFFFFFFFF, deathDissolve
+        );
         boolean sleeping = (bossState == PrimoGeovishapEntity.STATE_DORMANT);
 
-        boolean chargingUltimate = (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER
-                || animId == PrimoGeovishapEntity.ANIM_ELEMENTAL_BREATH
-                || animId == PrimoGeovishapEntity.ANIM_PRIMEVAL_SPRING
-                || animId == PrimoGeovishapEntity.ANIM_SCATTERED_ROCKS);
-        float glowPulse = sleeping
-                ? (0.22F + 0.05F * Mth.sin(clientSec * 1.4F))
-                : (chargingUltimate
-                    ? (0.76F + 0.14F * Mth.sin(clientSec * 14.0F))
-                    : (0.48F + 0.12F * Mth.sin(clientSec * 2.6F)));
-        int er = Mth.clamp((int) (rgb[0] * glowPulse), 0, 255);
-        int eg = Mth.clamp((int) (rgb[1] * glowPulse), 0, 255);
-        int eb = Mth.clamp((int) (rgb[2] * glowPulse), 0, 255);
-        int emColor = 0xFF000000 | (er << 16) | (eg << 8) | eb;
-        emissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.eyes(EMISSIVE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emColor);
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        if (emScale > 0.01F) {
+            boolean chargingUltimate = (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER
+                    || animId == PrimoGeovishapEntity.ANIM_ELEMENTAL_BREATH
+                    || animId == PrimoGeovishapEntity.ANIM_PRIMEVAL_SPRING
+                    || animId == PrimoGeovishapEntity.ANIM_SCATTERED_ROCKS);
+            float glowPulse = sleeping
+                    ? (0.22F + 0.05F * Mth.sin(clientSec * 1.4F))
+                    : (chargingUltimate
+                        ? (0.76F + 0.14F * Mth.sin(clientSec * 14.0F))
+                        : (0.48F + 0.12F * Mth.sin(clientSec * 2.6F)));
+            glowPulse *= emScale;
+            int er = Mth.clamp((int) (rgb[0] * glowPulse), 0, 255);
+            int eg = Mth.clamp((int) (rgb[1] * glowPulse), 0, 255);
+            int eb = Mth.clamp((int) (rgb[2] * glowPulse), 0, 255);
+            int emColor = 0xFF000000 | (er << 16) | (eg << 8) | eb;
+            emissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.eyes(EMISSIVE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emColor);
+        }
         poseStack.popPose();
 
         // =====================================================================

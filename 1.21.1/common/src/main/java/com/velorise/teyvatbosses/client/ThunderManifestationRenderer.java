@@ -251,21 +251,34 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             poseStack.scale(-finalScale, -finalScale, finalScale);
             poseStack.translate(0.0D, -1.501D, 0.0D);
 
-            int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
+            float deathDissolve = (animState == ThunderManifestationEntity.STATE_DEATH_COLLAPSE)
+                    ? BossDeathDissolveHelper.computeProgress(bst.clipTimeSec * 20.0F, 10.0F, 39.0F)
+                    : 0.0F;
+            if (deathDissolve > 0.0F) {
+                BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0xB86BFF);
+            }
+            int overlay = (deathDissolve > 0.08F)
+                    ? OverlayTexture.NO_OVERLAY
+                    : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
             int bodyLight = LightTexture.pack(
                     Math.max(12, LightTexture.block(packedLight)),
                     Math.max(12, LightTexture.sky(packedLight))
             );
-            VertexConsumer bodyVc = buffer.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-            bodyModel.renderToBuffer(poseStack, bodyVc, bodyLight, overlay, 0xFFFFFFFF);
+            BossDeathDissolveHelper.renderModel(
+                    bodyModel, TEXTURE, RenderType.entityCutoutNoCull(TEXTURE),
+                    poseStack, buffer, bodyLight, overlay, 0xFFFFFFFF, deathDissolve
+            );
 
-            float pulse = entity.isEnraged()
-                    ? 0.88F + 0.12F * Mth.sin(clientSec * 9.0F)
-                    : 0.80F + 0.14F * Mth.sin(clientSec * 4.0F);
-            int alpha = Mth.clamp((int) (pulse * 255.0F), 175, 255);
-            int rgb = entity.isEnraged() ? 0xF5B5FF : 0xEAD0FF;
-            VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
-            emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (alpha << 24) | rgb);
+            float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+            if (emScale > 0.01F) {
+                float pulse = entity.isEnraged()
+                        ? 0.88F + 0.12F * Mth.sin(clientSec * 9.0F)
+                        : 0.80F + 0.14F * Mth.sin(clientSec * 4.0F);
+                int alpha = Mth.clamp((int) (pulse * 255.0F * emScale), 0, 255);
+                int rgb = entity.isEnraged() ? 0xF5B5FF : 0xEAD0FF;
+                VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
+                emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (alpha << 24) | rgb);
+            }
             poseStack.popPose();
         } else if (animState == ThunderManifestationEntity.STATE_DORMANT || animState == ThunderManifestationEntity.STATE_WAKE_UP) {
             // Double-layer nested Dormant Electro Dome + activation seal (Genshin 00:00)

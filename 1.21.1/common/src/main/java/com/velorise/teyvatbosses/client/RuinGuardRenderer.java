@@ -272,9 +272,19 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         }
         sm.hasLastPose = true;
 
-        int overlay = OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
-        model.renderToBuffer(poseStack, vc, packedLight, overlay, 0xFFFFFFFF);
+        float deathDissolve = (entity.getBossState() == RuinGuardEntity.STATE_DEATH || entity.deathTime > 0)
+                ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 24.0F, 57.0F)
+                : 0.0F;
+        if (deathDissolve > 0.0F) {
+            BossDeathDissolveHelper.tickClientParticles(entity, deathDissolve, 0xFFB648);
+        }
+        int overlay = (deathDissolve > 0.08F)
+                ? OverlayTexture.NO_OVERLAY
+                : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0 || entity.deathTime > 0));
+        BossDeathDissolveHelper.renderModel(
+                model, TEXTURE, RenderType.entityCutoutNoCull(TEXTURE),
+                poseStack, bufferSource, packedLight, overlay, 0xFFFFFFFF, deathDissolve
+        );
 
         // Strict Weakpoint Light Telegraph: eye & back-core glow ONLY when isWeakpointHittable() is true!
         // Phase 1 = warm golden-amber; Phase 2 = fierce deep crimson-red.
@@ -307,10 +317,12 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
                 }
             }
         }
-        if (emissiveAlpha > 0.02F) {
-            int er = Mth.clamp((int) (255.0F * emissiveAlpha * tintR), 0, 255);
-            int eg = Mth.clamp((int) (255.0F * emissiveAlpha * tintG), 0, 255);
-            int eb = Mth.clamp((int) (255.0F * emissiveAlpha * tintB), 0, 255);
+        float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
+        if (emissiveAlpha > 0.02F && emScale > 0.01F) {
+            float scaledEm = emissiveAlpha * emScale;
+            int er = Mth.clamp((int) (255.0F * scaledEm * tintR), 0, 255);
+            int eg = Mth.clamp((int) (255.0F * scaledEm * tintG), 0, 255);
+            int eb = Mth.clamp((int) (255.0F * scaledEm * tintB), 0, 255);
             int emColor = (0xFF << 24) | (er << 16) | (eg << 8) | eb;
             VertexConsumer evc = bufferSource.getBuffer(RenderType.eyes(EMISSIVE));
             model.renderToBuffer(poseStack, evc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emColor);
