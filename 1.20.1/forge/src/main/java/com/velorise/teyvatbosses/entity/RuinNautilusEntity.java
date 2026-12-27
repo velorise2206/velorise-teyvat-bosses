@@ -330,7 +330,9 @@ public class RuinNautilusEntity extends Mob {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypes.DROWN) || source.is(DamageTypes.IN_WALL)
-                || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.FALL)) {
+                || source.is(DamageTypes.CRAMMING) || source.is(DamageTypes.FALL)
+                || BossDamageCap.isEnvironmentalFireHazard(source)) {
+            if (isOnFire()) clearFire();
             return false;
         }
         int st = getBossState();

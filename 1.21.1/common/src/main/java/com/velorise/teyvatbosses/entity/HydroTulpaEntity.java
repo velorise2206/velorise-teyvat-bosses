@@ -294,7 +294,11 @@ public class HydroTulpaEntity extends PathfinderMob {
             return false;
         }
         if (source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FALL)
-                || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)) return false;
+                || source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.CRAMMING)
+                || BossDamageCap.isEnvironmentalFireHazard(source)) {
+            if (isOnFire()) clearFire();
+            return false;
+        }
         LivingEntity attacker = resolveAttacker(source);
         if (!level().isClientSide() && attacker != null) {
             returnHelper.reset();
@@ -383,6 +387,9 @@ public class HydroTulpaEntity extends PathfinderMob {
         BossReturnHomeHelper.syncBossBarRange(sl, this, bossEvent, BossReturnHomeHelper.DEFAULT_BOSS_BAR_RANGE);
         if (this.isOnFire()) {
             this.clearFire();
+        }
+        if (getAnimState() != STATE_DEFEATED && tickCount % 12 == 0) {
+            BossDamageCap.quenchNearbyFireAndLava(sl, this, 3, 4, false);
         }
         if (arenaHome == null) {
             arenaHome = position();

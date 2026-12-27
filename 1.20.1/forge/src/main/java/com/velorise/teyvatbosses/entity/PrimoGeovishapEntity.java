@@ -419,6 +419,10 @@ public class PrimoGeovishapEntity extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypes.FALL)) return false;
+        if (BossDamageCap.isEnvironmentalFireHazard(source)) {
+            if (isOnFire()) clearFire();
+            return false;
+        }
         int st = getBossState();
         if (st == STATE_DEATH) return false;
         if (returnHelper.isHardReset()) return false;

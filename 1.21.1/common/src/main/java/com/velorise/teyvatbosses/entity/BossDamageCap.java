@@ -2,14 +2,22 @@ package com.velorise.teyvatbosses.entity;
 
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * 3-layer Boss Damage Cap (Range Cap + Soft Per-Hit Cap + 20-tick Rolling DPS Cap)
@@ -26,6 +34,62 @@ public final class BossDamageCap {
     private long lastRangeWarnTick = Long.MIN_VALUE;
 
     /**
+     * Returns {@code true} only for passive environmental fire/lava hazards with no attacker entity
+     * so bosses cannot be cheesed with lava buckets/flint/magma blocks while preserving 100% Pyro
+     * combat interactions (Velorise's Staves, Elemental Reactions, Fire Aspect, Flame bows, Fireballs).
+     */
+    public static boolean isEnvironmentalFireHazard(DamageSource source) {
+        if (source == null || source.getEntity() != null) return false;
+        return source.is(DamageTypes.LAVA)
+                || source.is(DamageTypes.IN_FIRE)
+                || source.is(DamageTypes.ON_FIRE)
+                || source.is(DamageTypes.HOT_FLOOR)
+                || source.is(DamageTypes.CAMPFIRE);
+    }
+
+    /**
+     * Solidifies nearby lava (source -> Obsidian, flowing -> Cobblestone) and extinguishes fire
+     * and lit campfires around elemental bosses (Cryo Regisvine, Hydro Tulpa).
+     */
+    public static void quenchNearbyFireAndLava(ServerLevel sl, LivingEntity boss, int radiusXZ, int heightUp, boolean cryoStyle) {
+        if (boss.isOnFire()) {
+            boss.clearFire();
+        }
+        int cx = Mth.floor(boss.getX());
+        int cy = Mth.floor(boss.getY());
+        int cz = Mth.floor(boss.getZ());
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        boolean quenched = false;
+        for (int dx = -radiusXZ; dx <= radiusXZ; dx++) {
+            for (int dz = -radiusXZ; dz <= radiusXZ; dz++) {
+                for (int dy = -1; dy <= heightUp; dy++) {
+                    pos.set(cx + dx, cy + dy, cz + dz);
+                    BlockState state = sl.getBlockState(pos);
+                    if (state.is(Blocks.LAVA)) {
+                        boolean isSource = state.getFluidState().isSource();
+                        sl.setBlock(pos, (isSource ? Blocks.OBSIDIAN : Blocks.COBBLESTONE).defaultBlockState(), 3);
+                        sl.sendParticles(ParticleTypes.CLOUD, pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 3, 0.25D, 0.15D, 0.25D, 0.03D);
+                        sl.sendParticles(cryoStyle ? ParticleTypes.SNOWFLAKE : ParticleTypes.SPLASH,
+                                pos.getX() + 0.5D, pos.getY() + 1.0D, pos.getZ() + 0.5D, 4, 0.3D, 0.2D, 0.3D, 0.04D);
+                        quenched = true;
+                    } else if (state.is(Blocks.FIRE) || state.is(Blocks.SOUL_FIRE)) {
+                        sl.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+                        quenched = true;
+                    } else if ((state.is(Blocks.CAMPFIRE) || state.is(Blocks.SOUL_CAMPFIRE))
+                            && state.hasProperty(CampfireBlock.LIT) && state.getValue(CampfireBlock.LIT)) {
+                        sl.setBlock(pos, state.setValue(CampfireBlock.LIT, false), 3);
+                        quenched = true;
+                    }
+                }
+            }
+        }
+        if (quenched) {
+            sl.playSound(null, boss.getX(), boss.getY() + 1.0D, boss.getZ(),
+                    SoundEvents.LAVA_EXTINGUISH, SoundSource.HOSTILE, 0.9F, cryoStyle ? 1.25F : 1.0F);
+        }
+    }
+
+    /**
      * Applies Range Cap, Soft Per-Hit Cap, 1-second Rolling DPS Cap, and strict shared non-player mob-army cap.
      *
      * @param boss          the boss entity receiving damage
@@ -38,6 +102,10 @@ public final class BossDamageCap {
         if (rawAmount <= 0.0F) return 0.0F;
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             return rawAmount; // Never block /kill or void
+        }
+        if (isEnvironmentalFireHazard(source)) {
+            if (boss.isOnFire()) boss.clearFire();
+            return 0.0F;
         }
 
         TeyvatBossesConfig cfg = TeyvatBossesConfig.get();

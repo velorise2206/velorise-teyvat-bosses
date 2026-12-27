@@ -386,6 +386,7 @@ public class CryoRegisvineEntity extends Monster {
     }
 
     private boolean isVanillaFireHit(DamageSource source) {
+        if (BossDamageCap.isEnvironmentalFireHazard(source)) return false;
         if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) return true;
         if (source.getDirectEntity() != null && source.getDirectEntity().isOnFire()) return true;
         if (source.getEntity() instanceof LivingEntity le) {
@@ -403,7 +404,7 @@ public class CryoRegisvineEntity extends Monster {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        if (source.is(DamageTypes.FALL) || source.is(DamageTypes.ON_FIRE)) {
+        if (source.is(DamageTypes.FALL) || BossDamageCap.isEnvironmentalFireHazard(source)) {
             if (isOnFire()) clearFire();
             return false;
         }
@@ -601,6 +602,9 @@ public class CryoRegisvineEntity extends Monster {
             bossEvent.setVisible(false);
             if (stateTicks >= ANIM_DURATIONS_TICKS[ANIM_DEATH] + 2) discard();
             return;
+        }
+        if (tickCount % 10 == 0) {
+            BossDamageCap.quenchNearbyFireAndLava(sl, this, 4, 4, true);
         }
 
         LivingEntity nearest = findActiveTarget(sl, 34.0D);

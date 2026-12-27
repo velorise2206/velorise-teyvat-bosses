@@ -298,6 +298,10 @@ public class AnemoHypostasisEntity extends Monster {
     @Override
     public boolean hurt(DamageSource source, float amount) {
         if (source.is(DamageTypes.FALL)) return false;
+        if (BossDamageCap.isEnvironmentalFireHazard(source)) {
+            if (isOnFire()) clearFire();
+            return false;
+        }
         int st = getBossState();
         if (st == STATE_DEATH || st == STATE_AWAKEN || st == STATE_REVIVAL) {
             return false;
