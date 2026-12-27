@@ -73,6 +73,12 @@ public class BossRespawnAnchorEntity extends Entity {
     public boolean isPickable() { return true; }
 
     @Override
+    public boolean fireImmune() { return true; }
+
+    @Override
+    public boolean displayFireAnimation() { return false; }
+
+    @Override
     public boolean hurt(DamageSource source, float amount) {
         if (!level().isClientSide() && source.getEntity() instanceof Player p && p.isCreative()) {
             discard();
@@ -90,6 +96,9 @@ public class BossRespawnAnchorEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
+        if (isOnFire()) {
+            clearFire();
+        }
         if (level().isClientSide()) {
             if (tickCount % 4 == 0) {
                 var p = switch (getBossKind()) {

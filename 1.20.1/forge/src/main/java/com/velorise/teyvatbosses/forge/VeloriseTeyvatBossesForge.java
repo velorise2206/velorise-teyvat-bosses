@@ -170,39 +170,39 @@ public class VeloriseTeyvatBossesForge {
                     .sized(5.1F, 9.3F).clientTrackingRange(12).build("cryo_regisvine"));
     public static final RegistryObject<EntityType<CryoIcicleProjectile>> CRYO_ICICLE =
             ENTITIES.register("cryo_icicle", () -> EntityType.Builder.<CryoIcicleProjectile>of(CryoIcicleProjectile::new, MobCategory.MISC)
-                    .sized(0.55F, 0.55F).clientTrackingRange(10).updateInterval(2).build("cryo_icicle"));
+                    .sized(0.55F, 0.55F).fireImmune().clientTrackingRange(10).updateInterval(2).build("cryo_icicle"));
     public static final RegistryObject<EntityType<CryoIceSpikeEntity>> CRYO_ICE_SPIKE =
             ENTITIES.register("cryo_ice_spike", () -> EntityType.Builder.<CryoIceSpikeEntity>of(CryoIceSpikeEntity::new, MobCategory.MISC)
-                    .sized(1.6F, 3.6F).clientTrackingRange(10).updateInterval(2).build("cryo_ice_spike"));
+                    .sized(1.6F, 3.6F).fireImmune().clientTrackingRange(10).updateInterval(2).build("cryo_ice_spike"));
     public static final RegistryObject<EntityType<BossRespawnAnchorEntity>> BOSS_RESPAWN_ANCHOR =
             ENTITIES.register("boss_respawn_anchor", () -> EntityType.Builder.<BossRespawnAnchorEntity>of(BossRespawnAnchorEntity::new, MobCategory.MISC)
-                    .sized(1.4F, 2.2F).clientTrackingRange(10).updateInterval(10).build("boss_respawn_anchor"));
+                    .sized(1.4F, 2.2F).fireImmune().clientTrackingRange(10).updateInterval(10).build("boss_respawn_anchor"));
 
     public static final RegistryObject<EntityType<AnemoHypostasisEntity>> ANEMO_HYPOSTASIS =
             ENTITIES.register("anemo_hypostasis", () -> EntityType.Builder.of(AnemoHypostasisEntity::new, MobCategory.MONSTER)
                     .sized(3.9F, 4.8F).clientTrackingRange(14).build("anemo_hypostasis"));
     public static final RegistryObject<EntityType<AnemoWindOrbEntity>> ANEMO_WIND_ORB =
             ENTITIES.register("anemo_wind_orb", () -> EntityType.Builder.<AnemoWindOrbEntity>of(AnemoWindOrbEntity::new, MobCategory.MISC)
-                    .sized(1.2F, 1.2F).clientTrackingRange(12).updateInterval(2).build("anemo_wind_orb"));
+                    .sized(1.2F, 1.2F).fireImmune().clientTrackingRange(12).updateInterval(2).build("anemo_wind_orb"));
     public static final RegistryObject<EntityType<AnemoTornadoEntity>> ANEMO_TORNADO =
             ENTITIES.register("anemo_tornado", () -> EntityType.Builder.<AnemoTornadoEntity>of(AnemoTornadoEntity::new, MobCategory.MISC)
-                    .sized(2.4F, 6.0F).clientTrackingRange(14).updateInterval(2).build("anemo_tornado"));
+                    .sized(2.4F, 6.0F).fireImmune().clientTrackingRange(14).updateInterval(2).build("anemo_tornado"));
     public static final RegistryObject<EntityType<AnemoMissileProjectile>> ANEMO_MISSILE =
             ENTITIES.register("anemo_missile", () -> EntityType.Builder.<AnemoMissileProjectile>of(AnemoMissileProjectile::new, MobCategory.MISC)
-                    .sized(0.9F, 0.9F).clientTrackingRange(12).updateInterval(2).build("anemo_missile"));
+                    .sized(0.9F, 0.9F).fireImmune().clientTrackingRange(12).updateInterval(2).build("anemo_missile"));
     public static final RegistryObject<EntityType<WindCurrentEntity>> WIND_CURRENT =
             ENTITIES.register("wind_current", () -> EntityType.Builder.<WindCurrentEntity>of(WindCurrentEntity::new, MobCategory.MISC)
-                    .sized(4.5F, 9.5F).clientTrackingRange(14).updateInterval(4).build("wind_current"));
+                    .sized(4.5F, 9.5F).fireImmune().clientTrackingRange(14).updateInterval(4).build("wind_current"));
     public static final RegistryObject<EntityType<TrounceBlossomEntity>> TROUNCE_BLOSSOM =
             ENTITIES.register("trounce_blossom", () -> EntityType.Builder.<TrounceBlossomEntity>of(TrounceBlossomEntity::new, MobCategory.MISC)
-                    .sized(1.5F, 2.2F).clientTrackingRange(12).updateInterval(4).build("trounce_blossom"));
+                    .sized(1.5F, 2.2F).fireImmune().clientTrackingRange(12).updateInterval(4).build("trounce_blossom"));
 
     public static final RegistryObject<EntityType<RuinGuardEntity>> RUIN_GUARD =
             ENTITIES.register("ruin_guard", () -> EntityType.Builder.of(RuinGuardEntity::new, MobCategory.MONSTER)
                     .sized(4.88F, 8.1F).clientTrackingRange(16).build("ruin_guard"));
     public static final RegistryObject<EntityType<RuinMissileProjectile>> RUIN_MISSILE =
             ENTITIES.register("ruin_missile", () -> EntityType.Builder.<RuinMissileProjectile>of(RuinMissileProjectile::new, MobCategory.MISC)
-                    .sized(0.75F, 0.75F).clientTrackingRange(12).updateInterval(2).build("ruin_missile"));
+                    .sized(0.75F, 0.75F).fireImmune().clientTrackingRange(12).updateInterval(2).build("ruin_missile"));
     public static final RegistryObject<EntityType<RuinMechEntity>> RUIN_MECH =
             ENTITIES.register("ruin_mech", () -> EntityType.Builder.of(RuinMechEntity::new, MobCategory.MISC)
                     .sized(3.6F, 6.0F).clientTrackingRange(16).build("ruin_mech"));
@@ -214,7 +214,7 @@ public class VeloriseTeyvatBossesForge {
                     .sized(4.6F, 3.8F).clientTrackingRange(16).build("ruin_nautilus"));
     public static final RegistryObject<EntityType<RuinTorpedoProjectile>> RUIN_TORPEDO =
             ENTITIES.register("ruin_torpedo", () -> EntityType.Builder.<RuinTorpedoProjectile>of(RuinTorpedoProjectile::new, MobCategory.MISC)
-                    .sized(0.7F, 0.7F).clientTrackingRange(12).updateInterval(2).build("ruin_torpedo"));
+                    .sized(0.7F, 0.7F).fireImmune().clientTrackingRange(12).updateInterval(2).build("ruin_torpedo"));
     public static final RegistryObject<EntityType<RuinSubmersibleEntity>> RUIN_SUBMERSIBLE =
             ENTITIES.register("ruin_submersible", () -> EntityType.Builder.of(RuinSubmersibleEntity::new, MobCategory.MISC)
                     .sized(3.4F, 2.6F).clientTrackingRange(14).build("ruin_submersible"));
@@ -229,7 +229,7 @@ public class VeloriseTeyvatBossesForge {
                     .sized(2.4F, 2.1F).clientTrackingRange(14).build("geo_driller"));
     public static final RegistryObject<EntityType<PrimoInfusedStoneEntity>> PRIMO_INFUSED_STONE =
             ENTITIES.register("primo_infused_stone", () -> EntityType.Builder.<PrimoInfusedStoneEntity>of(PrimoInfusedStoneEntity::new, MobCategory.MISC)
-                    .sized(1.3F, 2.2F).clientTrackingRange(14).updateInterval(2).build("primo_infused_stone"));
+                    .sized(1.3F, 2.2F).fireImmune().clientTrackingRange(14).updateInterval(2).build("primo_infused_stone"));
     public static final RegistryObject<EntityType<GoldflameQucusaurEntity>> GOLDFLAME_QUCUSAUR =
             ENTITIES.register("goldflame_qucusaur", () -> EntityType.Builder.of(GoldflameQucusaurEntity::new, MobCategory.MONSTER)
                     .sized(4.90F, 5.82F).fireImmune().clientTrackingRange(16).build("goldflame_qucusaur"));
@@ -247,7 +247,7 @@ public class VeloriseTeyvatBossesForge {
                     .sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_terrorshroom"));
     public static final RegistryObject<EntityType<JadeplumeSporeProjectileEntity>> JADEPLUME_SPORE =
             ENTITIES.register("jadeplume_spore", () -> EntityType.Builder.<JadeplumeSporeProjectileEntity>of(JadeplumeSporeProjectileEntity::new, MobCategory.MISC)
-                    .sized(0.75F, 0.75F).clientTrackingRange(12).build("jadeplume_spore"));
+                    .sized(0.75F, 0.75F).fireImmune().clientTrackingRange(12).build("jadeplume_spore"));
     public static final RegistryObject<EntityType<JadeplumeMountEntity>> JADEPLUME_MOUNT =
             ENTITIES.register("jadeplume_mount", () -> EntityType.Builder.of(JadeplumeMountEntity::new, MobCategory.CREATURE)
                     .sized(3.6F, 5.1F).clientTrackingRange(16).build("jadeplume_mount"));
@@ -256,16 +256,16 @@ public class VeloriseTeyvatBossesForge {
                     .sized(5.2F, 8.4F).clientTrackingRange(16).build("thunder_manifestation"));
     public static final RegistryObject<EntityType<ThunderFeatherPlumeEntity>> THUNDER_FEATHER_PLUME =
             ENTITIES.register("thunder_feather_plume", () -> EntityType.Builder.<ThunderFeatherPlumeEntity>of(ThunderFeatherPlumeEntity::new, MobCategory.MISC)
-                    .sized(0.65F, 0.65F).clientTrackingRange(12).build("thunder_feather_plume"));
+                    .sized(0.65F, 0.65F).fireImmune().clientTrackingRange(12).build("thunder_feather_plume"));
     public static final RegistryObject<EntityType<ThunderStrikeProbeEntity>> THUNDER_STRIKE_PROBE =
             ENTITIES.register("thunder_strike_probe", () -> EntityType.Builder.<ThunderStrikeProbeEntity>of(ThunderStrikeProbeEntity::new, MobCategory.MISC)
-                    .sized(0.9F, 2.2F).clientTrackingRange(12).build("thunder_strike_probe"));
+                    .sized(0.9F, 2.2F).fireImmune().clientTrackingRange(12).build("thunder_strike_probe"));
     public static final RegistryObject<EntityType<ThunderCageEntity>> THUNDER_CAGE =
             ENTITIES.register("thunder_cage", () -> EntityType.Builder.<ThunderCageEntity>of(ThunderCageEntity::new, MobCategory.MISC)
-                    .sized(4.6F, 3.6F).clientTrackingRange(12).build("thunder_cage"));
+                    .sized(4.6F, 3.6F).fireImmune().clientTrackingRange(12).build("thunder_cage"));
     public static final RegistryObject<EntityType<ThunderWallEntity>> THUNDER_WALL =
             ENTITIES.register("thunder_wall", () -> EntityType.Builder.<ThunderWallEntity>of(ThunderWallEntity::new, MobCategory.MISC)
-                    .sized(4.4F, 3.8F).clientTrackingRange(12).build("thunder_wall"));
+                    .sized(4.4F, 3.8F).fireImmune().clientTrackingRange(12).build("thunder_wall"));
     public static final RegistryObject<EntityType<HydroTulpaEntity>> HYDRO_TULPA =
             ENTITIES.register("hydro_tulpa", () -> EntityType.Builder.of(HydroTulpaEntity::new, MobCategory.MONSTER)
                     .sized(5.6F, 8.8F).clientTrackingRange(16).build("hydro_tulpa"));
@@ -274,16 +274,16 @@ public class VeloriseTeyvatBossesForge {
                     .sized(1.1F, 1.45F).clientTrackingRange(12).build("half_tulpa"));
     public static final RegistryObject<EntityType<HydroSpearProjectileEntity>> HYDRO_SPEAR =
             ENTITIES.register("hydro_spear", () -> EntityType.Builder.<HydroSpearProjectileEntity>of(HydroSpearProjectileEntity::new, MobCategory.MISC)
-                    .sized(0.85F, 0.85F).clientTrackingRange(12).updateInterval(1).build("hydro_spear"));
+                    .sized(0.85F, 0.85F).fireImmune().clientTrackingRange(12).updateInterval(1).build("hydro_spear"));
     public static final RegistryObject<EntityType<HydroSkyLanceEntity>> HYDRO_SKY_LANCE =
             ENTITIES.register("hydro_sky_lance", () -> EntityType.Builder.<HydroSkyLanceEntity>of(HydroSkyLanceEntity::new, MobCategory.MISC)
-                    .sized(1.4F, 4.2F).clientTrackingRange(14).updateInterval(1).build("hydro_sky_lance"));
+                    .sized(1.4F, 4.2F).fireImmune().clientTrackingRange(14).updateInterval(1).build("hydro_sky_lance"));
     public static final RegistryObject<EntityType<HydroBubbleProjectileEntity>> HYDRO_BUBBLE =
             ENTITIES.register("hydro_bubble", () -> EntityType.Builder.<HydroBubbleProjectileEntity>of(HydroBubbleProjectileEntity::new, MobCategory.MISC)
-                    .sized(0.85F, 0.85F).clientTrackingRange(12).build("hydro_bubble"));
+                    .sized(0.85F, 0.85F).fireImmune().clientTrackingRange(12).build("hydro_bubble"));
     public static final RegistryObject<EntityType<PrimoGeovishapPartEntity>> PRIMO_GEOVISHAP_PART =
             ENTITIES.register("primo_geovishap_part", () -> EntityType.Builder.<PrimoGeovishapPartEntity>of(PrimoGeovishapPartEntity::new, MobCategory.MISC)
-                    .sized(3.84F, 3.52F).noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
+                    .sized(3.84F, 3.52F).fireImmune().noSave().noSummon().clientTrackingRange(16).updateInterval(1).build("primo_geovishap_part"));
 
     // 3D Miniature Boss Trophy Blocks & Utility Blocks
     public static final RegistryObject<BossTrophyBlock> CRYO_REGISVINE_TROPHY =

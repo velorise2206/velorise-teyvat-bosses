@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- **Boss Death Dissolve VFX**: Added a 3-stage obsidian-char and noise-erosion ash disintegration effect with rising dark ash, elemental motes, and subtle dissipation audio across all 9 bosses (**Jadeplume Terrorshroom**, **Goldflame Qucusaur Tyrant**, **Primo Geovishap**, **Cryo Regisvine**, **Hydro Tulpa**, **Thunder Manifestation**, **Anemo Hypostasis**, **Ruin Guard**, and **Ruin Nautilus**).
+- **Boss Death Dissolve VFX & SFX**: Added a 3-stage obsidian-char and noise-erosion ash disintegration effect with rising dark ash, elemental motes, and subtle dissipation audio across all 9 bosses (**Jadeplume Terrorshroom**, **Goldflame Qucusaur Tyrant**, **Primo Geovishap**, **Cryo Regisvine**, **Hydro Tulpa**, **Thunder Manifestation**, **Anemo Hypostasis**, **Ruin Guard**, and **Ruin Nautilus**).
 - **Boss Shield Break Cap**: Added a shared rolling-window shield-break cap (`enableShieldBreakCap`, `minShieldBreakSeconds = 5.0` in `velorise_teyvat_bosses.toml`) preventing rapid-tick elemental weapons from shredding **Cryo Regisvine** and **Goldflame Qucusaur Tyrant** shields instantaneously in both **Velorise's Staves** and vanilla modes.
 - **Environmental Lava & Fire Anti-Cheese**: All 9 bosses now ignore passive environmental lava, fire, magma, and campfire hazards while preserving full Pyro combat interactions (**Velorise's Staves**, elemental reactions, Fire Aspect, Flame bows, Fireballs); **Cryo Regisvine** and **Hydro Tulpa** solidify nearby lava into Obsidian/Cobblestone and extinguish fire/campfires.
 
@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - **Boss Death Dissolve Lifecycles**: Fixed missing/premature death timers on **Cryo Regisvine**, **Anemo Hypostasis**, **Goldflame Qucusaur Tyrant**, and subdued **Jadeplume Terrorshroom**, removed vanilla white death smoke from **Ruin Guard**, added explicit `dragonExplosionAlpha` batch flush before `entityDecal`, and added `deathTime` fallbacks across all 9 boss renderers.
 - **Mount Dash Hit Caps & Rider Saddle Sync**: Capped **Jadeplume Mount** Charge and **Goldflame Qucusaur Mount** Flame Dash to 1 hit per target per dash; welded the rider rigidly to **Jadeplume Mount**'s animated 3D saddle quaternion with corrected hip pivot, yaw cancellation, and 0-latency client banking.
+- **Non-Living Entity Fire Overlays**: Marked **Trounce Blossom**, **Boss Respawn Anchor**, and all non-living boss constructs/projectiles as fire-immune across all 3 loaders, and suppressed vanilla fire overlays (`displayFireAnimation() = false`, `clearFire()`) on blossoms and respawn anchors so they no longer appear burning in lava or fire.
 
 ---
 
