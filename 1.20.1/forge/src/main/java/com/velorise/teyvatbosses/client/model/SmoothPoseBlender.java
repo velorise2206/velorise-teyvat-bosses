@@ -3,8 +3,10 @@ package com.velorise.teyvatbosses.client.model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Random;
 import java.util.function.Function;
 
 /**
@@ -75,6 +77,75 @@ public final class SmoothPoseBlender {
         }
     }
 
+    /** Smoothed dual-threshold hysteresis helper preventing {@code idle <-> walk} flicker. */
+    public static final class SpeedHysteresis {
+        public float smoothSpeed = 0.0F;
+        public boolean moving = false;
+
+        public boolean update(float rawSpeed, float dt, float enterThreshold, float exitThreshold, float smoothRate) {
+            float safeDt = Mth.clamp(dt, 0.0F, 0.1F);
+            float alpha = 1.0F - (float) Math.exp(-safeDt * Math.max(1.0F, smoothRate));
+            smoothSpeed = Mth.lerp(alpha, smoothSpeed, Math.max(0.0F, rawSpeed));
+            if (moving) {
+                if (smoothSpeed < exitThreshold) moving = false;
+            } else {
+                if (smoothSpeed > enterThreshold) moving = true;
+            }
+            return moving;
+        }
+    }
+
+    /** Lightweight randomized idle-variation / ambient twitch envelope driver. */
+    public static final class IntermittentTrigger {
+        private final Random rng = new Random();
+        private final float minCooldownSec;
+        private final float maxCooldownSec;
+        private final float durationSec;
+        private final int variantCount;
+        private float cooldownRemaining;
+        private float activeElapsed = -1.0F;
+        private int variant = 0;
+
+        public IntermittentTrigger(float minCooldownSec, float maxCooldownSec, float durationSec, int variantCount) {
+            this.minCooldownSec = Math.max(0.5F, minCooldownSec);
+            this.maxCooldownSec = Math.max(this.minCooldownSec, maxCooldownSec);
+            this.durationSec = Math.max(0.15F, durationSec);
+            this.variantCount = Math.max(1, variantCount);
+            this.cooldownRemaining = nextCooldown();
+        }
+
+        private float nextCooldown() {
+            return minCooldownSec + rng.nextFloat() * (maxCooldownSec - minCooldownSec);
+        }
+
+        /** Advances timer and returns smooth {@code [0, 1]} bell-curve blend weight for the active variation. */
+        public float step(float dt, boolean allowTrigger) {
+            float safeDt = Mth.clamp(dt, 0.0F, 0.1F);
+            if (activeElapsed >= 0.0F) {
+                activeElapsed += safeDt;
+                if (activeElapsed >= durationSec) {
+                    activeElapsed = -1.0F;
+                    cooldownRemaining = nextCooldown();
+                    return 0.0F;
+                }
+                return Mth.sin(Mth.PI * (activeElapsed / durationSec));
+            }
+            if (!allowTrigger) {
+                return 0.0F;
+            }
+            cooldownRemaining -= safeDt;
+            if (cooldownRemaining <= 0.0F) {
+                activeElapsed = 0.0F;
+                variant = rng.nextInt(variantCount);
+            }
+            return 0.0F;
+        }
+
+        public int getVariant() {
+            return variant;
+        }
+    }
+
     private final Map<String, BonePose> lastRendered = new HashMap<>();
     private final Map<String, BonePose> snapshot = new HashMap<>();
     private boolean hasRenderedPose = false;
@@ -96,6 +167,11 @@ public final class SmoothPoseBlender {
 
     /** Captures the last displayed pose into the transition snapshot buffer. */
     public void captureSnapshot(String[] boneNames, Function<String, ModelPart> boneLookup) {
+        captureSnapshot(Arrays.asList(boneNames), boneLookup);
+    }
+
+    /** Captures the last displayed pose into the transition snapshot buffer. */
+    public void captureSnapshot(Iterable<String> boneNames, Function<String, ModelPart> boneLookup) {
         if (hasRenderedPose) {
             for (String name : boneNames) {
                 BonePose src = lastRendered.get(name);
@@ -128,6 +204,10 @@ public final class SmoothPoseBlender {
      * from the captured snapshot using C2 quintic easing and shortest-arc 3-axis rotation lerp.
      */
     public void blendFromSnapshot(String[] boneNames, Function<String, ModelPart> boneLookup, float rawProgress) {
+        blendFromSnapshot(Arrays.asList(boneNames), boneLookup, rawProgress);
+    }
+
+    public void blendFromSnapshot(Iterable<String> boneNames, Function<String, ModelPart> boneLookup, float rawProgress) {
         if (!hasSnapshot) return;
         if (rawProgress >= 0.999F) {
             hasSnapshot = false;
@@ -155,6 +235,11 @@ public final class SmoothPoseBlender {
 
     /** Records the final rendered pose (post-blend + post-secondary motion) for future snapshots. */
     public void recordRenderedPose(String[] boneNames, Function<String, ModelPart> boneLookup) {
+        recordRenderedPose(Arrays.asList(boneNames), boneLookup);
+    }
+
+    /** Records the final rendered pose (post-blend + post-secondary motion) for future snapshots. */
+    public void recordRenderedPose(Iterable<String> boneNames, Function<String, ModelPart> boneLookup) {
         for (String name : boneNames) {
             ModelPart part = boneLookup.apply(name);
             if (part != null) {

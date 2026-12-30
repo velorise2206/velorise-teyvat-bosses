@@ -4,7 +4,9 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
+import com.velorise.teyvatbosses.client.model.DynamicBoneChain;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurMountEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -15,6 +17,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import java.util.Map;
@@ -33,12 +37,36 @@ import java.util.WeakHashMap;
 public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucusaurMountEntity> {
     private static final float MOUNT_SCALE = 1.53F; // Matches GoldflameQucusaurRenderer boss scale (1.53F)
     private static final float BLEND_DURATION_SEC = 0.26F;
+    private static final float FLIGHT_BLEND_DURATION_SEC = 0.40F;
     private static final float BREATH_BLEND_DURATION_SEC = 0.45F;
 
+    private static final DynamicBoneChain.Config TAIL_CHAIN = new DynamicBoneChain.Config(
+            new String[]{"tail_1", "tail_2", "tail_3", "tail_4", "tail_5"},
+            7.5F, 0.80F,
+            -0.06F, -0.14F,
+            0.045F, 0.14F,
+            0.18F,
+            3.0F, 0.010F,
+            0.24F, 0.22F,
+            0.65F, 0.35F,
+            0.20F
+    );
+
+    private static final DynamicBoneChain.Config CREST_CHAIN = new DynamicBoneChain.Config(
+            new String[]{"crest_mid", "crest_tip"},
+            11.0F, 0.82F,
+            -0.03F, -0.05F,
+            0.025F, 0.06F,
+            0.06F,
+            3.6F, 0.006F,
+            0.11F, 0.09F,
+            0.45F, 0.35F,
+            0.10F
+    );
+
     private static final class BlendState {
-        String prevClip;
-        float prevTimeSec;
         String curClip;
+        String groundLocoClip = "idle_ground";
         float blendStartSec;
         float blendDurationSec = BLEND_DURATION_SEC;
         float lastClientSec;
@@ -49,12 +77,20 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         int lastActionTicks = 0;
         float actionTimeSec = 0.0F;
         float lastActionSec = 0.0F;
-        float lastBlend = 1.0F;
+        float lastRawBlend = 1.0F;
         int lastEvalTick = -1;
         float lastEvalPartial = -1.0F;
         float lastBodyYaw = 0.0F;
         float lastSmoothBank = 0.0F;
         float lastSmoothPitch = 0.0F;
+        float airLocoHoldSec = 0.0F;
+        boolean aimInitialized = false;
+        float smoothAimYawRad = 0.0F;
+        float smoothAimPitchRad = 0.0F;
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
+        final SmoothPoseBlender.SpeedHysteresis groundSpeed = new SmoothPoseBlender.SpeedHysteresis();
+        final DynamicBoneChain.State tailState = new DynamicBoneChain.State(TAIL_CHAIN.bones.length);
+        final DynamicBoneChain.State crestState = new DynamicBoneChain.State(CREST_CHAIN.bones.length);
     }
 
     private final Map<GoldflameQucusaurMountEntity, BlendState> blendStates = new WeakHashMap<>();
@@ -109,7 +145,9 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         float dt;
         float actionSec;
         float curAnimSec;
-        float blend;
+        float rawBlend;
+        float hSpeed = (float) Math.max(Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo), entity.getDeltaMovement().horizontalDistance());
+        float vSpeed = (float) (entity.getY() - entity.yo);
         if (!sameFrame) {
             st.lastEvalTick = entity.tickCount;
             st.lastEvalPartial = partialTicks;
@@ -126,83 +164,90 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             }
             st.lastActionTicks = serverActTicks;
             actionSec = st.actionTimeSec;
-            curAnimSec = usesActionClock ? actionSec : clientSec;
 
-            if ("walk".equals(targetClipName)) {
-                double hSpeed = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
-                float walkRate = Mth.clamp((float) (hSpeed * 8.2D), 0.55F, 1.85F);
+            // Apply ground idle <-> walk speed hysteresis to avoid clip flickering
+            String resolvedClip = targetClipName;
+            if ("idle_ground".equals(targetClipName) || "walk".equals(targetClipName)) {
+                boolean moving = st.groundSpeed.update(hSpeed, dt, 0.028F, 0.012F, 8.5F);
+                st.groundLocoClip = moving ? "walk" : "idle_ground";
+                resolvedClip = st.groundLocoClip;
+            } else {
+                st.groundSpeed.update(hSpeed, dt, 0.028F, 0.012F, 8.5F);
+            }
+
+            // Debounce fly_hover <-> fly_glide transitions while coasting/decelerating
+            boolean isAirLocoTarget = "fly_glide".equals(resolvedClip) || "fly_hover".equals(resolvedClip) || "low_altitude_hover".equals(resolvedClip);
+            boolean isAirLocoCur = "fly_glide".equals(st.curClip) || "fly_hover".equals(st.curClip) || "low_altitude_hover".equals(st.curClip);
+            if (isAirLocoTarget && isAirLocoCur) {
+                st.airLocoHoldSec += dt;
+                if (!resolvedClip.equals(st.curClip) && st.airLocoHoldSec < 0.32F) {
+                    resolvedClip = st.curClip;
+                }
+            } else {
+                st.airLocoHoldSec = 1.0F;
+            }
+
+            curAnimSec = usesActionClock ? actionSec : clientSec;
+            if ("walk".equals(resolvedClip)) {
+                float walkRate = Mth.clamp(st.groundSpeed.smoothSpeed * 5.2F, 0.55F, 1.18F);
                 st.walkAnimSec += dt * walkRate;
                 curAnimSec = st.walkAnimSec;
             }
-            if (!targetClipName.equals(st.curClip)) {
-                boolean breathTransition = "breath_sweep".equals(targetClipName) || "breath_sweep".equals(st.curClip)
-                        || "mount_breath_air".equals(targetClipName) || "mount_breath_air".equals(st.curClip);
-                st.prevClip = st.curClip;
-                st.prevTimeSec = st.lastAnimSec;
-                st.curClip = targetClipName;
+            if (!resolvedClip.equals(st.curClip)) {
+                st.airLocoHoldSec = 0.0F;
+                boolean breathTransition = "breath_sweep".equals(resolvedClip) || "breath_sweep".equals(st.curClip)
+                        || "mount_breath_air".equals(resolvedClip) || "mount_breath_air".equals(st.curClip);
+                boolean flightLocoTransition = isAirLocoTarget || isAirLocoCur
+                        || "mount_boost".equals(resolvedClip) || "mount_boost".equals(st.curClip);
+                st.poseBlender.captureSnapshot(GoldflameQucusaurModel.ALL_BONES, bodyModel::getBone);
+                st.curClip = resolvedClip;
                 st.blendStartSec = clientSec;
-                st.blendDurationSec = breathTransition ? BREATH_BLEND_DURATION_SEC : BLEND_DURATION_SEC;
-            } else if (st.prevClip != null) {
-                st.prevTimeSec += dt;
+                st.blendDurationSec = breathTransition ? BREATH_BLEND_DURATION_SEC
+                        : (flightLocoTransition ? FLIGHT_BLEND_DURATION_SEC : BLEND_DURATION_SEC);
             }
             st.lastAnimSec = curAnimSec;
             st.lastActionSec = actionSec;
 
-            float rawBlend = Mth.clamp((clientSec - st.blendStartSec) / Math.max(0.05F, st.blendDurationSec), 0.0F, 1.0F);
-            blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend); // smoothstep
-            st.lastBlend = blend;
+            rawBlend = Mth.clamp((clientSec - st.blendStartSec) / Math.max(0.05F, st.blendDurationSec), 0.0F, 1.0F);
+            st.lastRawBlend = rawBlend;
         } else {
             // Re-posing shared bodyModel/emissiveModel for this entity after another dragon rendered
             dt = 0.0F;
             actionSec = st.lastActionSec;
             curAnimSec = st.lastAnimSec;
-            blend = st.lastBlend;
+            rawBlend = st.lastRawBlend;
         }
 
         bodyModel.resetPose(true);
         BedrockAnimationLoader.Clip curClip = BedrockAnimationLoader.getClip("goldflame_qucusaur", st.curClip);
-        if (st.prevClip != null && blend < 0.999F) {
-            BedrockAnimationLoader.Clip prevClip = BedrockAnimationLoader.getClip("goldflame_qucusaur", st.prevClip);
-            if (prevClip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, prevClip, st.prevTimeSec, 1.0F - blend, false);
-            }
-            if (curClip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, curClip, curAnimSec, blend, false);
-            }
-        } else {
-            st.prevClip = null;
-            if (curClip != null) {
-                BedrockAnimationLoader.applyWeighted(bodyModel::getBone, curClip, curAnimSec, 1.0F, false);
-            }
+        if (curClip != null) {
+            BedrockAnimationLoader.applyWeighted(bodyModel::getBone, curClip, curAnimSec, 1.0F, false);
         }
+        if (st.poseBlender.hasSnapshot()) {
+            st.poseBlender.blendFromSnapshot(GoldflameQucusaurModel.ALL_BONES, bodyModel::getBone, rawBlend);
+        }
+        // Record pure clip-blended pose BEFORE procedural overlays/aim/springs so transitions never double-count them
+        st.poseBlender.recordRenderedPose(GoldflameQucusaurModel.ALL_BONES, bodyModel::getBone);
 
         float smoothBank = Mth.lerp(partialTicks, entity.getPrevBankRoll(), entity.getBankRoll());
         float smoothPitch = Mth.lerp(partialTicks, entity.getPrevFlightPitch(), entity.getFlightPitch());
 
-        // Organic aerodynamic wind-flutter ripple on wing feathers & tail tips while gliding
-        if (entity.isFlying()) {
+        // Organic aerodynamic wind-flutter ripple on wing feathers while gliding
+        if (entity.isFlying() && "fly_glide".equals(st.curClip)) {
             var wlf = bodyModel.getBone("wing_l_forearm");
             var wln = bodyModel.getBone("wing_l_fan");
             var wrf = bodyModel.getBone("wing_r_forearm");
             var wrn = bodyModel.getBone("wing_r_fan");
-            if ("fly_glide".equals(st.curClip)) {
-                float flutterL = (Mth.sin(clientSec * 10.5F) * 3.8F + Mth.sin(clientSec * 17.3F + 0.6F) * 1.6F) * Mth.DEG_TO_RAD;
-                float flutterR = (Mth.sin(clientSec * 10.5F + 0.45F) * 3.8F + Mth.sin(clientSec * 17.3F + 1.4F) * 1.6F) * Mth.DEG_TO_RAD;
-                float midL = Mth.sin(clientSec * 10.5F - 0.55F) * 1.6F * Mth.DEG_TO_RAD;
-                float midR = Mth.sin(clientSec * 10.5F - 0.10F) * 1.6F * Mth.DEG_TO_RAD;
-                float tipPitchL = Mth.cos(clientSec * 13.0F) * 2.2F * Mth.DEG_TO_RAD;
-                float tipPitchR = Mth.cos(clientSec * 13.0F + 0.7F) * 2.2F * Mth.DEG_TO_RAD;
-                if (wlf != null) wlf.zRot += midL;
-                if (wrf != null) wrf.zRot -= midR;
-                if (wln != null) { wln.zRot += flutterL; wln.xRot += tipPitchL; }
-                if (wrn != null) { wrn.zRot -= flutterR; wrn.xRot += tipPitchR; }
-                var t3 = bodyModel.getBone("tail_3");
-                var t4 = bodyModel.getBone("tail_4");
-                var t5 = bodyModel.getBone("tail_5");
-                if (t3 != null) t3.xRot += Mth.sin(clientSec * 9.0F) * 1.6F * Mth.DEG_TO_RAD;
-                if (t4 != null) t4.xRot += Mth.sin(clientSec * 9.0F - 0.65F) * 2.4F * Mth.DEG_TO_RAD;
-                if (t5 != null) t5.xRot += Mth.sin(clientSec * 9.0F - 1.30F) * 3.4F * Mth.DEG_TO_RAD;
-            }
+            float flutterL = (Mth.sin(clientSec * 10.5F) * 3.8F + Mth.sin(clientSec * 17.3F + 0.6F) * 1.6F) * Mth.DEG_TO_RAD;
+            float flutterR = (Mth.sin(clientSec * 10.5F + 0.45F) * 3.8F + Mth.sin(clientSec * 17.3F + 1.4F) * 1.6F) * Mth.DEG_TO_RAD;
+            float midL = Mth.sin(clientSec * 10.5F - 0.55F) * 1.6F * Mth.DEG_TO_RAD;
+            float midR = Mth.sin(clientSec * 10.5F - 0.10F) * 1.6F * Mth.DEG_TO_RAD;
+            float tipPitchL = Mth.cos(clientSec * 13.0F) * 2.2F * Mth.DEG_TO_RAD;
+            float tipPitchR = Mth.cos(clientSec * 13.0F + 0.7F) * 2.2F * Mth.DEG_TO_RAD;
+            if (wlf != null) wlf.zRot += midL;
+            if (wrf != null) wrf.zRot -= midR;
+            if (wln != null) { wln.zRot += flutterL; wln.xRot += tipPitchL; }
+            if (wrn != null) { wrn.zRot -= flutterR; wrn.xRot += tipPitchR; }
         }
 
         // Additive aerodynamic wing/tail bank flex (mount_bank_left / mount_bank_right)
@@ -230,12 +275,26 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         // so the beak aligns 1:1 with the volumetric flame torrent instead of drooping downward.
         LivingEntity ctrlRider = entity.getControllingPassenger();
         if (ctrlRider != null) {
-            float riderYaw = Mth.rotLerp(partialTicks, ctrlRider.yRotO, ctrlRider.getYRot());
-            float riderPitch = Mth.clamp(Mth.lerp(partialTicks, ctrlRider.xRotO, ctrlRider.getXRot()), -55.0F, 55.0F);
-            float relYaw = Mth.clamp(Mth.wrapDegrees(riderYaw - bodyYaw), -55.0F, 55.0F);
-            float pitchRad = riderPitch * Mth.DEG_TO_RAD;
-            float yawRad = relYaw * Mth.DEG_TO_RAD;
             boolean breathing = entity.isBreathing();
+            float riderYaw = Mth.rotLerp(partialTicks, ctrlRider.yRotO, ctrlRider.getYRot());
+            float pitchLimit = breathing ? 55.0F : 45.0F;
+            float yawLimit = breathing ? 55.0F : 48.0F;
+            float riderPitch = Mth.clamp(Mth.lerp(partialTicks, ctrlRider.xRotO, ctrlRider.getXRot()), -pitchLimit, pitchLimit);
+            float relYaw = Mth.clamp(Mth.wrapDegrees(riderYaw - bodyYaw), -yawLimit, yawLimit);
+            float targetPitchRad = riderPitch * Mth.DEG_TO_RAD;
+            float targetYawRad = relYaw * Mth.DEG_TO_RAD;
+            if (!st.aimInitialized) {
+                st.smoothAimYawRad = targetYawRad;
+                st.smoothAimPitchRad = targetPitchRad;
+                st.aimInitialized = true;
+            } else if (dt > 1.0E-5F) {
+                float aimRate = breathing ? 18.0F : 12.0F;
+                float aimAlpha = 1.0F - (float) Math.exp(-dt * aimRate);
+                st.smoothAimYawRad = Mth.lerp(aimAlpha, st.smoothAimYawRad, targetYawRad);
+                st.smoothAimPitchRad = Mth.lerp(aimAlpha, st.smoothAimPitchRad, targetPitchRad);
+            }
+            float pitchRad = st.smoothAimPitchRad;
+            float yawRad = st.smoothAimYawRad;
             float targetBreathAim = breathing ? 1.0F : 0.0F;
             float aimStep = Math.min(1.0F, dt / 0.16F);
             st.breathAimBlend = Mth.lerp(aimStep, st.breathAimBlend, targetBreathAim);
@@ -276,7 +335,21 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
                     jaw.xRot = Mth.lerp(smoothBreath, jaw.xRot, jawInit.xRot + 44.0F * Mth.DEG_TO_RAD);
                 }
             }
+        } else if (dt > 1.0E-5F) {
+            float decayAlpha = 1.0F - (float) Math.exp(-dt * 10.0F);
+            st.smoothAimYawRad = Mth.lerp(decayAlpha, st.smoothAimYawRad, 0.0F);
+            st.smoothAimPitchRad = Mth.lerp(decayAlpha, st.smoothAimPitchRad, 0.0F);
+            st.breathAimBlend = Mth.lerp(Math.min(1.0F, dt / 0.16F), st.breathAimBlend, 0.0F);
         }
+        // Reusable critically-damped secondary physics on tail & crest chains
+        float physWeight = (act == GoldflameQucusaurMountEntity.ACTION_DIVE || act == GoldflameQucusaurMountEntity.ACTION_DASH) ? 0.55F : 1.0F;
+        float crestVSpeed = entity.isFlying() ? vSpeed : 0.0F;
+        float tailVSpeed = entity.isFlying() ? vSpeed : Mth.clamp(vSpeed, -0.18F, 0.18F);
+        DynamicBoneChain.apply(bodyModel::getBone, TAIL_CHAIN, st.tailState, dt, clientSec,
+                bodyYaw, hSpeed, tailVSpeed, smoothBank, physWeight, entity.isFlying() || entity.isBreathing());
+        DynamicBoneChain.apply(bodyModel::getBone, CREST_CHAIN, st.crestState, dt, clientSec,
+                bodyYaw, hSpeed, crestVSpeed, smoothBank, physWeight, entity.isBreathing());
+
         emissiveModel.copyPoseFrom(bodyModel);
         syncRiderToAnimatedSaddle(entity, bodyModel, bodyYaw, smoothBank, smoothPitch);
 
@@ -406,7 +479,17 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
         Vector3f seatPos   = mat.transformPosition(new Vector3f(0.0F, -3.8F / 16.0F, 0.3F / 16.0F));
         Vector3f coSeatPos = mat.transformPosition(new Vector3f(0.0F, -2.0F / 16.0F, 22.8F / 16.0F));
         Vector3f seatUp    = mat.transformPosition(new Vector3f(0.0F, -19.8F / 16.0F, 0.3F / 16.0F));
-        Vector3f upDir = seatUp.sub(seatPos).normalize();
+        Vector3f seatBack  = mat.transformPosition(new Vector3f(0.0F, -3.8F / 16.0F, 16.3F / 16.0F));
+        Vector3f upDir   = seatUp.sub(seatPos).normalize();
+        Vector3f backDir = seatBack.sub(seatPos).normalize();
+        Vector3f xDir    = new Vector3f(upDir).cross(backDir);
+        if (xDir.lengthSquared() < 1.0E-5F) {
+            xDir.set(1.0F, 0.0F, 0.0F);
+        } else {
+            xDir.normalize();
+        }
+        backDir = new Vector3f(xDir).cross(upDir).normalize();
+        Quaternionf saddleRot = new Matrix3f(xDir, upDir, backDir).getNormalizedRotation(new Quaternionf());
 
         float pitchDeg = (float) Math.toDegrees(Math.atan2(upDir.z, Math.max(0.02F, upDir.y)));
         float rollDeg  = (float) Math.toDegrees(Math.atan2(-upDir.x, Math.max(0.02F, upDir.y)));
@@ -420,7 +503,8 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
                 Mth.clamp(coSeatPos.z, -12.0F, 12.0F),
                 Mth.clamp(pitchDeg, -75.0F, 75.0F),
                 Mth.clamp(rollDeg, -55.0F, 55.0F),
-                bodyYaw
+                bodyYaw,
+                saddleRot
         );
     }
 }

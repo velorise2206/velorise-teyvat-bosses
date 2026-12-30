@@ -49,6 +49,19 @@ public final class BedrockAnimationLoader implements ResourceManagerReloadListen
     public static final int INTERP_EASE_IN = 2;
     public static final int INTERP_EASE_OUT = 3;
     public static final int INTERP_EASE_IN_OUT = 4;
+    public static final int INTERP_STEP = 5;
+    public static final int INTERP_EASE_IN_BACK = 6;
+    public static final int INTERP_EASE_OUT_BACK = 7;
+    public static final int INTERP_EASE_IN_OUT_BACK = 8;
+    public static final int INTERP_EASE_IN_EXPO = 9;
+    public static final int INTERP_EASE_OUT_EXPO = 10;
+    public static final int INTERP_EASE_IN_OUT_EXPO = 11;
+    public static final int INTERP_EASE_OUT_ELASTIC = 12;
+    public static final int INTERP_EASE_IN_QUART = 13;
+    public static final int INTERP_EASE_OUT_QUART = 14;
+    public static final int INTERP_EASE_IN_OUT_QUART = 15;
+    public static final int INTERP_EASE_IN_CIRC = 16;
+    public static final int INTERP_EASE_OUT_CIRC = 17;
 
     private static final float DEG2RAD = (float) (Math.PI / 180.0D);
 
@@ -331,15 +344,57 @@ public final class BedrockAnimationLoader implements ResourceManagerReloadListen
             out[2] = evalCatmullHermite(tr.zs, tr.times, i, u, dt, loop);
             return;
         }
-        float e = switch (mode) {
-            case INTERP_EASE_IN -> u * u * u;
-            case INTERP_EASE_OUT -> 1.0F - (1.0F - u) * (1.0F - u) * (1.0F - u);
-            case INTERP_EASE_IN_OUT -> u * u * (3.0F - 2.0F * u);
-            default -> u;
-        };
+        float e = evalEasing(mode, u);
         out[0] = tr.xs[i] + (tr.xs[i + 1] - tr.xs[i]) * e;
         out[1] = tr.ys[i] + (tr.ys[i + 1] - tr.ys[i]) * e;
         out[2] = tr.zs[i] + (tr.zs[i + 1] - tr.zs[i]) * e;
+    }
+
+    /** Evaluates normalized easing curve for {@code u in [0, 1]} matching common animation toolkits. */
+    public static float evalEasing(int mode, float u) {
+        if (u <= 0.0F) return 0.0F;
+        if (u >= 1.0F) return 1.0F;
+        final float c1 = 1.70158F;
+        final float c2 = c1 * 1.525F;
+        final float c3 = c1 + 1.0F;
+        final float c4 = (float) ((2.0D * Math.PI) / 3.0D);
+        return switch (mode) {
+            case INTERP_STEP -> 0.0F;
+            case INTERP_EASE_IN -> u * u * u;
+            case INTERP_EASE_OUT -> {
+                float om = 1.0F - u;
+                yield 1.0F - om * om * om;
+            }
+            case INTERP_EASE_IN_OUT -> u * u * (3.0F - 2.0F * u);
+            case INTERP_EASE_IN_BACK -> c3 * u * u * u - c1 * u * u;
+            case INTERP_EASE_OUT_BACK -> {
+                float tm = u - 1.0F;
+                yield 1.0F + c3 * tm * tm * tm + c1 * tm * tm;
+            }
+            case INTERP_EASE_IN_OUT_BACK -> u < 0.5F
+                    ? ((float) Math.pow(2.0F * u, 2.0D) * ((c2 + 1.0F) * 2.0F * u - c2)) * 0.5F
+                    : ((float) Math.pow(2.0F * u - 2.0F, 2.0D) * ((c2 + 1.0F) * (u * 2.0F - 2.0F) + c2) + 2.0F) * 0.5F;
+            case INTERP_EASE_IN_EXPO -> (float) Math.pow(2.0D, 10.0F * u - 10.0F);
+            case INTERP_EASE_OUT_EXPO -> 1.0F - (float) Math.pow(2.0D, -10.0F * u);
+            case INTERP_EASE_IN_OUT_EXPO -> u < 0.5F
+                    ? (float) Math.pow(2.0D, 20.0F * u - 10.0F) * 0.5F
+                    : (2.0F - (float) Math.pow(2.0D, -20.0F * u + 10.0F)) * 0.5F;
+            case INTERP_EASE_OUT_ELASTIC -> (float) (Math.pow(2.0D, -10.0F * u) * Math.sin((u * 10.0F - 0.75F) * c4)) + 1.0F;
+            case INTERP_EASE_IN_QUART -> u * u * u * u;
+            case INTERP_EASE_OUT_QUART -> {
+                float om = 1.0F - u;
+                yield 1.0F - om * om * om * om;
+            }
+            case INTERP_EASE_IN_OUT_QUART -> u < 0.5F
+                    ? 8.0F * u * u * u * u
+                    : 1.0F - (float) Math.pow(-2.0F * u + 2.0F, 4.0D) * 0.5F;
+            case INTERP_EASE_IN_CIRC -> 1.0F - (float) Math.sqrt(Math.max(0.0D, 1.0D - (double) u * u));
+            case INTERP_EASE_OUT_CIRC -> {
+                float tm = u - 1.0F;
+                yield (float) Math.sqrt(Math.max(0.0D, 1.0D - (double) tm * tm));
+            }
+            default -> u;
+        };
     }
 
     private static float evalCatmullHermite(float[] vals, float[] times, int i, float u, float dt, boolean loop) {
@@ -481,7 +536,8 @@ public final class BedrockAnimationLoader implements ResourceManagerReloadListen
                         JsonElement vecEl = ko.has("vector") ? ko.get("vector")
                                 : (ko.has("post") ? ko.get("post") : ko.get("pre"));
                         float[] v = readVec3(vecEl);
-                        int interp = parseInterp(ko.get("lerp_mode"));
+                        JsonElement modeEl = ko.has("lerp_mode") ? ko.get("lerp_mode") : ko.get("easing");
+                        int interp = parseInterp(modeEl);
                         kfs.add(new RawKf(time, v[0], v[1], v[2], interp));
                     }
                 }
@@ -578,12 +634,25 @@ public final class BedrockAnimationLoader implements ResourceManagerReloadListen
 
     private static int parseInterp(@Nullable JsonElement el) {
         if (el == null || !el.isJsonPrimitive()) return INTERP_LINEAR;
-        String s = el.getAsString().toLowerCase();
+        String s = el.getAsString().toLowerCase().replace("_", "").replace("-", "").trim();
         return switch (s) {
             case "catmullrom", "smooth" -> INTERP_SMOOTH;
-            case "ease_in" -> INTERP_EASE_IN;
-            case "ease_out" -> INTERP_EASE_OUT;
-            case "ease_in_out" -> INTERP_EASE_IN_OUT;
+            case "step", "hold" -> INTERP_STEP;
+            case "easein", "easeincubic", "easeinquad", "easeinsine" -> INTERP_EASE_IN;
+            case "easeout", "easeoutcubic", "easeoutquad", "easeoutsine" -> INTERP_EASE_OUT;
+            case "easeinout", "easeinoutcubic", "easeinoutquad", "easeinoutsine" -> INTERP_EASE_IN_OUT;
+            case "easeinback" -> INTERP_EASE_IN_BACK;
+            case "easeoutback" -> INTERP_EASE_OUT_BACK;
+            case "easeinoutback" -> INTERP_EASE_IN_OUT_BACK;
+            case "easeinexpo" -> INTERP_EASE_IN_EXPO;
+            case "easeoutexpo" -> INTERP_EASE_OUT_EXPO;
+            case "easeinoutexpo" -> INTERP_EASE_IN_OUT_EXPO;
+            case "easeoutelastic" -> INTERP_EASE_OUT_ELASTIC;
+            case "easeinquart", "easeinquint" -> INTERP_EASE_IN_QUART;
+            case "easeoutquart", "easeoutquint" -> INTERP_EASE_OUT_QUART;
+            case "easeinoutquart", "easeinoutquint" -> INTERP_EASE_IN_OUT_QUART;
+            case "easeincirc" -> INTERP_EASE_IN_CIRC;
+            case "easeoutcirc" -> INTERP_EASE_OUT_CIRC;
             default -> INTERP_LINEAR;
         };
     }

@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
  * alignment and drift-free pose snapshots.</p>
  */
 public final class JadeplumeTailPhysics {
+    private static final float TWO_PI = (float) (Math.PI * 2.0D);
     private static final String[] FEATHERS = {"feather_c", "feather_l1", "feather_r1", "feather_l2", "feather_r2"};
     private static final float[] FEATHER_SIDE = {0.0F, 0.52F, -0.52F, 1.14F, -1.14F};
     private static final float[] FEATHER_PHASE = {0.0F, 0.45F, 0.52F, 0.92F, 0.98F};
@@ -34,6 +35,10 @@ public final class JadeplumeTailPhysics {
         float smoothHSpeed = 0.0F;
         float smoothWeight = 1.0F;
         float landBounceImpulse = 0.0F;
+        float flutterPhase = 0.0F;
+        float swayPhase = 0.0F;
+        float whiskerPhase = 0.0F;
+        float antennaPhase = 0.0F;
 
         // 3-stage cascaded pitch/wind-drag springs (root -> mid -> tip)
         final SmoothPoseBlender.SpringChannel pitchRoot = new SmoothPoseBlender.SpringChannel();
@@ -89,70 +94,96 @@ public final class JadeplumeTailPhysics {
             st.initialized = true;
         }
 
-        float safeDt = Mth.clamp(dt, 0.001F, 0.05F);
+        boolean advance = dt > 1.0E-5F;
+        float pRoot, pMid, pTip;
+        float tRoot, tMid, tTip;
+        float tuck;
+        float tnPitch, tnSway;
+        float runFactor;
+        float flutterFreq;
+        float flutterAmp;
 
-        // Smooth speed & blend weight so entering/exiting skills never pops
-        float speedAlpha = 1.0F - (float) Math.exp(-safeDt * 12.0F);
-        st.smoothHSpeed = Mth.lerp(speedAlpha, st.smoothHSpeed, Mth.clamp(hSpeed, 0.0F, 1.2F));
-        st.smoothWeight = Mth.lerp(1.0F - (float) Math.exp(-safeDt * 10.0F), st.smoothWeight, Mth.clamp(targetWeight, 0.0F, 1.0F));
+        if (advance) {
+            float safeDt = Mth.clamp(dt, 0.001F, 0.05F);
 
-        // Angular turn rate (rad/s) for centrifugal feather sweep
-        float deltaYawDeg = Mth.wrapDegrees(bodyYawDeg - st.prevBodyYaw);
-        st.prevBodyYaw = bodyYawDeg;
-        float yawRate = Mth.clamp((deltaYawDeg * Mth.DEG_TO_RAD) / safeDt, -5.5F, 5.5F);
+            // Smooth speed & blend weight so entering/exiting skills never pops
+            float speedAlpha = 1.0F - (float) Math.exp(-safeDt * 12.0F);
+            st.smoothHSpeed = Mth.lerp(speedAlpha, st.smoothHSpeed, Mth.clamp(hSpeed, 0.0F, 1.2F));
+            st.smoothWeight = Mth.lerp(1.0F - (float) Math.exp(-safeDt * 10.0F), st.smoothWeight, Mth.clamp(targetWeight, 0.0F, 1.0F));
 
-        // Detect landing impulse when falling velocity abruptly arrests
-        if (st.prevVerticalVel < -0.18F && vSpeed > -0.04F) {
-            st.landBounceImpulse = Mth.clamp(-st.prevVerticalVel * 0.65F, 0.0F, 0.38F);
+            // Angular turn rate (rad/s) for centrifugal feather sweep
+            float deltaYawDeg = Mth.wrapDegrees(bodyYawDeg - st.prevBodyYaw);
+            st.prevBodyYaw = bodyYawDeg;
+            float yawRate = Mth.clamp((deltaYawDeg * Mth.DEG_TO_RAD) / safeDt, -5.5F, 5.5F);
+
+            // Detect landing impulse when falling velocity abruptly arrests
+            if (st.prevVerticalVel < -0.18F && vSpeed > -0.04F) {
+                st.landBounceImpulse = Mth.clamp(-st.prevVerticalVel * 0.65F, 0.0F, 0.38F);
+            } else {
+                st.landBounceImpulse *= (float) Math.exp(-safeDt * 14.0F);
+            }
+            st.prevVerticalVel = vSpeed;
+
+            // Normalized locomotion intensity [0..1]
+            runFactor = Mth.clamp(st.smoothHSpeed / 0.36F, 0.0F, 1.15F);
+
+            // 1. Target pitch/wind-drag (Mojang xRot: negative pitches plumes backward/downward into wind)
+            //    - Running streams tail backward gracefully
+            //    - Rising pulls plumes down behind; falling buoys plumes up slightly; landing bounces down
+            //    - Wall climbing tilts tail back away from the vertical wall for block clearance
+            float windDragTarget = -0.16F * runFactor
+                    - Mth.clamp(vSpeed * 0.72F, -0.34F, 0.34F)
+                    + st.landBounceImpulse * 0.55F
+                    - climbFrac * 0.24F;
+            pRoot = st.pitchRoot.update(windDragTarget, 8.5F, safeDt);
+            pMid  = st.pitchMid.update(pRoot * 1.18F, 6.4F, safeDt);
+            pTip  = st.pitchTip.update(pMid * 1.22F, 4.8F, safeDt);
+
+            // 2. Target centrifugal turn-lag (opposite to yawRate + bankRoll)
+            float turnTarget = Mth.clamp(-yawRate * 0.11F - bankRollDeg * Mth.DEG_TO_RAD * 0.48F, -0.45F, 0.45F);
+            tRoot = st.turnRoot.update(turnTarget, 9.8F, safeDt);
+            tMid  = st.turnMid.update(tRoot * 1.15F, 7.0F, safeDt);
+            tTip  = st.turnTip.update(tMid * 1.20F, 4.9F, safeDt);
+
+            // 3. Aerodynamic fan tuck when sprinting fast or climbing
+            float tuckTarget = Mth.clamp(runFactor * 0.14F + climbFrac * 0.18F, 0.0F, 0.28F);
+            tuck = st.fanTuck.update(tuckTarget, 8.2F, safeDt);
+
+            // 4. Tendril (whisker + crest antenna) spring targets
+            float tendrilPitchTarget = -0.34F * runFactor - Mth.clamp(vSpeed * 0.65F, -0.28F, 0.28F) - st.landBounceImpulse * 0.45F;
+            float tendrilSwayTarget = Mth.clamp(-yawRate * 0.095F - bankRollDeg * Mth.DEG_TO_RAD * 0.35F, -0.38F, 0.38F);
+            tnPitch = st.tendrilPitch.update(tendrilPitchTarget, 8.4F, safeDt);
+            tnSway  = st.tendrilSway.update(tendrilSwayTarget, 6.6F, safeDt);
+
+            flutterFreq = (energized ? 4.4F : 2.2F) + runFactor * 2.1F;
+            flutterAmp  = (energized ? 0.026F : 0.014F) + runFactor * 0.018F;
+            st.flutterPhase = (st.flutterPhase + safeDt * flutterFreq) % TWO_PI;
+            st.swayPhase    = (st.swayPhase + safeDt * (flutterFreq * 0.72F)) % TWO_PI;
+            st.whiskerPhase = (st.whiskerPhase + safeDt * (flutterFreq * 0.90F)) % TWO_PI;
+            st.antennaPhase = (st.antennaPhase + safeDt * (flutterFreq * 1.05F)) % TWO_PI;
         } else {
-            st.landBounceImpulse *= (float) Math.exp(-safeDt * 14.0F);
+            runFactor = Mth.clamp(st.smoothHSpeed / 0.36F, 0.0F, 1.15F);
+            pRoot = st.pitchRoot.value;
+            pMid  = st.pitchMid.value;
+            pTip  = st.pitchTip.value;
+            tRoot = st.turnRoot.value;
+            tMid  = st.turnMid.value;
+            tTip  = st.turnTip.value;
+            tuck  = st.fanTuck.value;
+            tnPitch = st.tendrilPitch.value;
+            tnSway  = st.tendrilSway.value;
+            flutterAmp = (energized ? 0.026F : 0.014F) + runFactor * 0.018F;
         }
-        st.prevVerticalVel = vSpeed;
-
-        // Normalized locomotion intensity [0..1]
-        float runFactor = Mth.clamp(st.smoothHSpeed / 0.36F, 0.0F, 1.15F);
-
-        // 1. Target pitch/wind-drag (Mojang xRot: negative pitches plumes backward/downward into wind)
-        //    - Running streams tail backward gracefully
-        //    - Rising pulls plumes down behind; falling buoys plumes up slightly; landing bounces down
-        //    - Wall climbing tilts tail back away from the vertical wall for block clearance
-        float windDragTarget = -0.16F * runFactor
-                - Mth.clamp(vSpeed * 0.72F, -0.34F, 0.34F)
-                + st.landBounceImpulse * 0.55F
-                - climbFrac * 0.24F;
-        float pRoot = st.pitchRoot.update(windDragTarget, 8.5F, safeDt);
-        float pMid  = st.pitchMid.update(pRoot * 1.18F, 6.4F, safeDt);
-        float pTip  = st.pitchTip.update(pMid * 1.22F, 4.8F, safeDt);
-
-        // 2. Target centrifugal turn-lag (opposite to yawRate + bankRoll)
-        float turnTarget = Mth.clamp(-yawRate * 0.11F - bankRollDeg * Mth.DEG_TO_RAD * 0.48F, -0.45F, 0.45F);
-        float tRoot = st.turnRoot.update(turnTarget, 9.8F, safeDt);
-        float tMid  = st.turnMid.update(tRoot * 1.15F, 7.0F, safeDt);
-        float tTip  = st.turnTip.update(tMid * 1.20F, 4.9F, safeDt);
-
-        // 3. Aerodynamic fan tuck when sprinting fast or climbing
-        float tuckTarget = Mth.clamp(runFactor * 0.14F + climbFrac * 0.18F, 0.0F, 0.28F);
-        float tuck = st.fanTuck.update(tuckTarget, 8.2F, safeDt);
-
-        // 4. Tendril (whisker + crest antenna) spring targets
-        float tendrilPitchTarget = -0.34F * runFactor - Mth.clamp(vSpeed * 0.65F, -0.28F, 0.28F) - st.landBounceImpulse * 0.45F;
-        float tendrilSwayTarget = Mth.clamp(-yawRate * 0.095F - bankRollDeg * Mth.DEG_TO_RAD * 0.35F, -0.38F, 0.38F);
-        float tnPitch = st.tendrilPitch.update(tendrilPitchTarget, 8.4F, safeDt);
-        float tnSway  = st.tendrilSway.update(tendrilSwayTarget, 6.6F, safeDt);
 
         float w = st.smoothWeight;
         if (w <= 0.002F) return;
 
-        // Organic wind-flutter frequency & amplitude
-        float flutterFreq = (energized ? 4.4F : 2.2F) + runFactor * 2.1F;
-        float flutterAmp  = (energized ? 0.026F : 0.014F) + runFactor * 0.018F;
-
         // Apply unified root hub follow-through (all yaw/roll sway stays cleanly on root!)
         ModelPart tailRoot = model.getBone("tail_fan_root");
         if (tailRoot != null) {
-            tailRoot.xRot += (pRoot * 0.45F + Mth.sin(clientSec * flutterFreq) * flutterAmp * 0.45F) * w;
+            tailRoot.xRot += (pRoot * 0.45F + Mth.sin(st.flutterPhase) * flutterAmp * 0.45F) * w;
             tailRoot.yRot += (tRoot * 0.65F) * w;
-            tailRoot.zRot += (tRoot * 0.42F + Mth.cos(clientSec * flutterFreq * 0.72F) * flutterAmp * 0.35F) * w;
+            tailRoot.zRot += (tRoot * 0.42F + Mth.cos(st.swayPhase) * flutterAmp * 0.35F) * w;
         }
 
         // Apply 3-segment progressive pitch cascade to all 5 tail plumes (zero sideways mid/tip twisting!)
@@ -165,7 +196,7 @@ public final class JadeplumeTailPhysics {
             // Base segment: proportional tuck using exact bind Z ratio keeps webs locked at midpoints
             ModelPart fBase = model.getBone(fName);
             if (fBase != null) {
-                float fl0 = Mth.sin(clientSec * flutterFreq - ph) * flutterAmp * 0.55F;
+                float fl0 = Mth.sin(st.flutterPhase - ph) * flutterAmp * 0.55F;
                 fBase.xRot += (pRoot * 0.36F * outerBoost + fl0) * w;
                 fBase.zRot += (tuck * side * 0.35F) * w;
             }
@@ -173,14 +204,14 @@ public final class JadeplumeTailPhysics {
             // Mid segment (silky pitch-only follow-through, -0.72 rad phase lag)
             ModelPart fMid = model.getBone(fName + "_mid");
             if (fMid != null) {
-                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.72F) * flutterAmp * 0.85F;
+                float fl1 = Mth.sin(st.flutterPhase - ph - 0.72F) * flutterAmp * 0.85F;
                 fMid.xRot += (pMid * 0.48F * outerBoost + fl1) * w;
             }
 
             // Tip segment (softest pitch-only follow-through, -1.48 rad phase lag)
             ModelPart fTip = model.getBone(fName + "_tip");
             if (fTip != null) {
-                float fl2 = Mth.sin(clientSec * flutterFreq - ph - 1.48F) * flutterAmp * 1.15F;
+                float fl2 = Mth.sin(st.flutterPhase - ph - 1.48F) * flutterAmp * 1.15F;
                 fTip.xRot += (pTip * 0.62F * outerBoost + fl2) * w;
             }
         }
@@ -194,21 +225,21 @@ public final class JadeplumeTailPhysics {
 
             ModelPart wBase = model.getBone(wName);
             if (wBase != null) {
-                float fl0 = Mth.sin(clientSec * flutterFreq - ph) * flutterAmp * 0.55F;
+                float fl0 = Mth.sin(st.flutterPhase - ph) * flutterAmp * 0.55F;
                 wBase.xRot += (pRoot * 0.36F * outerBoost + fl0) * w;
                 wBase.zRot += (tuck * side * 0.35F) * w;
             }
 
             ModelPart wTip = model.getBone(wName + "_tip");
             if (wTip != null) {
-                float fl1 = Mth.sin(clientSec * flutterFreq - ph - 0.72F) * flutterAmp * 0.85F;
+                float fl1 = Mth.sin(st.flutterPhase - ph - 0.72F) * flutterAmp * 0.85F;
                 wTip.xRot += (pMid * 0.48F * outerBoost + fl1) * w;
             }
         }
 
         // Apply lively spring-chain sway to articulated glowing whiskers & crest antennae
-        float whFl0 = Mth.sin(clientSec * (flutterFreq * 0.90F) - 0.3F) * flutterAmp * 0.75F;
-        float whFl1 = Mth.sin(clientSec * (flutterFreq * 0.90F) - 1.1F) * flutterAmp * 1.15F;
+        float whFl0 = Mth.sin(st.whiskerPhase - 0.3F) * flutterAmp * 0.75F;
+        float whFl1 = Mth.sin(st.whiskerPhase - 1.1F) * flutterAmp * 1.15F;
         ModelPart whL = model.getBone("whisker_l");
         ModelPart whR = model.getBone("whisker_r");
         ModelPart whLT = model.getBone("whisker_l_tip");
@@ -232,7 +263,7 @@ public final class JadeplumeTailPhysics {
 
         ModelPart antL = model.getBone("antenna_l");
         ModelPart antR = model.getBone("antenna_r");
-        float antFl = Mth.sin(clientSec * (flutterFreq * 1.05F)) * flutterAmp * 1.00F;
+        float antFl = Mth.sin(st.antennaPhase) * flutterAmp * 1.00F;
         if (antL != null) {
             antL.xRot += (tnPitch * 0.65F + antFl) * w;
             antL.zRot += (tnSway * 0.45F + antFl * 0.4F) * w;

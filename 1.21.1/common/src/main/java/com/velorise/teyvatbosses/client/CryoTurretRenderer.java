@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineAnimations;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.CryoTurretEntity;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -16,8 +17,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.WeakHashMap;
 
 /**
  * Renders the 3x6x3 miniature Cryo Regisvine Turret using {@link CryoRegisvineModel} scaled to 0.86x,
@@ -40,31 +42,15 @@ public class CryoTurretRenderer extends EntityRenderer<CryoTurretEntity> {
             "frost_ring"
     };
 
-    private static final class BonePose {
-        float x, y, z, xRot, yRot, zRot, xScale, yScale, zScale;
-        void capture(ModelPart p) {
-            x = p.x; y = p.y; z = p.z;
-            xRot = p.xRot; yRot = p.yRot; zRot = p.zRot;
-            xScale = p.xScale; yScale = p.yScale; zScale = p.zScale;
-        }
-        void copyFrom(BonePose o) {
-            x = o.x; y = o.y; z = o.z;
-            xRot = o.xRot; yRot = o.yRot; zRot = o.zRot;
-            xScale = o.xScale; yScale = o.yScale; zScale = o.zScale;
-        }
-    }
-
     private static final class SmoothState {
         String lastClip = null;
         int lastEpoch = -1;
         float blendStartTick = -100.0F;
-        boolean hasLastPose = false;
-        final Map<String, BonePose> fromPose = new HashMap<>();
-        final Map<String, BonePose> lastPose = new HashMap<>();
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
     }
 
     private final CryoRegisvineModel<CryoTurretEntity> model;
-    private final Map<Integer, SmoothState> smoothStates = new HashMap<>();
+    private final Map<CryoTurretEntity, SmoothState> smoothStates = new WeakHashMap<>();
     private final PartInstallAnimator installAnimator = new PartInstallAnimator();
 
     public CryoTurretRenderer(EntityRendererProvider.Context context) {
@@ -90,11 +76,9 @@ public class CryoTurretRenderer extends EntityRenderer<CryoTurretEntity> {
         String currClip = entity.getBaseClipName();
         int currEpoch = entity.getAnimEpoch();
 
-        SmoothState sm = smoothStates.computeIfAbsent(entity.getId(), k -> new SmoothState());
-        if (sm.lastClip != null && (!sm.lastClip.equals(currClip) || sm.lastEpoch != currEpoch) && sm.hasLastPose) {
-            for (Map.Entry<String, BonePose> e : sm.lastPose.entrySet()) {
-                sm.fromPose.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
-            }
+        SmoothState sm = smoothStates.computeIfAbsent(entity, k -> new SmoothState());
+        if (sm.lastClip != null && (!sm.lastClip.equals(currClip) || sm.lastEpoch != currEpoch)) {
+            sm.poseBlender.captureSnapshot(BLEND_BONES, model::getBone);
             sm.blendStartTick = liveTick;
         }
         sm.lastClip = currClip;
@@ -113,31 +97,12 @@ public class CryoTurretRenderer extends EntityRenderer<CryoTurretEntity> {
             stem1.yRot += stemDeltaYawRad;
         }
 
-        // Shortest-arc 10-tick pose-snapshot cross-fade so turret animations never snap on reset
+        // Shortest-arc 10-tick C2-quintic cross-fade via shared SmoothPoseBlender
         float elapsed = liveTick - sm.blendStartTick;
-        if (sm.hasLastPose && elapsed >= 0.0F && elapsed < BLEND_TICKS) {
-            float rawA = Mth.clamp(elapsed / BLEND_TICKS, 0.0F, 1.0F);
-            float alpha = rawA * rawA * (3.0F - 2.0F * rawA);
-            for (String bName : BLEND_BONES) {
-                ModelPart part = model.getBone(bName);
-                BonePose prev = sm.fromPose.get(bName);
-                if (part == null || prev == null) continue;
-                part.x = Mth.lerp(alpha, prev.x, part.x);
-                part.y = Mth.lerp(alpha, prev.y, part.y);
-                part.z = Mth.lerp(alpha, prev.z, part.z);
-                part.xRot = lerpAngleRad(prev.xRot, part.xRot, alpha);
-                part.yRot = lerpAngleRad(prev.yRot, part.yRot, alpha);
-                part.zRot = lerpAngleRad(prev.zRot, part.zRot, alpha);
-                part.xScale = Mth.lerp(alpha, prev.xScale, part.xScale);
-                part.yScale = Mth.lerp(alpha, prev.yScale, part.yScale);
-                part.zScale = Mth.lerp(alpha, prev.zScale, part.zScale);
-            }
+        if (sm.poseBlender.hasSnapshot() && elapsed >= 0.0F) {
+            sm.poseBlender.blendFromSnapshot(BLEND_BONES, model::getBone, Mth.clamp(elapsed / BLEND_TICKS, 0.0F, 1.0F));
         }
-        for (String bName : BLEND_BONES) {
-            ModelPart part = model.getBone(bName);
-            if (part != null) sm.lastPose.computeIfAbsent(bName, k -> new BonePose()).capture(part);
-        }
-        sm.hasLastPose = true;
+        sm.poseBlender.recordRenderedPose(BLEND_BONES, model::getBone);
 
         // Toggle 3 modular assembly bone groups (Root -> Stem -> Corolla)
         boolean hasStem = entity.hasPart(CryoTurretEntity.PART_STEM);

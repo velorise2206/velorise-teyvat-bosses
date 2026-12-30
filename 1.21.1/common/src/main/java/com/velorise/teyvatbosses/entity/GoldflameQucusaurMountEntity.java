@@ -39,6 +39,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Quaternionf;
 
 import java.util.List;
 import java.util.UUID;
@@ -164,11 +165,19 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     private float clientSaddlePitchDeg = 0.0F;
     private float clientSaddleRollDeg = 0.0F;
     private float clientSaddleBodyYaw = 0.0F;
+    private final Quaternionf clientSaddleRot = new Quaternionf();
     private long lastClientSaddleSyncMs = 0L;
 
     public void setClientSaddleState(float sx, float sy, float sz,
                                      float coX, float coY, float coZ,
                                      float pitchDeg, float rollDeg, float bodyYaw) {
+        setClientSaddleState(sx, sy, sz, coX, coY, coZ, pitchDeg, rollDeg, bodyYaw, new Quaternionf());
+    }
+
+    public void setClientSaddleState(float sx, float sy, float sz,
+                                     float coX, float coY, float coZ,
+                                     float pitchDeg, float rollDeg, float bodyYaw,
+                                     Quaternionf saddleRot) {
         this.clientSeatX = sx;
         this.clientSeatY = sy;
         this.clientSeatZ = sz;
@@ -178,6 +187,9 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
         this.clientSaddlePitchDeg = pitchDeg;
         this.clientSaddleRollDeg = rollDeg;
         this.clientSaddleBodyYaw = bodyYaw;
+        if (saddleRot != null) {
+            this.clientSaddleRot.set(saddleRot);
+        }
         this.lastClientSaddleSyncMs = System.currentTimeMillis();
     }
 
@@ -194,6 +206,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
     public float getClientSaddlePitchDeg() { return clientSaddlePitchDeg; }
     public float getClientSaddleRollDeg() { return clientSaddleRollDeg; }
     public float getClientSaddleBodyYaw() { return clientSaddleBodyYaw; }
+    public Quaternionf getClientSaddleRot() { return clientSaddleRot; }
 
     /** Syncs live client flight keys so client-side travel() ascends, descends, and boosts immediately. */
     public void setClientFlightInputs(boolean ascend, boolean descend, boolean boost) {

@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
 import com.velorise.teyvatbosses.client.model.HalfTulpaModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.HalfTulpaEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -19,24 +20,22 @@ import net.minecraft.util.Mth;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-/** Renderer for {@link HalfTulpaEntity} driving all 4 synchronized clips in {@code animations/half_tulpa.bbmodel}. */
+/** Renderer for {@link HalfTulpaEntity} driving all 4 synchronized clips in {@code animations/half_tulpa.animation.json}. */
 public class HalfTulpaRenderer extends EntityRenderer<HalfTulpaEntity> {
     public static final ResourceLocation TEXTURE =
             TeyvatBossesConstants.id("textures/entity/half_tulpa.png");
     public static final ResourceLocation EMISSIVE_TEXTURE =
             TeyvatBossesConstants.id("textures/entity/half_tulpa_emissive.png");
 
-    private static final float BLEND_DURATION_SEC = 0.18F;
+    private static final float BLEND_DURATION_SEC = 0.20F;
 
     private static final class BlendState {
-        String prevClip;
-        float prevTimeSec;
         String curClip;
         float blendStartSec;
         float lastClientSec;
-        float lastStateSec;
         float clipTimeSec;
         int lastAnimState = -1;
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
     }
 
     private final Map<HalfTulpaEntity, BlendState> blendStates = new WeakHashMap<>();
@@ -68,7 +67,6 @@ public class HalfTulpaRenderer extends EntityRenderer<HalfTulpaEntity> {
             b.curClip = targetClip;
             b.blendStartSec = clientSec - BLEND_DURATION_SEC;
             b.lastClientSec = clientSec;
-            b.lastStateSec = clientSec;
             b.lastAnimState = animState;
             return b;
         });
@@ -84,28 +82,22 @@ public class HalfTulpaRenderer extends EntityRenderer<HalfTulpaEntity> {
         float stateSec = (animState == HalfTulpaEntity.STATE_IDLE) ? clientSec : bst.clipTimeSec;
 
         if (!targetClip.equals(bst.curClip)) {
-            bst.prevClip = bst.curClip;
-            bst.prevTimeSec = bst.lastStateSec;
+            bst.poseBlender.captureSnapshot(HalfTulpaModel.ALL_BONES, bodyModel::getBone);
             bst.curClip = targetClip;
             bst.blendStartSec = clientSec;
-        } else if (bst.prevClip != null) {
-            bst.prevTimeSec += bdt;
         }
-        bst.lastStateSec = stateSec;
 
         float rawBlend = Mth.clamp((clientSec - bst.blendStartSec) / BLEND_DURATION_SEC, 0.0F, 1.0F);
-        float blend = rawBlend * rawBlend * (3.0F - 2.0F * rawBlend);
 
         bodyModel.resetPose();
         BedrockAnimationLoader.Clip clip = BedrockAnimationLoader.getClip("half_tulpa", bst.curClip);
-        if (bst.prevClip != null && blend < 0.999F) {
-            BedrockAnimationLoader.Clip prev = BedrockAnimationLoader.getClip("half_tulpa", bst.prevClip);
-            if (prev != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, prev, bst.prevTimeSec, 1.0F - blend, true);
-            if (clip != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, stateSec, blend, false);
-        } else {
-            bst.prevClip = null;
-            if (clip != null) BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
+        if (clip != null) {
+            BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, stateSec, 1.0F, false);
         }
+        if (bst.poseBlender.hasSnapshot()) {
+            bst.poseBlender.blendFromSnapshot(HalfTulpaModel.ALL_BONES, bodyModel::getBone, rawBlend);
+        }
+        bst.poseBlender.recordRenderedPose(HalfTulpaModel.ALL_BONES, bodyModel::getBone);
         emissiveModel.copyPoseFrom(bodyModel);
 
         poseStack.pushPose();

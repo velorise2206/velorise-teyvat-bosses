@@ -7,6 +7,7 @@ import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.RuinNautilusAnimations;
 import com.velorise.teyvatbosses.client.model.DepthMineModel;
 import com.velorise.teyvatbosses.client.model.RuinNautilusModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import net.minecraft.client.renderer.LightTexture;
 import com.velorise.teyvatbosses.entity.RuinNautilusEntity;
 import net.minecraft.client.model.geom.ModelPart;
@@ -19,8 +20,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
+import java.util.WeakHashMap;
 
 /**
  * AAA Renderer for {@link RuinNautilusEntity} (scale 2.35x) with 75-bone shortest-arc cross-fading,
@@ -36,27 +38,19 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
     private static final float BOSS_SCALE = 2.35F;
     private static final float BLEND_TICKS = 7.0F;
 
-    private static final class BonePose {
-        float x, y, z, xRot, yRot, zRot;
-        void capture(ModelPart p) { x = p.x; y = p.y; z = p.z; xRot = p.xRot; yRot = p.yRot; zRot = p.zRot; }
-        void copyFrom(BonePose o) { x = o.x; y = o.y; z = o.z; xRot = o.xRot; yRot = o.yRot; zRot = o.zRot; }
-    }
-
     private static final class SmoothState {
         String lastClip = null;
         int lastEpoch = -1;
         float blendStart = -100.0F;
         float frozenEvalSec = 0.0F;
         boolean wasHitstop = false;
-        boolean hasLast = false;
         int lastImpactEpoch = -1;
-        final Map<String, BonePose> from = new HashMap<>();
-        final Map<String, BonePose> last = new HashMap<>();
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
     }
 
     private final RuinNautilusModel<RuinNautilusEntity> model;
     private final DepthMineModel<RuinNautilusEntity> mineModel;
-    private final Map<Integer, SmoothState> smoothMap = new HashMap<>();
+    private final Map<RuinNautilusEntity, SmoothState> smoothMap = new WeakHashMap<>();
 
     public RuinNautilusRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
@@ -82,11 +76,9 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
 
         int st = entity.getBossState();
 
-        SmoothState sm = smoothMap.computeIfAbsent(entity.getId(), k -> new SmoothState());
-        if (sm.lastClip != null && (!sm.lastClip.equals(clip) || sm.lastEpoch != epoch) && sm.hasLast) {
-            for (Map.Entry<String, BonePose> e : sm.last.entrySet()) {
-                sm.from.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
-            }
+        SmoothState sm = smoothMap.computeIfAbsent(entity, k -> new SmoothState());
+        if (sm.lastClip != null && (!sm.lastClip.equals(clip) || sm.lastEpoch != epoch)) {
+            sm.poseBlender.captureSnapshot(RuinNautilusModel.ALL_BONES, model::getBone);
             sm.blendStart = liveTick;
         }
         sm.lastClip = clip;
@@ -120,28 +112,12 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
             hullPitch.xRot += entity.getHullPitchDeg() * Mth.DEG_TO_RAD;
         }
 
-        // Smooth shortest-arc cross-fade across all 75 bones
+        // Smooth C2-quintic shortest-arc cross-fade across all bones via shared SmoothPoseBlender
         float elapsed = liveTick - sm.blendStart;
-        if (sm.hasLast && elapsed >= 0.0F && elapsed < BLEND_TICKS) {
-            float raw = Mth.clamp(elapsed / BLEND_TICKS, 0.0F, 1.0F);
-            float a = raw * raw * (3.0F - 2.0F * raw);
-            for (String b : RuinNautilusModel.ALL_BONES) {
-                ModelPart p = model.getBone(b);
-                BonePose prev = sm.from.get(b);
-                if (p == null || prev == null) continue;
-                p.x = Mth.lerp(a, prev.x, p.x);
-                p.y = Mth.lerp(a, prev.y, p.y);
-                p.z = Mth.lerp(a, prev.z, p.z);
-                p.xRot = lerpAngle(prev.xRot, p.xRot, a);
-                p.yRot = lerpAngle(prev.yRot, p.yRot, a);
-                p.zRot = lerpAngle(prev.zRot, p.zRot, a);
-            }
+        if (sm.poseBlender.hasSnapshot() && elapsed >= 0.0F) {
+            sm.poseBlender.blendFromSnapshot(RuinNautilusModel.ALL_BONES, model::getBone, Mth.clamp(elapsed / BLEND_TICKS, 0.0F, 1.0F));
         }
-        for (String b : RuinNautilusModel.ALL_BONES) {
-            ModelPart p = model.getBone(b);
-            if (p != null) sm.last.computeIfAbsent(b, k -> new BonePose()).capture(p);
-        }
-        sm.hasLast = true;
+        sm.poseBlender.recordRenderedPose(RuinNautilusModel.ALL_BONES, model::getBone);
 
         // Show steel-framed cockpit + Drowned Captain Pilot on the Boss (glass rendered in translucent pass)
         setVis("sub_cockpit_frame", true);
