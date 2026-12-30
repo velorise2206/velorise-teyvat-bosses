@@ -477,6 +477,12 @@ public class AnemoHypostasisEntity extends Monster {
             } else {
                 clientAnimTick++;
             }
+            if (curId == ANIM_CYCLONE_DRILL && clientAnimTick >= 26 && clientAnimTick <= 44) {
+                for (int i = 0; i < 4; i++) {
+                    level().addParticle(ParticleTypes.END_ROD, getX() + (random.nextDouble() - 0.5D) * 2.2D, getY() + 1.1D + random.nextDouble() * 1.8D, getZ() + (random.nextDouble() - 0.5D) * 2.2D, 0.0D, 0.08D, 0.0D);
+                    level().addParticle(ParticleTypes.CLOUD, getX() + (random.nextDouble() - 0.5D) * 2.0D, getY() + 1.0D + random.nextDouble() * 1.6D, getZ() + (random.nextDouble() - 0.5D) * 2.0D, 0.0D, 0.06D, 0.0D);
+                }
+            }
             return;
         }
 
@@ -1067,8 +1073,6 @@ public class AnemoHypostasisEntity extends Monster {
             if (stateTick % 4 == 0) {
                 playSfx(sl, getX(), getY() + 1.8D, getZ(), "sfx.anemo_tornado_roar", SoundEvents.BREEZE_WHIRL, 1.65F, 1.08F);
             }
-            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2.0D, getZ(), 6, 1.1D, 1.0D, 1.1D, 0.08D);
-            sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.8D, getZ(), 5, 1.0D, 0.8D, 1.0D, 0.06D);
 
             float dashDmg = p2 ? 28.0F : 23.0F;
             Vec3 side = new Vec3(-drillDir.z, 0.0D, drillDir.x);

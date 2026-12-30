@@ -367,6 +367,14 @@ public class HydroTulpaEntity extends PathfinderMob {
                             getZ() + (random.nextDouble() - 0.5D) * 1.6D,
                             0.0D, 0.05D, 0.0D);
                 }
+            } else if (cst == STATE_ABSORB_HALF_TULPA && getStateTicks() < 50 && tickCount % 4 == 0) {
+                for (int i = 0; i < 8; i++) {
+                    level().addParticle(ParticleTypes.BUBBLE_POP,
+                            getX() + (random.nextDouble() - 0.5D) * 4.4D,
+                            getY() + 0.4D + random.nextDouble() * 1.2D,
+                            getZ() + (random.nextDouble() - 0.5D) * 4.4D,
+                            0.0D, 0.08D, 0.0D);
+                }
             } else if (tickCount % 3 == 0 && cst != STATE_DEFEATED) {
                 double spread = isEnhanced() ? 1.8D : 1.3D;
                 level().addParticle(ParticleTypes.SPLASH,
@@ -1174,9 +1182,6 @@ public class HydroTulpaEntity extends PathfinderMob {
                 triggerAbsorbInterrupted(sl);
                 return;
             }
-        }
-        if (ticks % 4 == 0 && ticks < 50) {
-            sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.9D, getZ(), 12, 2.2D, 0.7D, 2.2D, 0.08D);
         }
         if (ticks == 50) {
             boolean absorbed = false;

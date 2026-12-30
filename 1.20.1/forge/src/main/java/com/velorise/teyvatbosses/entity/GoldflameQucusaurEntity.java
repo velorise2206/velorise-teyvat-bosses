@@ -635,7 +635,12 @@ public class GoldflameQucusaurEntity extends Monster {
             }
             int clState = getAnimState();
             int stTicks = getStateTicks();
-            if (clState == STATE_FIREBALL_BURST && stTicks >= 2 && stTicks <= 10 && stTicks % 2 == 0) {
+            if (clState == STATE_SUBDUED && tickCount % 16 == 0) {
+                level().addParticle(ParticleTypes.HEART, getX() + (random.nextDouble() - 0.5D) * 2.2D, getY() + 1.8D + random.nextDouble() * 0.8D, getZ() + (random.nextDouble() - 0.5D) * 2.2D, 0.0D, 0.02D, 0.0D);
+                for (int i = 0; i < 3; i++) {
+                    level().addParticle(ParticleTypes.FLAME, getX() + (random.nextDouble() - 0.5D) * 2.4D, getY() + 0.7D + random.nextDouble() * 0.7D, getZ() + (random.nextDouble() - 0.5D) * 2.4D, 0.0D, 0.03D, 0.0D);
+                }
+            } else if (clState == STATE_FIREBALL_BURST && stTicks >= 2 && stTicks <= 10 && stTicks % 2 == 0) {
                 Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
                 Vec3 mouth = (clientMouthOffset != null)
                         ? position().add(clientMouthOffset)
@@ -697,10 +702,6 @@ public class GoldflameQucusaurEntity extends Monster {
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.4D, getZ(), 18, 1.3D, 0.8D, 1.3D, 0.05D);
                 discard();
                 return;
-            }
-            if (tickCount % 16 == 0) {
-                sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.2D, getZ(), 2, 1.1D, 0.5D, 1.1D, 0.02D);
-                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.0D, getZ(), 4, 1.2D, 0.4D, 1.2D, 0.03D);
             }
             return;
         }

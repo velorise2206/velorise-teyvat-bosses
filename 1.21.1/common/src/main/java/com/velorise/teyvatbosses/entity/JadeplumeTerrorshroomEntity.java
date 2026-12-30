@@ -539,7 +539,7 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 return;
             }
             if (tickCount % 25 == 0) {
-                sl.sendParticles(ParticleTypes.HEART, getX(), getY() + 2.0D, getZ(), 2, 0.8D, 0.4D, 0.8D, 0.02D);
+                // Hearts now spawned client-side via spawnClientAmbientParticles()
             }
             return;
         }
@@ -951,10 +951,6 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.9D, getZ(), 18, 2.8D, 0.6D, 2.8D, 0.08D);
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 1.5D, getZ(), 20, 3.0D, 0.9D, 3.0D, 0.07D);
         }
-        if (ticks >= 114 && ticks <= 136 && ticks % 4 == 0) {
-            sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.35D, getZ(), 8, 4.2D, 0.25D, 4.2D, 0.02D);
-            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.6D, getZ(), 6, 4.0D, 0.4D, 4.0D, 0.03D);
-        }
         if (ticks >= 144) {
             setAnimState(STATE_IDLE);
             attackCooldown = 58;
@@ -992,10 +988,6 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
     // Activated Fury #1: 4.0s cocoon charge -> snap open roar (t=84) -> rhythmic orb storm (t=96..196) -> Exhausted Stun (11.40s / 228t)
     private void tickFeatherSpreading(ServerLevel sl, LivingEntity target, int ticks) {
         faceTarget(target, 12.0F);
-        if (ticks >= 12 && ticks <= 82 && ticks % 4 == 0) {
-            sl.sendParticles(DENDRO_LIME_DUST, getX(), getY() + 2.0D, getZ(), 8, 1.6D, 1.0D, 1.6D, 0.05D);
-            sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 2.2D, getZ(), 6, 1.2D, 0.9D, 1.2D, 0.04D);
-        }
         if (ticks >= 16 && ticks <= 76 && ticks % 20 == 0) {
             JadeplumeSfxHelper.playFeatherCocoonCharge(sl, getX(), getY(), getZ(), ticks / 84.0F);
         }
@@ -1093,26 +1085,9 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 return;
             }
 
-            // Detached world-space running wake left behind the sprinting boss
-            Vec3 back = chargeDir.scale(-1.5D);
-            sl.sendParticles(DENDRO_LIME_DUST,
-                    getX() + back.x, getY() + 0.75D, getZ() + back.z,
-                    3, 0.75D, 0.35D, 0.75D, 0.03D);
-            sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR,
-                    getX() + back.x, getY() + 0.85D, getZ() + back.z,
-                    2, 0.65D, 0.30D, 0.65D, 0.03D);
-            if (ticks % 3 == 0) {
-                sl.sendParticles(DENDRO_GOLD_DUST,
-                        getX() + back.x * 0.8D, getY() + 0.30D, getZ() + back.z * 0.8D,
-                        3, 0.65D, 0.15D, 0.65D, 0.04D);
-                sl.sendParticles(ParticleTypes.CLOUD,
-                        getX() + back.x * 0.6D, getY() + 0.25D, getZ() + back.z * 0.6D,
-                        2, 0.55D, 0.12D, 0.55D, 0.02D);
-            }
+            // Detached world-space running wake is rendered client-side via spawnClientAmbientParticles()
             if (ticks % 5 == 0) {
                 JadeplumeSfxHelper.playFootstep(sl, getX(), getY(), getZ(), true);
-                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() + back.x * 0.6D, getY() + 0.28D, getZ() + back.z * 0.6D, 3, 0.5D, 0.1D, 0.5D, 0.02D);
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX() + back.x * 0.7D, getY() + 0.4D, getZ() + back.z * 0.7D, 4, 0.6D, 0.15D, 0.6D, 0.04D);
             }
             // Forward-offset single-hit-per-pass collision sweep
             Vec3 hitCenter = position().add(chargeDir.scale(1.4D));
@@ -1137,9 +1112,6 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                 JadeplumeSfxHelper.playChargeSkidBrake(sl, getX(), getY(), getZ());
                 sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.35D, getZ(), 10, 0.9D, 0.25D, 0.9D, 0.06D);
                 sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.30D, getZ(), 6, 0.8D, 0.2D, 0.8D, 0.04D);
-            }
-            if (ticks % 3 == 0) {
-                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.25D, getZ(), 3, 0.5D, 0.1D, 0.5D, 0.03D);
             }
         }
 
@@ -1269,9 +1241,6 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
         }
         getNavigation().stop();
         setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
-        if (ticks % 16 == 0) {
-            sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.2D, getZ(), 4, 0.7D, 0.3D, 0.7D, 0.02D);
-        }
         if (ticks >= 180) {
             setAnimState(STATE_IDLE);
             attackCooldown = 40;
@@ -1488,6 +1457,100 @@ public class JadeplumeTerrorshroomEntity extends PathfinderMob {
                             getZ() + (random.nextDouble() - 0.5D) * 2.4D,
                             0.0D, 0.02D, 0.0D);
                 }
+            }
+        }
+        int st = getAnimState();
+        int stTicks = getStateTicks();
+        int el = getElementalState();
+        if (st == STATE_SUBDUED && tickCount % 25 == 0) {
+            level().addParticle(ParticleTypes.HEART,
+                    getX() + (random.nextDouble() - 0.5D) * 1.6D,
+                    getY() + 1.6D + random.nextDouble() * 0.6D,
+                    getZ() + (random.nextDouble() - 0.5D) * 1.6D,
+                    0.0D, 0.02D, 0.0D);
+        } else if (st == STATE_VOLATILE_SPORE_CLOUD && stTicks >= 114 && stTicks <= 136 && stTicks % 4 == 0) {
+            for (int i = 0; i < 4; i++) {
+                level().addParticle(DENDRO_GOLD_DUST,
+                        getX() + (random.nextDouble() - 0.5D) * 8.4D,
+                        getY() + 0.15D + random.nextDouble() * 0.5D,
+                        getZ() + (random.nextDouble() - 0.5D) * 8.4D,
+                        0.0D, 0.02D, 0.0D);
+                level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR,
+                        getX() + (random.nextDouble() - 0.5D) * 8.0D,
+                        getY() + 0.3D + random.nextDouble() * 0.8D,
+                        getZ() + (random.nextDouble() - 0.5D) * 8.0D,
+                        0.0D, 0.03D, 0.0D);
+            }
+        } else if (st == STATE_FEATHER_SPREADING && stTicks >= 12 && stTicks <= 82 && stTicks % 4 == 0) {
+            for (int i = 0; i < 4; i++) {
+                level().addParticle(DENDRO_LIME_DUST,
+                        getX() + (random.nextDouble() - 0.5D) * 3.2D,
+                        getY() + 1.2D + random.nextDouble() * 1.8D,
+                        getZ() + (random.nextDouble() - 0.5D) * 3.2D,
+                        0.0D, 0.05D, 0.0D);
+                level().addParticle(DENDRO_GOLD_DUST,
+                        getX() + (random.nextDouble() - 0.5D) * 2.4D,
+                        getY() + 1.4D + random.nextDouble() * 1.6D,
+                        getZ() + (random.nextDouble() - 0.5D) * 2.4D,
+                        0.0D, 0.04D, 0.0D);
+            }
+        } else if (st == STATE_FURIOUS_CHARGE) {
+            boolean runPass1 = (stTicks > CHARGE_AIM1_END && stTicks <= CHARGE_RUN1_END);
+            boolean runPass2 = (el == ELEMENTAL_ACTIVATED && stTicks > CHARGE_AIM2_END && stTicks <= CHARGE_RUN2_END);
+            if (runPass1 || runPass2) {
+                Vec3 back = Vec3.directionFromRotation(0.0F, yBodyRot).scale(-1.5D);
+                for (int i = 0; i < 2; i++) {
+                    level().addParticle(DENDRO_LIME_DUST,
+                            getX() + back.x + (random.nextDouble() - 0.5D) * 1.4D,
+                            getY() + 0.5D + random.nextDouble() * 0.6D,
+                            getZ() + back.z + (random.nextDouble() - 0.5D) * 1.4D,
+                            0.0D, 0.03D, 0.0D);
+                    level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR,
+                            getX() + back.x + (random.nextDouble() - 0.5D) * 1.2D,
+                            getY() + 0.6D + random.nextDouble() * 0.5D,
+                            getZ() + back.z + (random.nextDouble() - 0.5D) * 1.2D,
+                            0.0D, 0.03D, 0.0D);
+                }
+                if (stTicks % 3 == 0) {
+                    level().addParticle(DENDRO_GOLD_DUST,
+                            getX() + back.x * 0.8D + (random.nextDouble() - 0.5D) * 1.2D,
+                            getY() + 0.25D,
+                            getZ() + back.z * 0.8D + (random.nextDouble() - 0.5D) * 1.2D,
+                            0.0D, 0.04D, 0.0D);
+                    level().addParticle(ParticleTypes.CLOUD,
+                            getX() + back.x * 0.6D + (random.nextDouble() - 0.5D) * 1.0D,
+                            getY() + 0.22D,
+                            getZ() + back.z * 0.6D + (random.nextDouble() - 0.5D) * 1.0D,
+                            0.0D, 0.02D, 0.0D);
+                }
+                if (stTicks % 5 == 0) {
+                    level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                            getX() + back.x * 0.6D + (random.nextDouble() - 0.5D) * 1.0D,
+                            getY() + 0.28D,
+                            getZ() + back.z * 0.6D + (random.nextDouble() - 0.5D) * 1.0D,
+                            0.0D, 0.02D, 0.0D);
+                    level().addParticle(ParticleTypes.HAPPY_VILLAGER,
+                            getX() + back.x * 0.7D + (random.nextDouble() - 0.5D) * 1.2D,
+                            getY() + 0.4D,
+                            getZ() + back.z * 0.7D + (random.nextDouble() - 0.5D) * 1.2D,
+                            0.0D, 0.04D, 0.0D);
+                }
+            } else if (stTicks > CHARGE_RUN1_END && stTicks <= CHARGE_PASS1_END && stTicks % 3 == 0) {
+                for (int i = 0; i < 2; i++) {
+                    level().addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE,
+                            getX() + (random.nextDouble() - 0.5D) * 1.0D,
+                            getY() + 0.25D,
+                            getZ() + (random.nextDouble() - 0.5D) * 1.0D,
+                            0.0D, 0.03D, 0.0D);
+                }
+            }
+        } else if (st == STATE_EXHAUSTED_STUN && stTicks % 16 == 0) {
+            for (int i = 0; i < 3; i++) {
+                level().addParticle(ParticleTypes.SMOKE,
+                        getX() + (random.nextDouble() - 0.5D) * 1.4D,
+                        getY() + 1.0D + random.nextDouble() * 0.5D,
+                        getZ() + (random.nextDouble() - 0.5D) * 1.4D,
+                        0.0D, 0.02D, 0.0D);
             }
         }
     }

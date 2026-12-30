@@ -589,6 +589,16 @@ public class CryoRegisvineEntity extends Monster {
             } else {
                 clientAnimTick++;
             }
+            int cst = getBossState();
+            if (cst == STATE_DORMANT && tickCount % 8 == 0) {
+                for (int i = 0; i < 4; i++) {
+                    level().addParticle(ParticleTypes.SNOWFLAKE, getX() + (random.nextDouble() - 0.5D) * 2.6D, getY() + 0.3D + random.nextDouble() * 0.7D, getZ() + (random.nextDouble() - 0.5D) * 2.6D, 0.0D, 0.015D, 0.0D);
+                }
+            } else if (cst == STATE_STUNNED && clientAnimTick % 12 == 0) {
+                for (int i = 0; i < 5; i++) {
+                    level().addParticle(ParticleTypes.SNOWFLAKE, getX() + (random.nextDouble() - 0.5D) * 3.2D, getY() + 0.6D + random.nextDouble() * 0.8D, getZ() + (random.nextDouble() - 0.5D) * 3.2D, 0.0D, 0.012D, 0.0D);
+                }
+            }
             return;
         }
 
@@ -617,9 +627,6 @@ public class CryoRegisvineEntity extends Monster {
 
         if (st == STATE_DORMANT) {
             bossEvent.setVisible(false);
-            if (tickCount % 8 == 0) {
-                sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.6D, getZ(), 5, 1.3D, 0.35D, 1.3D, 0.015D);
-            }
             if (nearest != null && nearest.distanceToSqr(this) <= 169.0D) { // 13 blocks
                 awaken(sl);
             }
@@ -647,9 +654,6 @@ public class CryoRegisvineEntity extends Monster {
         }
 
         if (st == STATE_STUNNED) {
-            if (stateTicks % 12 == 0) {
-                sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.0D, getZ(), 7, 1.6D, 0.35D, 1.6D, 0.012D);
-            }
             if (stateTicks >= STUN_DURATION_TICKS) {
                 int nextPhase = (getCorollaPhase() + 1) % 2;
                 entityData.set(DATA_COROLLA_PHASE, nextPhase);
