@@ -21,6 +21,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.DamageTypeTags;
@@ -433,7 +435,7 @@ public class GoldflameQucusaurEntity extends Monster {
         setState(STATE_CRASH_STUN);
         setDeltaMovement(0.0D, -0.8D, 0.0D);
         if (level() instanceof ServerLevel sl) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.4F, 0.75F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_shield_shatter", SoundEvents.GENERIC_EXPLODE, 1.85F, 0.96F);
             sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.5D, getZ(), 32, 1.8D, 1.2D, 1.8D, 0.08D);
         }
         BossClientBridge.triggerCameraShake(position(), 0.75F, 28.0D);
@@ -585,7 +587,7 @@ public class GoldflameQucusaurEntity extends Monster {
             setHealth(1.0F);
             deathAnimTicks = 0;
             if (level() instanceof ServerLevel sl) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.62F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_roar", SoundEvents.ENDER_DRAGON_GROWL, 1.8F, 0.78F);
             }
             return;
         }
@@ -767,7 +769,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 && (st == STATE_IDLE_GROUND || st == STATE_WALK)) {
             if (target != null && aerialTimer < 860) {
                 setState(STATE_TAKEOFF_ROAR);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.98F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_roar", SoundEvents.ENDER_DRAGON_GROWL, 1.8F, 1.00F);
                 return;
             } else {
                 clearGoldenFlameShield();
@@ -788,7 +790,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 entityData.set(DATA_FEATHER_BROKEN, false);
                 idleOutOfCombatTicks = 0;
                 setState(STATE_RETURN_FLIGHT);
-                sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.2F, 0.92F);
+                playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.goldflame_heavy_wingbeat", SoundEvents.ENDER_DRAGON_FLAP, 1.5F, 0.94F);
                 return;
             }
         }
@@ -805,7 +807,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 entityData.set(DATA_FEATHER_BROKEN, false);
                 activateGoldenFlameShield();
                 setState(STATE_TAKEOFF_ROAR);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.6F, 0.95F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_roar", SoundEvents.ENDER_DRAGON_GROWL, 1.9F, 0.96F);
                 return;
             }
         }
@@ -998,7 +1000,7 @@ public class GoldflameQucusaurEntity extends Monster {
             faceTarget(target.position(), 6.0F);
         }
         if (ticks == 20) { // 1.0s roar peak
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.92F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_roar", SoundEvents.ENDER_DRAGON_GROWL, 1.85F, 0.94F);
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.4D, getZ(), 28, 2.2D, 0.8D, 2.2D, 0.10D);
             BossClientBridge.triggerCameraShake(position(), 0.55F, 26.0D);
         }
@@ -1055,7 +1057,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
 
         if (ticks % 18 == 0) {
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 0.9F, 1.05F);
+            playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.goldflame_heavy_wingbeat", SoundEvents.ENDER_DRAGON_FLAP, 1.15F, 1.06F);
         }
 
         // Safety fallback if somehow trapped under a solid ceiling for > 11 seconds
@@ -1072,7 +1074,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 getNavigation().stop();
                 stuckTicks = 0;
                 setState(STATE_RETURN_FLIGHT);
-                sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.3F, 1.05F);
+                playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.goldflame_heavy_wingbeat", SoundEvents.ENDER_DRAGON_FLAP, 1.55F, 1.04F);
             } else {
                 getNavigation().stop();
                 setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
@@ -1105,7 +1107,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 } else {
                     setSyncedDiveTarget(target.position());
                     setState(STATE_DIVE_BOMB);
-                    sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.4F, 0.95F);
+                    playSfx(sl, getX(), getY() + 1.8D, getZ(), "sfx.goldflame_heavy_wingbeat", SoundEvents.ENDER_DRAGON_FLAP, 1.65F, 0.96F);
                 }
                 return;
             }
@@ -1177,7 +1179,7 @@ public class GoldflameQucusaurEntity extends Monster {
         }
         if (ticks == 30 || ticks == 53) {
             dealConePyroDamage(sl, 7.6D, 110.0F, 11.5F);
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.35F, 1.12F);
+            playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.goldflame_heavy_wingbeat", SoundEvents.ENDER_DRAGON_FLAP, 1.6F, 1.10F);
             sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.3F, 0.72F);
             Vec3 fwd = Vec3.directionFromRotation(0.0F, getSyncedTelegraphYaw());
             sl.sendParticles(ParticleTypes.FLAME, getX() + fwd.x * 4.2D, getY() + 1.2D, getZ() + fwd.z * 4.2D, 28, 2.4D, 0.6D, 2.4D, 0.14D);
@@ -1235,7 +1237,7 @@ public class GoldflameQucusaurEntity extends Monster {
         if (ticks == 31) { // 1.55s impact (+0.75s windup)
             dealRadialPyroDamage(sl, position(), 9.0D, 15.0F, 1.35D);
             StavesElementBridge.applyPyroEnvironment(sl, position(), 5.0D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.45F, 0.82F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_flame_dive_impact", SoundEvents.GENERIC_EXPLODE, 1.8F, 0.96F);
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 64, 4.2D, 0.5D, 4.2D, 0.20D);
             sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.8D, getZ(), 24, 3.6D, 0.6D, 3.6D, 0.12D);
             BossClientBridge.triggerCameraShake(position(), 0.75F, 28.0D);
@@ -1249,7 +1251,7 @@ public class GoldflameQucusaurEntity extends Monster {
     private void tickPyroRingNova(ServerLevel sl, int ticks) {
         setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
         if (ticks == 16) {
-            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.25F, 1.18F);
+            playSfx(sl, getX(), getY() + 2.0D, getZ(), "sfx.goldflame_vortex_charge", SoundEvents.ENDER_DRAGON_GROWL, 1.55F, 1.06F);
         }
         if (ticks == 31 || ticks == 41 || ticks == 51) {
             int wave = (ticks - 31) / 10;
@@ -1280,7 +1282,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 }
             }
             StavesElementBridge.applyPyroEnvironment(sl, position(), 4.5D + wave * 1.5D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.25F, 0.95F - wave * 0.12F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_flame_dive_impact", SoundEvents.GENERIC_EXPLODE, 1.65F, 1.02F - wave * 0.10F);
             BossClientBridge.triggerCameraShake(position(), 0.55F + wave * 0.12F, 26.0D);
         }
         if (ticks >= 62) {
@@ -1301,7 +1303,7 @@ public class GoldflameQucusaurEntity extends Monster {
             }
         }
         if (ticks == 24) {
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.4F, 0.78F);
+            playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.goldflame_vortex_charge", SoundEvents.FIRECHARGE_USE, 1.7F, 0.94F);
         }
         if (ticks >= 27 && ticks <= 43) {
             double vy = getDeltaMovement().y;
@@ -1396,14 +1398,14 @@ public class GoldflameQucusaurEntity extends Monster {
             if (target != null) faceTarget(target.position(), 7.0F);
         }
         if (ticks == 10) {
-            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.55F, 0.82F);
+            playSfx(sl, getX(), getY() + 2.0D, getZ(), "sfx.goldflame_heavy_wingbeat", SoundEvents.ENDER_DRAGON_FLAP, 1.8F, 0.86F);
             sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.45F, 0.78F);
         }
         if (ticks == 16 && target != null) {
             dealRadialPyroDamage(sl, position(), 6.5D, 10.0F, 1.2D);
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 44, 2.8D, 0.7D, 2.8D, 0.16D);
             sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.8D, getZ(), 12, 2.0D, 0.5D, 2.0D, 0.10D);
-            sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.6F, 1.05F);
+            playSfx(sl, getX(), getY() + 2.5D, getZ(), "sfx.goldflame_roar", SoundEvents.ENDER_DRAGON_GROWL, 1.9F, 1.06F);
             BossClientBridge.triggerCameraShake(position(), 0.55F, 28.0D);
         }
         if (ticks >= 33) {
@@ -1492,7 +1494,7 @@ public class GoldflameQucusaurEntity extends Monster {
         steerFlightVelocity(new Vec3(vx, vy, vz), 0.10D, 0.045D);
         if (target != null) faceTarget(target.position(), 10.0F);
         if (ticks == 8) {
-            sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.35F, 0.85F);
+            playSfx(sl, getX(), getY() + 2.8D, getZ(), "sfx.goldflame_feather_stake", SoundEvents.AMETHYST_BLOCK_CHIME, 1.55F, 0.96F);
         }
         if (ticks == 16) {
             sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.25F, 1.15F);
@@ -1521,7 +1523,7 @@ public class GoldflameQucusaurEntity extends Monster {
                     GoldflameFireballEntity.spawn(sl, this, mouth, spread, 1.48F, fbDmg, 2.5F, false);
                 }
                 sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 26, 0.45D, 0.45D, 0.45D, 0.10D);
-                sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.55F, 0.85F);
+                playSfx(sl, mouth.x, mouth.y, mouth.z, "sfx.goldflame_feather_stake", SoundEvents.BLAZE_SHOOT, 1.75F, 1.02F);
                 BossClientBridge.triggerCameraShake(position(), 0.35F, 26.0D);
             }
         }
@@ -1641,7 +1643,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 steerFlightVelocity(new Vec3(flightVel.x * 0.92D, 0.05D, flightVel.z * 0.92D), 0.12D, 0.05D);
             }
             if (ticks % 12 == 0) {
-                sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.15F, 1.05F);
+                playSfx(sl, getX(), getY() + 2.5D, getZ(), "sfx.goldflame_heavy_wingbeat", SoundEvents.ENDER_DRAGON_FLAP, 1.4F, 1.04F);
             }
         } else {
             steerFlightVelocity(new Vec3(flightVel.x * 0.88D, 0.30D, flightVel.z * 0.88D), 0.16D, 0.065D);
@@ -1657,11 +1659,11 @@ public class GoldflameQucusaurEntity extends Monster {
             steerFlightVelocity(new Vec3(0.0D, ticks < 14 ? 0.24D : 0.04D, 0.0D), 0.14D, 0.065D);
             faceTarget(tgt, 12.0F);
             if (ticks == 18) {
-                sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.5F, 0.85F);
+                playSfx(sl, getX(), getY() + 2.0D, getZ(), "sfx.goldflame_roar", SoundEvents.ENDER_DRAGON_GROWL, 1.75F, 0.88F);
             }
         } else if (ticks <= 44) {
             if (ticks == 26) {
-                sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.FIRECHARGE_USE, SoundSource.HOSTILE, 1.65F, 0.62F);
+                playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.goldflame_vortex_charge", SoundEvents.FIRECHARGE_USE, 1.85F, 0.84F);
             }
             Vec3 dir = tgt.subtract(position());
             if (dir.lengthSqr() > 1.5D && !onGround()) {
@@ -1684,7 +1686,7 @@ public class GoldflameQucusaurEntity extends Monster {
                 float rad = detonatedStake ? 9.0F : (featherDestroyedThisCycle ? 5.5F : 8.0F);
                 dealRadialPyroDamage(sl, position(), rad, dmg, detonatedStake ? 1.75D : 1.5D);
                 StavesElementBridge.applyPyroEnvironment(sl, position(), Math.min(rad, 5.5D));
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.6F, detonatedStake ? 0.72F : 0.8F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.goldflame_flame_dive_impact", SoundEvents.GENERIC_EXPLODE, 2.0F, detonatedStake ? 0.88F : 0.98F);
                 sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5D, getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), detonatedStake ? 90 : 60, rad * 0.45D, 0.8D, rad * 0.45D, 0.20D);
                 if (detonatedStake) {
@@ -2150,6 +2152,10 @@ public class GoldflameQucusaurEntity extends Monster {
 
     @Override
     public void knockback(double strength, double x, double z) {}
+
+    private void playSfx(ServerLevel sl, double x, double y, double z, String key, SoundEvent fallback, float vol, float pitch) {
+        sl.playSound(null, x, y, z, TeyvatBossesSounds.getOr(key, fallback), SoundSource.HOSTILE, vol, TeyvatBossesSounds.varyPitch(sl, pitch));
+    }
 
     @Override
     public boolean displayFireAnimation() {

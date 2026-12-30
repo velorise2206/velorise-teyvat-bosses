@@ -420,7 +420,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.8D, getZ(), 12, 1.6D, 0.6D, 1.6D, 0.14D);
             }
             if (deathTicks == 20) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.8F, 0.65F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 2.0F, 0.86F);
             }
             if (deathTicks >= 60) {
                 finishDeath(sl);
@@ -474,7 +474,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 setAnimState(STATE_INTRO);
                 bossEvent.setVisible(true);
                 sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.6D, getZ(), 64, 2.0D, 1.0D, 2.0D, 0.30D);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.8F, 0.72F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 1.95F, 0.94F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, 1.4F, 0.75F);
             }
             return;
@@ -600,7 +600,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 entityData.set(DATA_ABSORB_TARGET_ID, chosen.getId());
                 chosen.beginAbsorbedBy(this);
                 setAnimState(STATE_ABSORB_HALF_TULPA);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 1.5F, 0.85F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_absorb_swell", SoundEvents.CONDUIT_ACTIVATE, 1.75F, 0.98F);
                 return;
             }
         }
@@ -804,7 +804,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         this.attacksSinceDive = 0;
         setAnimState(STATE_DIVE_TELEPORT);
         sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.6D, getZ(), 54, 1.8D, 0.8D, 1.8D, 0.28D);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.5F, 0.82F);
+        playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 1.75F, 0.96F);
     }
 
     // Animation #3: dive_teleport (2.0s = 40 ticks; submerge 0..12, underwater relocate at t=18, erupt 24..40)
@@ -824,7 +824,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         if (ticks == 25) {
             breakIntersectingBlocks(sl, 0.45D, 0.25D);
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 68, 2.2D, 1.2D, 2.2D, 0.32D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.6F, 0.85F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.85F, 1.02F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_2, SoundSource.HOSTILE, 1.2F, 0.90F);
         }
         if (ticks > 25 && target != null) {
@@ -855,7 +855,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             dealHydroAoe(sl, hitPos, 4.4D, 15.0F, 0.72D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 0.6D, hitPos.z, 52, 2.0D, 1.0D, 2.0D, 0.28D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.4D, hitPos.z, 22, 1.6D, 0.6D, 1.6D, 0.12D);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.6F, 0.78F);
+            playSfx(sl, hitPos.x, hitPos.y, hitPos.z, "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 1.85F, 0.92F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.2F, 0.75F);
         }
         if (ticks >= 56) {
@@ -927,7 +927,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             entityData.set(DATA_SPEAR_AIM_PITCH, aimPitch);
         }
         if (ticks == 10) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.15F, 1.25F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_spear_cast", SoundEvents.TRIDENT_RETURN, 1.55F, 1.12F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 0.75F, 1.15F);
         }
         if (ticks == 36) {
@@ -960,7 +960,7 @@ public class HydroTulpaEntity extends PathfinderMob {
 
             sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 32, 0.75D, 0.75D, 0.75D, 0.25D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, origin.x, origin.y, origin.z, 18, 0.6D, 0.6D, 0.6D, 0.14D);
-            sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_THROW, SoundSource.HOSTILE, 1.6F, enh ? 0.78F : 0.96F);
+            playSfx(sl, origin.x, origin.y, origin.z, "sfx.hydro_spear_cast", SoundEvents.TRIDENT_THROW, 1.85F, enh ? 0.90F : 1.02F);
             sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_RIPTIDE_2, SoundSource.HOSTILE, 1.25F, enh ? 0.85F : 1.05F);
             if (enh) enhancedConsumedThisAttack = true;
         }
@@ -1061,7 +1061,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             facePos(target.position(), 16.0F);
         }
         if (ticks == 10) {
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.2F, 1.05F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_sword_water_slash", SoundEvents.TRIDENT_RETURN, 1.55F, 1.04F);
         }
         if (ticks == 28 || ticks == 55) {
             SoundEvent slashSfx = TeyvatBossesSounds.hydroHammerWhirlSlash();
@@ -1074,7 +1074,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             dealArcDamage(sl, enh ? 9.2D : 7.6D, 175.0F, enh ? 19.0F : 14.5F, 0.65D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.0D, hitPos.z, 54, 2.2D, 1.0D, 2.2D, 0.28D);
             spawnWaterArcSpray(sl, enh ? 8.2D : 6.8D, 2.6D, 175.0F, 24);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.65F, 0.88F);
+            playSfx(sl, hitPos.x, hitPos.y, hitPos.z, "sfx.hydro_sword_water_slash", SoundEvents.PLAYER_ATTACK_SWEEP, 1.85F, 0.96F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.25F, 1.05F);
         } else if (ticks == 57) {
             Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(4.6D));
@@ -1083,7 +1083,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.1D, hitPos.z, 86, rad * 0.50D, 1.5D, rad * 0.50D, 0.36D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.8D, hitPos.z, 34, rad * 0.38D, 0.85D, rad * 0.38D, 0.16D);
             spawnWaterArcSpray(sl, enh ? 9.4D : 7.8D, 3.0D, 195.0F, 30);
-            sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, 1.55F, 0.82F);
+            playSfx(sl, hitPos.x, hitPos.y, hitPos.z, "sfx.hydro_sword_water_slash", SoundEvents.TRIDENT_RIPTIDE_3, 1.85F, 0.88F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.65F, 0.72F);
             if (enh) enhancedConsumedThisAttack = true;
         }
@@ -1138,14 +1138,14 @@ public class HydroTulpaEntity extends PathfinderMob {
                 }
             }
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 48, 2.0D, 0.8D, 2.0D, 0.25D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER, SoundSource.HOSTILE, 1.3F, 1.15F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_sky_lance_impact", SoundEvents.TRIDENT_THUNDER, 1.65F, 1.04F);
         }
         // Genshin parity: no periodic DoT while the 3 sky lances hover — damage only triggers on slam impact (tick 86)
         // Synchronized double-fist slam detonation (24 + HydroSkyLanceEntity.DETONATE_TICK(62) == 86!)
         if (ticks == 86) {
             dealHydroAoe(sl, position(), 5.5D, 20.0F, 0.95D);
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.9D, getZ(), 92, 3.0D, 1.5D, 3.0D, 0.36D);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.5F, 0.78F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_sky_lance_impact", SoundEvents.GENERIC_EXPLODE, 1.9F, 0.92F);
         }
         if (ticks >= 130) {
             attackCooldown = 26;
@@ -1180,7 +1180,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 heal(getMaxHealth() * 0.08F);
                 setEnhanced(true);
                 sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.8D, getZ(), 85, 2.4D, 1.8D, 2.4D, 0.34D);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ATTACK_TARGET, SoundSource.HOSTILE, 1.6F, 0.72F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_absorb_swell", SoundEvents.CONDUIT_ATTACK_TARGET, 1.85F, 0.88F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3, SoundSource.HOSTILE, 1.4F, 0.75F);
             } else {
                 triggerAbsorbInterrupted(sl);
@@ -1222,7 +1222,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             half.setParentBoss(this);
             sl.addFreshEntity(half);
             sl.sendParticles(ParticleTypes.SPLASH, pos.x, pos.y + 0.6D, pos.z, 36, 1.0D, 0.7D, 1.0D, 0.18D);
-            sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.PLAYER_SPLASH, SoundSource.HOSTILE, 1.2F, 1.1F);
+            playSfx(sl, pos.x, pos.y, pos.z, "sfx.hydro_water_surge", SoundEvents.PLAYER_SPLASH, 1.45F, 1.12F);
         }
     }
 
@@ -1457,6 +1457,10 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     @Override
     public void knockback(double strength, double x, double z) {}
+
+    private void playSfx(ServerLevel sl, double x, double y, double z, String key, SoundEvent fallback, float vol, float pitch) {
+        sl.playSound(null, x, y, z, TeyvatBossesSounds.getOr(key, fallback), SoundSource.HOSTILE, vol, TeyvatBossesSounds.varyPitch(sl, pitch));
+    }
 
     @Override
     public boolean displayFireAnimation() {

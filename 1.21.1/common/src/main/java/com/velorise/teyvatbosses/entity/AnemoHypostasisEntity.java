@@ -17,6 +17,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -275,7 +277,7 @@ public class AnemoHypostasisEntity extends Monster {
     private void wakeFromVulnerable(ServerLevel sl) {
         this.vulnerableWakeHp = -1.0F;
         sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.15F, 1.25F);
-        sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.2F, 1.35F);
+        playSfx(sl, getX(), getY() + 1.6D, getZ(), "sfx.anemo_cube_shift_chime", SoundEvents.AMETHYST_BLOCK_CHIME, 1.45F, 1.08F);
         sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.6D, getZ(), 18, 0.9D, 0.9D, 0.9D, 0.10D);
         sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.6D, getZ(), 10, 0.8D, 0.6D, 0.8D, 0.08D);
         transitionTo(STATE_COMBAT, ANIM_IDLE);
@@ -368,7 +370,7 @@ public class AnemoHypostasisEntity extends Monster {
             transitionTo(STATE_DEATH, ANIM_DEATH);
             if (level() instanceof ServerLevel sl) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_DEATH, SoundSource.HOSTILE, 1.5F, 0.75F);
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1.6F, 0.85F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.anemo_crystal_shatter", SoundEvents.AMETHYST_CLUSTER_BREAK, 1.95F, 0.90F);
                 sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, getX(), getY() + 1.5D, getZ(), 3, 0.8D, 0.8D, 0.8D, 0.0D);
                 sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.5D, getZ(), 75, 2.2D, 1.8D, 2.2D, 0.14D);
                 if (!cause.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
@@ -383,7 +385,7 @@ public class AnemoHypostasisEntity extends Monster {
     private void awaken(ServerLevel sl) {
         StavesElementBridge.setInnateElement(this, "ANEMO");
         transitionTo(STATE_AWAKEN, ANIM_AWAKEN);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.4F, 1.25F);
+        playSfx(sl, getX(), getY(), getZ(), "sfx.anemo_cube_shift_chime", SoundEvents.BEACON_ACTIVATE, 1.65F, 1.02F);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.3F, 0.9F);
         sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.5D, getZ(), 45, 1.8D, 1.5D, 1.8D, 0.12D);
     }
@@ -394,7 +396,7 @@ public class AnemoHypostasisEntity extends Monster {
         moveTarget = arenaCenter;
         revivalCrystalsRemaining = 4;
 
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.5F, 1.35F);
+        playSfx(sl, getX(), getY(), getZ(), "sfx.anemo_cube_shift_chime", SoundEvents.BEACON_POWER_SELECT, 1.75F, 1.12F);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.4F, 0.85F);
 
         // Broadcast Genshin-accurate revival prompt to all nearby players
@@ -435,7 +437,7 @@ public class AnemoHypostasisEntity extends Monster {
         if (orb.isRevivalCrystal()) {
             // Each unabsorbed Wind Crystal heals 12% Max HP!
             heal(getMaxHealth() * 0.12F);
-            sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.1F, 1.55F);
+            playSfx(sl, getX(), getY(), getZ(), "sfx.anemo_crystal_shatter", SoundEvents.BEACON_ACTIVATE, 1.45F, 1.18F);
             sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.8D, getZ(), 18, 1.1D, 1.1D, 1.1D, 0.08D);
         } else {
             // Tornado Anemo Orb recalled -> bonus shockwave!
@@ -549,7 +551,7 @@ public class AnemoHypostasisEntity extends Monster {
 
         if (!phase2Announced && st == STATE_COMBAT && isPhase2()) {
             phase2Announced = true;
-            sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BREEZE_WHIRL, SoundSource.HOSTILE, 1.7F, 0.72F);
+            playSfx(sl, getX(), getY() + 2.0D, getZ(), "sfx.anemo_tornado_roar", SoundEvents.BREEZE_WHIRL, 1.9F, 0.88F);
             sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 1.2F, 1.25F);
             sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, getX(), getY() + 2.0D, getZ(), 5, 2.2D, 1.2D, 2.2D, 0.0D);
             BossClientBridge.triggerCameraShake(position(), 0.65F, 28.0D);
@@ -569,7 +571,7 @@ public class AnemoHypostasisEntity extends Monster {
                 }
                 int vulnLimit = isPhase2() ? 92 : 125;
                 if (stateTick >= vulnLimit) {
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 0.95F);
+                    playSfx(sl, getX(), getY(), getZ(), "sfx.anemo_cube_shift_chime", SoundEvents.AMETHYST_BLOCK_CHIME, 1.35F, 0.94F);
                     transitionTo(STATE_COMBAT, ANIM_IDLE);
                     attackCooldown = isPhase2() ? 18 : 28;
                 }
@@ -749,7 +751,7 @@ public class AnemoHypostasisEntity extends Monster {
         }
 
         transitionTo(STATE_COMBAT, chosen);
-        sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_INHALE, SoundSource.HOSTILE, 1.15F, 1.15F);
+        playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.anemo_vacuum_pull", SoundEvents.BREEZE_INHALE, 1.45F, 1.06F);
     }
 
     private void tickButterflySweep(ServerLevel sl, LivingEntity target) {
@@ -799,11 +801,11 @@ public class AnemoHypostasisEntity extends Monster {
                 : (stateTick == 30 || stateTick == 60 || stateTick == 90);
         if (telegraphNow) {
             setTelegraph(new Vec3(target.getX(), arenaCenter.y, target.getZ()));
-            sl.playSound(null, telegraphPos.x, telegraphPos.y, telegraphPos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.0F, 1.45F);
+            playSfx(sl, telegraphPos.x, telegraphPos.y, telegraphPos.z, "sfx.anemo_cube_shift_chime", SoundEvents.AMETHYST_BLOCK_CHIME, 1.35F, 1.18F);
         }
         if (eruptNow) {
             entityData.set(DATA_TELEGRAPH_ACTIVE, false);
-            sl.playSound(null, telegraphPos.x, telegraphPos.y, telegraphPos.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.4F, 0.85F);
+            playSfx(sl, telegraphPos.x, telegraphPos.y, telegraphPos.z, "sfx.anemo_crystal_shatter", SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.75F, 0.96F);
             sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, telegraphPos.x, telegraphPos.y + 0.8D, telegraphPos.z, 2, 0.5D, 0.8D, 0.5D, 0.0D);
             sl.sendParticles(ParticleTypes.END_ROD, telegraphPos.x, telegraphPos.y + 1.2D, telegraphPos.z, 26, 1.4D, 1.8D, 1.4D, 0.12D);
 
@@ -824,7 +826,7 @@ public class AnemoHypostasisEntity extends Monster {
 
     private void tickTornadoStorm(ServerLevel sl) {
         if (stateTick == 35) {
-            sl.playSound(null, getX(), getY() + 3.0D, getZ(), SoundEvents.BREEZE_WHIRL, SoundSource.HOSTILE, 1.6F, 0.75F);
+            playSfx(sl, getX(), getY() + 3.0D, getZ(), "sfx.anemo_tornado_roar", SoundEvents.BREEZE_WHIRL, 1.9F, 0.94F);
             boolean p2 = isPhase2();
             int count = p2 ? 8 : 6;
             float speedMul = p2 ? 1.25F : 1.0F;
@@ -850,7 +852,7 @@ public class AnemoHypostasisEntity extends Monster {
         // Snap impact at tick 38 (1.9s)
         if (stateTick == 38) {
             sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.35F, 0.95F);
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.5F, 0.75F);
+            playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.anemo_gale_clap", SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.95F, 0.96F);
             sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, getX(), getY() + 1.8D, getZ(), 3, 1.2D, 1.0D, 1.2D, 0.0D);
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.6D, getZ(), 40, 2.4D, 1.5D, 2.4D, 0.14D);
 
@@ -893,13 +895,13 @@ public class AnemoHypostasisEntity extends Monster {
                 }
             }
             if (stateTick % 12 == 0) {
-                sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_INHALE, SoundSource.HOSTILE, 0.9F, 0.85F);
+                playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.anemo_vacuum_pull", SoundEvents.BREEZE_INHALE, 1.25F, 0.92F);
             }
         }
         // Main shockwave at tick 70 (+ bonus waves from recalled orbs at ticks 88, 106)
         if (stateTick == 70 || (isPhase2() && stateTick == 88) || (pendingRecallOrbs > 0 && (stateTick == 88 || stateTick == 106))) {
             if (stateTick > 70) pendingRecallOrbs--;
-            sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.6F, 0.72F);
+            playSfx(sl, getX(), getY() + 1.5D, getZ(), "sfx.anemo_gale_clap", SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.95F, 0.86F);
             sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, getX(), getY() + 1.5D, getZ(), 4, 2.5D, 1.0D, 2.5D, 0.0D);
             AABB blast = new AABB(getX() - 8.5D, getY() - 1.0D, getZ() - 8.5D, getX() + 8.5D, getY() + 5.0D, getZ() + 8.5D);
             for (LivingEntity p : sl.getEntitiesOfClass(LivingEntity.class, blast, this::isValidCombatTarget)) {
@@ -930,14 +932,14 @@ public class AnemoHypostasisEntity extends Monster {
         if (stateTick == 18) {
             moveTarget = null;
             setTelegraph(new Vec3(getX(), arenaCenter.y, getZ()));
-            sl.playSound(null, getX(), arenaCenter.y + 0.5D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.25F, 1.25F);
+            playSfx(sl, getX(), arenaCenter.y + 0.5D, getZ(), "sfx.anemo_cube_shift_chime", SoundEvents.AMETHYST_BLOCK_CHIME, 1.45F, 1.04F);
         }
         if (stateTick == 36) {
             entityData.set(DATA_TELEGRAPH_ACTIVE, false);
             Vec3 center = new Vec3(getX(), arenaCenter.y, getZ());
             double r = p2 ? 6.0D : 5.2D;
             sl.playSound(null, center.x, center.y + 0.8D, center.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.45F, 0.78F);
-            sl.playSound(null, center.x, center.y + 0.8D, center.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.65F, 0.72F);
+            playSfx(sl, center.x, center.y + 0.8D, center.z, "sfx.anemo_gale_clap", SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 2.0F, 0.88F);
             sl.playSound(null, center.x, center.y + 0.4D, center.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.70F, 0.65F);
             sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, center.x, center.y + 0.9D, center.z, 4, 1.4D, 0.5D, 1.4D, 0.0D);
             sl.sendParticles(ParticleTypes.END_ROD, center.x, center.y + 0.8D, center.z, 48, r * 0.52D, 0.6D, r * 0.52D, 0.20D);
@@ -990,7 +992,7 @@ public class AnemoHypostasisEntity extends Monster {
             Vec3 fwd = Vec3.directionFromRotation(0.0F, this.yBodyRot);
             setTelegraph(new Vec3(getX() + fwd.x * 4.5D, arenaCenter.y, getZ() + fwd.z * 4.5D));
             sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.TRIDENT_RETURN, SoundSource.HOSTILE, 1.3F, stateTick == 20 ? 1.15F : 1.32F);
-            sl.playSound(null, telegraphPos.x, telegraphPos.y + 0.5D, telegraphPos.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.1F, 1.45F);
+            playSfx(sl, telegraphPos.x, telegraphPos.y + 0.5D, telegraphPos.z, "sfx.anemo_cube_shift_chime", SoundEvents.AMETHYST_BLOCK_CHIME, 1.35F, 1.16F);
         }
         if (stateTick == 34 || stateTick == 60) {
             boolean second = (stateTick == 60);
@@ -1000,7 +1002,7 @@ public class AnemoHypostasisEntity extends Monster {
 
             sl.playSound(null, strikePos.x, strikePos.y + 1.8D, strikePos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.55F, second ? 1.02F : 1.15F);
             sl.playSound(null, strikePos.x, strikePos.y + 1.8D, strikePos.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 0.75F, second ? 1.55F : 1.70F);
-            sl.playSound(null, strikePos.x, strikePos.y + 1.8D, strikePos.z, SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.35F, 1.05F);
+            playSfx(sl, strikePos.x, strikePos.y + 1.8D, strikePos.z, "sfx.anemo_gale_clap", SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.8F, second ? 1.04F : 1.14F);
             sl.sendParticles(ParticleTypes.END_ROD, strikePos.x, strikePos.y + 2.0D, strikePos.z, 34, 2.2D, 1.0D, 2.2D, 0.16D);
             sl.sendParticles(ParticleTypes.CLOUD, strikePos.x, strikePos.y + 1.8D, strikePos.z, 18, 1.8D, 0.6D, 1.8D, 0.12D);
 
@@ -1047,7 +1049,7 @@ public class AnemoHypostasisEntity extends Monster {
             Vec3 endPos = clampArenaPos(position().add(drillDir.scale(15.0D)), 16.0D);
             setTelegraph(endPos);
             if (stateTick == 10 || stateTick == 15) {
-                sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BREEZE_INHALE, SoundSource.HOSTILE, 1.25F, stateTick == 10 ? 0.95F : 1.35F);
+                playSfx(sl, getX(), getY() + 1.8D, getZ(), "sfx.anemo_vacuum_pull", SoundEvents.BREEZE_INHALE, 1.55F, stateTick == 10 ? 0.96F : 1.14F);
             }
             if (stateTick == 20) {
                 drillHitTargets.clear();
@@ -1063,7 +1065,7 @@ public class AnemoHypostasisEntity extends Monster {
                 setPos(nx, arenaCenter.y, nz);
             }
             if (stateTick % 4 == 0) {
-                sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BREEZE_WHIRL, SoundSource.HOSTILE, 1.35F, 1.15F);
+                playSfx(sl, getX(), getY() + 1.8D, getZ(), "sfx.anemo_tornado_roar", SoundEvents.BREEZE_WHIRL, 1.65F, 1.08F);
             }
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 2.0D, getZ(), 6, 1.1D, 1.0D, 1.1D, 0.08D);
             sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 1.8D, getZ(), 5, 1.0D, 0.8D, 1.0D, 0.06D);
@@ -1085,7 +1087,7 @@ public class AnemoHypostasisEntity extends Monster {
         if (stateTick == 44) {
             entityData.set(DATA_TELEGRAPH_ACTIVE, false);
             double novaR = p2 ? 6.2D : 4.5D;
-            sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), SoundSource.HOSTILE, 1.65F, 0.82F);
+            playSfx(sl, getX(), getY() + 1.6D, getZ(), "sfx.anemo_crystal_shatter", SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), 1.95F, 0.94F);
             sl.playSound(null, getX(), getY() + 1.6D, getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.25F, 1.05F);
             sl.sendParticles(ParticleTypes.GUST_EMITTER_LARGE, getX(), getY() + 1.6D, getZ(), 4, 1.6D, 0.8D, 1.6D, 0.0D);
             sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.6D, getZ(), 40, novaR * 0.55D, 0.9D, novaR * 0.55D, 0.20D);
@@ -1221,6 +1223,10 @@ public class AnemoHypostasisEntity extends Monster {
 
     @Override
     protected void doPush(Entity entity) {}
+
+    private void playSfx(ServerLevel sl, double x, double y, double z, String key, SoundEvent fallback, float vol, float pitch) {
+        sl.playSound(null, x, y, z, TeyvatBossesSounds.getOr(key, fallback), SoundSource.HOSTILE, vol, TeyvatBossesSounds.varyPitch(sl, pitch));
+    }
 
     @Override
     public boolean displayFireAnimation() {

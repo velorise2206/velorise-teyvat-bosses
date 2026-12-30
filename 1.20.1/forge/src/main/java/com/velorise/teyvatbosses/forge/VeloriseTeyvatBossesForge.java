@@ -677,6 +677,11 @@ public class VeloriseTeyvatBossesForge {
                 SOUND_PRIMO_EMERGE, SOUND_PRIMO_SHOWER_CHARGE, SOUND_PRIMO_SHOWER_BLAST, SOUND_PRIMO_SHIELD_REFLECT, SOUND_PRIMO_DEATH
         );
         TeyvatBossesSounds.bindHydro(SOUND_HYDRO_HAMMER_WINDUP, SOUND_HYDRO_HAMMER_SLASH, SOUND_HYDRO_HAMMER_SLAM);
+        for (String sfxKey : TeyvatBossesSounds.BOSS_SFX_KEYS) {
+            RegistryObject<SoundEvent> holder = SOUNDS.register(sfxKey,
+                    () -> SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id(sfxKey)));
+            TeyvatBossesSounds.registerDynamic(sfxKey, holder);
+        }
         TeyvatBossesEntities.bind(
                 CRYO_REGISVINE, CRYO_ICICLE, CRYO_ICE_SPIKE, BOSS_RESPAWN_ANCHOR,
                 ANEMO_HYPOSTASIS, ANEMO_WIND_ORB, ANEMO_TORNADO, ANEMO_MISSILE, WIND_CURRENT, TROUNCE_BLOSSOM,

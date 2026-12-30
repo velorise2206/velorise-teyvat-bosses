@@ -17,6 +17,8 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
@@ -330,8 +332,8 @@ public class CryoRegisvineEntity extends Monster {
         shieldCap.clear(this);
         transitionTo(STATE_STUNNED, ANIM_STUNNED);
         entityData.set(DATA_SHIELD_PROGRESS, 0.0F);
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.WITHER_BREAK_BLOCK, SoundSource.HOSTILE, 1.5F, 0.65F);
-        level.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.75F, 0.72F);
+        playSfx(level, getX(), getY(), getZ(), "sfx.cryo_core_break", SoundEvents.WITHER_BREAK_BLOCK, 1.9F, 0.96F);
+        playSfx(level, getX(), getY(), getZ(), "sfx.cryo_ice_spike_shatter", SoundEvents.GLASS_BREAK, 1.95F, 0.88F);
         level.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE, 1.5F, 0.65F);
         level.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 2.4D, getZ(), 72, 2.6D, 2.0D, 2.6D, 0.15D);
         level.sendParticles(ParticleTypes.ITEM_SNOWBALL, getX(), getY() + 1.6D, getZ(), 36, 2.2D, 1.2D, 2.2D, 0.18D);
@@ -532,7 +534,7 @@ public class CryoRegisvineEntity extends Monster {
             shieldCap.clear(this);
             transitionTo(STATE_DEATH, ANIM_DEATH);
             if (level() instanceof ServerLevel sl) {
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.7F, 0.52F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_ice_spike_shatter", SoundEvents.GLASS_BREAK, 1.9F, 0.82F);
                 sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 2.5D, getZ(), 65, 2.5D, 2.0D, 2.5D, 0.12D);
                 if (!cause.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                     TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_CRYO_REGISVINE, anchorInitialized ? anchorPos : position(), getRootYaw());
@@ -548,7 +550,7 @@ public class CryoRegisvineEntity extends Monster {
         transitionTo(STATE_AWAKEN, ANIM_AWAKEN);
         entityData.set(DATA_SHIELD_PROGRESS, 1.0F);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 1.3F, 1.25F);
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.4F, 0.9F);
+        playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_ice_crack", SoundEvents.AMETHYST_BLOCK_CHIME, 1.65F, 0.96F);
         sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 1.4D, getZ(), 54, 2.2D, 1.6D, 2.2D, 0.12D);
     }
 
@@ -671,7 +673,7 @@ public class CryoRegisvineEntity extends Monster {
                     transitionTo(STATE_COMBAT, ANIM_IDLE_COMBAT);
                     attackCooldown = 36;
                 }
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.5F, 0.82F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_ice_crack", SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.92F);
             }
             return;
         }
@@ -758,7 +760,7 @@ public class CryoRegisvineEntity extends Monster {
                 entityData.set(DATA_COROLLA_PHASE, 0);
                 applyPhaseShield();
                 notifyNearbyPlayers(sl, "message.velorise_teyvat_bosses.cryo_regisvine.roots_reformed");
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.5F, 0.82F);
+                playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_ice_crack", SoundEvents.AMETHYST_BLOCK_CHIME, 1.6F, 0.92F);
                 setAttackStartYaw(getYRot());
                 playAnim(ANIM_SPIN_FROST_RING);
                 return;
@@ -930,7 +932,7 @@ public class CryoRegisvineEntity extends Monster {
                 }
                 if (t == 13) clearTelegraph();
                 if (t == 13 || t == 22 || t == 32) {
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.55F, 0.72F + (t - 13) * 0.008F);
+                    playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_root_whip", SoundEvents.PLAYER_ATTACK_SWEEP, 1.85F, 0.88F + (t - 13) * 0.008F);
                 }
                 // Genshin-accurate rapid 3-revolution 1080° whip spin (ticks 13..41)
                 if (t >= 13 && t <= 41 && t % 2 == 0) {
@@ -973,7 +975,7 @@ public class CryoRegisvineEntity extends Monster {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 1.1F, 1.4F);
                 }
                 if (t == 16 || t == 38) {
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.25F, 1.55F);
+                    playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_frost_beam_hum", SoundEvents.BEACON_ACTIVATE, 1.75F, 1.04F);
                 }
                 // Pass 1 (ticks 16..33) & Pass 2 (ticks 38..55): exact 3D bone-anchored twin lash beams,
                 // checked every tick (with 0.5-tick sub-step) and per-target 4-tick cooldown for gap-free accuracy.
@@ -1008,7 +1010,7 @@ public class CryoRegisvineEntity extends Monster {
                     outerRingTicks = 230; // ~3.5s sweep + 8.0s persistent Cryo-infused outer arena ring
                     entityData.set(DATA_OUTER_RING_TICKS, outerRingTicks);
                     entityData.set(DATA_OUTER_RING_SWEEP, 0.0F);
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BEACON_POWER_SELECT, SoundSource.HOSTILE, 1.4F, 1.25F);
+                    playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_frost_beam_hum", SoundEvents.BEACON_POWER_SELECT, 1.85F, 0.96F);
                 }
                 if (t >= 16 && t <= 85) {
                     // Sync ground ring sweep progress 1:1 with the active laser sweep window (0.80s..4.10s)
@@ -1046,7 +1048,7 @@ public class CryoRegisvineEntity extends Monster {
             case ANIM_BLIZZARD_CHANNEL -> {
                 faceTarget(target, 6.0F);
                 if (t == 10) {
-                    sl.playSound(null, getX(), getY(), getZ(), SoundEvents.ELDER_GUARDIAN_CURSE, SoundSource.HOSTILE, 0.9F, 1.55F);
+                    playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_frost_beam_hum", SoundEvents.ELDER_GUARDIAN_CURSE, 1.35F, 1.12F);
                     spawnFrostShockwaveParticles(sl, 12.0D, 48);
                 }
                 if (t % 4 == 0 && t >= 12 && t <= 86) {
@@ -1106,7 +1108,7 @@ public class CryoRegisvineEntity extends Monster {
                     center.x + Math.cos(ang) * radius, center.y, center.z + Math.sin(ang) * radius,
                     1, 0.05D, 0.05D, 0.05D, 0.01D);
         }
-        sl.playSound(null, center.x, center.y, center.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.8F, 1.35F);
+        playSfx(sl, center.x, center.y, center.z, "sfx.cryo_ice_crack", SoundEvents.AMETHYST_BLOCK_CHIME, 1.15F, 1.12F);
     }
 
     private void impactSlamAtYaw(ServerLevel sl, float yawDeg, double forwardDist, double radius, float dmg, int spikeCount) {
@@ -1116,7 +1118,7 @@ public class CryoRegisvineEntity extends Monster {
         sl.sendParticles(ParticleTypes.ITEM_SNOWBALL, center.x, center.y + 0.4D, center.z, 24, radius * 0.45D, 0.5D, radius * 0.45D, 0.14D);
         sl.sendParticles(ParticleTypes.EXPLOSION, center.x, center.y + 0.5D, center.z, 3, 0.6D, 0.2D, 0.6D, 0.01D);
         sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.2F, 0.72F);
-        sl.playSound(null, center.x, center.y, center.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.25F, 0.78F);
+        playSfx(sl, center.x, center.y, center.z, "sfx.cryo_ice_spike_shatter", SoundEvents.GLASS_BREAK, 1.75F, 0.96F);
 
         // Genshin-accurate Faceplant: erupt 3 fanning sequential trails of 3D ice spikes traveling outward (-26, 0, +26 deg), 50% ATK each!
         pendingSpikeTrails.add(new PendingSpikeTrail(center.x, center.z, yawDeg, dmg * 0.50F));
@@ -1174,7 +1176,7 @@ public class CryoRegisvineEntity extends Monster {
             double ang = (Math.PI * 2.0D * i) / 42.0D;
             sl.sendParticles(ParticleTypes.SNOWFLAKE, getX() + Math.cos(ang) * radius * 0.8D, getY() + 0.8D, getZ() + Math.sin(ang) * radius * 0.8D, 2, 0.2D, 0.2D, 0.2D, 0.06D);
         }
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.45F, 0.65F);
+        playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_root_whip", SoundEvents.PLAYER_ATTACK_SWEEP, 1.8F, 0.84F);
         AABB box = getBoundingBox().inflate(radius, 2.5D, radius);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, le -> le.isAlive() && le != this && !(le instanceof CryoRegisvineEntity))) {
             if (e.distanceToSqr(this) <= radius * radius) {
@@ -1188,7 +1190,7 @@ public class CryoRegisvineEntity extends Monster {
     private void arcSweepInFront(ServerLevel sl, double radius, float dmg) {
         float rad = getYRot() * Mth.DEG_TO_RAD;
         Vec3 forward = new Vec3(-Math.sin(rad), 0.0D, Math.cos(rad));
-        sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.35F, 0.78F);
+        playSfx(sl, getX(), getY(), getZ(), "sfx.cryo_root_whip", SoundEvents.PLAYER_ATTACK_SWEEP, 1.7F, 0.94F);
         AABB box = getBoundingBox().inflate(radius, 2.5D, radius);
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, box, le -> le.isAlive() && le != this && !(le instanceof CryoRegisvineEntity))) {
             Vec3 to = e.position().subtract(position());
@@ -1373,7 +1375,7 @@ public class CryoRegisvineEntity extends Monster {
                 double sz = trail.originZ + Math.cos(rayRad) * dist;
                 CryoIceSpikeEntity.spawnSlamSpike(sl, this, sx, getY(), sz, trail.damagePerSpike, spikeScale, trail.baseYawDeg + fan);
             }
-            sl.playSound(null, trail.originX, getY(), trail.originZ, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.HOSTILE, 0.85F, 1.15F + trail.step * 0.08F);
+            playSfx(sl, trail.originX, getY(), trail.originZ, "sfx.cryo_ice_crack", SoundEvents.AMETHYST_BLOCK_CHIME, 1.2F, 1.04F + trail.step * 0.06F);
             trail.step++;
             trail.cooldown = 2;
             if (trail.step >= 5) {
@@ -1714,6 +1716,10 @@ public class CryoRegisvineEntity extends Monster {
 
     @Override
     public void push(double x, double y, double z) {}
+
+    private void playSfx(Level lvl, double x, double y, double z, String key, SoundEvent fallback, float vol, float pitch) {
+        lvl.playSound(null, x, y, z, TeyvatBossesSounds.getOr(key, fallback), SoundSource.HOSTILE, vol, TeyvatBossesSounds.varyPitch(lvl, pitch));
+    }
 
     @Override
     public boolean displayFireAnimation() {
