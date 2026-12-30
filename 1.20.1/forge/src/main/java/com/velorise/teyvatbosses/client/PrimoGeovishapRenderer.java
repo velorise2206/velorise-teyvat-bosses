@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.PrimoGeovishapAnimations;
 import com.velorise.teyvatbosses.client.model.PrimoGeovishapModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.PrimoGeovishapEntity;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -40,6 +41,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
 
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss_emissive.png");
+    private static final ResourceLocation DAMAGE_OVERHEAT_TEX = TeyvatBossesConstants.id("textures/vfx/damage_crack_overheat.png");
     private static final ResourceLocation BOSS_MUSIC_ID = TeyvatBossesConstants.id("music.primo_geovishap_theme");
 
     private final PrimoGeovishapModel<PrimoGeovishapEntity> model;
@@ -69,7 +71,9 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         float smoothBreathYaw = 0.0F;
         float smoothBreathPitch = 10.0F;
         float lastBreathClientSec = -1.0F;
+        float lastIdleSec = -1.0F;
         boolean hasBreathAim = false;
+        final SmoothPoseBlender.IntermittentTrigger idleVar = new SmoothPoseBlender.IntermittentTrigger(4.5F, 9.0F, 1.35F, 2);
     }
 
     public PrimoGeovishapRenderer(EntityRendererProvider.Context ctx) {
@@ -213,6 +217,18 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
                 ws.walkPhase, isLocomotion ? ws.walkAmount : 0.0F);
         applyQuadrupedFootIK(entity, ws, animId, bodyYaw, partialTicks, clientSec);
         applyTailYawLag(entity, ws, animId);
+        float dtIdle = (ws.lastIdleSec < 0.0F) ? 0.016F : Mth.clamp(clientSec - ws.lastIdleSec, 0.0F, 0.1F);
+        ws.lastIdleSec = clientSec;
+        float idleVarW = ws.idleVar.step(dtIdle, "idle".equals(clip) && bossState != PrimoGeovishapEntity.STATE_DORMANT);
+        if (idleVarW > 0.005F) {
+            if (ws.idleVar.getVariant() == 0) {
+                net.minecraft.client.model.geom.ModelPart neck = model.getBone("neck");
+                if (neck != null) neck.xRot += idleVarW * 0.16F;
+            } else {
+                net.minecraft.client.model.geom.ModelPart t1 = model.getBone("tail_1");
+                if (t1 != null) t1.yRot += Mth.sin(clientSec * 8.0F) * 0.18F * idleVarW;
+            }
+        }
         emissiveModel.copyPoseFrom(model);
 
         int[] rgb = entity.getInfusionRgb();
@@ -259,6 +275,22 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
             int emColor = 0xFF000000 | (er << 16) | (eg << 8) | eb;
             emissiveModel.renderToBuffer(poseStack, buf.getBuffer(RenderType.eyes(EMISSIVE)), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     ((emColor >> 16) & 0xFF) / 255.0F, ((emColor >> 8) & 0xFF) / 255.0F, (emColor & 0xFF) / 255.0F, ((emColor >>> 24) & 0xFF) / 255.0F);
+
+            // Reactive DamageCrack / Elemental Overheat fissure layer (<50% HP or Staggered)
+            float hpRatio = entity.getHealth() / Math.max(1.0F, entity.getMaxHealth());
+            if (!sleeping && (hpRatio < 0.50F || bossState == PrimoGeovishapEntity.STATE_STAGGER)) {
+                float pulse = 0.65F + 0.35F * Mth.sin(clientSec * (bossState == PrimoGeovishapEntity.STATE_STAGGER ? 10.0F : 4.2F));
+                float dmgBoost = Mth.clamp((0.60F - hpRatio) * 1.4F, 0.40F, 1.0F);
+                float strength = Mth.clamp(pulse * dmgBoost * emScale, 0.0F, 1.0F);
+                float rr = ((rgb[0] + 255) * 0.5F / 255.0F) * strength;
+                float gg = ((rgb[1] + 178) * 0.5F / 255.0F) * strength;
+                float bb = ((rgb[2] + 62) * 0.5F / 255.0F) * strength;
+                poseStack.pushPose();
+                poseStack.scale(1.005F, 1.005F, 1.005F);
+                VertexConsumer ohVc = buf.getBuffer(RenderType.energySwirl(DAMAGE_OVERHEAT_TEX, clientSec * 0.13F, clientSec * 0.08F));
+                emissiveModel.renderToBuffer(poseStack, ohVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, rr, gg, bb, 1.0F);
+                poseStack.popPose();
+            }
         }
         poseStack.popPose();
 

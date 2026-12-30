@@ -359,6 +359,12 @@ public class RuinNautilusModel<T extends Entity> extends EntityModel<T> {
                 .texOffs(210, 123).addBox(-2.000F, -9.000F, 1.000F, 4.0F, 4.0F, 4.0F)
                 .texOffs(74, 141).addBox(-2.500F, -9.800F, 0.500F, 5.0F, 1.0F, 5.0F)
                 , PartPose.offset(0.000F, -9.500F, -1.000F));
+        b_conning_tower.addOrReplaceChild("dorsal_vane_plane", CubeListBuilder.create()
+                .texOffs(36, 182).addBox(-5.000F, -6.000F, 0.000F, 10.0F, 12.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(0.000F, -9.600F, 7.600F, 0.000F, 1.571F, 0.000F));
+        b_conning_tower.addOrReplaceChild("tower_antenna_plane", CubeListBuilder.create()
+                .texOffs(60, 182).addBox(-5.000F, -5.000F, 0.000F, 10.0F, 10.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offset(0.000F, -14.200F, 4.200F));
         PartDefinition b_clockwork_gear_l = b_conning_tower.addOrReplaceChild("clockwork_gear_l", CubeListBuilder.create()
                 .texOffs(396, 148).addBox(-1.000F, -1.000F, -1.000F, 2.0F, 2.0F, 2.0F, new CubeDeformation(-0.020F))
                 .texOffs(428, 141).addBox(-0.500F, -2.200F, -0.500F, 1.0F, 4.4F, 1.0F, new CubeDeformation(-0.040F))
@@ -438,6 +444,12 @@ public class RuinNautilusModel<T extends Entity> extends EntityModel<T> {
                 .texOffs(417, 133).addBox(-1.500F, -7.500F, -2.500F, 3.0F, 3.0F, 4.0F)
                 .texOffs(310, 153).addBox(-1.000F, -7.000F, -3.100F, 2.0F, 2.0F, 1.0F)
                 , PartPose.offset(0.000F, -5.700F, -2.500F));
+        b_periscope_head.addOrReplaceChild("sonar_antenna_a", CubeListBuilder.create()
+                .texOffs(60, 182).addBox(-5.000F, -5.000F, 0.000F, 10.0F, 10.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offset(0.000F, -12.000F, -0.500F));
+        b_periscope_head.addOrReplaceChild("sonar_antenna_b", CubeListBuilder.create()
+                .texOffs(60, 182).addBox(-5.000F, -5.000F, 0.000F, 10.0F, 10.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(0.000F, -12.000F, -0.500F, 0.000F, 1.571F, 0.000F));
         PartDefinition b_dorsal_bay_l = b_hull_main.addOrReplaceChild("dorsal_bay_l", CubeListBuilder.create()
                 .texOffs(356, 95).addBox(-0.200F, -0.900F, -5.000F, 4.4F, 1.0F, 10.0F)
                 , PartPose.offset(-4.500F, -9.200F, 8.500F));
@@ -461,6 +473,12 @@ public class RuinNautilusModel<T extends Entity> extends EntityModel<T> {
                 .texOffs(468, 111).addBox(-12.900F, -1.000F, -3.500F, 1.0F, 2.0F, 7.0F, new CubeDeformation(-0.055F))
                 .texOffs(432, 133).addBox(-1.400F, -3.800F, -2.500F, 2.0F, 2.0F, 5.0F)
                 , PartPose.offsetAndRotation(-10.400F, 4.000F, 0.000F, -0.000F, -0.244F, -0.105F));
+        b_fin_pectoral_l.addOrReplaceChild("fin_foil_l_in", CubeListBuilder.create()
+                .texOffs(4, 182).addBox(-7.000F, -4.000F, 0.000F, 14.0F, 8.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(-6.800F, 0.000F, 7.200F, 1.500F, 0.000F, 0.000F));
+        b_fin_pectoral_l.addOrReplaceChild("fin_foil_l_out", CubeListBuilder.create()
+                .texOffs(4, 182).addBox(-7.000F, -4.000F, 0.000F, 14.0F, 8.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(-12.400F, 0.200F, 6.400F, 1.500F, 0.000F, -0.180F));
         PartDefinition b_wing_strut_l_f = b_fin_pectoral_l.addOrReplaceChild("wing_strut_l_f", CubeListBuilder.create()
                 .texOffs(444, 153).addBox(-6.100F, 0.900F, -0.500F, 7.0F, 1.0F, 1.0F)
                 , PartPose.offsetAndRotation(-0.800F, -2.800F, -1.600F, -0.000F, -0.000F, 0.628F));
@@ -481,6 +499,12 @@ public class RuinNautilusModel<T extends Entity> extends EntityModel<T> {
                 .texOffs(485, 111).addBox(11.900F, -1.000F, -3.500F, 1.0F, 2.0F, 7.0F, new CubeDeformation(-0.055F))
                 .texOffs(447, 133).addBox(-0.600F, -3.800F, -2.500F, 2.0F, 2.0F, 5.0F)
                 , PartPose.offsetAndRotation(10.400F, 4.000F, 0.000F, -0.000F, 0.244F, 0.105F));
+        b_fin_pectoral_r.addOrReplaceChild("fin_foil_r_in", CubeListBuilder.create()
+                .texOffs(4, 182).addBox(-7.000F, -4.000F, 0.000F, 14.0F, 8.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(6.800F, 0.000F, 7.200F, 1.500F, 0.000F, 0.000F));
+        b_fin_pectoral_r.addOrReplaceChild("fin_foil_r_out", CubeListBuilder.create()
+                .texOffs(4, 182).addBox(-7.000F, -4.000F, 0.000F, 14.0F, 8.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(12.400F, 0.200F, 6.400F, 1.500F, 0.000F, 0.180F));
         PartDefinition b_wing_strut_r_f = b_fin_pectoral_r.addOrReplaceChild("wing_strut_r_f", CubeListBuilder.create()
                 .texOffs(478, 153).addBox(-0.900F, 0.900F, -0.500F, 7.0F, 1.0F, 1.0F)
                 , PartPose.offsetAndRotation(0.800F, -2.800F, -1.600F, -0.000F, -0.000F, -0.628F));
@@ -541,13 +565,25 @@ public class RuinNautilusModel<T extends Entity> extends EntityModel<T> {
                 .texOffs(430, 111).addBox(3.700F, -1.500F, 6.500F, 3.0F, 3.0F, 6.0F, new CubeDeformation(-0.030F))
                 .texOffs(26, 141).addBox(5.000F, -0.500F, 4.500F, 7.0F, 1.0F, 5.0F)
                 , PartPose.offset(0.000F, -0.000F, 16.000F));
+        b_tail_cone.addOrReplaceChild("tail_stab_plane_l", CubeListBuilder.create()
+                .texOffs(84, 182).addBox(-6.000F, -3.000F, 0.000F, 12.0F, 6.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(-9.500F, 0.000F, 11.400F, 1.571F, 0.000F, 0.000F));
+        b_tail_cone.addOrReplaceChild("tail_stab_plane_r", CubeListBuilder.create()
+                .texOffs(84, 182).addBox(-6.000F, -3.000F, 0.000F, 12.0F, 6.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(9.500F, 0.000F, 11.400F, 1.571F, 0.000F, 0.000F));
         PartDefinition b_rudder_top = b_tail_cone.addOrReplaceChild("rudder_top", CubeListBuilder.create()
                 .texOffs(32, 95).addBox(-1.000F, -8.000F, -1.500F, 2.0F, 8.0F, 7.0F)
                 .texOffs(155, 141).addBox(-1.000F, -8.600F, 0.500F, 2.0F, 1.0F, 5.0F, new CubeDeformation(-0.030F))
                 , PartPose.offset(0.000F, -5.500F, 4.500F));
+        b_rudder_top.addOrReplaceChild("rudder_top_blade", CubeListBuilder.create()
+                .texOffs(36, 182).addBox(-5.000F, -6.000F, 0.000F, 10.0F, 12.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(0.000F, -4.600F, 8.800F, 0.000F, 1.571F, 0.000F));
         PartDefinition b_rudder_bot = b_tail_cone.addOrReplaceChild("rudder_bot", CubeListBuilder.create()
                 .texOffs(172, 95).addBox(-1.000F, -0.000F, -1.000F, 2.0F, 7.0F, 6.0F)
                 , PartPose.offset(0.000F, 5.500F, 4.500F));
+        b_rudder_bot.addOrReplaceChild("rudder_bot_blade", CubeListBuilder.create()
+                .texOffs(36, 182).addBox(-5.000F, -6.000F, 0.000F, 10.0F, 12.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F))
+                , PartPose.offsetAndRotation(0.000F, 3.800F, 8.000F, 3.142F, 1.571F, 0.000F));
         PartDefinition b_propeller_shroud = b_tail_cone.addOrReplaceChild("propeller_shroud", CubeListBuilder.create(), PartPose.offset(0.000F, -0.000F, 14.500F));
         PartDefinition b_shroud_seg_0 = b_propeller_shroud.addOrReplaceChild("shroud_seg_0", CubeListBuilder.create()
                 .texOffs(49, 133).addBox(-3.000F, -10.500F, -2.500F, 6.0F, 2.0F, 5.0F, new CubeDeformation(-0.015F))

@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.RuinGuardAnimations;
 import com.velorise.teyvatbosses.client.model.RuinGuardModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.RuinGuardEntity;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -37,6 +38,7 @@ import java.util.WeakHashMap;
 public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/ruin_guard_boss_emissive.png");
+    private static final ResourceLocation DAMAGE_OVERHEAT_TEX = TeyvatBossesConstants.id("textures/vfx/damage_crack_overheat.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.ruin_guard_theme");
     public static final float BOSS_SCALE = 2.025F;
 
@@ -76,7 +78,9 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         int lastSlamHitstopEpoch = -1;
         int lastStepHalf = -1;
         float frozenEvalSec = 0.0F;
+        float lastLiveSec = 0.0F;
         boolean wasHitstop = false;
+        final SmoothPoseBlender.IntermittentTrigger idleVar = new SmoothPoseBlender.IntermittentTrigger(4.2F, 8.5F, 1.3F, 2);
 
         void reset() {
             currClip = null;
@@ -238,8 +242,23 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         }
         RuinGuardAnimations.apply(model, clip, evalSec);
 
-        // 2. Procedural secondary motion layer + 2-Bone Analytical Foot IK (prevents feet clipping into steps/craters!)
+        // 2. Procedural secondary motion layer + intermittent idle variation + 2-Bone Analytical Foot IK
+        float liveSec = liveTick / 20.0F;
+        float dtSec = Mth.clamp(liveSec - sm.lastLiveSec, 0.0F, 0.1F);
+        sm.lastLiveSec = liveSec;
         applyProceduralSecondaryMotion(entity, animId, liveTick, currSec);
+        float idleVarW = sm.idleVar.step(dtSec, animId == RuinGuardEntity.ANIM_IDLE);
+        if (idleVarW > 0.005F) {
+            ModelPart torso = model.getBone("torso");
+            if (torso != null) {
+                if (sm.idleVar.getVariant() == 0) {
+                    torso.yRot += idleVarW * 0.24F;
+                } else {
+                    torso.xRot += idleVarW * 0.06F;
+                    torso.zRot += Mth.sin(liveSec * 14.0F) * 0.035F * idleVarW;
+                }
+            }
+        }
         applyFootIK(entity, sm, animId, bodyYaw, partialTicks, evalSec, currSec);
 
         // 3. Shortest-arc pose-snapshot cross-fade across all 28 bones
@@ -327,6 +346,24 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             VertexConsumer evc = bufferSource.getBuffer(RenderType.eyes(EMISSIVE));
             model.renderToBuffer(poseStack, evc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     ((emColor >> 16) & 0xFF) / 255.0F, ((emColor >> 8) & 0xFF) / 255.0F, (emColor & 0xFF) / 255.0F, ((emColor >>> 24) & 0xFF) / 255.0F);
+        }
+
+        // Reactive DamageCrack / Overheat layer (<50% HP, Phase 2, or Stunned)
+        float hpRatio = entity.getHealth() / Math.max(1.0F, entity.getMaxHealth());
+        int rgState = entity.getBossState();
+        if (emScale > 0.01F && rgState != RuinGuardEntity.STATE_DORMANT
+                && (hpRatio < 0.50F || phase2 || rgState == RuinGuardEntity.STATE_STUNNED)) {
+            float pulse = 0.65F + 0.35F * Mth.sin(liveSec * (rgState == RuinGuardEntity.STATE_STUNNED ? 10.0F : 4.5F));
+            float dmgBoost = Mth.clamp((0.60F - hpRatio) * 1.4F, 0.38F, 1.0F);
+            float strength = Mth.clamp(pulse * dmgBoost * emScale, 0.0F, 1.0F);
+            float rr = 1.0F * strength;
+            float gg = ((rgState == RuinGuardEntity.STATE_STUNNED) ? 0.63F : (phase2 ? 0.33F : 0.72F)) * strength;
+            float bb = ((rgState == RuinGuardEntity.STATE_STUNNED) ? 0.45F : (phase2 ? 0.16F : 0.25F)) * strength;
+            poseStack.pushPose();
+            poseStack.scale(1.006F, 1.006F, 1.006F);
+            VertexConsumer ohVc = bufferSource.getBuffer(RenderType.energySwirl(DAMAGE_OVERHEAT_TEX, liveSec * 0.16F, liveSec * 0.11F));
+            model.renderToBuffer(poseStack, ohVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, rr, gg, bb, 1.0F);
+            poseStack.popPose();
         }
 
         poseStack.popPose();

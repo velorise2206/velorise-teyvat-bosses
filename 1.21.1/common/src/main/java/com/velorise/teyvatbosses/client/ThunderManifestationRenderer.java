@@ -5,6 +5,7 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
+import com.velorise.teyvatbosses.client.model.DynamicBoneChain;
 import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.client.model.ThunderManifestationModel;
 import com.velorise.teyvatbosses.entity.ThunderManifestationEntity;
@@ -41,13 +42,36 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
 
     private static final float DEFAULT_BLEND_SEC = 0.22F;
 
+    private static final DynamicBoneChain.Config TAIL_CHAIN_CFG = new DynamicBoneChain.Config(
+            new String[]{"tail_upper", "tail_lower"},
+            7.8F, 0.78F, 0.55F, 0.36F, 0.0022F, 0.004F, 0.04F, 2.8F, 0.065F, 0.36F, 0.24F, 0.85F, 0.25F, 0.30F);
+    private static final DynamicBoneChain.Config FIN_L_CFG = new DynamicBoneChain.Config(
+            new String[]{"side_fin_l"},
+            9.2F, 0.85F, 0.42F, 0.28F, 0.0018F, 0.005F, 0.03F, 3.6F, 0.055F, 0.24F, 0.22F, 0.65F, 0.45F, 0.24F);
+    private static final DynamicBoneChain.Config FIN_R_CFG = new DynamicBoneChain.Config(
+            new String[]{"side_fin_r"},
+            9.2F, 0.85F, 0.42F, 0.28F, -0.0018F, -0.005F, 0.03F, 3.6F, 0.055F, 0.24F, 0.22F, 0.65F, 0.45F, 0.24F);
+    private static final DynamicBoneChain.Config EAR_L_CFG = new DynamicBoneChain.Config(
+            new String[]{"ear_l"},
+            10.5F, 0.85F, 0.35F, 0.24F, 0.0014F, 0.003F, 0.02F, 4.1F, 0.040F, 0.20F, 0.16F, 0.50F, 0.30F, 0.20F);
+    private static final DynamicBoneChain.Config EAR_R_CFG = new DynamicBoneChain.Config(
+            new String[]{"ear_r"},
+            10.5F, 0.85F, 0.35F, 0.24F, -0.0014F, -0.003F, 0.02F, 4.1F, 0.040F, 0.20F, 0.16F, 0.50F, 0.30F, 0.20F);
+
     private static final class BlendState {
         final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
         final SmoothPoseBlender.SpringChannel wingLagSpring = new SmoothPoseBlender.SpringChannel();
         final SmoothPoseBlender.SpringChannel wingSweepSpring = new SmoothPoseBlender.SpringChannel();
-        final SmoothPoseBlender.SpringChannel tailLagSpring = new SmoothPoseBlender.SpringChannel();
         final SmoothPoseBlender.SpringChannel headYawSpring = new SmoothPoseBlender.SpringChannel();
         final SmoothPoseBlender.SpringChannel headPitchSpring = new SmoothPoseBlender.SpringChannel();
+        final DynamicBoneChain.State tailChain = new DynamicBoneChain.State(2);
+        final DynamicBoneChain.State finLChain = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State finRChain = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State earLChain = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State earRChain = new DynamicBoneChain.State(1);
+        final SmoothPoseBlender.IntermittentTrigger idleVar = new SmoothPoseBlender.IntermittentTrigger(3.8F, 7.5F, 1.15F, 2);
+        float frozenStateSec = 0.0F;
+        boolean wasHitstop = false;
         String curClip;
         float blendStartSec;
         float blendDurationSec = DEFAULT_BLEND_SEC;
@@ -162,6 +186,15 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         boolean isLoopClip = (animState == ThunderManifestationEntity.STATE_HOVER_IDLE
                 || animState == ThunderManifestationEntity.STATE_DORMANT);
         float stateSec = isLoopClip ? clientSec : bst.clipTimeSec;
+        if (BossCameraShake.isHitstopActive()) {
+            if (!bst.wasHitstop) {
+                bst.frozenStateSec = stateSec;
+                bst.wasHitstop = true;
+            }
+            stateSec = bst.frozenStateSec;
+        } else {
+            bst.wasHitstop = false;
+        }
 
         double hSpd = Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo);
         double vSpd = entity.getY() - entity.yo;
@@ -197,24 +230,55 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         float secWeight = resolveSecondaryWeight(animState);
         float targetWingLag = Mth.clamp((float) (-vSpd * 1.45D) + Mth.sin(clientSec * 2.8F - 0.55F) * 0.055F, -0.34F, 0.34F) * secWeight;
         float targetWingSweep = Mth.clamp(-yawRate * 0.0014F, -0.26F, 0.26F) * secWeight;
-        float targetTailLag = Mth.clamp((float) (hSpd * 0.65D - vSpd * 0.95D) + Mth.sin(clientSec * 2.8F - 1.15F) * 0.07F, -0.32F, 0.38F) * secWeight;
 
         float wingLag = bst.wingLagSpring.update(targetWingLag, 9.5F, bdt);
         float wingSweep = bst.wingSweepSpring.update(targetWingSweep, 8.5F, bdt);
-        float tailLag = bst.tailLagSpring.update(targetTailLag, 7.5F, bdt);
 
         ModelPart wlMid = bodyModel.getBone("wing_l_mid");
         ModelPart wrMid = bodyModel.getBone("wing_r_mid");
         ModelPart wlOut = bodyModel.getBone("wing_l_outer");
         ModelPart wrOut = bodyModel.getBone("wing_r_outer");
-        ModelPart tailUp = bodyModel.getBone("tail_upper");
-        ModelPart tailLo = bodyModel.getBone("tail_lower");
         if (wlMid != null) { wlMid.zRot += wingLag * 0.45F; wlMid.yRot += wingSweep * 0.55F; }
         if (wrMid != null) { wrMid.zRot -= wingLag * 0.45F; wrMid.yRot += wingSweep * 0.55F; }
         if (wlOut != null) { wlOut.zRot += wingLag * 0.85F; wlOut.yRot += wingSweep * 0.95F; }
         if (wrOut != null) { wrOut.zRot -= wingLag * 0.85F; wrOut.yRot += wingSweep * 0.95F; }
-        if (tailUp != null) { tailUp.xRot += tailLag * 0.45F; tailUp.yRot += wingSweep * 0.65F; }
-        if (tailLo != null) { tailLo.xRot += tailLag * 0.85F; tailLo.yRot += wingSweep * 1.10F; }
+
+        // DynamicBoneChain cascaded spring inertia for tail ribbons, side fins, and ears
+        boolean energized = entity.isEnraged() || (animState != ThunderManifestationEntity.STATE_HOVER_IDLE && animState != ThunderManifestationEntity.STATE_DORMANT);
+        DynamicBoneChain.apply(bodyModel::getBone, TAIL_CHAIN_CFG, bst.tailChain, bdt, clientSec, bodyYaw, (float) hSpd, (float) vSpd, bst.smoothTilt, secWeight, energized);
+        DynamicBoneChain.apply(bodyModel::getBone, FIN_L_CFG, bst.finLChain, bdt, clientSec, bodyYaw, (float) hSpd, (float) vSpd, bst.smoothTilt, secWeight, energized);
+        DynamicBoneChain.apply(bodyModel::getBone, FIN_R_CFG, bst.finRChain, bdt, clientSec, bodyYaw, (float) hSpd, (float) vSpd, bst.smoothTilt, secWeight, energized);
+        DynamicBoneChain.apply(bodyModel::getBone, EAR_L_CFG, bst.earLChain, bdt, clientSec, bodyYaw, (float) hSpd, (float) vSpd, bst.smoothTilt, secWeight, energized);
+        DynamicBoneChain.apply(bodyModel::getBone, EAR_R_CFG, bst.earRChain, bdt, clientSec, bodyYaw, (float) hSpd, (float) vSpd, bst.smoothTilt, secWeight, energized);
+
+        // Orbiting Electro shard & rune ring rotation
+        ModelPart orbitRing = bodyModel.getBone("orbit_ring");
+        if (orbitRing != null) {
+            float orbitSpd = entity.isEnraged() ? 2.45F : 1.35F;
+            orbitRing.yRot += clientSec * orbitSpd;
+            orbitRing.xRot += Mth.sin(clientSec * 1.1F) * 0.14F;
+            orbitRing.zRot += Mth.cos(clientSec * 0.9F) * 0.12F;
+        }
+
+        // Intermittent idle variations (v0: regal wing-flare, v1: curious head-tilt + ear-perk)
+        float idleVarW = bst.idleVar.step(bdt, animState == ThunderManifestationEntity.STATE_HOVER_IDLE);
+        if (idleVarW > 0.005F) {
+            if (bst.idleVar.getVariant() == 0) {
+                ModelPart wlRoot = bodyModel.getBone("wing_l_root");
+                ModelPart wrRoot = bodyModel.getBone("wing_r_root");
+                if (wlRoot != null) wlRoot.zRot -= idleVarW * 0.20F;
+                if (wrRoot != null) wrRoot.zRot += idleVarW * 0.20F;
+                if (wlOut != null) wlOut.yRot -= idleVarW * 0.18F;
+                if (wrOut != null) wrOut.yRot += idleVarW * 0.18F;
+            } else {
+                ModelPart h = bodyModel.getBone("head");
+                ModelPart el = bodyModel.getBone("ear_l");
+                ModelPart er = bodyModel.getBone("ear_r");
+                if (h != null) { h.zRot += idleVarW * 0.18F; h.xRot -= idleVarW * 0.10F; }
+                if (el != null) el.xRot -= idleVarW * 0.22F;
+                if (er != null) er.xRot -= idleVarW * 0.22F;
+            }
+        }
 
         float lookWeight = resolveHeadLookWeight(animState);
         float headYawDeg = Mth.wrapDegrees(Mth.rotLerp(partialTicks, entity.yHeadRotO, entity.yHeadRot) - bodyYaw);
@@ -420,6 +484,8 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                         p1, yaw1, 2.15D, 7.4F, 2.35F, 250.0F, -20.0F, 6.0F);
                 ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
                         p1, yaw1 + 14.0F, 1.45D, 6.5F, 1.65F, 230.0F, -14.0F, 4.0F);
+                ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
+                        p1, yaw1 + 4.0F, 2.18D, 7.95F, 0.58F, 215.0F, -20.0F, 6.0F);
                 for (int i = 0; i < 3; i++) {
                     float ang = (float) Math.toRadians(yaw1 - 75.0F + i * 75.0F);
                     float ex = -Mth.sin(ang) * 7.2F;
@@ -440,6 +506,8 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                         p2, yaw2, 2.45D, 7.8F, 2.50F, 260.0F, 20.0F, -6.0F);
                 ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
                         p2, yaw2 - 14.0F, 1.65D, 6.8F, 1.70F, 235.0F, 14.0F, -4.0F);
+                ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
+                        p2, yaw2 - 4.0F, 2.48D, 8.35F, 0.62F, 225.0F, 20.0F, -6.0F);
                 for (int i = 0; i < 3; i++) {
                     float ang = (float) Math.toRadians(yaw2 - 75.0F + i * 75.0F);
                     float ex = -Mth.sin(ang) * 7.6F;
@@ -480,6 +548,8 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                         p, centerYaw, 2.20D, 7.8F, 2.45F, 195.0F, tilt, 8.0F);
                 ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
                         p, centerYaw, 1.45D, 7.0F, 1.55F, 180.0F, tilt * 0.65F, 6.0F);
+                ThunderVfxHelper.drawDualLayerElectroSlash(poseStack, buffer,
+                        p, centerYaw + (isLeft ? 3.0F : -3.0F), 2.24D, 8.40F, 0.60F, 170.0F, tilt, 8.0F);
                 for (int i = 0; i < 3; i++) {
                     float ang = (float) Math.toRadians(centerYaw - 52.0F + i * 52.0F);
                     float ex = -Mth.sin(ang) * 7.8F;
@@ -793,16 +863,28 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         Vec3 pos = entity.position();
         if (st == ThunderManifestationEntity.STATE_LOCK_ON_ROAR && t == 20) {
             BossCameraShake.triggerHitstop(pos, 3, 0.70F, 30.0D);
+        } else if (st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT && t == 20) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.42F, 22.0D);
+        } else if (st == ThunderManifestationEntity.STATE_WINGSLASH_RIGHT && t == 20) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.42F, 22.0D);
         } else if (st == ThunderManifestationEntity.STATE_PROBE_ACTIVATE && t == 22) {
-            BossCameraShake.triggerAt(pos, 0.46F, 26.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 26.0D);
         } else if (st == ThunderManifestationEntity.STATE_GROUND_REPULSE && t == 12) {
-            BossCameraShake.triggerAt(pos, 0.42F, 22.0D);
-        } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && t >= 18 && t <= 68 && (t - 18) % 10 == 0) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.46F, 22.0D);
+        } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && t == 18) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 28.0D);
+        } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && t == 68) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.54F, 30.0D);
+        } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && t > 18 && t < 68 && (t - 18) % 10 == 0) {
             BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
-        } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB && (t == 15 || t == 55)) {
-            BossCameraShake.triggerAt(pos, 0.44F, 26.0D);
-        } else if (st == ThunderManifestationEntity.STATE_SLICING_STORM && (t == 35 || t == 43)) {
-            BossCameraShake.triggerAt(pos, 0.36F, 22.0D);
+        } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB && t == 15) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 26.0D);
+        } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB && t == 55) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.52F, 28.0D);
+        } else if (st == ThunderManifestationEntity.STATE_SLICING_STORM && t == 35) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.44F, 24.0D);
+        } else if (st == ThunderManifestationEntity.STATE_SLICING_STORM && t == 43) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 26.0D);
         } else if (st == ThunderManifestationEntity.STATE_DEATH_COLLAPSE && t == 20) {
             BossCameraShake.triggerHitstop(pos, 4, 0.85F, 36.0D);
         } else {

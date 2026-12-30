@@ -103,8 +103,8 @@ public final class RuinNautilusAnimations {
             }
             case "torpedo_salvo" -> {
                 float p = Mth.clamp(sec / 3.2F, 0.0F, 1.0F);
-                float open = p < 0.20F ? smoothstep(p / 0.20F) : (p > 0.82F ? smoothstep((1.0F - p) / 0.18F) : 1.0F);
-                float recoil = (p > 0.26F && p < 0.72F) ? Mth.sin((sec - 0.85F) * 24.0F) * 0.85F : 0.0F;
+                float open = p < 0.20F ? easeOutExpo(p / 0.20F) : (p > 0.82F ? smoothstep((1.0F - p) / 0.18F) : 1.0F);
+                float recoil = (p > 0.26F && p < 0.72F) ? Mth.sin((sec - 0.85F) * 24.0F) * 0.95F : 0.0F;
                 hullPitch.z += recoil;
                 hullPitch.xRot -= open * 5.5F * DEG;
                 // True outer-hinged hatches swing cleanly outward without clipping
@@ -118,18 +118,18 @@ public final class RuinNautilusAnimations {
                 float p = Mth.clamp(sec / 3.0F, 0.0F, 1.0F);
                 if (p < 0.34F) {
                     // Telegraph windup: nose pulls back, jaws open wide, fins sweep tight, turbine roars
-                    float w = smoothstep(p / 0.34F);
+                    float w = easeInBack(p / 0.34F);
                     hullPitch.z += w * 6.0F;
                     hullPitch.xRot -= w * 9.0F * DEG;
-                    if (jawTop != null) jawTop.xRot -= w * 32.0F * DEG;
-                    if (jawBot != null) jawBot.xRot += w * 32.0F * DEG;
+                    if (jawTop != null) jawTop.xRot -= Mth.clamp(w, 0.0F, 1.15F) * 32.0F * DEG;
+                    if (jawBot != null) jawBot.xRot += Mth.clamp(w, 0.0F, 1.15F) * 32.0F * DEG;
                     if (finL != null) finL.yRot -= w * 28.0F * DEG;
                     if (finR != null) finR.yRot += w * 28.0F * DEG;
                     if (prop != null) prop.zRot += sec * 28.0F;
                 } else if (p < 0.78F) {
                     // High-speed torpedo surge with snapping jaws
-                    float s = (p - 0.34F) / 0.44F;
-                    hullPitch.z -= Mth.sin(s * Mth.PI) * 8.0F;
+                    float s = easeOutExpo((p - 0.34F) / 0.44F);
+                    hullPitch.z -= Mth.sin(s * Mth.PI) * 8.5F;
                     hullPitch.xRot += 4.5F * DEG;
                     if (jawTop != null) jawTop.xRot -= (1.0F - s) * 18.0F * DEG;
                     if (jawBot != null) jawBot.xRot += (1.0F - s) * 18.0F * DEG;
@@ -165,7 +165,7 @@ public final class RuinNautilusAnimations {
             case "harpoon_tether" -> {
                 // Articulated ventral harpoon arms extend forward and reel target in
                 float p = Mth.clamp(sec / 2.6F, 0.0F, 1.0F);
-                float reach = p < 0.25F ? smoothstep(p / 0.25F) : (p > 0.78F ? smoothstep((1.0F - p) / 0.22F) : 1.0F);
+                float reach = p < 0.25F ? easeOutExpo(p / 0.25F) : (p > 0.78F ? smoothstep((1.0F - p) / 0.22F) : 1.0F);
                 hullPitch.xRot -= reach * 6.0F * DEG;
                 if (harpoonL != null) {
                     harpoonL.xRot -= reach * 22.0F * DEG;
@@ -240,16 +240,16 @@ public final class RuinNautilusAnimations {
                 applyRailgunDeploy(dorsalBayL, dorsalBayR, railBase, 1.0F);
                 if (p < 0.34F) {
                     // Charge-up & target lock
-                    float c = smoothstep(p / 0.34F);
+                    float c = easeInBack(p / 0.34F);
                     hullPitch.xRot -= c * 5.0F * DEG;
                     if (railBarrel != null) railBarrel.xRot -= c * 4.0F * DEG;
                     if (eyeIris != null) eyeIris.zRot += sec * 14.0F;
                 } else if (p < 0.60F) {
                     // Railgun discharge + heavy kickback recoil
-                    float fire = (p - 0.34F) / 0.26F;
+                    float fire = easeOutExpo((p - 0.34F) / 0.26F);
                     float kick = Mth.sin(fire * Mth.PI);
-                    hullPitch.z += kick * 4.5F;
-                    if (railBarrel != null) railBarrel.z += kick * 4.0F;
+                    hullPitch.z += kick * 5.2F;
+                    if (railBarrel != null) railBarrel.z += kick * 4.5F;
                     if (ventFlapL != null) ventFlapL.zRot += 55.0F * DEG;
                     if (ventFlapR != null) ventFlapR.zRot -= 55.0F * DEG;
                 } else {
@@ -383,5 +383,16 @@ public final class RuinNautilusAnimations {
     private static float smoothstep(float x) {
         float c = Mth.clamp(x, 0.0F, 1.0F);
         return c * c * (3.0F - 2.0F * c);
+    }
+
+    private static float easeInBack(float x) {
+        float c = Mth.clamp(x, 0.0F, 1.0F);
+        float s = 1.70158F;
+        return c * c * ((s + 1.0F) * c - s);
+    }
+
+    private static float easeOutExpo(float x) {
+        float c = Mth.clamp(x, 0.0F, 1.0F);
+        return c >= 1.0F ? 1.0F : 1.0F - (float) Math.pow(2.0D, -10.0D * c);
     }
 }

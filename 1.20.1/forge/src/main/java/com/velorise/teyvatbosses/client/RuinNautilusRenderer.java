@@ -22,7 +22,6 @@ import org.joml.Matrix4f;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.WeakHashMap;
 
 /**
  * AAA Renderer for {@link RuinNautilusEntity} (scale 2.35x) with 75-bone shortest-arc cross-fading,
@@ -35,6 +34,7 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
     private static final ResourceLocation GLASS_TEX = TeyvatBossesConstants.id("textures/entity/ruin_submersible_glass.png");
     private static final ResourceLocation MINE_TEX = TeyvatBossesConstants.id("textures/entity/ruin_depth_mine.png");
     private static final ResourceLocation MINE_EM = TeyvatBossesConstants.id("textures/entity/ruin_depth_mine_emissive.png");
+    private static final ResourceLocation DAMAGE_OVERHEAT_TEX = TeyvatBossesConstants.id("textures/vfx/damage_crack_overheat.png");
     private static final float BOSS_SCALE = 2.35F;
     private static final float BLEND_TICKS = 7.0F;
 
@@ -43,9 +43,11 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         int lastEpoch = -1;
         float blendStart = -100.0F;
         float frozenEvalSec = 0.0F;
+        float lastLiveSec = 0.0F;
         boolean wasHitstop = false;
         int lastImpactEpoch = -1;
         final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
+        final SmoothPoseBlender.IntermittentTrigger idleVar = new SmoothPoseBlender.IntermittentTrigger(4.0F, 8.0F, 1.4F, 2);
     }
 
     private final RuinNautilusModel<RuinNautilusEntity> model;
@@ -106,10 +108,26 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         } else {
             sm.wasHitstop = false;
         }
+        float liveSec = liveTick / 20.0F;
+        float dtSec = Mth.clamp(liveSec - sm.lastLiveSec, 0.0F, 0.1F);
+        sm.lastLiveSec = liveSec;
         RuinNautilusAnimations.apply(model, clip, evalSec, entity.isPhase2());
         ModelPart hullPitch = model.getBone("hull_pitch");
         if (hullPitch != null) {
             hullPitch.xRot += entity.getHullPitchDeg() * Mth.DEG_TO_RAD;
+        }
+        // Intermittent idle variations (v0: periscope radar sweep, v1: pectoral fin trim)
+        float idleVarW = sm.idleVar.step(dtSec, "idle_hover".equals(clip));
+        if (idleVarW > 0.005F) {
+            if (sm.idleVar.getVariant() == 0) {
+                ModelPart peri = model.getBone("periscope_head");
+                if (peri != null) peri.yRot += idleVarW * 0.65F;
+            } else {
+                ModelPart fl = model.getBone("fin_pectoral_l");
+                ModelPart fr = model.getBone("fin_pectoral_r");
+                if (fl != null) fl.zRot -= idleVarW * 0.16F;
+                if (fr != null) fr.zRot += idleVarW * 0.16F;
+            }
         }
 
         // Smooth C2-quintic shortest-arc cross-fade across all bones via shared SmoothPoseBlender
@@ -155,6 +173,23 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
             VertexConsumer emVc = buffers.getBuffer(RenderType.eyes(EMISSIVE));
             model.renderToBuffer(poseStack, emVc, 0x00F000F0, OverlayTexture.NO_OVERLAY, sc, sc, sc, 1.0F);
             poseStack.popPose();
+
+            // Reactive DamageCrack / Overheat hull fissure layer (<50% HP, Phase 2, or Stunned)
+            float hpRatio = entity.getHealth() / Math.max(1.0F, entity.getMaxHealth());
+            boolean overheatActive = (hpRatio < 0.50F || entity.isPhase2() || st == RuinNautilusEntity.STATE_STUNNED);
+            if (overheatActive) {
+                float pulse = 0.68F + 0.32F * Mth.sin(liveSec * (st == RuinNautilusEntity.STATE_STUNNED ? 9.0F : 4.2F));
+                float dmgBoost = Mth.clamp((0.60F - hpRatio) * 1.4F, 0.35F, 1.0F);
+                float strength = Mth.clamp(pulse * dmgBoost * emScale, 0.0F, 1.0F);
+                float rr = ((st == RuinNautilusEntity.STATE_STUNNED) ? 1.0F : (entity.isPhase2() ? 1.0F : 0.96F)) * strength;
+                float gg = ((st == RuinNautilusEntity.STATE_STUNNED) ? 0.57F : (entity.isPhase2() ? 0.41F : 0.69F)) * strength;
+                float bb = ((st == RuinNautilusEntity.STATE_STUNNED) ? 0.25F : (entity.isPhase2() ? 0.18F : 0.27F)) * strength;
+                poseStack.pushPose();
+                poseStack.scale(1.006F, 1.006F, 1.006F);
+                VertexConsumer ohVc = buffers.getBuffer(RenderType.energySwirl(DAMAGE_OVERHEAT_TEX, liveSec * 0.14F, liveSec * 0.09F));
+                model.renderToBuffer(poseStack, ohVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, rr, gg, bb, 1.0F);
+                poseStack.popPose();
+            }
         }
 
         // Translucent 4-face panoramic cockpit glass so the Drowned Captain & levers are clearly visible inside!

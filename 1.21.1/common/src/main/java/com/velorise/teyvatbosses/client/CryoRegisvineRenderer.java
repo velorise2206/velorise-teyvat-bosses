@@ -6,6 +6,8 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineAnimations;
 import com.velorise.teyvatbosses.client.model.CryoRegisvineModel;
+import com.velorise.teyvatbosses.client.model.DynamicBoneChain;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.CryoRegisvineEntity;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.LightTexture;
@@ -91,11 +93,29 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         }
     }
 
+    private static final DynamicBoneChain.Config PETAL_UR_CFG = new DynamicBoneChain.Config(
+            new String[]{"petal_ur"}, 10.0F, 0.85F, 0.12F, 0.10F, 0.0014F, 0.0F, 0.03F, 2.9F, 0.032F, 0.14F, 0.10F, 0.45F, 0.30F, 0.12F);
+    private static final DynamicBoneChain.Config PETAL_UL_CFG = new DynamicBoneChain.Config(
+            new String[]{"petal_ul"}, 10.0F, 0.85F, 0.12F, 0.10F, -0.0014F, 0.0F, 0.03F, 3.0F, 0.032F, 0.14F, 0.10F, 0.45F, 0.30F, 0.12F);
+    private static final DynamicBoneChain.Config PETAL_LR_CFG = new DynamicBoneChain.Config(
+            new String[]{"petal_lr"}, 9.6F, 0.85F, 0.14F, 0.12F, 0.0015F, 0.0F, 0.03F, 2.7F, 0.035F, 0.15F, 0.10F, 0.45F, 0.30F, 0.12F);
+    private static final DynamicBoneChain.Config PETAL_LL_CFG = new DynamicBoneChain.Config(
+            new String[]{"petal_ll"}, 9.6F, 0.85F, 0.14F, 0.12F, -0.0015F, 0.0F, 0.03F, 2.8F, 0.035F, 0.15F, 0.10F, 0.45F, 0.30F, 0.12F);
+    private static final DynamicBoneChain.Config SEPAL_R_CFG = new DynamicBoneChain.Config(
+            new String[]{"back_sepal_r"}, 9.0F, 0.85F, 0.15F, 0.12F, 0.0016F, 0.0F, 0.03F, 2.5F, 0.038F, 0.16F, 0.12F, 0.40F, 0.25F, 0.14F);
+    private static final DynamicBoneChain.Config SEPAL_L_CFG = new DynamicBoneChain.Config(
+            new String[]{"back_sepal_l"}, 9.0F, 0.85F, 0.15F, 0.12F, -0.0016F, 0.0F, 0.03F, 2.6F, 0.038F, 0.16F, 0.12F, 0.40F, 0.25F, 0.14F);
+    private static final DynamicBoneChain.Config LASH_R_CFG = new DynamicBoneChain.Config(
+            new String[]{"lash_r_base", "lash_r_mid", "lash_r_tip"}, 8.2F, 0.78F, 0.24F, 0.18F, 0.0020F, 0.0F, 0.04F, 2.4F, 0.048F, 0.22F, 0.16F, 0.55F, 0.30F, 0.18F);
+    private static final DynamicBoneChain.Config LASH_L_CFG = new DynamicBoneChain.Config(
+            new String[]{"lash_l_base", "lash_l_mid", "lash_l_tip"}, 8.2F, 0.78F, 0.24F, 0.18F, -0.0020F, 0.0F, 0.04F, 2.5F, 0.048F, 0.22F, 0.16F, 0.55F, 0.30F, 0.18F);
+
     private static final class AnimStateMachine {
         String lastClip = null;
         int lastEpoch = -1;
         float blendStartLiveTick = -100.0F;
         float frozenEvalSec = 0.0F;
+        float lastLiveSec = 0.0F;
         boolean wasHitstop = false;
         boolean hasLastPose = false;
         int lastImpactEpoch = -1;
@@ -108,6 +128,15 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         boolean rotaryTracked = false;
         final Map<String, BonePose> fromPose = new HashMap<>();
         final Map<String, BonePose> lastPose = new HashMap<>();
+        final DynamicBoneChain.State petalUR = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State petalUL = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State petalLR = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State petalLL = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State sepalR = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State sepalL = new DynamicBoneChain.State(1);
+        final DynamicBoneChain.State lashR = new DynamicBoneChain.State(3);
+        final DynamicBoneChain.State lashL = new DynamicBoneChain.State(3);
+        final SmoothPoseBlender.IntermittentTrigger idleVar = new SmoothPoseBlender.IntermittentTrigger(4.0F, 7.8F, 1.4F, 2);
     }
 
     private final CryoRegisvineModel<CryoRegisvineEntity> model;
@@ -210,6 +239,33 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         ModelPart stem1 = model.getBone("stem_1");
         if (stem1 != null) {
             stem1.yRot += stemDeltaYawRad;
+        }
+
+        // 2b. Gentle DynamicBoneChain petal/sepal/lash inertia + ambient idle bloom pulse
+        float liveSec = liveTick / 20.0F;
+        float dtSec = Mth.clamp(liveSec - sm.lastLiveSec, 0.0F, 0.1F);
+        sm.lastLiveSec = liveSec;
+        boolean energized = currClip.contains("slam") || currClip.contains("flail") || currClip.contains("beam") || currClip.contains("rotary");
+        float chainWeight = (entity.getBossState() == CryoRegisvineEntity.STATE_DEATH) ? 0.0F : (energized ? 0.70F : 0.90F);
+        DynamicBoneChain.apply(model::getBone, PETAL_UR_CFG, sm.petalUR, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
+        DynamicBoneChain.apply(model::getBone, PETAL_UL_CFG, sm.petalUL, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
+        DynamicBoneChain.apply(model::getBone, PETAL_LR_CFG, sm.petalLR, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
+        DynamicBoneChain.apply(model::getBone, PETAL_LL_CFG, sm.petalLL, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
+        DynamicBoneChain.apply(model::getBone, SEPAL_R_CFG, sm.sepalR, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
+        DynamicBoneChain.apply(model::getBone, SEPAL_L_CFG, sm.sepalL, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
+        if (!energized) {
+            DynamicBoneChain.apply(model::getBone, LASH_R_CFG, sm.lashR, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, 0.65F, false);
+            DynamicBoneChain.apply(model::getBone, LASH_L_CFG, sm.lashL, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, 0.65F, false);
+        }
+        float idleVarW = sm.idleVar.step(dtSec, "idle".equals(currClip));
+        if (idleVarW > 0.005F) {
+            String[] petals = {"petal_ur", "petal_ul", "petal_lr", "petal_ll"};
+            for (int pi = 0; pi < petals.length; pi++) {
+                ModelPart pet = model.getBone(petals[pi]);
+                if (pet != null) {
+                    pet.xRot += (sm.idleVar.getVariant() == 0 ? 0.14F : -0.10F) * idleVarW * (pi < 2 ? 1.0F : -1.0F);
+                }
+            }
         }
 
         // 3. Smooth shortest-arc Pose-Snapshot State Machine cross-fade (8 ticks = 0.40s)

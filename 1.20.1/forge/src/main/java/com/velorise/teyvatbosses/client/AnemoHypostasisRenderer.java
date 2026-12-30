@@ -6,6 +6,7 @@ import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.AnemoHypostasisAnimations;
 import com.velorise.teyvatbosses.client.model.AnemoHypostasisModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.AnemoHypostasisEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
@@ -21,7 +22,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -46,31 +46,17 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             "mini_0", "mini_1", "mini_2", "mini_3"
     };
 
-    private static final class BonePose {
-        float x, y, z, xRot, yRot, zRot, xScale, yScale, zScale;
-        void capture(ModelPart p) {
-            x = p.x; y = p.y; z = p.z;
-            xRot = p.xRot; yRot = p.yRot; zRot = p.zRot;
-            xScale = p.xScale; yScale = p.yScale; zScale = p.zScale;
-        }
-        void copyFrom(BonePose o) {
-            x = o.x; y = o.y; z = o.z;
-            xRot = o.xRot; yRot = o.yRot; zRot = o.zRot;
-            xScale = o.xScale; yScale = o.yScale; zScale = o.zScale;
-        }
-    }
-
     private static final class AnimSM {
         String lastClip = null;
         int lastEpoch = -1;
         float blendStartTick = -100.0F;
         float frozenEvalSec = 0.0F;
+        float lastLiveSec = 0.0F;
         boolean wasHitstop = false;
-        boolean hasLast = false;
         int lastImpactEpoch = -1;
         int lastImpactStep = -1;
-        final Map<String, BonePose> from = new HashMap<>();
-        final Map<String, BonePose> last = new HashMap<>();
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
+        final SmoothPoseBlender.IntermittentTrigger idleVar = new SmoothPoseBlender.IntermittentTrigger(3.5F, 7.2F, 1.25F, 2);
     }
 
     private final AnemoHypostasisModel<AnemoHypostasisEntity> model;
@@ -80,18 +66,6 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         super(context);
         this.shadowRadius = 2.025F;
         this.model = new AnemoHypostasisModel<>(context.bakeLayer(AnemoHypostasisModel.LAYER_LOCATION));
-    }
-
-    private static float wrapRad(float rad) {
-        float twoPi = (float) (Math.PI * 2.0D);
-        float r = rad % twoPi;
-        if (r > Math.PI) r -= twoPi;
-        if (r < -Math.PI) r += twoPi;
-        return r;
-    }
-
-    private static float lerpAngle(float from, float to, float a) {
-        return from + wrapRad(to - from) * a;
     }
 
     @Override
@@ -114,13 +88,11 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         updateBossMusic(entity, sm);
 
         if (sm.lastClip != null && (!sm.lastClip.equals(clip) || sm.lastEpoch != epoch)) {
-            if (sm.hasLast) {
-                for (Map.Entry<String, BonePose> e : sm.last.entrySet()) {
-                    sm.from.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
-                }
-                sm.blendStartTick = liveTick;
-            }
+            sm.poseBlender.captureSnapshot(ALL_BONES, model::getBone);
+            sm.blendStartTick = liveTick;
         }
+        float dtSec = Mth.clamp(liveSec - sm.lastLiveSec, 0.0F, 0.1F);
+        sm.lastLiveSec = liveSec;
         if (sm.lastEpoch != epoch) {
             sm.lastImpactStep = -1;
         }
@@ -183,34 +155,32 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         }
         AnemoHypostasisAnimations.apply(model, clip, evalSec, liveSec);
 
-        // Smooth shortest-arc Pose-Snapshot cross-fade
-        float elapsed = liveTick - sm.blendStartTick;
-        if (sm.hasLast && elapsed >= 0.0F && elapsed < BLEND_TICKS) {
-            float rawA = Mth.clamp(elapsed / BLEND_TICKS, 0.0F, 1.0F);
-            float alpha = rawA * rawA * (3.0F - 2.0F * rawA);
-            for (String b : ALL_BONES) {
-                ModelPart p = model.getBone(b);
-                BonePose prev = sm.from.get(b);
-                if (p == null || prev == null) continue;
-                p.x = Mth.lerp(alpha, prev.x, p.x);
-                p.y = Mth.lerp(alpha, prev.y, p.y);
-                p.z = Mth.lerp(alpha, prev.z, p.z);
-                p.xRot = lerpAngle(prev.xRot, p.xRot, alpha);
-                p.yRot = lerpAngle(prev.yRot, p.yRot, alpha);
-                p.zRot = lerpAngle(prev.zRot, p.zRot, alpha);
-                p.xScale = Mth.lerp(alpha, prev.xScale, p.xScale);
-                p.yScale = Mth.lerp(alpha, prev.yScale, p.yScale);
-                p.zScale = Mth.lerp(alpha, prev.zScale, p.zScale);
+        // Intermittent ambient idle variation (v0: radial shell breath expansion, v1: harmonic ring tilt)
+        float idleVarW = sm.idleVar.step(dtSec, "idle".equals(clip));
+        if (idleVarW > 0.005F) {
+            if (sm.idleVar.getVariant() == 0) {
+                for (int i = 0; i < 8; i++) {
+                    ModelPart sh = model.getBone("shell_" + i);
+                    if (sh != null) {
+                        sh.x *= 1.0F + 0.14F * idleVarW;
+                        sh.z *= 1.0F + 0.14F * idleVarW;
+                    }
+                }
+            } else {
+                ModelPart sr = model.getBone("shell_ring");
+                if (sr != null) {
+                    sr.xRot += idleVarW * 0.22F;
+                    sr.zRot += idleVarW * 0.18F;
+                }
             }
         }
 
-        for (String b : ALL_BONES) {
-            ModelPart p = model.getBone(b);
-            if (p != null) {
-                sm.last.computeIfAbsent(b, k -> new BonePose()).capture(p);
-            }
+        // Smooth C2-quintic shortest-arc cross-fade via shared SmoothPoseBlender
+        float elapsed = liveTick - sm.blendStartTick;
+        if (sm.poseBlender.hasSnapshot() && elapsed >= 0.0F) {
+            sm.poseBlender.blendFromSnapshot(ALL_BONES, model::getBone, Mth.clamp(elapsed / BLEND_TICKS, 0.0F, 1.0F));
         }
-        sm.hasLast = true;
+        sm.poseBlender.recordRenderedPose(ALL_BONES, model::getBone);
 
         float deathElapsed = Math.max(entity.deathTime, entity.getAnimTick()) + partialTicks;
         float deathDissolve = (entity.getBossState() == AnemoHypostasisEntity.STATE_DEATH || entity.deathTime > 0)
@@ -353,6 +323,52 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
                         4, 2, pr * 0.45F, 215, 255, 248, (int) (240 * env));
                 GenshinVfxHelper.drawTexturedTiltedSlashArc(poseStack, slashVc, pr, bodyYaw, 2.46D, rad * 0.96F, 0.92F, 130.0F, 0.0F, 0.0F,
                         4, 2, pr * 0.45F, 215, 255, 248, (int) (240 * env));
+                // Center impact starburst flare at exact scissor crossing
+                VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+                GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.46D, 0.0D,
+                        2.6F * (0.65F + 0.55F * env), liveTick * 12.0F, 215, 255, 245, (int) (235 * env));
+            }
+        }
+
+        // 2e. Clap Slam & Pillar Eruption Textured Shockwave Skirts & Impact Flares
+        if (anim == AnemoHypostasisEntity.ANIM_CLAP_SLAM && animTick >= 37.0F && animTick <= 54.0F) {
+            float pr = (animTick - 37.0F) / 17.0F;
+            float env = 1.0F - pr;
+            VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+            GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
+                    1.8F + pr * 5.8F, 2.6F + pr * 6.4F, 2.2F * (1.0F - pr * 0.65F),
+                    3.0F, pr * 0.55F, 128, 255, 232, (int) (env * 235.0F), 28);
+            VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));
+            GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.2D, 0.0D,
+                    3.6F * (1.0F - pr * 0.45F), liveTick * 16.0F, 224, 255, 248, (int) (env * 245.0F));
+        } else if (anim == AnemoHypostasisEntity.ANIM_PILLAR_ERUPTION) {
+            float beatPhase = (animTick / 20.0F) % 1.35F;
+            if (beatPhase >= 0.96F && beatPhase <= 1.28F) {
+                float pr = (beatPhase - 0.96F) / 0.32F;
+                VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
+                        1.4F + pr * 4.4F, 2.1F + pr * 4.9F, 1.4F * (1.0F - pr * 0.70F),
+                        3.0F, pr * 0.45F, 120, 255, 228, (int) ((1.0F - pr) * 220.0F), 24);
+            }
+        }
+
+        // 2f. Tornado Storm Ascending Emerald Wind Vortex Ribbons & Gust Rings
+        if (anim == AnemoHypostasisEntity.ANIM_TORNADO_STORM && animTick >= 18.0F && animTick <= 265.0F) {
+            float fade = animTick < 34.0F ? (animTick - 18.0F) / 16.0F
+                    : (animTick > 245.0F ? Math.max(0.0F, (265.0F - animTick) / 20.0F) : 1.0F);
+            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+            for (int ri = 0; ri < 4; ri++) {
+                float baseAng = liveTick * 0.24F + ri * (Mth.PI * 0.5F);
+                drawSpiralWindRibbon(vc, poseStack.last().pose(), baseAng, 2.4F, 4.8F, 0.8F, 7.6F, 18, 120, 255, 228, (int) (175 * fade));
+            }
+            for (int g = 0; g < 3; g++) {
+                float frac = ((liveTick * 0.045F) + g / 3.0F) % 1.0F;
+                float ry = 0.6F + frac * 6.8F;
+                float rad = 2.6F + frac * 3.0F;
+                poseStack.pushPose();
+                poseStack.translate(0.0D, ry, 0.0D);
+                drawHorizontalRing(vc, poseStack.last().pose(), rad - 0.22F, rad, 24, 145, 255, 236, (int) (155 * fade * (1.0F - Math.abs(frac - 0.5F) * 1.6F)));
+                poseStack.popPose();
             }
         }
 
@@ -383,18 +399,30 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             }
         }
 
-        // 3. Vacuum Pull Vortex Rings on arena floor
-        if (anim == AnemoHypostasisEntity.ANIM_VACUUM_IMPLOSION && animTick >= 8.0F && animTick <= 76.0F) {
-            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-            poseStack.pushPose();
-            poseStack.translate(0.0D, 0.14D, 0.0D);
-            Matrix4f m = poseStack.last().pose();
-            for (int rIdx = 0; rIdx < 3; rIdx++) {
-                float frac = 1.0F - (((liveTick * 0.055F) + rIdx / 3.0F) % 1.0F);
-                float rad = 1.8F + frac * 10.5F;
-                drawHorizontalRing(vc, m, rad - 0.25F, rad, 32, 115, 248, 222, (int) (145 * (1.0F - Math.abs(frac - 0.5F) * 1.6F)));
+        // 3. Vacuum Pull Vortex Rings + 6 Spiraling Inward Wind Ribbons + Explosive Emerald Skirt
+        if (anim == AnemoHypostasisEntity.ANIM_VACUUM_IMPLOSION && animTick >= 8.0F && animTick <= 84.0F) {
+            if (animTick <= 68.0F) {
+                VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+                poseStack.pushPose();
+                poseStack.translate(0.0D, 0.14D, 0.0D);
+                Matrix4f m = poseStack.last().pose();
+                for (int rIdx = 0; rIdx < 3; rIdx++) {
+                    float frac = 1.0F - (((liveTick * 0.055F) + rIdx / 3.0F) % 1.0F);
+                    float rad = 1.8F + frac * 10.5F;
+                    drawHorizontalRing(vc, m, rad - 0.25F, rad, 32, 115, 248, 222, (int) (145 * (1.0F - Math.abs(frac - 0.5F) * 1.6F)));
+                }
+                for (int ri = 0; ri < 6; ri++) {
+                    float ang = -liveTick * 0.22F + ri * (Mth.TWO_PI / 6.0F);
+                    drawSpiralWindRibbon(vc, m, ang, 10.6F, 1.4F, 0.18F, 2.35F, 16, 130, 255, 232, 165);
+                }
+                poseStack.popPose();
+            } else {
+                float pr = (animTick - 68.0F) / 16.0F;
+                VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
+                        2.0F + pr * 9.5F, 3.0F + pr * 10.2F, 2.4F * (1.0F - pr * 0.65F),
+                        4.0F, pr * 0.60F, 118, 255, 230, (int) ((1.0F - pr) * 240.0F), 32);
             }
-            poseStack.popPose();
         }
 
         // 4. Exposed Core DPS Halo on floor
@@ -406,6 +434,30 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             float p = 0.9F + 0.1F * Mth.sin(liveTick * 0.35F);
             drawHorizontalRing(vc, m, 1.35F * p, 1.65F * p, 24, 175, 255, 240, 150);
             poseStack.popPose();
+        }
+    }
+
+    private static void drawSpiralWindRibbon(VertexConsumer vc, Matrix4f mat, float baseAng, float rStart, float rEnd,
+                                             float yStart, float yEnd, int segs, int r, int g, int b, int a) {
+        if (a <= 4) return;
+        float halfW = 0.22F;
+        for (int i = 0; i < segs; i++) {
+            float f0 = (float) i / segs;
+            float f1 = (float) (i + 1) / segs;
+            float ang0 = baseAng + f0 * 2.2F;
+            float ang1 = baseAng + f1 * 2.2F;
+            float rad0 = Mth.lerp(f0, rStart, rEnd);
+            float rad1 = Mth.lerp(f1, rStart, rEnd);
+            float y0 = Mth.lerp(f0, yStart, yEnd);
+            float y1 = Mth.lerp(f1, yStart, yEnd);
+            float x0 = Mth.cos(ang0) * rad0, z0 = Mth.sin(ang0) * rad0;
+            float x1 = Mth.cos(ang1) * rad1, z1 = Mth.sin(ang1) * rad1;
+            int al0 = (int) (a * Mth.sin(f0 * Mth.PI));
+            int al1 = (int) (a * Mth.sin(f1 * Mth.PI));
+            vc.vertex(mat, x0, y0 - halfW, z0).color(r, g, b, al0 / 3).endVertex();
+            vc.vertex(mat, x0, y0 + halfW, z0).color(r, g, b, al0).endVertex();
+            vc.vertex(mat, x1, y1 + halfW, z1).color(r, g, b, al1).endVertex();
+            vc.vertex(mat, x1, y1 - halfW, z1).color(r, g, b, al1 / 3).endVertex();
         }
     }
 
