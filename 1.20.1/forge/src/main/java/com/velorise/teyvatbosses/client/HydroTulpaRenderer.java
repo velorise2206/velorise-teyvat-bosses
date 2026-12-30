@@ -5,8 +5,10 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
+import com.velorise.teyvatbosses.client.model.DynamicBoneChain;
 import com.velorise.teyvatbosses.client.model.HydroSpearModel;
 import com.velorise.teyvatbosses.client.model.HydroTulpaModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.HydroTulpaEntity;
 import com.velorise.teyvatbosses.item.TidebreakerItem;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
@@ -53,41 +55,49 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             TeyvatBossesConstants.id("textures/entity/hydro_spear.png");
     public static final ResourceLocation SPEAR_EMISSIVE_TEXTURE =
             TeyvatBossesConstants.id("textures/entity/hydro_spear_emissive.png");
+    public static final ResourceLocation HYDRO_WATER_SHELL_TEX =
+            TeyvatBossesConstants.id("textures/vfx/hydro_water_shell.png");
     private static final ResourceLocation BOSS_MUSIC_ID =
             TeyvatBossesConstants.id("music.hydro_tulpa_theme");
     private static final String[] SWORD_CHAIN = { "root", "vortex_base", "vortex_mid", "torso", "chest", "arm_l_upper", "arm_l_fore", "arm_l_hand", "weapon_sword" };
     private static final String[] SPEAR_CHAIN = { "root", "vortex_base", "vortex_mid", "torso", "chest", "arm_r_upper", "arm_r_fore", "arm_r_hand", "weapon_spear" };
     private static final String[] HAMMER_CHAIN = { "root", "vortex_base", "vortex_mid", "torso", "chest", "arm_r_upper", "arm_r_fore", "arm_r_hand", "weapon_hammer" };
 
-    private static final class BonePose {
-        float x, y, z;
-        float xRot, yRot, zRot;
-        float xScale = 1.0F, yScale = 1.0F, zScale = 1.0F;
+    private static final DynamicBoneChain.Config CREST_CHAIN = new DynamicBoneChain.Config(
+            new String[]{"crest"},
+            8.0F, 0.85F,
+            -0.04F, -0.06F,
+            0.03F, 0.05F,
+            0.08F,
+            2.8F, 0.010F,
+            0.14F, 0.12F,
+            0.45F, 0.55F,
+            0.14F
+    );
 
-        void capture(ModelPart p) {
-            this.x = p.x;
-            this.y = p.y;
-            this.z = p.z;
-            this.xRot = p.xRot;
-            this.yRot = p.yRot;
-            this.zRot = p.zRot;
-            this.xScale = p.xScale;
-            this.yScale = p.yScale;
-            this.zScale = p.zScale;
-        }
+    private static final DynamicBoneChain.Config HIP_FIN_L_CHAIN = new DynamicBoneChain.Config(
+            new String[]{"hip_fin_l"},
+            7.2F, 0.85F,
+            -0.04F, -0.08F,
+            0.04F, 0.06F,
+            0.10F,
+            2.6F, 0.012F,
+            0.16F, 0.14F,
+            0.55F, 0.45F,
+            0.16F
+    );
 
-        void copyFrom(BonePose o) {
-            this.x = o.x;
-            this.y = o.y;
-            this.z = o.z;
-            this.xRot = o.xRot;
-            this.yRot = o.yRot;
-            this.zRot = o.zRot;
-            this.xScale = o.xScale;
-            this.yScale = o.yScale;
-            this.zScale = o.zScale;
-        }
-    }
+    private static final DynamicBoneChain.Config HIP_FIN_R_CHAIN = new DynamicBoneChain.Config(
+            new String[]{"hip_fin_r"},
+            7.2F, 0.85F,
+            -0.04F, -0.08F,
+            0.04F, 0.06F,
+            0.10F,
+            2.6F, 0.012F,
+            0.16F, 0.14F,
+            0.55F, 0.45F,
+            0.16F
+    );
 
     private static final class AnimSM {
         String lastClip = null;
@@ -106,13 +116,15 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         float smoothHeadPitch = 0.0F;
         float smoothLookWeight = 0.0F;
         float submergeProgress = 1.0F;
-        boolean hasLastPose = false;
         boolean wasHitstop = false;
         float frozenEvalSec = 0.0F;
         int lastShakeState = -1;
         int lastShakeTick = -1;
-        final Map<String, BonePose> fromPose = new HashMap<>(32);
-        final Map<String, BonePose> lastPose = new HashMap<>(32);
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
+        final DynamicBoneChain.State crestState = new DynamicBoneChain.State(CREST_CHAIN.bones.length);
+        final DynamicBoneChain.State hipFinLState = new DynamicBoneChain.State(HIP_FIN_L_CHAIN.bones.length);
+        final DynamicBoneChain.State hipFinRState = new DynamicBoneChain.State(HIP_FIN_R_CHAIN.bones.length);
+        final SmoothPoseBlender.IntermittentTrigger idleRipple = new SmoothPoseBlender.IntermittentTrigger(4.0F, 8.5F, 1.4F, 2);
     }
 
     private final Map<HydroTulpaEntity, AnimSM> animStates = new WeakHashMap<>();
@@ -228,13 +240,9 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
 
         boolean isLoopClip = (animState == HydroTulpaEntity.STATE_IDLE || animState == HydroTulpaEntity.STATE_DORMANT);
 
-        // Detect clip or animEpoch transition -> snapshot all 21 bones into fromPose for shortest-arc crossfade
+        // Detect clip or animEpoch transition -> snapshot all bones for shortest-arc crossfade
         if (sm.lastClip != null && (!sm.lastClip.equals(targetClip) || sm.lastEpoch != animEpoch)) {
-            if (sm.hasLastPose) {
-                for (Map.Entry<String, BonePose> e : sm.lastPose.entrySet()) {
-                    sm.fromPose.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
-                }
-            }
+            sm.poseBlender.captureSnapshot(HydroTulpaModel.ALL_BONES, bodyModel::getBone);
             sm.blendStartTick = liveTick;
             sm.blendDurTicks = blendDurationFor(animState);
             sm.clipStartTick = isLoopClip ? liveTick : (liveTick - entity.getStateTicks());
@@ -266,39 +274,42 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
             BedrockAnimationLoader.applyBbmodelWeighted(bodyModel::getBone, clip, evalSec, 1.0F, false);
         }
 
-        // Shortest-arc 3-axis Pose-Snapshot crossfade from fromPose -> current pose
+        // Shortest-arc 3-axis Pose-Snapshot C2-Quintic crossfade via SmoothPoseBlender
         float rawAlpha = (sm.blendDurTicks > 0.01F)
                 ? Mth.clamp((liveTick - sm.blendStartTick) / sm.blendDurTicks, 0.0F, 1.0F)
                 : 1.0F;
-        if (rawAlpha < 0.999F && !sm.fromPose.isEmpty()) {
-            float alpha = rawAlpha * rawAlpha * (3.0F - 2.0F * rawAlpha);
-            for (String bname : HydroTulpaModel.ALL_BONES) {
-                ModelPart part = bodyModel.getBone(bname);
-                BonePose from = sm.fromPose.get(bname);
-                if (part == null || from == null) continue;
-                part.x = Mth.lerp(alpha, from.x, part.x);
-                part.y = Mth.lerp(alpha, from.y, part.y);
-                part.z = Mth.lerp(alpha, from.z, part.z);
-                part.xRot = lerpAngleRad(from.xRot, part.xRot, alpha);
-                part.yRot = lerpAngleRad(from.yRot, part.yRot, alpha);
-                part.zRot = lerpAngleRad(from.zRot, part.zRot, alpha);
-                part.xScale = Mth.lerp(alpha, from.xScale, part.xScale);
-                part.yScale = Mth.lerp(alpha, from.yScale, part.yScale);
-                part.zScale = Mth.lerp(alpha, from.zScale, part.zScale);
-            }
+        if (sm.poseBlender.hasSnapshot()) {
+            sm.poseBlender.blendFromSnapshot(HydroTulpaModel.ALL_BONES, bodyModel::getBone, rawAlpha);
         }
 
-        // Capture pure clip-blended pose into lastPose BEFORE procedural overlays so snapshots stay drift-free
-        for (String bname : HydroTulpaModel.ALL_BONES) {
-            ModelPart part = bodyModel.getBone(bname);
-            if (part != null) {
-                sm.lastPose.computeIfAbsent(bname, k -> new BonePose()).capture(part);
-            }
-        }
-        sm.hasLastPose = true;
+        // Capture pure clip-blended pose BEFORE procedural overlays & springs so snapshots stay drift-free
+        sm.poseBlender.recordRenderedPose(HydroTulpaModel.ALL_BONES, bodyModel::getBone);
 
         // Procedural secondary motion layer (vortex spin, player look-at pitch/yaw, hurt recoil, Enhanced vibration)
         applyProceduralSecondaryMotion(entity, animState, stateTicks, bodyYaw, dt, clientSec, liveTick, sm);
+
+        // Subtle ambient living-water ripple on crest & pauldrons during idle
+        float rippleW = sm.idleRipple.step(dt, animState == HydroTulpaEntity.STATE_IDLE && !hiddenInDive);
+        if (rippleW > 0.005F) {
+            ModelPart pl = bodyModel.getBone("pauldron_l");
+            ModelPart pr = bodyModel.getBone("pauldron_r");
+            ModelPart cr = bodyModel.getBone("crest");
+            if (sm.idleRipple.getVariant() == 0) {
+                if (pl != null) pl.zRot += rippleW * 0.08F;
+                if (pr != null) pr.zRot -= rippleW * 0.08F;
+                if (cr != null) cr.xRot -= rippleW * 0.10F;
+            } else {
+                if (cr != null) cr.yRot += Mth.sin(clientSec * 4.2F) * rippleW * 0.12F;
+            }
+        }
+
+        // Gentle critically-damped secondary water sway on crest & hip fins
+        float hSpeed = (float) Math.max(Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo), entity.getDeltaMovement().horizontalDistance());
+        float vSpeed = (float) (entity.getY() - entity.yo);
+        float finWeight = (animState == HydroTulpaEntity.STATE_DORMANT || animState == HydroTulpaEntity.STATE_DEFEATED) ? 0.0F : 1.0F;
+        DynamicBoneChain.apply(bodyModel::getBone, CREST_CHAIN, sm.crestState, dt, clientSec, bodyYaw, hSpeed, Mth.clamp(vSpeed, -0.18F, 0.18F), 0.0F, finWeight, entity.isEnhanced());
+        DynamicBoneChain.apply(bodyModel::getBone, HIP_FIN_L_CHAIN, sm.hipFinLState, dt, clientSec, bodyYaw, hSpeed, Mth.clamp(vSpeed, -0.18F, 0.18F), 0.0F, finWeight, entity.isEnhanced());
+        DynamicBoneChain.apply(bodyModel::getBone, HIP_FIN_R_CHAIN, sm.hipFinRState, dt, clientSec, bodyYaw, hSpeed, Mth.clamp(vSpeed, -0.18F, 0.18F), 0.0F, finWeight, entity.isEnhanced());
 
         emissiveModel.copyPoseFrom(bodyModel);
 
@@ -347,6 +358,12 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         int alpha = Mth.clamp((int) (pulse * 255.0F * emScale), 0, 255);
         int rgb = entity.isEnhanced() ? 0xCCF9FF : 0x7CEBFF;
         if (emScale > 0.01F) {
+            // Layer 2: Scrolling translucent living-water caustic shell over inner Hydro core
+            float shellAF = Mth.clamp((entity.isEnhanced() ? 0.725F : 0.608F) * emScale, 0.0F, 1.0F);
+            VertexConsumer waterVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxScrollingWater(
+                    HYDRO_WATER_SHELL_TEX, clientSec * 0.14F, -clientSec * 0.42F));
+            emissiveModel.renderToBuffer(poseStack, waterVc, bodyLight, OverlayTexture.NO_OVERLAY, 0.784F, 0.957F, 1.0F, shellAF);
+
             VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
             emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
                     ((rgb >> 16) & 0xFF) / 255.0F, ((rgb >> 8) & 0xFF) / 255.0F, (rgb & 0xFF) / 255.0F, alpha / 255.0F);
@@ -824,12 +841,24 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && t >= 68.0F && t <= 87.0F) {
             Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
             GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, rel.x, 0.0D, rel.z, enh ? 8.0F : 6.4F, Mth.clamp((t - 68.0F) / 18.0F, 0.0F, 1.0F));
+        } else if (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE) {
+            if (t >= 6.0F && t <= 24.0F) {
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.0D, 0.0D, enh ? 5.2F : 4.2F, Mth.clamp((t - 6.0F) / 18.0F, 0.0F, 1.0F));
+            } else if (t >= 66.0F && t <= 86.0F) {
+                GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.0D, 0.0D, enh ? 7.2F : 6.0F, Mth.clamp((t - 66.0F) / 20.0F, 0.0F, 1.0F));
+            }
         }
 
         // =====================================================================
         // PASS 2: Textured 4x2 Alpha-Erosion Hydro Slashes (Pattern A — batched)
         // =====================================================================
-        if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
+        if (st == HydroTulpaEntity.STATE_FIST_STRIKE && t >= 22.0F && t <= 33.0F) {
+            VertexConsumer slashVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_EROSION_TEX));
+            float p = (t - 22.0F) / 11.0F;
+            float rad = enh ? 6.2F : 4.8F;
+            GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 20.0F - GenshinVfxHelper.easeOutExpo(p) * 50.0F,
+                    2.60D, rad, 2.25F, 150.0F, -18.0F, 8.0F);
+        } else if (st == HydroTulpaEntity.STATE_HAMMER_WHIRL) {
             boolean sw1 = (t >= 34.0F && t <= 50.0F);
             boolean sw2 = (t >= 56.0F && t <= 72.0F);
             if (sw1 || sw2) {
@@ -871,6 +900,8 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                     float rad = enh ? 10.2F : 8.5F;
                     GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw + 2.0F - GenshinVfxHelper.easeOutExpo(p) * 28.0F,
                             3.40D, rad, 3.05F, 190.0F, 78.0F, 8.0F);
+                    GenshinVfxHelper.drawDualLayerHydroSlash(poseStack, slashVc, p, bodyYaw - 14.0F + GenshinVfxHelper.easeOutExpo(p) * 26.0F,
+                            4.20D, rad * 0.88F, 2.10F, 165.0F, 52.0F, -6.0F);
                 }
             }
         }
@@ -881,13 +912,13 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
         boolean needsSkirt =
                 (st == HydroTulpaEntity.STATE_DORMANT)
                 || (st == HydroTulpaEntity.STATE_INTRO && t >= 4.0F && t <= 36.0F)
-                || (st == HydroTulpaEntity.STATE_DIVE_TELEPORT && ((t >= 2.0F && t <= 16.0F) || (t >= 24.0F && t <= 39.0F)))
+                || (st == HydroTulpaEntity.STATE_DIVE_TELEPORT && ((t >= 0.0F && t <= 16.0F) || (t >= 22.0F && t <= 40.0F)))
                 || (st == HydroTulpaEntity.STATE_FIST_STRIKE && t >= 26.0F && t <= 42.0F)
                 || (st == HydroTulpaEntity.STATE_SPEAR_TOSS && t >= 36.0F && t <= 47.0F)
                 || (st == HydroTulpaEntity.STATE_HAMMER_WHIRL && ((t >= 39.0F && t <= 51.0F) || (t >= 61.0F && t <= 73.0F) || (t >= 86.0F && t <= 108.0F)))
                 || (st == HydroTulpaEntity.STATE_SWORD_COMBO && t >= 55.0F && t <= 72.0F)
                 || (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE && ((t >= 24.0F && t <= 38.0F) || (t >= 86.0F && t <= 106.0F)))
-                || (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA && t >= 50.0F && t <= 68.0F)
+                || (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA && t >= 4.0F && t <= 68.0F)
                 || (st == HydroTulpaEntity.STATE_ABSORB_INTERRUPTED && t >= 0.0F && t <= 16.0F);
 
         if (needsSkirt) {
@@ -902,13 +933,25 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.4F, 3.8F, prog);
             } else if (st == HydroTulpaEntity.STATE_DIVE_TELEPORT) {
                 if (t <= 16.0F) {
-                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.2F, 2.8F, (t - 2.0F) / 14.0F);
+                    float dp = Mth.clamp(t / 16.0F, 0.0F, 1.0F);
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.2F, 2.8F, dp);
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
+                            3.8F * (1.0F - dp * 0.55F), 5.6F * (1.0F - dp * 0.45F), 0.25F,
+                            4.0F, -clientSec * 2.2F, 85, 224, 255, (int) ((1.0F - dp) * 215.0F), 28);
                 } else {
-                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.0F, 4.0F, (t - 24.0F) / 15.0F);
+                    float ep = Mth.clamp((t - 22.0F) / 18.0F, 0.0F, 1.0F);
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 5.0F, 4.0F, ep);
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
+                            2.2F + ep * 3.6F, 3.2F + ep * 4.4F, 0.30F,
+                            4.0F, clientSec * 2.5F, 130, 238, 255, (int) ((1.0F - ep) * 225.0F), 28);
                 }
             } else if (st == HydroTulpaEntity.STATE_FIST_STRIKE) {
                 Vec3 rel = entity.getSyncedTelegraphPos().subtract(entityPos);
-                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, 0.0D, rel.z, 4.4F, 3.4F, (t - 26.0F) / 16.0F);
+                float fp = (t - 26.0F) / 16.0F;
+                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, rel.x, 0.0D, rel.z, 4.4F, 3.4F, fp);
+                GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, rel.x, 0.12D, rel.z,
+                        2.8F + fp * 3.0F, 3.8F + fp * 3.6F, 0.45F * (1.0F - fp),
+                        3.0F, fp * 0.45F, 155, 240, 255, (int) ((1.0F - fp) * 200.0F), 28);
             } else if (st == HydroTulpaEntity.STATE_SPEAR_TOSS) {
                 float p = Mth.clamp((t - 36.0F) / 11.0F, 0.0F, 1.0F);
                 GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.10D, 0.0D,
@@ -957,12 +1000,33 @@ public class HydroTulpaRenderer extends EntityRenderer<HydroTulpaEntity> {
                 GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, fwd.x, 0.0D, fwd.z, enh ? 5.2F : 4.2F, enh ? 3.2F : 2.5F, p);
             } else if (st == HydroTulpaEntity.STATE_TRIPLE_LANCESTRIKE) {
                 if (t <= 38.0F) {
-                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.4F, 3.0F, (t - 24.0F) / 14.0F);
+                    float p = Mth.clamp((t - 24.0F) / 14.0F, 0.0F, 1.0F);
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.4F, 3.0F, p);
+                    // Vertical Hydro geyser eruption column
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.15D, 0.0D,
+                            0.95F + p * 1.15F, 1.75F + p * 1.85F, (5.5F * (1.0F - p * 0.45F)),
+                            2.5F, -clientSec * 2.4F, 125, 238, 255, (int) ((1.0F - p) * 225.0F), 28);
                 } else {
-                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 6.4F, 5.0F, (t - 86.0F) / 20.0F);
+                    float p = Mth.clamp((t - 86.0F) / 20.0F, 0.0F, 1.0F);
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 6.4F, 5.0F, p);
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.15D, 0.0D,
+                            1.25F + p * 1.55F, 2.25F + p * 2.40F, (7.5F * (1.0F - p * 0.35F)),
+                            3.0F, clientSec * 2.8F, 195, 248, 255, (int) ((1.0F - p) * 245.0F), 28);
                 }
             } else if (st == HydroTulpaEntity.STATE_ABSORB_HALF_TULPA) {
-                GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 6.0F, 4.2F, (t - 50.0F) / 18.0F);
+                if (t < 50.0F) {
+                    float sp = Mth.clamp((t - 4.0F) / 46.0F, 0.0F, 1.0F);
+                    float pulseR = 1.6F + 0.35F * Mth.sin(clientSec * 11.0F);
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 3.85D, 0.0D,
+                            pulseR * 0.72F, pulseR * 1.25F, 0.90F,
+                            3.0F, -clientSec * 3.2F, 95, 232, 255, (int) ((105.0F + 115.0F * sp)), 24);
+                } else {
+                    float ep = Mth.clamp((t - 50.0F) / 18.0F, 0.0F, 1.0F);
+                    GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 6.0F, 4.2F, ep);
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.25D, 0.0D,
+                            2.5F + ep * 6.5F, 3.5F + ep * 7.8F, 1.85F * (1.0F - ep),
+                            4.0F, ep * 0.6F, 195, 250, 255, (int) ((1.0F - ep) * 240.0F), 28);
+                }
             } else if (st == HydroTulpaEntity.STATE_ABSORB_INTERRUPTED) {
                 GenshinVfxHelper.drawHydroImpactBurst(poseStack, skirtVc, 0.0D, 0.0D, 0.0D, 4.6F, 3.2F, t / 16.0F);
             }

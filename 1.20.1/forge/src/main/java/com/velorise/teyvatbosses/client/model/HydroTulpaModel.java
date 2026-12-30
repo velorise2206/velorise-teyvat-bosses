@@ -101,6 +101,9 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         vortex_base.addOrReplaceChild("vb_wisp_0", CubeListBuilder.create().texOffs(128, 227).addBox(-0.800F, -3.400F, -1.600F, 1.600F, 6.800F, 3.200F, deform), PartPose.offsetAndRotation(0.000F, -4.400F, -5.000F, -0.340F, 0.000F, 0.140F));
         vortex_base.addOrReplaceChild("vb_wisp_1", CubeListBuilder.create().texOffs(128, 227).addBox(-0.800F, -3.400F, -1.600F, 1.600F, 6.800F, 3.200F, deform), PartPose.offsetAndRotation(4.330F, -4.400F, 2.500F, -0.340F, 2.094F, 0.140F));
         vortex_base.addOrReplaceChild("vb_wisp_2", CubeListBuilder.create().texOffs(128, 227).addBox(-0.800F, -3.400F, -1.600F, 1.600F, 6.800F, 3.200F, deform), PartPose.offsetAndRotation(-4.330F, -4.400F, 2.500F, -0.340F, 4.189F, 0.140F));
+        vortex_base.addOrReplaceChild("vb_sheet_0", CubeListBuilder.create().texOffs(128, 227).addBox(-1.800F, -3.600F, 0.000F, 3.600F, 7.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -4.800F, -6.200F, -0.380F, 0.000F, 0.220F));
+        vortex_base.addOrReplaceChild("vb_sheet_1", CubeListBuilder.create().texOffs(128, 227).addBox(-1.800F, -3.600F, 0.000F, 3.600F, 7.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(5.370F, -4.800F, 3.100F, -0.380F, 2.094F, 0.220F));
+        vortex_base.addOrReplaceChild("vb_sheet_2", CubeListBuilder.create().texOffs(128, 227).addBox(-1.800F, -3.600F, 0.000F, 3.600F, 7.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(-5.370F, -4.800F, 3.100F, -0.380F, 4.189F, 0.220F));
 
         // Sleek tapered waist Hydro core + 2 sculpted side shrouds
         PartDefinition vortex_mid = vortex_base.addOrReplaceChild("vortex_mid", CubeListBuilder.create(), PartPose.offset(0.000F, -8.000F, 0.000F));
@@ -114,12 +117,14 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         hip_fin_l.addOrReplaceChild("hf_l_1", CubeListBuilder.create().texOffs(158, 215).addBox(-0.750F, -3.000F, -1.800F, 1.500F, 6.000F, 3.600F, deform), PartPose.offsetAndRotation(-2.400F, -1.000F, -0.800F, 0.300F, 0.280F, -0.300F));
         hip_fin_l.addOrReplaceChild("hf_l_2", CubeListBuilder.create().texOffs(88, 227).addBox(-0.650F, -2.600F, -1.400F, 1.300F, 5.200F, 2.800F, deform), PartPose.offsetAndRotation(-2.300F, -4.200F, -2.000F, 0.280F, 0.340F, 0.300F));
         hip_fin_l.addOrReplaceChild("hf_l_tip", CubeListBuilder.create().texOffs(133, 237).addBox(-0.550F, -1.800F, -1.000F, 1.100F, 3.600F, 2.000F, deform), PartPose.offsetAndRotation(-0.800F, -6.500F, -2.900F, -0.220F, 0.260F, 0.620F));
+        hip_fin_l.addOrReplaceChild("hf_l_wave", CubeListBuilder.create().texOffs(158, 215).addBox(-2.750F, -3.750F, 0.000F, 5.500F, 7.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(-3.600F, -1.800F, -0.200F, 0.220F, 1.320F, -0.280F));
 
         PartDefinition hip_fin_r = vortex_mid.addOrReplaceChild("hip_fin_r", CubeListBuilder.create(), PartPose.offset(6.500F, -3.500F, 0.500F));
         hip_fin_r.addOrReplaceChild("hf_r_0", CubeListBuilder.create().texOffs(145, 215).mirror(true).addBox(-0.750F, -3.000F, -2.000F, 1.500F, 6.000F, 4.000F, deform), PartPose.offsetAndRotation(0.400F, 2.200F, 0.400F, 0.240F, -0.220F, 0.860F));
         hip_fin_r.addOrReplaceChild("hf_r_1", CubeListBuilder.create().texOffs(158, 215).mirror(true).addBox(-0.750F, -3.000F, -1.800F, 1.500F, 6.000F, 3.600F, deform), PartPose.offsetAndRotation(2.400F, -1.000F, -0.800F, 0.300F, -0.280F, 0.300F));
         hip_fin_r.addOrReplaceChild("hf_r_2", CubeListBuilder.create().texOffs(88, 227).mirror(true).addBox(-0.650F, -2.600F, -1.400F, 1.300F, 5.200F, 2.800F, deform), PartPose.offsetAndRotation(2.300F, -4.200F, -2.000F, 0.280F, -0.340F, -0.300F));
         hip_fin_r.addOrReplaceChild("hf_r_tip", CubeListBuilder.create().texOffs(133, 237).mirror(true).addBox(-0.550F, -1.800F, -1.000F, 1.100F, 3.600F, 2.000F, deform), PartPose.offsetAndRotation(0.800F, -6.500F, -2.900F, -0.220F, -0.260F, -0.620F));
+        hip_fin_r.addOrReplaceChild("hf_r_wave", CubeListBuilder.create().texOffs(158, 215).mirror(true).addBox(-2.750F, -3.750F, 0.000F, 5.500F, 7.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(3.600F, -1.800F, -0.200F, 0.220F, -1.320F, 0.280F));
 
         PartDefinition torso = vortex_mid.addOrReplaceChild("torso", CubeListBuilder.create(), PartPose.offset(0.000F, -6.500F, 1.000F));
         torso.addOrReplaceChild("to_low", CubeListBuilder.create().texOffs(159, 130).addBox(-5.200F, -3.600F, -4.800F, 10.400F, 7.200F, 9.600F, deform), PartPose.offsetAndRotation(0.000F, -1.600F, -0.400F, -0.280F, 0.000F, 0.000F));
@@ -167,6 +172,7 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         crest.addOrReplaceChild("cr_mid", CubeListBuilder.create().texOffs(61, 169).addBox(-1.700F, -4.800F, -3.500F, 3.400F, 9.600F, 7.000F, deform), PartPose.offsetAndRotation(0.000F, -8.200F, 2.800F, -0.580F, 0.000F, 0.000F));
         crest.addOrReplaceChild("cr_tip", CubeListBuilder.create().texOffs(61, 187).addBox(-0.900F, -4.200F, -2.100F, 1.800F, 8.400F, 4.200F, deform), PartPose.offsetAndRotation(0.000F, -14.400F, 5.800F, -0.660F, 0.000F, 0.000F));
         crest.addOrReplaceChild("cr_brow", CubeListBuilder.create().texOffs(56, 237).addBox(-1.000F, -2.800F, -1.000F, 2.000F, 5.600F, 2.000F, deform), PartPose.offsetAndRotation(0.000F, -2.000F, -4.200F, -0.440F, 0.000F, 0.000F));
+        crest.addOrReplaceChild("cr_water_veil", CubeListBuilder.create().texOffs(61, 169).addBox(-1.700F, -5.500F, 0.000F, 3.400F, 11.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -10.800F, 5.400F, -0.620F, 1.5708F, 0.000F));
 
         PartDefinition pauldron_l = chest.addOrReplaceChild("pauldron_l", CubeListBuilder.create(), PartPose.offset(-11.000F, -9.500F, -1.000F));
         pauldron_l.addOrReplaceChild("pl_l_core", CubeListBuilder.create().texOffs(198, 150).addBox(-4.200F, -3.200F, -4.800F, 8.400F, 6.400F, 9.600F, deform), PartPose.offsetAndRotation(-1.600F, -0.400F, -1.000F, 0.000F, 0.180F, 0.200F));
@@ -176,6 +182,7 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         pauldron_l.addOrReplaceChild("pl_l_rear", CubeListBuilder.create().texOffs(182, 215).addBox(-6.800F, -2.000F, -2.400F, 13.600F, 4.000F, 4.800F, deform), PartPose.offsetAndRotation(1.800F, -1.400F, 5.000F, 0.000F, 0.180F, 0.180F));
         pauldron_l.addOrReplaceChild("pl_l_under", CubeListBuilder.create().texOffs(1, 187).addBox(-3.600F, -2.600F, -3.600F, 7.200F, 5.200F, 7.200F, deform), PartPose.offsetAndRotation(2.000F, 2.800F, 0.200F, 0.150F, 0.200F, 0.350F));
         pauldron_l.addOrReplaceChild("pl_l_gem", CubeListBuilder.create().texOffs(60, 227).addBox(-1.600F, -2.600F, -1.200F, 3.200F, 5.200F, 2.400F, deform), PartPose.offsetAndRotation(2.200F, -0.600F, -5.600F, -0.360F, -0.280F, -0.785F));
+        pauldron_l.addOrReplaceChild("pl_l_ribbon", CubeListBuilder.create().texOffs(158, 215).addBox(-3.500F, -2.750F, 0.000F, 7.000F, 5.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(3.500F, -3.200F, 6.200F, -0.320F, 0.280F, 0.480F));
 
         PartDefinition pauldron_r = chest.addOrReplaceChild("pauldron_r", CubeListBuilder.create(), PartPose.offset(11.000F, -9.500F, -1.000F));
         pauldron_r.addOrReplaceChild("pl_r_core", CubeListBuilder.create().texOffs(198, 150).mirror(true).addBox(-4.200F, -3.200F, -4.800F, 8.400F, 6.400F, 9.600F, deform), PartPose.offsetAndRotation(1.600F, -0.400F, -1.000F, 0.000F, -0.180F, -0.200F));
@@ -185,6 +192,7 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         pauldron_r.addOrReplaceChild("pl_r_rear", CubeListBuilder.create().texOffs(182, 215).mirror(true).addBox(-6.800F, -2.000F, -2.400F, 13.600F, 4.000F, 4.800F, deform), PartPose.offsetAndRotation(-1.800F, -1.400F, 5.000F, 0.000F, -0.180F, -0.180F));
         pauldron_r.addOrReplaceChild("pl_r_under", CubeListBuilder.create().texOffs(1, 187).mirror(true).addBox(-3.600F, -2.600F, -3.600F, 7.200F, 5.200F, 7.200F, deform), PartPose.offsetAndRotation(-2.000F, 2.800F, 0.200F, 0.150F, -0.200F, -0.350F));
         pauldron_r.addOrReplaceChild("pl_r_gem", CubeListBuilder.create().texOffs(60, 227).mirror(true).addBox(-1.600F, -2.600F, -1.200F, 3.200F, 5.200F, 2.400F, deform), PartPose.offsetAndRotation(-2.200F, -0.600F, -5.600F, -0.360F, 0.280F, 0.785F));
+        pauldron_r.addOrReplaceChild("pl_r_ribbon", CubeListBuilder.create().texOffs(158, 215).mirror(true).addBox(-3.500F, -2.750F, 0.000F, 7.000F, 5.500F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(-3.500F, -3.200F, 6.200F, -0.320F, -0.280F, -0.480F));
 
         // Clean vertical arm, forearm, armored fist, and weapon-in-fist hierarchy
         PartDefinition arm_l_upper = chest.addOrReplaceChild("arm_l_upper", CubeListBuilder.create(), PartPose.offsetAndRotation(-13.500F, -4.500F, 0.500F, 0.000F, 0.000F, 0.2618F));

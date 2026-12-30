@@ -5,7 +5,9 @@ import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.model.BedrockAnimationLoader;
+import com.velorise.teyvatbosses.client.model.DynamicBoneChain;
 import com.velorise.teyvatbosses.client.model.GoldflameQucusaurModel;
+import com.velorise.teyvatbosses.client.model.SmoothPoseBlender;
 import com.velorise.teyvatbosses.entity.GoldflameQucusaurEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
@@ -42,38 +44,34 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             TeyvatBossesConstants.id("textures/entity/goldflame_qucusaur.png");
     public static final ResourceLocation EMISSIVE_TEXTURE =
             TeyvatBossesConstants.id("textures/entity/goldflame_qucusaur_emissive.png");
+    public static final ResourceLocation GOLDEN_FLAME_SHELL_TEX =
+            TeyvatBossesConstants.id("textures/vfx/golden_flame_shell.png");
     private static final ResourceLocation BOSS_MUSIC_ID =
             TeyvatBossesConstants.id("music.goldflame_qucusaur_theme");
 
-    private static final class BonePose {
-        float x, y, z;
-        float xRot, yRot, zRot;
-        float xScale = 1.0F, yScale = 1.0F, zScale = 1.0F;
+    private static final DynamicBoneChain.Config TAIL_CHAIN = new DynamicBoneChain.Config(
+            new String[]{"tail_1", "tail_2", "tail_3", "tail_4", "tail_5"},
+            7.5F, 0.80F,
+            -0.06F, -0.14F,
+            0.045F, 0.14F,
+            0.18F,
+            3.0F, 0.010F,
+            0.24F, 0.22F,
+            0.65F, 0.35F,
+            0.20F
+    );
 
-        void capture(ModelPart p) {
-            this.x = p.x;
-            this.y = p.y;
-            this.z = p.z;
-            this.xRot = p.xRot;
-            this.yRot = p.yRot;
-            this.zRot = p.zRot;
-            this.xScale = p.xScale;
-            this.yScale = p.yScale;
-            this.zScale = p.zScale;
-        }
-
-        void copyFrom(BonePose o) {
-            this.x = o.x;
-            this.y = o.y;
-            this.z = o.z;
-            this.xRot = o.xRot;
-            this.yRot = o.yRot;
-            this.zRot = o.zRot;
-            this.xScale = o.xScale;
-            this.yScale = o.yScale;
-            this.zScale = o.zScale;
-        }
-    }
+    private static final DynamicBoneChain.Config CREST_CHAIN = new DynamicBoneChain.Config(
+            new String[]{"crest_mid", "crest_tip"},
+            11.0F, 0.82F,
+            -0.03F, -0.05F,
+            0.025F, 0.06F,
+            0.06F,
+            3.6F, 0.006F,
+            0.11F, 0.09F,
+            0.45F, 0.35F,
+            0.10F
+    );
 
     private static final class AnimSM {
         String lastClip = null;
@@ -82,7 +80,6 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         float clipStartTick = 0.0F;
         float blendStartTick = -100.0F;
         float blendDurTicks = 5.0F;
-        boolean hasLastPose = false;
         boolean wasHitstop = false;
         float frozenEvalSec = 0.0F;
         int lastShakeState = -1;
@@ -90,8 +87,12 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         float smoothLookYawRad = 0.0F;
         float smoothLookPitchRad = 0.0F;
         float lastLookSec = -1.0F;
-        final Map<String, BonePose> fromPose = new HashMap<>(40);
-        final Map<String, BonePose> lastPose = new HashMap<>(40);
+        float lastSec = -1.0F;
+        float goldenFlameForm = 0.0F;
+        final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
+        final DynamicBoneChain.State tailState = new DynamicBoneChain.State(TAIL_CHAIN.bones.length);
+        final DynamicBoneChain.State crestState = new DynamicBoneChain.State(CREST_CHAIN.bones.length);
+        final SmoothPoseBlender.IntermittentTrigger idleTwitch = new SmoothPoseBlender.IntermittentTrigger(4.5F, 9.5F, 1.35F, 2);
     }
 
     private final Map<GoldflameQucusaurEntity, AnimSM> animStates = new WeakHashMap<>();
@@ -173,11 +174,7 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
         // Detect clip or animEpoch transition -> snapshot all 33 bones for shortest-arc crossfade
         if (sm.lastClip != null && (!sm.lastClip.equals(targetClipName) || sm.lastEpoch != animEpoch || sm.lastAnimState != animState)) {
-            if (sm.hasLastPose) {
-                for (Map.Entry<String, BonePose> e : sm.lastPose.entrySet()) {
-                    sm.fromPose.computeIfAbsent(e.getKey(), k -> new BonePose()).copyFrom(e.getValue());
-                }
-            }
+            sm.poseBlender.captureSnapshot(GoldflameQucusaurModel.ALL_BONES, bodyModel::getBone);
             sm.blendStartTick = liveTick;
             sm.blendDurTicks = blendDurationFor(animState);
             sm.clipStartTick = liveTick;
@@ -221,36 +218,19 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             BedrockAnimationLoader.applyWeighted(bodyModel::getBone, clip, evalSec, 1.0F, false);
         }
 
-        // Shortest-arc 3-axis Pose-Snapshot crossfade (eliminates 720->0 spin-back and wing twisting)
+        // Shortest-arc 3-axis Pose-Snapshot C2-Quintic crossfade via SmoothPoseBlender
         float rawAlpha = (sm.blendDurTicks > 0.01F)
                 ? Mth.clamp((liveTick - sm.blendStartTick) / sm.blendDurTicks, 0.0F, 1.0F)
                 : 1.0F;
-        if (rawAlpha < 0.999F && !sm.fromPose.isEmpty()) {
-            float alpha = rawAlpha * rawAlpha * (3.0F - 2.0F * rawAlpha);
-            for (String bname : GoldflameQucusaurModel.ALL_BONES) {
-                ModelPart part = bodyModel.getBone(bname);
-                BonePose from = sm.fromPose.get(bname);
-                if (part == null || from == null) continue;
-                part.x = Mth.lerp(alpha, from.x, part.x);
-                part.y = Mth.lerp(alpha, from.y, part.y);
-                part.z = Mth.lerp(alpha, from.z, part.z);
-                part.xRot = lerpAngleRad(from.xRot, part.xRot, alpha);
-                part.yRot = lerpAngleRad(from.yRot, part.yRot, alpha);
-                part.zRot = lerpAngleRad(from.zRot, part.zRot, alpha);
-                part.xScale = Mth.lerp(alpha, from.xScale, part.xScale);
-                part.yScale = Mth.lerp(alpha, from.yScale, part.yScale);
-                part.zScale = Mth.lerp(alpha, from.zScale, part.zScale);
-            }
+        if (sm.poseBlender.hasSnapshot()) {
+            sm.poseBlender.blendFromSnapshot(GoldflameQucusaurModel.ALL_BONES, bodyModel::getBone, rawAlpha);
         }
 
-        // Snapshot pure clip-blended pose into lastPose BEFORE procedural overlays so transitions stay drift-free
-        for (String bname : GoldflameQucusaurModel.ALL_BONES) {
-            ModelPart part = bodyModel.getBone(bname);
-            if (part != null) {
-                sm.lastPose.computeIfAbsent(bname, k -> new BonePose()).capture(part);
-            }
-        }
-        sm.hasLastPose = true;
+        // Snapshot pure clip-blended pose BEFORE procedural overlays & springs so transitions stay drift-free
+        sm.poseBlender.recordRenderedPose(GoldflameQucusaurModel.ALL_BONES, bodyModel::getBone);
+
+        float frameDt = sm.lastSec < 0.0F ? 0.05F : Mth.clamp(clientSec - sm.lastSec, 0.0F, 0.10F);
+        sm.lastSec = clientSec;
 
         // Additive aerodynamic wing/tail bank flex while curving in flight
         if (entity.isAirborneState() && Math.abs(smoothBank) > 0.5F
@@ -266,6 +246,38 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
         // Procedural secondary motion (head/neck player tracking, hurt flinch, glide wing flutter)
         applyProceduralSecondaryMotion(entity, sm, animState, targetClipName, bodyYaw, smoothPitch, partialTicks, clientSec);
+
+        // Intermittent ambient idle head-tilt / crest-flare variation while waiting on ground
+        float twitchW = sm.idleTwitch.step(frameDt, animState == GoldflameQucusaurEntity.STATE_IDLE_GROUND && !entity.hurtMarked);
+        if (twitchW > 0.005F) {
+            ModelPart th = bodyModel.getBone("head");
+            ModelPart tc = bodyModel.getBone("crest_mid");
+            if (sm.idleTwitch.getVariant() == 0) {
+                if (th != null) { th.zRot += twitchW * 0.14F; th.xRot -= twitchW * 0.08F; }
+                if (tc != null) tc.xRot -= twitchW * 0.12F;
+            } else {
+                if (th != null) th.yRot += Mth.sin(clientSec * 5.2F) * twitchW * 0.18F;
+                if (tc != null) tc.xRot += twitchW * 0.10F;
+            }
+        }
+
+        // Reusable critically-damped secondary physics on tail & flexible crest plumes
+        float hSpeed = (float) Math.max(Math.hypot(entity.getX() - entity.xo, entity.getZ() - entity.zo), entity.getDeltaMovement().horizontalDistance());
+        float vSpeed = (float) (entity.getY() - entity.yo);
+        boolean airborneGolden = entity.isGoldenFlameActive() && entity.isAirborneState();
+        float physWeight = (animState == GoldflameQucusaurEntity.STATE_DIVE_BOMB || animState == GoldflameQucusaurEntity.STATE_CHARGE_DRILL) ? 0.50F : 1.0F;
+        if (animState == GoldflameQucusaurEntity.STATE_DORMANT || animState == GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE) {
+            physWeight = 0.0F;
+        }
+        float crestVSpeed = entity.isAirborneState() ? vSpeed : 0.0F;
+        float tailVSpeed = entity.isAirborneState() ? vSpeed : Mth.clamp(vSpeed, -0.18F, 0.18F);
+        DynamicBoneChain.apply(bodyModel::getBone, TAIL_CHAIN, sm.tailState, frameDt, clientSec,
+                bodyYaw, hSpeed, tailVSpeed, smoothBank, physWeight, airborneGolden);
+        DynamicBoneChain.apply(bodyModel::getBone, CREST_CHAIN, sm.crestState, frameDt, clientSec,
+                bodyYaw, hSpeed, crestVSpeed, smoothBank, physWeight, airborneGolden);
+
+        float targetForm = airborneGolden ? 1.0F : 0.0F;
+        sm.goldenFlameForm = Mth.lerp(1.0F - (float) Math.exp(-frameDt * 5.5F), sm.goldenFlameForm, targetForm);
 
         emissiveModel.copyPoseFrom(bodyModel);
 
@@ -315,15 +327,22 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         int overlay = (deathDissolve > 0.08F)
                 ? OverlayTexture.NO_OVERLAY
                 : OverlayTexture.pack(OverlayTexture.u(0.0F), OverlayTexture.v(entity.hurtTime > 0));
+        int bodyTint = 0xFFFFFFFF;
+        if (sm.goldenFlameForm > 0.02F) {
+            float gf = sm.goldenFlameForm;
+            int gr = 255;
+            int gg = Mth.clamp((int) Mth.lerp(gf, 255.0F, 224.0F), 0, 255);
+            int gb = Mth.clamp((int) Mth.lerp(gf, 255.0F, 138.0F), 0, 255);
+            bodyTint = 0xFF000000 | (gr << 16) | (gg << 8) | gb;
+        }
         BossDeathDissolveHelper.renderModel(
                 bodyModel, TEXTURE, RenderType.entityCutout(TEXTURE),
-                poseStack, buffer, packedLight, overlay, 0xFFFFFFFF, deathDissolve
+                poseStack, buffer, packedLight, overlay, bodyTint, deathDissolve
         );
 
         // Pulsing molten-gold emissive layer (brightens during Golden Flame airborne form)
         float emScale = BossDeathDissolveHelper.emissiveScale(deathDissolve);
         if (emScale > 0.01F) {
-            boolean airborneGolden = entity.isGoldenFlameActive() && entity.isAirborneState();
             float pulse = entity.isDormant()
                     ? 0.28F + 0.10F * Mth.sin(clientSec * 1.6F)
                     : (airborneGolden
@@ -333,6 +352,17 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             int emissiveColor = (alpha << 24) | 0x00FFFFFF;
             VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
             emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
+
+            // Golden Flame aerial transformation shell (dual counter-scrolling additive flame energy)
+            if (sm.goldenFlameForm > 0.02F) {
+                float gfAlpha = Mth.clamp(sm.goldenFlameForm * emScale, 0.0F, 1.0F);
+                int outerA = Mth.clamp((int) (gfAlpha * 210.0F), 0, 255);
+                VertexConsumer swirl1 = buffer.getBuffer(RenderType.energySwirl(GOLDEN_FLAME_SHELL_TEX, clientSec * 0.32F, -clientSec * 0.78F));
+                emissiveModel.renderToBuffer(poseStack, swirl1, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (outerA << 24) | 0xFFAA28);
+                int innerA = Mth.clamp((int) (gfAlpha * 165.0F), 0, 255);
+                VertexConsumer swirl2 = buffer.getBuffer(RenderType.energySwirl(GOLDEN_FLAME_SHELL_TEX, -clientSec * 0.45F, clientSec * 0.56F));
+                emissiveModel.renderToBuffer(poseStack, swirl2, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (innerA << 24) | 0xFFE680);
+            }
         }
         poseStack.popPose();
 

@@ -1458,7 +1458,16 @@ public class GoldflameQucusaurEntity extends Monster {
                 aerialOrbitDir = -aerialOrbitDir;
             }
             if (nextAerial == STATE_DIVE_BOMB) {
-                setSyncedDiveTarget(target != null ? target.position() : center);
+                Vec3 divePos = target != null ? target.position() : center;
+                List<FlamewindFeatherEntity> feathers = sl.getEntitiesOfClass(
+                        FlamewindFeatherEntity.class,
+                        getBoundingBox().inflate(32.0D),
+                        Entity::isAlive
+                );
+                if (!feathers.isEmpty()) {
+                    divePos = feathers.get(0).position();
+                }
+                setSyncedDiveTarget(divePos);
             } else if (nextAerial == STATE_AERIAL_SWOOP_BREATH && target != null) {
                 swoopOrbitDir = chooseContinuousOrbitSign(target);
                 Vec3 horiz = target.position().subtract(position()).multiply(1.0D, 0.0D, 1.0D);
@@ -1484,6 +1493,18 @@ public class GoldflameQucusaurEntity extends Monster {
         if (ticks == 16) {
             sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.HOSTILE, 1.25F, 1.15F);
         }
+        if (ticks == 18 && target != null) {
+            // First 5-way radial flame-feather volley before planting Flamewind Feather
+            Vec3 mouth = getRotatedMouthSpawnPos(target, 1.15D, 6.05D, 2.95D, true);
+            Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
+            float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 10.5F);
+            for (int i = -2; i <= 2; i++) {
+                Vec3 spread = aim.yRot((float) Math.toRadians(i * 12.0D));
+                GoldflameFireballEntity.spawn(sl, this, mouth, spread, 1.42F, fbDmg, 2.0F, false);
+            }
+            sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 20, 0.45D, 0.45D, 0.45D, 0.10D);
+            sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.45F, 1.02F);
+        }
         if (ticks == 29) { // +0.75s windup (1.45s)
             if (target != null) {
                 Vec3 dropPos = target.position().add((random.nextDouble() - 0.5D) * 6.0D, 0.0D, (random.nextDouble() - 0.5D) * 6.0D);
@@ -1491,11 +1512,11 @@ public class GoldflameQucusaurEntity extends Monster {
                 Vec3 mouth = getRotatedMouthSpawnPos(target, 1.15D, 6.05D, 2.95D, true);
                 Vec3 aim = target.position().add(0.0D, 1.0D, 0.0D).subtract(mouth).normalize();
                 float fbDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, 12.0F);
-                for (int i = -1; i <= 1; i++) {
-                    Vec3 spread = aim.yRot((float) Math.toRadians(i * 11.0D));
+                for (int i = -2; i <= 2; i++) {
+                    Vec3 spread = aim.yRot((float) Math.toRadians(i * 10.0D));
                     GoldflameFireballEntity.spawn(sl, this, mouth, spread, 1.48F, fbDmg, 2.5F, false);
                 }
-                sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 22, 0.4D, 0.4D, 0.4D, 0.09D);
+                sl.sendParticles(ParticleTypes.FLAME, mouth.x, mouth.y, mouth.z, 26, 0.45D, 0.45D, 0.45D, 0.10D);
                 sl.playSound(null, mouth.x, mouth.y, mouth.z, SoundEvents.BLAZE_SHOOT, SoundSource.HOSTILE, 1.55F, 0.85F);
                 BossClientBridge.triggerCameraShake(position(), 0.35F, 26.0D);
             }
@@ -1644,14 +1665,31 @@ public class GoldflameQucusaurEntity extends Monster {
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.8D, getZ(), 10, 0.9D, 0.9D, 0.9D, 0.08D);
                 sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 1.5D, getZ(), 3, 0.5D, 0.5D, 0.5D, 0.04D);
             } else {
-                float dmg = featherDestroyedThisCycle ? 15.0F : 24.0F;
-                float rad = featherDestroyedThisCycle ? 5.5F : 8.0F;
-                dealRadialPyroDamage(sl, position(), rad, dmg, 1.5D);
+                List<FlamewindFeatherEntity> hitFeathers = sl.getEntitiesOfClass(
+                        FlamewindFeatherEntity.class,
+                        getBoundingBox().inflate(5.5D),
+                        Entity::isAlive
+                );
+                boolean detonatedStake = !hitFeathers.isEmpty();
+                if (detonatedStake) {
+                    for (FlamewindFeatherEntity f : hitFeathers) {
+                        f.discard();
+                    }
+                }
+                float dmg = detonatedStake ? 26.0F : (featherDestroyedThisCycle ? 15.0F : 24.0F);
+                float rad = detonatedStake ? 9.0F : (featherDestroyedThisCycle ? 5.5F : 8.0F);
+                dealRadialPyroDamage(sl, position(), rad, dmg, detonatedStake ? 1.75D : 1.5D);
                 StavesElementBridge.applyPyroEnvironment(sl, position(), Math.min(rad, 5.5D));
-                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6F, 0.8F);
+                sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.6F, detonatedStake ? 0.72F : 0.8F);
                 sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5D, getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), 60, rad * 0.45D, 0.8D, rad * 0.45D, 0.20D);
-                BossClientBridge.triggerCameraShake(position(), 0.95F, 34.0D);
+                sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.5D, getZ(), detonatedStake ? 90 : 60, rad * 0.45D, 0.8D, rad * 0.45D, 0.20D);
+                if (detonatedStake) {
+                    for (int h = 1; h <= 10; h++) {
+                        sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + h * 1.1D, getZ(), 10, 0.85D, 0.35D, 0.85D, 0.12D);
+                        sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + h * 1.1D, getZ(), 3, 0.65D, 0.35D, 0.65D, 0.06D);
+                    }
+                }
+                BossClientBridge.triggerCameraShake(position(), detonatedStake ? 1.10F : 0.95F, 34.0D);
                 // Shatter player-built pillars if impact is elevated above the arena floor
                 if (TeyvatBossesConfig.get().enableBossBlockBreaking
                         && sl.getGameRules().getBoolean(net.minecraft.world.level.GameRules.RULE_MOBGRIEFING)

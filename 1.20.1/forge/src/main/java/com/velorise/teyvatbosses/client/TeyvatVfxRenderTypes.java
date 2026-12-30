@@ -114,4 +114,27 @@ public abstract class TeyvatVfxRenderTypes extends RenderType {
     public static RenderType vfxAdditiveColor() {
         return VFX_ADDITIVE_COLOR;
     }
+
+    public static RenderType vfxScrollingWater(ResourceLocation texture, float uOffset, float vOffset) {
+        return RenderType.create(
+                "teyvat_vfx_scrolling_water",
+                DefaultVertexFormat.NEW_ENTITY,
+                VertexFormat.Mode.QUADS,
+                256,
+                false,
+                true,
+                RenderType.CompositeState.builder()
+                        .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_SHADER)
+                        .setTextureState(new TextureStateShard(texture, false, false))
+                        .setTexturingState(new OffsetTexturingStateShard(uOffset, vOffset))
+                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
+                        .setCullState(NO_CULL)
+                        .setLightmapState(LIGHTMAP)
+                        .setOverlayState(OVERLAY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .setDepthTestState(LEQUAL_DEPTH_TEST)
+                        .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                        .createCompositeState(false)
+        );
+    }
 }
