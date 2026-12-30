@@ -22,6 +22,7 @@ import net.minecraft.world.level.block.Blocks;
 import org.joml.Matrix4f;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Renderer for the Pilotable Ruin Mech:
@@ -40,7 +41,7 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
     private static final float MECH_SCALE = 1.68F;
 
     private final RuinGuardModel<RuinMechEntity> model;
-    private final Map<Integer, SmoothState> smoothStates = new HashMap<>();
+    private final Map<RuinMechEntity, SmoothState> smoothStates = new WeakHashMap<>();
     private final PartInstallAnimator installAnimator = new PartInstallAnimator();
 
     private static final class BonePose {
@@ -123,7 +124,7 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             else clipSec = (23.0F + Math.min(15.0F, animTicksF - 31.0F)) / 20.0F;
         }
         float liveTick = entity.tickCount + partialTicks;
-        SmoothState sm = smoothStates.computeIfAbsent(entity.getId(), k -> new SmoothState());
+        SmoothState sm = smoothStates.computeIfAbsent(entity, k -> new SmoothState());
 
         if (animId == RuinMechEntity.ANIM_IDLE && entity.isVehicle()
                 && entity.getDeltaMovement().horizontalDistanceSqr() > 0.00035D) {

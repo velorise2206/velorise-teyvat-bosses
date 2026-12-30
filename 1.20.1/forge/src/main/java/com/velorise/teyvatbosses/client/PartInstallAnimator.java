@@ -6,6 +6,7 @@ import net.minecraft.world.entity.Entity;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.WeakHashMap;
 
 /**
  * Tracks newly attached modular device parts on the client and computes a smooth,
@@ -18,24 +19,19 @@ public final class PartInstallAnimator {
     private static final class EntityState {
         int lastMask = -1;
         int initTick = -1;
-        long lastSeenFrame = 0L;
         final Map<Integer, Float> startTicks = new HashMap<>();
     }
 
-    private final Map<Integer, EntityState> states = new HashMap<>();
-    private long frameCounter = 0L;
+    private final Map<Entity, EntityState> states = new WeakHashMap<>();
 
     /**
      * Synchronizes observed part bitmask for an entity at the current render frame.
      * Chunk loads and initial spawns initialize silently without playing an install slide.
      */
     public void update(Entity entity, int currentMask, float partialTicks) {
-        int id = entity.getId();
         float liveTick = entity.tickCount + partialTicks;
-        frameCounter++;
 
-        EntityState state = states.computeIfAbsent(id, k -> new EntityState());
-        state.lastSeenFrame = frameCounter;
+        EntityState state = states.computeIfAbsent(entity, k -> new EntityState());
 
         if (state.lastMask == -1) {
             state.lastMask = currentMask;
@@ -62,17 +58,13 @@ public final class PartInstallAnimator {
             }
             state.lastMask = currentMask;
         }
-
-        if (states.size() > 64 && (frameCounter & 63L) == 0L) {
-            states.entrySet().removeIf(e -> frameCounter - e.getValue().lastSeenFrame > 1200L);
-        }
     }
 
     /**
      * Returns remaining push-in fraction in [0.0, 1.0] (1.0 at install start, 0.0 once seated).
      */
     public float getRemaining(Entity entity, int partBit, float partialTicks) {
-        EntityState state = states.get(entity.getId());
+        EntityState state = states.get(entity);
         if (state == null) return 0.0F;
         Float start = state.startTicks.get(partBit);
         if (start == null) return 0.0F;
