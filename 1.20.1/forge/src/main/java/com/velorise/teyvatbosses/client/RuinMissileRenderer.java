@@ -42,18 +42,11 @@ public class RuinMissileRenderer extends EntityRenderer<RuinMissileProjectile> {
         Matrix4f m = poseStack.last().pose();
         drawBox(vc, poseStack.last(), -0.14F, -0.14F, -0.45F, 0.14F, 0.14F, 0.35F, packedLight);
 
-        // Glowing amber thruster plume & nose core
-        VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        float r = 0.22F;
-        float[][] pts = {{r, 0}, {0, r}, {-r, 0}, {0, -r}};
-        for (int i = 0; i < 4; i++) {
-            float[] a = pts[i];
-            float[] b = pts[(i + 1) % 4];
-            lvc.vertex(m, 0.0F, 0.0F, -0.58F).color(255, 215, 110, 240).endVertex();
-            lvc.vertex(m, a[0] * 0.7F, a[1] * 0.7F, -0.22F).color(255, 145, 35, 180).endVertex();
-            lvc.vertex(m, b[0] * 0.7F, b[1] * 0.7F, -0.22F).color(255, 145, 35, 180).endVertex();
-            lvc.vertex(m, 0.0F, 0.0F, 0.85F).color(255, 95, 20, 195).endVertex();
-        }
+        // Glowing amber thruster plume & nose core flare (pixel plasma trail)
+        VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        GenshinVfxHelper.drawTexturedCrossedSegment(lvc, m, 0.0F, 0.0F, 0.30F, 0.0F, 0.0F, 1.35F, 0.24F, 0.0F, 1.0F, 255, 138, 32, 230);
+        VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.FLARE_STAR_TEX));
+        GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 0.0D, -0.46D, 0.30F, 0.0F, 255, 225, 125, 235);
 
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, bufferSource, packedLight);

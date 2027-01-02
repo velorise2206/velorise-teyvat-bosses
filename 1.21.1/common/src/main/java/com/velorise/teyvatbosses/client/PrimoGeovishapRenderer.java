@@ -19,6 +19,7 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -38,6 +39,18 @@ import java.util.WeakHashMap;
  */
 public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity> {
     public static final float BOSS_SCALE = 2.16F;
+    private static final String[][] FOOT_CHAINS = {
+            {"root", "body", "pelvis", "leg_right", "shin_right", "foot_right"},
+            {"root", "body", "pelvis", "leg_left", "shin_left", "foot_left"},
+            {"root", "body", "pelvis", "waist", "chest", "arm_right", "forearm_right", "paw_right"},
+            {"root", "body", "pelvis", "waist", "chest", "arm_left", "forearm_left", "paw_left"}
+    };
+    private static final float[][][] SOLE_POINTS = {
+            {{0.0F, 3.22F, -9.47F}, {0.0F, 3.22F, -2.01F}, {-5.12F, 3.22F, -5.7F}, {5.12F, 3.22F, -5.7F}},
+            {{0.0F, 3.22F, -9.47F}, {0.0F, 3.22F, -2.01F}, {-5.12F, 3.22F, -5.7F}, {5.12F, 3.22F, -5.7F}},
+            {{0.0F, 9.13F, -9.68F}, {0.0F, 9.13F, -4.11F}, {-6.0F, 9.13F, -6.9F}, {5.6F, 9.13F, -6.9F}},
+            {{0.0F, 9.13F, -9.68F}, {0.0F, 9.13F, -4.11F}, {-5.6F, 9.13F, -6.9F}, {6.0F, 9.13F, -6.9F}}
+    };
 
     private static final ResourceLocation TEXTURE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss.png");
     private static final ResourceLocation EMISSIVE = TeyvatBossesConstants.id("textures/entity/primo_geovishap_boss_emissive.png");
@@ -64,6 +77,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         float lastGroundSec = -1.0F;
         int lastStaggerStartTick = -1;
         int lastHeavyHitstopKey = -1;
+        int lastSlashVfxKey = -1;
         int lastStepQuarter = -1;
         final float[] tailLag = new float[4];
         float frozenClipSec = 0.0F;
@@ -107,27 +121,88 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
 
         float evalClipSec = clipSec;
         WalkStrideState ws = walkStates.computeIfAbsent(entity, k -> new WalkStrideState());
-        // Trigger impact hitstop on Shield-Reflect Counter Beam stagger + all heavy seismic strikes
+        // Trigger impact hitstop + pixel elemental VFX at exact server damage points
+        int[] vfxRgb = entity.getInfusionRgb();
+        int infHex = ((vfxRgb[0] & 0xFF) << 16) | ((vfxRgb[1] & 0xFF) << 8) | (vfxRgb[2] & 0xFF);
+        net.minecraft.world.phys.Vec3 ePos = entity.position();
+        float bodyRad = bodyYaw * Mth.DEG_TO_RAD;
+        double fwdX = -Mth.sin(bodyRad);
+        double fwdZ = Mth.cos(bodyRad);
         if (bossState == PrimoGeovishapEntity.STATE_STAGGER && animTick >= 1 && animTick <= 3) {
             int startTick = entity.tickCount - animTick;
             if (ws.lastStaggerStartTick != startTick) {
                 ws.lastStaggerStartTick = startTick;
-                BossCameraShake.triggerHitstop(entity.position().add(0.0D, 2.5D, 0.0D), 4, 0.68F, 48.0D);
+                BossCameraShake.triggerHitstop(ePos.add(0.0D, 2.5D, 0.0D), 4, 0.72F, 48.0D);
+                BossWorldVfxManager.spawnRoarWave(ePos, infHex, 0xFFF2C0, 1.20F);
+                BossAtmosphereManager.pulse(ePos, infHex, 0.34F, 64, 46.0D);
+                BossWorldVfxManager.spawnShards(ePos.add(0.0D, 2.0D, 0.0D), infHex, 0xFFF5CC, 12, 0.34F, 0.68F, 18, true);
+                BossCameraShake.triggerTremor(ePos, 0.72F, 16, 46.0D);
             }
         } else if (bossState == PrimoGeovishapEntity.STATE_COMBAT) {
             int hitstopTicks = 0;
             float hitstopPower = 0.0F;
-            if (animId == PrimoGeovishapEntity.ANIM_COMBO_SLASH && animTick == 48) { hitstopTicks = 3; hitstopPower = 0.62F; }
-            else if (animId == PrimoGeovishapEntity.ANIM_VERTICAL_TAIL_CLEAVE && animTick == 27) { hitstopTicks = 3; hitstopPower = 0.64F; }
-            else if (animId == PrimoGeovishapEntity.ANIM_REAR_TAIL_SLAM && animTick == 12) { hitstopTicks = 2; hitstopPower = 0.48F; }
-            else if (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER && animTick == 47) { hitstopTicks = 4; hitstopPower = 0.80F; }
-            else if (animId == PrimoGeovishapEntity.ANIM_PRIMEVAL_SPRING && animTick == 24) { hitstopTicks = 3; hitstopPower = 0.65F; }
-            else if (animId == PrimoGeovishapEntity.ANIM_BURROW && animTick == 64) { hitstopTicks = 3; hitstopPower = 0.68F; }
+            if (animId == PrimoGeovishapEntity.ANIM_COMBO_SLASH && animTick == 48) { hitstopTicks = 3; hitstopPower = 0.66F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_VERTICAL_TAIL_CLEAVE && animTick == 27) { hitstopTicks = 3; hitstopPower = 0.70F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_REAR_TAIL_SLAM && animTick == 12) { hitstopTicks = 2; hitstopPower = 0.56F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER && animTick == 47) { hitstopTicks = 4; hitstopPower = 0.85F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_PRIMEVAL_SPRING && animTick == 24) { hitstopTicks = 3; hitstopPower = 0.70F; }
+            else if (animId == PrimoGeovishapEntity.ANIM_BURROW && animTick == 64) { hitstopTicks = 3; hitstopPower = 0.72F; }
             if (hitstopTicks > 0) {
                 int hKey = (animId << 12) | (entity.tickCount - animTick);
                 if (ws.lastHeavyHitstopKey != hKey) {
                     ws.lastHeavyHitstopKey = hKey;
-                    BossCameraShake.triggerHitstop(entity.position().add(0.0D, 1.8D, 0.0D), hitstopTicks, hitstopPower, 34.0D);
+                    if (animId == PrimoGeovishapEntity.ANIM_COMBO_SLASH) {
+                        net.minecraft.world.phys.Vec3 slamPos = ePos.add(fwdX * 2.4D, 0.0D, fwdZ * 2.4D);
+                        BossCameraShake.triggerHitstop(slamPos, hitstopTicks, hitstopPower, 38.0D);
+                        BossWorldVfxManager.spawnGeoQuake(slamPos, 0xF2A628, 0xFFF0B0, 1.18F);
+                    } else if (animId == PrimoGeovishapEntity.ANIM_VERTICAL_TAIL_CLEAVE) {
+                        net.minecraft.world.phys.Vec3 cleavePos = new net.minecraft.world.phys.Vec3(entity.getCleaveTargetX(), entity.getCleaveTargetY(), entity.getCleaveTargetZ());
+                        BossCameraShake.triggerHitstop(cleavePos, hitstopTicks, hitstopPower, 40.0D);
+                        BossWorldVfxManager.spawnGeoQuake(cleavePos, 0xF2A628, 0xFFF0B0, 1.25F);
+                    } else if (animId == PrimoGeovishapEntity.ANIM_REAR_TAIL_SLAM) {
+                        net.minecraft.world.phys.Vec3 rearPos = ePos.add(fwdX * -5.2D, 0.0D, fwdZ * -5.2D);
+                        BossCameraShake.triggerHitstop(rearPos, hitstopTicks, hitstopPower, 36.0D);
+                        BossWorldVfxManager.spawnGeoQuake(rearPos, 0xE89A22, 0xFFEAA0, 1.05F);
+                    } else if (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER) {
+                        BossCameraShake.triggerHitstop(ePos, hitstopTicks, hitstopPower, 46.0D);
+                        BossWorldVfxManager.spawnGeoQuake(ePos, infHex, 0xFFF5CC, 1.45F);
+                        BossWorldVfxManager.spawnRoarWave(ePos, infHex, 0xFFF5CC, 1.35F);
+                        BossAtmosphereManager.pulse(ePos, infHex, 0.42F, 82, 50.0D);
+                        String infName = entity.getInfusionElementName();
+                        if ("PYRO".equalsIgnoreCase(infName)) BossWorldVfxManager.spawnPyroExplosion(ePos, 0.95F);
+                        else if ("ELECTRO".equalsIgnoreCase(infName)) BossWorldVfxManager.spawnElectroStrike(ePos, 0.95F);
+                        else if ("HYDRO".equalsIgnoreCase(infName)) BossWorldVfxManager.spawnHydroSplash(ePos, 0.95F);
+                        else if ("CRYO".equalsIgnoreCase(infName)) BossWorldVfxManager.spawnCryoShatter(ePos, 0.95F);
+                        BossCameraShake.triggerTremor(ePos, 0.85F, 22, 46.0D);
+                    } else if (animId == PrimoGeovishapEntity.ANIM_PRIMEVAL_SPRING) {
+                        BossCameraShake.triggerHitstop(ePos, hitstopTicks, hitstopPower, 40.0D);
+                        BossWorldVfxManager.spawnGeoQuake(ePos, infHex, 0xFFF2B8, 1.25F);
+                    } else if (animId == PrimoGeovishapEntity.ANIM_BURROW) {
+                        BossCameraShake.triggerHitstop(ePos, hitstopTicks, hitstopPower, 42.0D);
+                        BossWorldVfxManager.spawnGeoQuake(ePos, 0xE59624, 0xFFE9A0, 1.28F);
+                    }
+                }
+            }
+            // Aligned directional world-space claw slashes + forward golden shards
+            int sKey = (animId << 16) | (animTick << 8) | ((entity.tickCount - animTick) & 0xFF);
+            if (ws.lastSlashVfxKey != sKey) {
+                net.minecraft.world.phys.Vec3 clawPos = ePos.add(fwdX * 3.6D, 1.8D, fwdZ * 3.6D);
+                if (animId == PrimoGeovishapEntity.ANIM_RIGHT_CLAW && animTick == 11) {
+                    ws.lastSlashVfxKey = sKey;
+                    BossWorldVfxManager.spawnSlashVfx(ePos, 1.95D, bodyYaw, -110.0F, 24.0F, 0xF2A628, 0xFFF2C0, 6.6F);
+                    BossWorldVfxManager.spawnShards(clawPos, 0xF2A628, 0xFFF2C0, 8, 0.28F, 0.62F, 16, true);
+                } else if (animId == PrimoGeovishapEntity.ANIM_LEFT_CLAW && animTick == 11) {
+                    ws.lastSlashVfxKey = sKey;
+                    BossWorldVfxManager.spawnSlashVfx(ePos, 1.95D, bodyYaw, 110.0F, -24.0F, 0xF2A628, 0xFFF2C0, 6.6F);
+                    BossWorldVfxManager.spawnShards(clawPos, 0xF2A628, 0xFFF2C0, 8, 0.28F, 0.62F, 16, true);
+                } else if (animId == PrimoGeovishapEntity.ANIM_COMBO_SLASH && animTick == 11) {
+                    ws.lastSlashVfxKey = sKey;
+                    BossWorldVfxManager.spawnSlashVfx(ePos, 1.95D, bodyYaw, 115.0F, -22.0F, 0xF2A628, 0xFFF2C0, 6.9F);
+                    BossWorldVfxManager.spawnShards(clawPos, 0xF2A628, 0xFFF2C0, 8, 0.28F, 0.62F, 16, true);
+                } else if (animId == PrimoGeovishapEntity.ANIM_COMBO_SLASH && animTick == 25) {
+                    ws.lastSlashVfxKey = sKey;
+                    BossWorldVfxManager.spawnSlashVfx(ePos, 2.05D, bodyYaw, -115.0F, 22.0F, 0xF2A628, 0xFFF2C0, 7.1F);
+                    BossWorldVfxManager.spawnShards(clawPos, 0xF2A628, 0xFFF2C0, 8, 0.28F, 0.62F, 16, true);
                 }
             }
         }
@@ -242,6 +317,13 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         poseStack.scale(-BOSS_SCALE, -BOSS_SCALE, BOSS_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
+        if (animId != PrimoGeovishapEntity.ANIM_BURROW) {
+            float footSink = BossFootIK.computeFootSinkBlocks(model::getBone, FOOT_CHAINS, SOLE_POINTS, 1.501F + (-ws.ikBodyDrop));
+            if (footSink > 0.002F) {
+                poseStack.translate(0.0D, -Math.min(footSink, 0.90F), 0.0D);
+            }
+        }
+
         float deathDissolve = (bossState == PrimoGeovishapEntity.STATE_DEATH)
                 ? BossDeathDissolveHelper.computeProgress(animTick + partialTicks, 34.0F, 71.0F)
                 : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
@@ -294,93 +376,67 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         poseStack.popPose();
 
         // =====================================================================
-        // AAA 3D GENSHIN-FAITHFUL COMBAT VFX PASS
+        // AAA 3D GENSHIN-FAITHFUL COMBAT VFX PASS (ALL PIXEL-ART TEXTURED)
         // =====================================================================
-        VertexConsumer lvc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        boolean isDash = (bossState == PrimoGeovishapEntity.STATE_COMBAT
+                && (animId == PrimoGeovishapEntity.ANIM_PRIMEVAL_SPRING || animId == PrimoGeovishapEntity.ANIM_BURROW));
+        BossAfterimageHelper.record(entity, bodyYaw, isDash, 2);
+        BossAfterimageHelper.renderAfterimages(entity, partialTicks, BOSS_SCALE, poseStack, buf, TEXTURE, infHex, 0.32F,
+                (ps, vc, r, g, b, a) -> model.renderToBuffer(ps, vc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        ((int) (a * 255.0F) << 24) | ((int) (r * 255.0F) << 16) | ((int) (g * 255.0F) << 8) | (int) (b * 255.0F)));
 
-        // 1. Golden Geo Crescent Slash Arcs (Left/Right Claw, Combo Slash 1 & 2, Whirlwind 360°)
-        renderGoldenSlashVfx(poseStack, lvc, animId, animTick, partialTicks, bodyYaw);
-
-        // 2. Ruin-Guard-style crisp red expanding warning zone during Primordial Shower / Burrow emergence
+        // 2. Crisp red expanding warning zone during Primordial Shower / Burrow emergence
         float teleRadius = entity.getTelegraphRadius();
         if (teleRadius > 0.5F) {
-            poseStack.pushPose();
-            Matrix4f mat = poseStack.last().pose();
             float tF = animTick + partialTicks;
             float prog = switch (animId) {
                 case PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER -> Mth.clamp(tF / 47.0F, 0.0F, 1.0F);
                 case PrimoGeovishapEntity.ANIM_BURROW -> Mth.clamp((tF - 46.0F) / 18.0F, 0.0F, 1.0F);
                 default -> Mth.clamp(tF / 24.0F, 0.0F, 1.0F);
             };
-            float fillR = Math.max(0.25F, teleRadius * prog);
-            drawRing(lvc, mat, teleRadius - 0.36F, teleRadius, 52, 0.11F, 235, 28, 36, 225);
-            drawRing(lvc, mat, 0.10F, Math.max(0.12F, teleRadius - 0.36F), 44, 0.09F, 200, 18, 24, 42);
-            drawRing(lvc, mat, 0.10F, fillR, 44, 0.10F, 255, 42, 48, 86);
-            drawRing(lvc, mat, Math.max(0.10F, fillR - 0.28F), fillR, 52, 0.12F, 255, 85, 78, 210);
-            poseStack.popPose();
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buf, 0.0D, 0.02D, 0.0D, teleRadius, prog);
         }
 
-        // 2b. Crisp red expanding ground warning zones for Rear Tail Slam (behind boss) & Vertical Tail Cleave (forward leap slam)
+        // 2b. Crisp red expanding ground warning zones for Rear Tail Slam & Vertical Tail Cleave
         if (animId == PrimoGeovishapEntity.ANIM_REAR_TAIL_SLAM && animTick < 12) {
             float prog = Mth.clamp((animTick + partialTicks) / 12.0F, 0.0F, 1.0F);
             float yawRad = bodyYaw * Mth.DEG_TO_RAD;
-            // Impact center is 5.2 blocks directly behind the boss
             double bx = Math.sin(yawRad) * 5.2D;
             double bz = -Math.cos(yawRad) * 5.2D;
-            float rMax = 5.6F;
-            float fillR = Math.max(0.25F, rMax * prog);
-            poseStack.pushPose();
-            poseStack.translate(bx, 0.0D, bz);
-            Matrix4f mat = poseStack.last().pose();
-            drawRing(lvc, mat, rMax - 0.34F, rMax, 44, 0.11F, 235, 28, 36, 230);
-            drawRing(lvc, mat, 0.10F, Math.max(0.12F, rMax - 0.34F), 40, 0.09F, 200, 18, 24, 48);
-            drawRing(lvc, mat, 0.10F, fillR, 40, 0.10F, 255, 42, 48, 92);
-            drawRing(lvc, mat, Math.max(0.10F, fillR - 0.26F), fillR, 44, 0.12F, 255, 95, 82, 220);
-            poseStack.popPose();
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buf, bx, 0.02D, bz, 5.6F, prog);
         } else if (animId == PrimoGeovishapEntity.ANIM_VERTICAL_TAIL_CLEAVE && animTick < 27) {
-            // World-pinned fixed red warning circle at exact locked impact point (never slides with jumping boss!)
             float prog = Mth.clamp((animTick + partialTicks) / 27.0F, 0.0F, 1.0F);
             double ex = Mth.lerp(partialTicks, entity.xo, entity.getX());
             double ey = Mth.lerp(partialTicks, entity.yo, entity.getY());
             double ez = Mth.lerp(partialTicks, entity.zo, entity.getZ());
-            double ox = entity.getCleaveTargetX() - ex;
-            double oy = entity.getCleaveTargetY() - ey;
-            double oz = entity.getCleaveTargetZ() - ez;
-            float rMax = 5.2F;
-            float fillR = Math.max(0.25F, rMax * prog);
-            poseStack.pushPose();
-            poseStack.translate(ox, oy, oz);
-            Matrix4f cMat = poseStack.last().pose();
-            drawRing(lvc, cMat, rMax - 0.34F, rMax, 48, 0.11F, 235, 28, 36, 230);
-            drawRing(lvc, cMat, 0.10F, Math.max(0.12F, rMax - 0.34F), 44, 0.09F, 200, 18, 24, 46);
-            drawRing(lvc, cMat, 0.10F, fillR, 44, 0.10F, 255, 42, 48, 92);
-            drawRing(lvc, cMat, Math.max(0.10F, fillR - 0.26F), fillR, 48, 0.12F, 255, 95, 82, 220);
-            poseStack.popPose();
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buf,
+                    entity.getCleaveTargetX() - ex, entity.getCleaveTargetY() - ey + 0.02D, entity.getCleaveTargetZ() - ez,
+                    5.2F, prog);
         }
 
-        // 3. Primordial Shower: Pre-Roar Eye Glint + Mouth Charge Orb + Massive 18-Block Floor Wave + Sky Pillar
+        // 3. Primordial Shower: Pre-Roar Eye Glint + Textured Tsunami Wave Skirt
         if (animId == PrimoGeovishapEntity.ANIM_PRIMORDIAL_SHOWER) {
             if (animTick >= 7 && animTick <= 16) {
                 float gp = Mth.clamp((animTick - 7 + partialTicks) / 9.0F, 0.0F, 1.0F);
-                renderPrimoEyeGlint(poseStack, lvc, bodyYaw, gp, rgb);
+                renderPrimoEyeGlint(poseStack, buf, bodyYaw, gp, rgb);
             }
-            renderPrimordialShowerVfx(poseStack, lvc, animTick, partialTicks, clientSec, bodyYaw, rgb);
+            renderPrimordialShowerVfx(poseStack, buf, animTick, partialTicks, clientSec, bodyYaw, rgb);
         }
 
-        // 4. Shield-Reflect Counter Beam (shoots straight back from countering player into boss face!)
+        // 4. Shield-Reflect Counter Beam (textured flowing beam + starburst impact flare)
         if (bossState == PrimoGeovishapEntity.STATE_STAGGER && animTick >= 1 && animTick <= 16) {
-            renderShieldCounterBeam(entity, poseStack, lvc, animTick, partialTicks, rgb);
+            renderShieldCounterBeam(entity, poseStack, buf, animTick, partialTicks, rgb);
         }
 
-        // 5. Elemental Breath: Exact FK mouth-anchored 3D volumetric beam parallel to live snout aim
+        // 5. Elemental Breath: Exact FK mouth-anchored UV-scrolling volumetric beam
         if (animId == PrimoGeovishapEntity.ANIM_ELEMENTAL_BREATH && animTick >= 22 && animTick <= 63) {
             Vector4f mouthOffset = computeMouthWorldOffset(model, bodyYaw);
-            renderElementalBreathVfx(poseStack, lvc, animTick, partialTicks, clientSec,
+            renderElementalBreathVfx(poseStack, buf, animTick, partialTicks, clientSec,
                     mouthOffset, ws.smoothBreathYaw, ws.smoothBreathPitch, rgb);
         }
 
-        // 6. Golden Geo Ground Shockwaves on heavy slams (Combo Hit 3, Burrow emerge, Primeval Spring)
-        renderImpactShockwave(poseStack, lvc, animId, animTick, partialTicks, bodyYaw, rgb);
+        // 6. Textured Ground Shockwave Rings on heavy slams
+        renderImpactShockwave(poseStack, buf, animId, animTick, partialTicks, bodyYaw, rgb);
 
         // 7. Infused Stones are now real independent 3D PrimoInfusedStoneEntity instances
 
@@ -531,50 +587,27 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         }
     }
 
-    private static void renderPrimoEyeGlint(PoseStack poseStack, VertexConsumer lvc, float bodyYaw, float progress, int[] rgb) {
+    private static void renderPrimoEyeGlint(PoseStack poseStack, MultiBufferSource buf, float bodyYaw, float progress, int[] rgb) {
         float env = Mth.sin(progress * Mth.PI);
         if (env <= 0.02F) return;
         float rad = bodyYaw * Mth.DEG_TO_RAD;
         double fx = -Mth.sin(rad) * 2.45D;
         double fz = Mth.cos(rad) * 2.45D;
-        poseStack.pushPose();
-        poseStack.translate(fx * 2.0D, 2.75D * 2.0D, fz * 2.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        Matrix4f m = poseStack.last().pose();
-        float armH = 0.45F + 1.85F * env;
-        float armV = 0.30F + 1.05F * env;
-        float thick = 0.12F * env;
-        int aCore = (int) (245 * env);
-        int aTip = (int) (45 * env);
-        lvc.addVertex(m, -armH, 0.0F, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        lvc.addVertex(m, 0.0F, thick, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, armH, 0.0F, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        lvc.addVertex(m, 0.0F, -thick, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, 0.0F, -thick, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, armH, 0.0F, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        lvc.addVertex(m, 0.0F, thick, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, -armH, 0.0F, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        lvc.addVertex(m, 0.0F, -armV, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        lvc.addVertex(m, thick, 0.0F, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, 0.0F, armV, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        lvc.addVertex(m, -thick, 0.0F, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, -thick, 0.0F, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, 0.0F, armV, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        lvc.addVertex(m, thick, 0.0F, 0.0F).setColor(255, 250, 225, aCore);
-        lvc.addVertex(m, 0.0F, -armV, 0.0F).setColor(rgb[0], rgb[1], rgb[2], aTip);
-        poseStack.popPose();
+        VertexConsumer flareVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.FLARE_STAR_TEX));
+        GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, fx * 2.0D, 2.75D * 2.0D, fz * 2.0D,
+                0.75F + 2.0F * env, progress * 90.0F, rgb[0], rgb[1], rgb[2], (int) (245 * env));
     }
 
     private static void renderGoldenSlashVfx(PoseStack poseStack, VertexConsumer lvc, int animId, int animTick, float partialTicks, float bodyYaw) {
         if (animId == PrimoGeovishapEntity.ANIM_RIGHT_CLAW && animTick >= 10 && animTick <= 17) {
             float raw = Mth.clamp((animTick - 10 + partialTicks) / 7.0F, 0.0F, 1.0F);
             float p = 1.0F - (1.0F - raw) * (1.0F - raw);
-            drawSlashArc(poseStack, lvc, bodyYaw, 1.95F, 6.6F, -92.0F, 72.0F, p, 24.0F);
+            drawSlashArc(poseStack, lvc, bodyYaw, 1.95F, 6.6F, 92.0F, -72.0F, p, 24.0F);
         } else if (animId == PrimoGeovishapEntity.ANIM_LEFT_CLAW) {
             if (animTick >= 10 && animTick <= 17) {
                 float raw = Mth.clamp((animTick - 10 + partialTicks) / 7.0F, 0.0F, 1.0F);
                 float p = 1.0F - (1.0F - raw) * (1.0F - raw);
-                drawSlashArc(poseStack, lvc, bodyYaw, 1.95F, 6.6F, 92.0F, -72.0F, p, -24.0F);
+                drawSlashArc(poseStack, lvc, bodyYaw, 1.95F, 6.6F, -92.0F, 72.0F, p, -24.0F);
             } else if (animTick >= 24 && animTick <= 31) {
                 // Hit 2: upward-diagonal rip-up slash synced to 1.42s (tick 28) ground rupture!
                 float raw = Mth.clamp((animTick - 24 + partialTicks) / 7.0F, 0.0F, 1.0F);
@@ -585,11 +618,11 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
             if (animTick >= 10 && animTick <= 17) {
                 float raw = Mth.clamp((animTick - 10 + partialTicks) / 7.0F, 0.0F, 1.0F);
                 float p = 1.0F - (1.0F - raw) * (1.0F - raw);
-                drawSlashArc(poseStack, lvc, bodyYaw, 1.95F, 6.9F, 96.0F, -76.0F, p, -22.0F);
+                drawSlashArc(poseStack, lvc, bodyYaw, 1.95F, 6.9F, -96.0F, 76.0F, p, -22.0F);
             } else if (animTick >= 24 && animTick <= 31) {
                 float raw = Mth.clamp((animTick - 24 + partialTicks) / 7.0F, 0.0F, 1.0F);
                 float p = 1.0F - (1.0F - raw) * (1.0F - raw);
-                drawSlashArc(poseStack, lvc, bodyYaw, 2.05F, 7.1F, -96.0F, 76.0F, p, 22.0F);
+                drawSlashArc(poseStack, lvc, bodyYaw, 2.05F, 7.1F, 96.0F, -76.0F, p, 22.0F);
             }
         } else if (animId == PrimoGeovishapEntity.ANIM_WHIRLWIND && animTick >= 11 && animTick <= 24) {
             // Synced 1:1 with body.yRot 360-deg spin (0.52s..1.16s = tick 11..24)
@@ -702,29 +735,28 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
      *       surge blades tearing outward across the 18m arena floor!</li>
      * </ul>
      */
-    private static void renderPrimordialShowerVfx(PoseStack poseStack, VertexConsumer lvc, int animTick,
+    private static void renderPrimordialShowerVfx(PoseStack poseStack, MultiBufferSource buf, int animTick,
                                                   float partialTicks, float clientSec, float bodyYaw, int[] rgb) {
         int lr = Math.min(255, rgb[0] + 65);
         int lg = Math.min(255, rgb[1] + 65);
         int lb = Math.min(255, rgb[2] + 65);
-        poseStack.pushPose();
-        Matrix4f mat = poseStack.last().pose();
         if (animTick >= 47 && animTick <= 68) {
             float p = Mth.clamp((animTick - 47 + partialTicks) / 21.0F, 0.0F, 1.0F);
             float ease = 1.0F - (1.0F - p) * (1.0F - p);
             float waveR = 2.2F + ease * 16.5F;
-            int alpha = (int) (235 * (1.0F - p));
-            // Massive 3-layer flat elemental tsunami floor wave (matches 1.mp4 00:37 & 2.mp4 00:22!)
-            drawRing(lvc, mat, Math.max(0.4F, waveR - 5.2F), waveR, 64, 0.14F, rgb[0], rgb[1], rgb[2], (int) (alpha * 0.78F));
-            drawRing(lvc, mat, Math.max(0.4F, waveR - 2.4F), waveR + 0.2F, 64, 0.22F, lr, lg, lb, alpha);
-            drawRing(lvc, mat, Math.max(0.4F, waveR - 0.85F), waveR + 0.35F, 64, 0.30F, 255, 255, 255, Math.min(255, alpha + 20));
-            // Low wide ground-hugging elemental shockwave crest wall (height 1.8m, NOT a 16m sky beacon!)
-            drawEnergyColumn(lvc, mat, waveR * 0.94F, 0.10F, 1.85F * (1.0F - p * 0.5F), 32, lr, lg, lb, (int) (120 * (1.0F - p)));
+            int alpha = (int) (240 * (1.0F - p));
+            Matrix4f mat = poseStack.last().pose();
+            VertexConsumer swVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+            GenshinVfxHelper.drawTexturedFlatRing(swVc, mat, 0.14F, waveR, clientSec * 0.6F, rgb[0], rgb[1], rgb[2], alpha);
+            GenshinVfxHelper.drawTexturedFlatRing(swVc, mat, 0.22F, waveR * 0.88F, -clientSec * 0.8F, lr, lg, lb, alpha);
+            VertexConsumer skirtVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+            GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.12D, 0.0D,
+                    waveR * 0.82F, waveR * 0.98F, 1.95F * (1.0F - p * 0.50F),
+                    5.0F, p * 0.55F, lr, lg, lb, (int) (220 * (1.0F - p)), 36);
         }
-        poseStack.popPose();
     }
 
-    private static void renderShieldCounterBeam(PrimoGeovishapEntity entity, PoseStack poseStack, VertexConsumer lvc,
+    private static void renderShieldCounterBeam(PrimoGeovishapEntity entity, PoseStack poseStack, MultiBufferSource buf,
                                                 int animTick, float partialTicks, int[] rgb) {
         CompoundTag cTag = entity.getCounterBeamTag();
         if (!cTag.contains("dx")) return;
@@ -732,17 +764,20 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         float dy = cTag.getFloat("dy");
         float dz = cTag.getFloat("dz");
         float p = Mth.clamp((animTick - 1 + partialTicks) / 15.0F, 0.0F, 1.0F);
-        int alpha = (int) (235 * (1.0F - p));
+        int alpha = (int) (240 * (1.0F - p));
         if (alpha <= 10) return;
 
-        poseStack.pushPose();
-        Matrix4f mat = poseStack.last().pose();
-        // Thick glowing counter-reflection beam from player's shield (dx,dy,dz) straight into boss face (0, 2.2, 0)
-        float w = 0.55F * (1.0F - p * 0.5F);
-        drawRibbonSegment(lvc, mat, dx, dy + 1.0F, dz, 0.0F, 2.2F, 0.0F, w, rgb[0], rgb[1], rgb[2], alpha);
-        drawRibbonSegment(lvc, mat, dx, dy + 1.0F, dz, 0.0F, 2.2F, 0.0F, w * 0.45F, 255, 255, 255, Math.min(255, alpha + 20));
-        drawGlowingOctahedron(lvc, mat, 0.0F, 2.2F, 0.0F, 1.4F + p * 2.2F, 255, 240, 180, (int) (190 * (1.0F - p)));
-        poseStack.popPose();
+        float w = 0.65F * (1.0F - p * 0.45F);
+        VertexConsumer beamVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
+        GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc,
+                new Vec3(dx, dy + 1.0D, dz), new Vec3(0.0D, 2.2D, 0.0D), w, -p * 3.5F,
+                rgb[0], rgb[1], rgb[2], alpha);
+        GenshinVfxHelper.drawTexturedBeam(poseStack, beamVc,
+                new Vec3(dx, dy + 1.0D, dz), new Vec3(0.0D, 2.2D, 0.0D), w * 0.48F, -p * 5.0F,
+                255, 255, 255, Math.min(255, alpha + 15));
+        VertexConsumer flareVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.FLARE_STAR_TEX));
+        GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.2D, 0.0D,
+                1.6F + p * 2.4F, p * 120.0F, 255, 240, 180, (int) (220 * (1.0F - p)));
     }
 
     /**
@@ -779,13 +814,12 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         return new Vector4f(0.0F, 2.2F / 16.0F, -10.2F / 16.0F, 1.0F).mul(m);
     }
 
-    private static void renderElementalBreathVfx(PoseStack poseStack, VertexConsumer lvc, int animTick,
+    private static void renderElementalBreathVfx(PoseStack poseStack, MultiBufferSource buf, int animTick,
                                                  float partialTicks, float clientSec,
                                                  Vector4f mouthOffset, float breathYaw, float breathPitch, int[] rgb) {
         float progress = Mth.clamp((animTick - 22 + partialTicks) / 40.0F, 0.0F, 1.0F);
         float fade = (progress < 0.08F) ? (progress / 0.08F) : (progress > 0.90F ? (1.0F - progress) / 0.10F : 1.0F);
         poseStack.pushPose();
-        // Anchored directly inside the live FK mouth bone & oriented 100% parallel to the head/snout aim!
         poseStack.translate(mouthOffset.x, mouthOffset.y, mouthOffset.z);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - breathYaw));
         poseStack.mulPose(Axis.XP.rotationDegrees(-breathPitch));
@@ -795,15 +829,15 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         int lg = Math.min(255, rgb[1] + 65);
         int lb = Math.min(255, rgb[2] + 65);
 
-        // 1. Silky 4-layer undulating volumetric torrent starting directly at the open jaws (zStart ~ 0.05..0.15)
-        drawUndulatingBreathStream(lvc, mat, 0.05F, 15.2F, 0.42F, 2.95F, 10, 20, clientSec, 0.15F, rgb[0], rgb[1], rgb[2], (int) (84 * fade));
-        drawUndulatingBreathStream(lvc, mat, 0.08F, 14.6F, 0.28F, 1.90F, 10, 18, clientSec * 1.15F, 0.12F, lr, lg, lb, (int) (148 * fade));
-        drawUndulatingBreathStream(lvc, mat, 0.12F, 13.8F, 0.18F, 1.02F, 10, 16, clientSec * 1.32F, 0.09F, 230, 248, 255, (int) (185 * fade));
-        drawUndulatingBreathStream(lvc, mat, 0.16F, 12.6F, 0.10F, 0.46F, 8, 12, clientSec * 1.50F, 0.07F, 255, 255, 255, (int) (225 * fade));
+        VertexConsumer beamVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
+        drawUndulatingBreathStream(beamVc, mat, 0.05F, 15.2F, 0.42F, 2.95F, 10, 18, clientSec, 0.15F, rgb[0], rgb[1], rgb[2], (int) (125 * fade));
+        drawUndulatingBreathStream(beamVc, mat, 0.08F, 14.6F, 0.28F, 1.90F, 10, 16, clientSec * 1.15F, 0.12F, lr, lg, lb, (int) (185 * fade));
+        drawUndulatingBreathStream(beamVc, mat, 0.12F, 13.8F, 0.18F, 1.02F, 10, 14, clientSec * 1.32F, 0.09F, 230, 248, 255, (int) (215 * fade));
+        drawUndulatingBreathStream(beamVc, mat, 0.16F, 12.6F, 0.10F, 0.46F, 8, 12, clientSec * 1.50F, 0.07F, 255, 255, 255, (int) (240 * fade));
 
-        // 2. Dual counter-flowing twisting helical vortex ribbons emerging directly from the mouth
-        drawHelicalBreathRibbons(lvc, mat, 0.10F, 14.5F, 0.34F, 2.35F, 22, clientSec, rgb[0], rgb[1], rgb[2], (int) (155 * fade));
-        drawHelicalBreathRibbons(lvc, mat, 0.15F, 13.8F, 0.20F, 1.48F, 20, -clientSec * 0.85F, lr, lg, lb, (int) (135 * fade));
+        VertexConsumer trailVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        drawHelicalBreathRibbons(trailVc, mat, 0.10F, 14.5F, 0.34F, 2.35F, 20, clientSec, rgb[0], rgb[1], rgb[2], (int) (195 * fade));
+        drawHelicalBreathRibbons(trailVc, mat, 0.15F, 13.8F, 0.20F, 1.48F, 18, -clientSec * 0.85F, lr, lg, lb, (int) (175 * fade));
         poseStack.popPose();
     }
 
@@ -820,20 +854,23 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
             float wave1 = 1.0F + rippleAmp * Mth.sin(u1 * 11.0F - timeSec * 22.0F);
             float r0 = Mth.lerp(u0 * u0 * 0.35F + u0 * 0.65F, rStart, rEnd) * wave0;
             float r1 = Mth.lerp(u1 * u1 * 0.35F + u1 * 0.65F, rStart, rEnd) * wave1;
-            // Smooth alpha ramp-in at mouth & soft mist fade-out at far tip
             float env0 = (u0 < 0.12F ? (u0 / 0.12F) : 1.0F) * (1.0F - u0 * u0);
             float env1 = (u1 < 0.12F ? (u1 / 0.12F) : 1.0F) * (1.0F - u1 * u1);
             int a0 = Mth.clamp((int) (maxAlpha * env0), 0, 255);
             int a1 = Mth.clamp((int) (maxAlpha * env1), 0, 255);
+            float tv0 = u0 * 3.0F - timeSec * 4.0F;
+            float tv1 = u1 * 3.0F - timeSec * 4.0F;
             for (int i = 0; i < radSegs; i++) {
                 float ang0 = (float) (Math.PI * 2.0D * i / radSegs);
                 float ang1 = (float) (Math.PI * 2.0D * (i + 1) / radSegs);
+                float tu0 = (float) i / radSegs * 2.0F;
+                float tu1 = (float) (i + 1) / radSegs * 2.0F;
                 float c0 = Mth.cos(ang0), s0 = Mth.sin(ang0);
                 float c1 = Mth.cos(ang1), s1 = Mth.sin(ang1);
-                vc.addVertex(mat, c0 * r0, s0 * r0, z0).setColor(r, g, b, a0);
-                vc.addVertex(mat, c1 * r0, s1 * r0, z0).setColor(r, g, b, a0);
-                vc.addVertex(mat, c1 * r1, s1 * r1, z1).setColor(r, g, b, a1);
-                vc.addVertex(mat, c0 * r1, s0 * r1, z1).setColor(r, g, b, a1);
+                GenshinVfxHelper.vfxVertex(vc, mat, c0 * r0, s0 * r0, z0, tu0, tv0, r, g, b, a0);
+                GenshinVfxHelper.vfxVertex(vc, mat, c1 * r0, s1 * r0, z0, tu1, tv0, r, g, b, a0);
+                GenshinVfxHelper.vfxVertex(vc, mat, c1 * r1, s1 * r1, z1, tu1, tv1, r, g, b, a1);
+                GenshinVfxHelper.vfxVertex(vc, mat, c0 * r1, s0 * r1, z1, tu0, tv1, r, g, b, a1);
             }
         }
     }
@@ -863,20 +900,15 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
                 float x1a = Mth.cos(ang1) * rad1, y1a = Mth.sin(ang1) * rad1;
                 float x1b = Mth.cos(ang1 + w1) * rad1, y1b = Mth.sin(ang1 + w1) * rad1;
 
-                // Double-sided helical ribbon
-                vc.addVertex(mat, x0a, y0a, z0).setColor(r, g, b, a0);
-                vc.addVertex(mat, x0b, y0b, z0).setColor(255, 255, 255, a0);
-                vc.addVertex(mat, x1b, y1b, z1).setColor(255, 255, 255, a1);
-                vc.addVertex(mat, x1a, y1a, z1).setColor(r, g, b, a1);
-                vc.addVertex(mat, x1a, y1a, z1).setColor(r, g, b, a1);
-                vc.addVertex(mat, x1b, y1b, z1).setColor(255, 255, 255, a1);
-                vc.addVertex(mat, x0b, y0b, z0).setColor(255, 255, 255, a0);
-                vc.addVertex(mat, x0a, y0a, z0).setColor(r, g, b, a0);
+                GenshinVfxHelper.vfxVertex(vc, mat, x0a, y0a, z0, u0, 0.0F, r, g, b, a0);
+                GenshinVfxHelper.vfxVertex(vc, mat, x0b, y0b, z0, u0, 1.0F, 255, 255, 255, a0);
+                GenshinVfxHelper.vfxVertex(vc, mat, x1b, y1b, z1, u1, 1.0F, 255, 255, 255, a1);
+                GenshinVfxHelper.vfxVertex(vc, mat, x1a, y1a, z1, u1, 0.0F, r, g, b, a1);
             }
         }
     }
 
-    private static void renderImpactShockwave(PoseStack poseStack, VertexConsumer lvc, int animId, int animTick, float partialTicks, float bodyYaw, int[] rgb) {
+    private static void renderImpactShockwave(PoseStack poseStack, MultiBufferSource buf, int animId, int animTick, float partialTicks, float bodyYaw, int[] rgb) {
         int start = -1;
         float maxR = 9.0F;
         boolean goldenGeo = true;
@@ -896,7 +928,7 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
         float p = Mth.clamp((animTick - start + partialTicks) / 15.0F, 0.0F, 1.0F);
         float ease = 1.0F - (1.0F - p) * (1.0F - p);
         float r = 1.4F + ease * (maxR - 1.4F);
-        int a = (int) (225 * (1.0F - p));
+        int a = (int) (235 * (1.0F - p));
         if (a <= 10) return;
         int cr = goldenGeo ? 255 : rgb[0];
         int cg = goldenGeo ? 205 : rgb[1];
@@ -907,8 +939,10 @@ public class PrimoGeovishapRenderer extends EntityRenderer<PrimoGeovishapEntity>
             poseStack.translate(-Math.sin(rad) * fwdOffset, 0.0D, Math.cos(rad) * fwdOffset);
         }
         Matrix4f mat = poseStack.last().pose();
-        drawRing(lvc, mat, Math.max(0.4F, r - 1.5F), r, 48, 0.14F, cr, cg, cb, a);
-        drawRing(lvc, mat, Math.max(0.4F, r - 0.45F), r, 48, 0.20F, 255, 250, 220, Math.min(255, a + 20));
+        VertexConsumer swVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+        GenshinVfxHelper.drawTexturedFlatRing(swVc, mat, 0.14F, r, p * 0.6F, cr, cg, cb, a);
+        VertexConsumer thinVc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+        GenshinVfxHelper.drawTexturedFlatRing(thinVc, mat, 0.20F, r * 0.96F, -p * 0.9F, 255, 250, 220, Math.min(255, a + 15));
         poseStack.popPose();
     }
 

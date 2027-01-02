@@ -67,30 +67,30 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
 
             poseStack.mulPose(Axis.YP.rotationDegrees(entity.getSpinYaw()));
 
-            // Textured translucent fullbright crystalline outer spikes
-            VertexConsumer tvc = bufferSource.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+            // Textured fullbright crystalline outer spikes (backface-culled outward CCW eliminates Z-fighting)
+            VertexConsumer tvc = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
             float mainH = (mode == CryoIceSpikeEntity.MODE_PILLAR ? 3.55F : 2.35F) * heightScale;
             float mainR = (mode == CryoIceSpikeEntity.MODE_PILLAR ? 0.62F : 0.44F) * widthScale;
 
             // Central towering 6-sided spire
             renderCrystalSpire(poseStack, tvc, mainR, mainH, 6, 0xFFC2DCF4);
 
-            // 4 surrounding angled smaller crystal shards
+            // 4 surrounding angled smaller crystal shards (radially offset so no faces are coplanar)
             float[] angles = { 18.0F, 108.0F, 202.0F, 294.0F };
             float[] tilts  = { 24.0F, 30.0F, 22.0F, 28.0F };
             float[] hMults = { 0.62F, 0.52F, 0.68F, 0.48F };
             for (int i = 0; i < 4; i++) {
                 poseStack.pushPose();
                 poseStack.mulPose(Axis.YP.rotationDegrees(angles[i]));
-                poseStack.translate(mainR * 0.65F, -0.05F, 0.0F);
+                poseStack.translate(mainR * 0.72F, -0.04F - i * 0.015F, 0.0F);
                 poseStack.mulPose(Axis.ZP.rotationDegrees(-tilts[i]));
                 renderCrystalSpire(poseStack, tvc, mainR * 0.56F, mainH * hMults[i], 5, 0xFFA2C4E8);
                 poseStack.popPose();
             }
 
-            // Inner glowing emissive cyan-white frost core
-            VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-            renderGlowCore(poseStack.last().pose(), lvc, mainR * 0.46F, mainH * 0.88F);
+            // Outer glowing frost aura halo (UV-mapped pixel plasma shell)
+            VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ENERGY_DOME_TEX));
+            renderGlowCore(poseStack.last().pose(), lvc, mainR * 1.16F, mainH * 1.04F);
         }
 
         // 3. Post-explosion Genshin-style cracked-frost-web ground patch + rising glowing snowflakes (MODE_PILLAR)
@@ -155,15 +155,15 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
             float u0 = (float) i / sides;
             float u1 = (float) (i + 1) / sides;
 
-            // Lower flared base facet
-            addTexVert(vc, pose, m, c0 * radius, 0.0F, s0 * radius, u0, 1.0F, nx, 0.1F, nz, argb);
+            // Lower flared base facet (outward CCW winding for backface culling)
             addTexVert(vc, pose, m, c1 * radius, 0.0F, s1 * radius, u1, 1.0F, nx, 0.1F, nz, argb);
-            addTexVert(vc, pose, m, c1 * midR, midY, s1 * midR, u1, 0.65F, nx, 0.1F, nz, argb);
+            addTexVert(vc, pose, m, c0 * radius, 0.0F, s0 * radius, u0, 1.0F, nx, 0.1F, nz, argb);
             addTexVert(vc, pose, m, c0 * midR, midY, s0 * midR, u0, 0.65F, nx, 0.1F, nz, argb);
+            addTexVert(vc, pose, m, c1 * midR, midY, s1 * midR, u1, 0.65F, nx, 0.1F, nz, argb);
 
-            // Upper tapered sharp tip facet (degenerate quad -> clean triangle)
-            addTexVert(vc, pose, m, c0 * midR, midY, s0 * midR, u0, 0.65F, nx, 0.35F, nz, argb);
+            // Upper tapered sharp tip facet (outward CCW winding)
             addTexVert(vc, pose, m, c1 * midR, midY, s1 * midR, u1, 0.65F, nx, 0.35F, nz, argb);
+            addTexVert(vc, pose, m, c0 * midR, midY, s0 * midR, u0, 0.65F, nx, 0.35F, nz, argb);
             addTexVert(vc, pose, m, 0.0F, height, 0.0F, (u0 + u1) * 0.5F, 0.0F, nx, 0.5F, nz, argb);
             addTexVert(vc, pose, m, 0.0F, height, 0.0F, (u0 + u1) * 0.5F, 0.0F, nx, 0.5F, nz, argb);
         }
@@ -185,10 +185,10 @@ public class CryoIceSpikeRenderer extends EntityRenderer<CryoIceSpikeEntity> {
         for (int i = 0; i < 4; i++) {
             float[] a = ring[i];
             float[] b = ring[(i + 1) % 4];
-            vc.vertex(m, a[0], 0.1F, a[1]).color(90, 215, 255, 130).endVertex();
-            vc.vertex(m, b[0], 0.1F, b[1]).color(90, 215, 255, 130).endVertex();
-            vc.vertex(m, 0.0F, h, 0.0F).color(235, 253, 255, 195).endVertex();
-            vc.vertex(m, 0.0F, h, 0.0F).color(235, 253, 255, 195).endVertex();
+            GenshinVfxHelper.vfxVertex(vc, m, b[0], 0.08F, b[1], 1.0F, 1.0F, 90, 215, 255, 82);
+            GenshinVfxHelper.vfxVertex(vc, m, a[0], 0.08F, a[1], 0.0F, 1.0F, 90, 215, 255, 82);
+            GenshinVfxHelper.vfxVertex(vc, m, 0.0F, h, 0.0F, 0.5F, 0.0F, 230, 252, 255, 138);
+            GenshinVfxHelper.vfxVertex(vc, m, 0.0F, h, 0.0F, 0.5F, 0.0F, 230, 252, 255, 138);
         }
     }
 

@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
@@ -92,9 +93,9 @@ public class AnemoMissileProjectile extends Entity {
         setPos(getX() + vel.x, getY() + vel.y, getZ() + vel.z);
 
         if (level().isClientSide()) {
-            level().addParticle(ParticleTypes.CLOUD, getX(), getY(), getZ(), -vel.x * 0.15D, -vel.y * 0.15D, -vel.z * 0.15D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_ANEMO, 2, 0.22F, 0.05F);
             if (tickCount % 2 == 0) {
-                level().addParticle(ParticleTypes.GLOW, getX(), getY(), getZ(), 0.0D, 0.02D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_ANEMO, 2, 0.22F, 0.05F);
             }
             return;
         }
@@ -140,8 +141,8 @@ public class AnemoMissileProjectile extends Entity {
         if (impacted) {
             SoundSource src = petMode ? SoundSource.PLAYERS : SoundSource.HOSTILE;
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.BREEZE_WIND_CHARGE_BURST.value(), src, petMode ? 0.75F : 0.95F, petMode ? 1.35F : 1.25F);
-            sl.sendParticles(ParticleTypes.GUST_EMITTER_SMALL, getX(), getY(), getZ(), 1, 0.1D, 0.1D, 0.1D, 0.0D);
-            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY(), getZ(), petMode ? 10 : 14, 0.35D, 0.35D, 0.35D, 0.07D);
+            {}
+            {}
             discard();
             return;
         }

@@ -46,6 +46,7 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         float lastLiveSec = 0.0F;
         boolean wasHitstop = false;
         int lastImpactEpoch = -1;
+        int lastCombatVfxStep = -1;
         final SmoothPoseBlender poseBlender = new SmoothPoseBlender();
         final SmoothPoseBlender.IntermittentTrigger idleVar = new SmoothPoseBlender.IntermittentTrigger(4.0F, 8.0F, 1.4F, 2);
     }
@@ -86,11 +87,75 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         sm.lastClip = clip;
         sm.lastEpoch = epoch;
 
-        // Unified AAA hitstop & camera shake on core stun & Phase 2 overdrive transition
+        // Unified AAA hitstop & tremor + pixel Hydro/Electro VFX on core stun, Phase 2 overdrive & multi-hit attacks
+        int aId = entity.getAnimId();
+        int aTick = entity.getAnimTick();
+        net.minecraft.world.phys.Vec3 ePos = entity.position();
+        float nRad = yaw * Mth.DEG_TO_RAD;
+        net.minecraft.world.phys.Vec3 nFwd = new net.minecraft.world.phys.Vec3(-Mth.sin(nRad), 0.0D, Mth.cos(nRad));
+        if (sm.lastImpactEpoch != epoch) {
+            sm.lastCombatVfxStep = -1;
+        }
         if ((st == RuinNautilusEntity.STATE_STUNNED || st == RuinNautilusEntity.STATE_PHASE2_CIN)
-                && entity.getAnimTick() <= 2 && sm.lastImpactEpoch != epoch) {
+                && aTick <= 2 && sm.lastImpactEpoch != epoch) {
             sm.lastImpactEpoch = epoch;
-            BossCameraShake.triggerHitstop(entity.position(), 4, 0.54F, 48.0D);
+            BossCameraShake.triggerHitstop(ePos, 4, 0.62F, 48.0D);
+            if (st == RuinNautilusEntity.STATE_STUNNED) {
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(ePos, 1.15F);
+                BossWorldVfxManager.spawnHydroSplash(ePos, 1.12F);
+            } else {
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(ePos, 1.18F);
+                BossAtmosphereManager.pulse(ePos, 0x1CC8E8, 0.36F, 72, 46.0D);
+            }
+        } else if (st == RuinNautilusEntity.STATE_COMBAT) {
+            if (aId == RuinNautilusEntity.ANIM_SONAR) {
+                int step = (aTick == 18) ? 1 : (aTick == 26 ? 2 : (aTick == 34 ? 3 : -1));
+                if (step > sm.lastCombatVfxStep) {
+                    sm.lastCombatVfxStep = step;
+                    sm.lastImpactEpoch = epoch;
+                    BossWorldVfxManager.spawnRoarWave(ePos, 0x34D8E8, 0xE4FAFF, 1.18F);
+                    BossWorldVfxManager.spawnThinRing(BossWorldVfxManager.snapToGround(ePos).add(0.0D, 0.2D, 0.0D), 0xE4FAFF, 2.2F, 13.5F, 18);
+                    BossCameraShake.triggerTremor(ePos, 0.48F, 10, 36.0D);
+                }
+            } else if (aId == RuinNautilusEntity.ANIM_FIN_SWEEP) {
+                int step = (aTick == 16) ? 1 : (aTick == 24 ? 2 : (aTick == 32 ? 3 : -1));
+                if (step > sm.lastCombatVfxStep) {
+                    sm.lastCombatVfxStep = step;
+                    sm.lastImpactEpoch = epoch;
+                    float sw = (step == 1) ? -135.0F : (step == 2 ? 135.0F : -155.0F);
+                    BossWorldVfxManager.spawnSlashVfx(ePos, 1.5D, yaw, sw, step == 2 ? -12.0F : 12.0F, 0x34D8E8, 0xE4FAFF, 7.4F);
+                    BossCameraShake.triggerTremor(ePos, 0.38F, 8, 32.0D);
+                }
+            } else if (aId == RuinNautilusEntity.ANIM_WHIRLPOOL && aTick == 18 && sm.lastCombatVfxStep < 1) {
+                sm.lastCombatVfxStep = 1;
+                sm.lastImpactEpoch = epoch;
+                BossWorldVfxManager.spawnHydroSplash(ePos, 1.18F);
+                BossCameraShake.triggerTremor(ePos, 0.48F, 14, 38.0D);
+            } else if (aId == RuinNautilusEntity.ANIM_DEPTH_MINES && aTick == 22 && sm.lastCombatVfxStep < 1) {
+                sm.lastCombatVfxStep = 1;
+                sm.lastImpactEpoch = epoch;
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(ePos, 1.05F);
+                BossWorldVfxManager.spawnWaveRing(BossWorldVfxManager.snapToGround(ePos), 0x4CD4FF, 8, 2.0F, 0.26F, 2.0F, 3.8F, 18);
+                BossCameraShake.triggerTremor(ePos, 0.50F, 12, 36.0D);
+            } else if (aId == RuinNautilusEntity.ANIM_RAILGUN && aTick == 36 && sm.lastCombatVfxStep < 1) {
+                sm.lastCombatVfxStep = 1;
+                sm.lastImpactEpoch = epoch;
+                net.minecraft.world.phys.Vec3 muzzle = ePos.add(nFwd.scale(3.4D)).add(0.0D, 2.0D, 0.0D);
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(muzzle, 1.18F);
+                BossWorldVfxManager.spawnRoarWave(ePos, 0xFF9A24, 0x5DF4FF, 1.28F);
+                BossAtmosphereManager.pulse(muzzle, 0x24C8E8, 0.34F, 64, 44.0D);
+                BossCameraShake.triggerTremor(muzzle, 0.68F, 16, 44.0D);
+            } else if (aId == RuinNautilusEntity.ANIM_SONAR_BREACH && aTick == 24 && sm.lastCombatVfxStep < 1) {
+                sm.lastCombatVfxStep = 1;
+                sm.lastImpactEpoch = epoch;
+                BossWorldVfxManager.spawnHydroSplash(ePos, 1.32F);
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(ePos, 1.08F);
+                BossCameraShake.triggerTremor(ePos, 0.56F, 14, 40.0D);
+            }
+            if (entity.tickCount % 7 == 0) {
+                BossWorldVfxManager.spawnElementMotes(ePos.add(0.0D, 1.8D, 0.0D),
+                        com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_RUIN, 1, 1.2F, 0.04F);
+            }
         }
 
         poseStack.pushPose();
@@ -247,16 +312,8 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
                 case RuinNautilusEntity.ANIM_SONAR_BREACH -> Mth.clamp((t - 1.0F) / 23.0F, 0.0F, 1.0F);
                 default -> 0.5F;
             };
-            float fillR = Math.max(0.20F, teleR * prog);
-            VertexConsumer tvc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-            poseStack.pushPose();
-            poseStack.translate(0.0D, 0.65D, 0.0D);
-            Matrix4f tm = poseStack.last().pose();
-            drawHorizontalRing(tvc, tm, teleR - 0.34F, teleR, 40, 235, 28, 36, 225);
-            drawHorizontalRing(tvc, tm, 0.10F, Math.max(0.12F, teleR - 0.34F), 36, 200, 18, 24, 42);
-            drawHorizontalRing(tvc, tm, 0.10F, fillR, 36, 255, 42, 48, 86);
-            drawHorizontalRing(tvc, tm, Math.max(0.10F, fillR - 0.24F), fillR, 40, 255, 85, 78, 210);
-            poseStack.popPose();
+            // Crisp red expanding warning zone (matching all other bosses)
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, buffers, 0.0D, 0.56D, 0.0D, teleR, prog);
         }
 
         // Render 3D Expanding Hydro-Cyan Sonar Shockwave Rings during ANIM_SONAR
@@ -279,10 +336,10 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - yawDeg));
         poseStack.mulPose(Axis.XP.rotationDegrees(pitchDeg));
         Matrix4f m = poseStack.last().pose();
-        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        float pulse = 0.06F + 0.04F * Mth.sin(t * 0.9F);
-        int alpha = t > 26.0F ? 235 : 155;
-        drawRibbon(vc, m, pulse, zStart, len, 255, 70, 90, alpha);
+        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        float pulse = 0.09F + 0.05F * Mth.sin(t * 0.9F);
+        int alpha = t > 26.0F ? 235 : 165;
+        drawRibbon(vc, m, pulse, zStart, len, 0.0F, 0.0F, 255, 70, 90, alpha);
         poseStack.popPose();
     }
 
@@ -295,37 +352,41 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
         poseStack.mulPose(Axis.XP.rotationDegrees(pitchDeg));
         poseStack.mulPose(Axis.ZP.rotationDegrees(liveTick * 18.0F));
         Matrix4f m = poseStack.last().pose();
-        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
+        float v0 = -liveTick * 0.28F;
+        float v1 = v0 + len * 0.45F;
 
         // Inner blazing white-cyan core (4 crossed planes for full 360-deg thickness)
-        float coreR = outerRadius * 0.45F;
-        drawRibbon(vc, m, coreR, zStart, len, 240, 255, 255, 245);
+        float coreR = outerRadius * 0.50F;
+        drawRibbon(vc, m, coreR, zStart, len, v0, v1, 240, 255, 255, 245);
 
         // Outer rotating plasma sheath (cyan for Eye Beam, golden-cyan overdrive for Railgun)
         int r = railgun ? 255 : 60;
         int g = railgun ? 215 : 230;
         int b = railgun ? 110 : 255;
-        drawRibbon(vc, m, outerRadius, zStart, len, r, g, b, 155);
+        drawRibbon(vc, m, outerRadius, zStart, len, v0, v1, r, g, b, 190);
 
         // 45-degree rotated secondary sheath for volumetric hexagonal tube appearance
         poseStack.mulPose(Axis.ZP.rotationDegrees(45.0F));
         Matrix4f m2 = poseStack.last().pose();
-        drawRibbon(vc, m2, outerRadius * 0.92F, zStart, len, 80, 240, 255, 130);
+        drawRibbon(vc, m2, outerRadius * 0.92F, zStart, len, v0 + 0.35F, v1 + 0.35F, 80, 240, 255, 160);
         poseStack.popPose();
     }
 
-    private static void drawRibbon(VertexConsumer vc, Matrix4f m, float r, float zStart, float len, int red, int grn, int blu, int a) {
+    private static void drawRibbon(VertexConsumer vc, Matrix4f m, float r, float zStart, float len,
+                                   float v0, float v1, int red, int grn, int blu, int a) {
         float z0 = -zStart;
         float z1 = -zStart - len;
-        vc.vertex(m, -r, 0, z0).color(red, grn, blu, a).endVertex();
-        vc.vertex(m,  r, 0, z0).color(red, grn, blu, a).endVertex();
-        vc.vertex(m,  r, 0, z1).color(red, grn, blu, Math.max(80, a - 40)).endVertex();
-        vc.vertex(m, -r, 0, z1).color(red, grn, blu, Math.max(80, a - 40)).endVertex();
+        int aEnd = Math.max(90, a - 40);
+        GenshinVfxHelper.vfxVertex(vc, m, -r, 0, z0, 0.0F, v0, red, grn, blu, a);
+        GenshinVfxHelper.vfxVertex(vc, m,  r, 0, z0, 1.0F, v0, red, grn, blu, a);
+        GenshinVfxHelper.vfxVertex(vc, m,  r, 0, z1, 1.0F, v1, red, grn, blu, aEnd);
+        GenshinVfxHelper.vfxVertex(vc, m, -r, 0, z1, 0.0F, v1, red, grn, blu, aEnd);
 
-        vc.vertex(m, 0, -r, z0).color(red, grn, blu, a).endVertex();
-        vc.vertex(m, 0,  r, z0).color(red, grn, blu, a).endVertex();
-        vc.vertex(m, 0,  r, z1).color(red, grn, blu, Math.max(80, a - 40)).endVertex();
-        vc.vertex(m, 0, -r, z1).color(red, grn, blu, Math.max(80, a - 40)).endVertex();
+        GenshinVfxHelper.vfxVertex(vc, m, 0, -r, z0, 0.0F, v0, red, grn, blu, a);
+        GenshinVfxHelper.vfxVertex(vc, m, 0,  r, z0, 1.0F, v0, red, grn, blu, a);
+        GenshinVfxHelper.vfxVertex(vc, m, 0,  r, z1, 1.0F, v1, red, grn, blu, aEnd);
+        GenshinVfxHelper.vfxVertex(vc, m, 0, -r, z1, 0.0F, v1, red, grn, blu, aEnd);
     }
 
 
@@ -363,27 +424,21 @@ public class RuinNautilusRenderer extends EntityRenderer<RuinNautilusEntity> {
 
     private static void renderSonarRings3D(PoseStack poseStack, MultiBufferSource buffers, float t) {
         int[] starts = {18, 26, 34};
-        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer vc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(TeyvatBossesConstants.id("textures/vfx/vfx_ring_thin.png")));
+        int ov = OverlayTexture.NO_OVERLAY;
+        int lt = LightTexture.FULL_BRIGHT;
         for (int st : starts) {
             if (t < st || t > st + 12.0F) continue;
             float p = (t - st) / 12.0F;
-            float r0 = 2.0F + p * 8.5F;
-            float r1 = r0 + 0.35F;
-            int alpha = (int) ((1.0F - p) * 210.0F);
+            float r = 2.2F + p * 8.8F;
+            int alpha = (int) ((1.0F - p) * 235.0F);
             poseStack.pushPose();
             poseStack.translate(0.0D, 1.8D, 0.0D);
             Matrix4f m = poseStack.last().pose();
-            int segs = 24;
-            for (int i = 0; i < segs; i++) {
-                float a0 = (float) (i * Math.PI * 2.0 / segs);
-                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs);
-                float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-                float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-                vc.vertex(m, c0 * r0, 0.0F, s0 * r0).color(80, 245, 255, alpha).endVertex();
-                vc.vertex(m, c1 * r0, 0.0F, s1 * r0).color(80, 245, 255, alpha).endVertex();
-                vc.vertex(m, c1 * r1, 0.0F, s1 * r1).color(190, 255, 255, alpha / 2).endVertex();
-                vc.vertex(m, c0 * r1, 0.0F, s0 * r1).color(190, 255, 255, alpha / 2).endVertex();
-            }
+            vc.vertex(m, -r, 0.0F, -r).color(80, 245, 255, alpha).uv(0.0F, 0.0F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
+            vc.vertex(m,  r, 0.0F, -r).color(80, 245, 255, alpha).uv(1.0F, 0.0F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
+            vc.vertex(m,  r, 0.0F,  r).color(190, 255, 255, alpha).uv(1.0F, 1.0F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
+            vc.vertex(m, -r, 0.0F,  r).color(190, 255, 255, alpha).uv(0.0F, 1.0F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
             poseStack.popPose();
         }
     }

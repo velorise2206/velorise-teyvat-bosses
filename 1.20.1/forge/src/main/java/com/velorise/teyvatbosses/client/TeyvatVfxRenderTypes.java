@@ -58,6 +58,28 @@ public abstract class TeyvatVfxRenderTypes extends RenderType {
             )
     );
 
+    private static final Function<ResourceLocation, RenderType> VFX_ADDITIVE_TEXTURE = Util.memoize(tex ->
+            RenderType.create(
+                    "teyvat_vfx_additive_texture",
+                    DefaultVertexFormat.NEW_ENTITY,
+                    VertexFormat.Mode.QUADS,
+                    256,
+                    false,
+                    true,
+                    RenderType.CompositeState.builder()
+                            .setShaderState(RENDERTYPE_ENTITY_TRANSLUCENT_EMISSIVE_SHADER)
+                            .setTextureState(new TextureStateShard(tex, false, false))
+                            .setTransparencyState(ADDITIVE_TRANSPARENCY)
+                            .setCullState(NO_CULL)
+                            .setLightmapState(LIGHTMAP)
+                            .setOverlayState(OVERLAY)
+                            .setWriteMaskState(COLOR_WRITE)
+                            .setDepthTestState(LEQUAL_DEPTH_TEST)
+                            .setLayeringState(VIEW_OFFSET_Z_LAYERING)
+                            .createCompositeState(false)
+            )
+    );
+
     private static final RenderType VFX_TELEGRAPH_COLOR = RenderType.create(
             "teyvat_vfx_telegraph_color",
             DefaultVertexFormat.POSITION_COLOR,
@@ -113,6 +135,10 @@ public abstract class TeyvatVfxRenderTypes extends RenderType {
 
     public static RenderType vfxAdditiveColor() {
         return VFX_ADDITIVE_COLOR;
+    }
+
+    public static RenderType vfxAdditiveTexture(ResourceLocation texture) {
+        return VFX_ADDITIVE_TEXTURE.apply(texture);
     }
 
     public static RenderType vfxScrollingWater(ResourceLocation texture, float uOffset, float vOffset) {

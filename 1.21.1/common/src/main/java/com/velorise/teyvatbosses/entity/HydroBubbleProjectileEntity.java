@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.core.particles.ParticleTypes;
@@ -53,7 +54,7 @@ public class HydroBubbleProjectileEntity extends Projectile {
         Vec3 v = getDeltaMovement();
         setPos(getX() + v.x, getY() + v.y, getZ() + v.z);
         if (level().isClientSide() && tickCount % 2 == 0) {
-            level().addParticle(ParticleTypes.BUBBLE_POP, getX(), getY(), getZ(), 0.0D, 0.03D, 0.0D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_HYDRO, 1, 0.25F, 0.05F);
         }
     }
 

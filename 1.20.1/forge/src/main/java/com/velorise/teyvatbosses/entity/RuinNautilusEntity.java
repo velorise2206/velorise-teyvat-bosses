@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import org.jetbrains.annotations.Nullable;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
@@ -700,7 +701,7 @@ public class RuinNautilusEntity extends Mob {
                         p.push(push.x * 1.25D, 0.28D, push.z * 1.25D);
                     }
                 }
-                sl.sendParticles(ParticleTypes.SONIC_BOOM, getX(), getY() + 1.8D, getZ(), 1, 0, 0, 0, 0);
+                {}
             }
             if (t >= 46) finishAttack(34);
         } else if (anim == ANIM_FIN_SWEEP) {
@@ -716,7 +717,7 @@ public class RuinNautilusEntity extends Mob {
                         p.push(push.x * 1.15D, 0.45D, push.z * 1.15D);
                     }
                 }
-                sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 1.5D, getZ(), 6, 3.0D, 0.6D, 3.0D, 0.0D);
+                {}
             }
             if (t >= 44) finishAttack(30);
         } else if (anim == ANIM_HARPOON) {
@@ -894,7 +895,7 @@ public class RuinNautilusEntity extends Mob {
             }
             if (triggered || m.age >= m.maxAge) {
                 if (triggered) {
-                    sl.sendParticles(ParticleTypes.EXPLOSION, m.pos.x, m.pos.y, m.pos.z, 1, 0, 0, 0, 0);
+                    {}
                     sl.playSound(null, m.pos.x, m.pos.y, m.pos.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.9F, 1.15F);
                 }
                 it.remove();
@@ -1051,44 +1052,44 @@ public class RuinNautilusEntity extends Mob {
     private void spawnClientAmbientParticles(int st, int anim, int t) {
         if (st == STATE_DEATH && t % 4 == 0) {
             for (int i = 0; i < 6; i++) {
-                level().addParticle(ParticleTypes.BUBBLE, getX() + (random.nextDouble() - 0.5D) * 2.8D, getY() + 0.7D + random.nextDouble() * 1.6D, getZ() + (random.nextDouble() - 0.5D) * 2.8D, 0.0D, 0.08D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.8D, getY() + 0.7D + random.nextDouble() * 1.6D, getZ() + (random.nextDouble() - 0.5D) * 2.8D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
             }
         } else if (st == STATE_AWAKEN && t % 3 == 0) {
             for (int i = 0; i < 5; i++) {
-                level().addParticle(ParticleTypes.BUBBLE, getX() + (random.nextDouble() - 0.5D) * 3.2D, getY() + 0.2D + random.nextDouble() * 1.0D, getZ() + (random.nextDouble() - 0.5D) * 3.2D, 0.0D, 0.06D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 3.2D, getY() + 0.2D + random.nextDouble() * 1.0D, getZ() + (random.nextDouble() - 0.5D) * 3.2D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
             }
         } else if (st == STATE_PHASE2_CIN && t % 4 == 0) {
             for (int i = 0; i < 5; i++) {
-                level().addParticle(ParticleTypes.FLAME, getX() + (random.nextDouble() - 0.5D) * 2.8D, getY() + 1.8D + random.nextDouble() * 1.2D, getZ() + (random.nextDouble() - 0.5D) * 2.8D, 0.0D, 0.05D, 0.0D);
-                level().addParticle(ParticleTypes.BUBBLE_POP, getX() + (random.nextDouble() - 0.5D) * 4.0D, getY() + 1.0D + random.nextDouble() * 2.0D, getZ() + (random.nextDouble() - 0.5D) * 4.0D, 0.0D, 0.08D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.8D, getY() + 1.8D + random.nextDouble() * 1.2D, getZ() + (random.nextDouble() - 0.5D) * 2.8D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 4.0D, getY() + 1.0D + random.nextDouble() * 2.0D, getZ() + (random.nextDouble() - 0.5D) * 4.0D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
             }
         } else if (st == STATE_STUNNED && anim == ANIM_STUNNED && t % 5 == 0) {
             for (int i = 0; i < 4; i++) {
-                level().addParticle(ParticleTypes.SMOKE, getX() + (random.nextDouble() - 0.5D) * 2.4D, getY() + 1.6D + random.nextDouble() * 1.2D, getZ() + (random.nextDouble() - 0.5D) * 2.4D, 0.0D, 0.05D, 0.0D);
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() + (random.nextDouble() - 0.5D) * 2.0D, getY() + 1.5D + random.nextDouble() * 1.0D, getZ() + (random.nextDouble() - 0.5D) * 2.0D, 0.0D, 0.06D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.4D, getY() + 1.6D + random.nextDouble() * 1.2D, getZ() + (random.nextDouble() - 0.5D) * 2.4D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.0D, getY() + 1.5D + random.nextDouble() * 1.0D, getZ() + (random.nextDouble() - 0.5D) * 2.0D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
             }
         } else if (st == STATE_COMBAT) {
             if (anim == ANIM_JET_RAM) {
                 if (t < 20 && t % 3 == 0) {
                     for (int i = 0; i < 4; i++) {
-                        level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() + (random.nextDouble() - 0.5D) * 2.4D, getY() + 1.0D + random.nextDouble() * 1.6D, getZ() + (random.nextDouble() - 0.5D) * 2.4D, 0.0D, 0.04D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.4D, getY() + 1.0D + random.nextDouble() * 1.6D, getZ() + (random.nextDouble() - 0.5D) * 2.4D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
                     }
                 } else if (t >= 20 && t <= 46 && t % 2 == 0) {
                     for (int i = 0; i < 6; i++) {
-                        level().addParticle(ParticleTypes.BUBBLE, getX() + (random.nextDouble() - 0.5D) * 1.6D, getY() + 0.8D + random.nextDouble() * 1.6D, getZ() + (random.nextDouble() - 0.5D) * 1.6D, 0.0D, 0.10D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 1.6D, getY() + 0.8D + random.nextDouble() * 1.6D, getZ() + (random.nextDouble() - 0.5D) * 1.6D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
                     }
                 }
             } else if (anim == ANIM_WHIRLPOOL && t >= 16 && t <= 74 && t % 3 == 0) {
                 for (int i = 0; i < 10; i++) {
-                    level().addParticle(ParticleTypes.BUBBLE, getX() + (random.nextDouble() - 0.5D) * 8.0D, getY() + 0.4D + random.nextDouble() * 3.0D, getZ() + (random.nextDouble() - 0.5D) * 8.0D, 0.0D, 0.12D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 8.0D, getY() + 0.4D + random.nextDouble() * 3.0D, getZ() + (random.nextDouble() - 0.5D) * 8.0D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
                 }
             } else if (anim == ANIM_RAILGUN && t >= 64 && t % 5 == 0) {
                 for (int i = 0; i < 4; i++) {
-                    level().addParticle(ParticleTypes.FLAME, getX() + (random.nextDouble() - 0.5D) * 2.2D, getY() + 3.0D + random.nextDouble() * 0.8D, getZ() + (random.nextDouble() - 0.5D) * 2.2D, 0.0D, 0.03D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.2D, getY() + 3.0D + random.nextDouble() * 0.8D, getZ() + (random.nextDouble() - 0.5D) * 2.2D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
                 }
             } else if (anim == ANIM_SONAR_BREACH && t > 24 && t <= 54 && t % 2 == 0) {
                 for (int i = 0; i < 6; i++) {
-                    level().addParticle(ParticleTypes.BUBBLE, getX() + (random.nextDouble() - 0.5D) * 2.0D, getY() + 0.8D + random.nextDouble() * 2.0D, getZ() + (random.nextDouble() - 0.5D) * 2.0D, 0.0D, 0.12D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.0D, getY() + 0.8D + random.nextDouble() * 2.0D, getZ() + (random.nextDouble() - 0.5D) * 2.0D), BossClientBridge.ELEM_RUIN, 2, 0.7F, 0.07F);
                 }
             }
         }

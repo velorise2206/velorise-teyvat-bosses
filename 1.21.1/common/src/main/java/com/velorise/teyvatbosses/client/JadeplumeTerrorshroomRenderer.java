@@ -41,6 +41,14 @@ import java.util.WeakHashMap;
  */
 public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerrorshroomEntity> {
     public static final float BOSS_SCALE = 1.5F;
+    private static final String[][] FOOT_CHAINS = {
+            {"root", "pelvis", "leg_l_thigh", "leg_l_shin", "leg_l_foot"},
+            {"root", "pelvis", "leg_r_thigh", "leg_r_shin", "leg_r_foot"}
+    };
+    private static final float[][][] SOLE_POINTS = {
+            {{0.0F, 2.36F, -6.58F}, {0.0F, 2.36F, 4.89F}, {-4.44F, 2.36F, -1.0F}, {4.44F, 2.36F, -1.0F}},
+            {{0.0F, 2.36F, -6.58F}, {0.0F, 2.36F, 4.89F}, {-4.44F, 2.36F, -1.0F}, {4.44F, 2.36F, -1.0F}}
+    };
     public static final ResourceLocation TEXTURE =
             TeyvatBossesConstants.id("textures/entity/jadeplume_terrorshroom.png");
     public static final ResourceLocation EMISSIVE_TEXTURE =
@@ -342,6 +350,11 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         poseStack.scale(-BOSS_SCALE, -BOSS_SCALE, BOSS_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
+        float footSink = BossFootIK.computeFootSinkBlocks(bodyModel::getBone, FOOT_CHAINS, SOLE_POINTS, 1.501F);
+        if (footSink > 0.002F) {
+            poseStack.translate(0.0D, -Math.min(footSink, 0.85F), 0.0D);
+        }
+
         float deathDissolve = (animState == JadeplumeTerrorshroomEntity.STATE_DEFEATED)
                 ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 40.0F, 75.0F)
                 : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
@@ -375,6 +388,15 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
             emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
         }
         poseStack.popPose();
+
+        boolean isDash = (animState == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE
+                || animState == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE);
+        BossAfterimageHelper.record(entity, bodyYaw, isDash, 2);
+        BossAfterimageHelper.renderAfterimages(entity, partialTicks, BOSS_SCALE, poseStack, buffer, TEXTURE,
+                entity.getElementalState() == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED ? 0xB8FF38 : 0x48E858,
+                0.34F,
+                (ps, vc, r, g, b, a) -> bodyModel.renderToBuffer(ps, vc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        ((int) (a * 255.0F) << 24) | ((int) (r * 255.0F) << 16) | ((int) (g * 255.0F) << 8) | (int) (b * 255.0F)));
 
         renderTelegraphsAndCombatVfx(entity, bodyYaw, partialTicks, poseStack, buffer);
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
@@ -537,28 +559,57 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
         if (st == sm.lastShakeState && t == sm.lastShakeTick) return;
 
         Vec3 pos = entity.position();
+        Vec3 tele = entity.getSyncedTelegraphPos();
+        float teleYaw = entity.getSyncedTelegraphYaw();
+        float teleRad = teleYaw * Mth.DEG_TO_RAD;
+        Vec3 teleFwd = new Vec3(-Mth.sin(teleRad), 0.0D, Mth.cos(teleRad));
+        boolean act = (entity.getElementalState() == JadeplumeTerrorshroomEntity.ELEMENTAL_ACTIVATED);
+        int pRgb = act ? 0xB8FF38 : 0x58E848;
+        int cRgb = 0xECFFA8;
+        int dRgb = 0x243820;
         if (st == JadeplumeTerrorshroomEntity.STATE_SPAWN_ROAR && t == 22) {
-            BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
+            BossCameraShake.triggerAt(pos, 0.48F, 30.0D);
+            BossWorldVfxManager.spawnRoarWave(pos, pRgb, cRgb, 1.15F);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_ACTIVATED_ROAR && t == 10) {
-            BossCameraShake.triggerAt(pos, 0.50F, 28.0D);
+            BossCameraShake.triggerAt(pos, 0.54F, 30.0D);
+            BossWorldVfxManager.spawnRoarWave(pos, pRgb, cRgb, 1.18F);
+            BossAtmosphereManager.pulse(pos, 0x48E858, 0.36F, 72, 44.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && (t == 18 || t == 48)) {
-            BossCameraShake.triggerAt(pos, (t == 18) ? 0.38F : 0.42F, 24.0D);
+            BossCameraShake.triggerAt(pos, (t == 18) ? 0.42F : 0.46F, 26.0D);
+            if (t == 18) {
+                BossWorldVfxManager.spawnSlashVfx(pos, 1.45D, entity.yBodyRot, -155.0F, -4.0F, pRgb, cRgb, 5.6F);
+            } else {
+                BossWorldVfxManager.spawnSlashVfx(pos, 1.65D, teleYaw, -115.0F, 18.0F, pRgb, cRgb, 5.8F);
+            }
         } else if (st == JadeplumeTerrorshroomEntity.STATE_MAJESTIC_DANCE && t == 90) {
-            BossCameraShake.triggerHitstop(pos, 3, 0.68F, 26.0D);
+            BossCameraShake.triggerHitstop(tele, 3, 0.72F, 32.0D);
+            BossWorldVfxManager.spawnDendroEruption(tele, pRgb, 1.24F);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_VOLATILE_SPORE_CLOUD && (t == 96 || t == 104 || t == 112)) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.64F, 28.0D);
+            float sc = 0.90F + ((t - 96) / 8) * 0.20F;
+            BossCameraShake.triggerHitstop(pos, 2, 0.66F, 32.0D);
+            BossWorldVfxManager.spawnDendroEruption(pos, pRgb, sc);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_FEATHER_SPREADING && t == 84) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.52F, 28.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.56F, 30.0D);
+            BossWorldVfxManager.spawnDendroEruption(pos, pRgb, 1.15F);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 17 || t == 79)) {
-            BossCameraShake.triggerAt(pos, 0.42F, 24.0D);
+            BossCameraShake.triggerAt(pos, 0.44F, 26.0D);
+            BossWorldVfxManager.spawnFlash(pos.add(0.0D, 1.6D, 0.0D), cRgb, 4.0F, 7.4F, 5);
+            BossWorldVfxManager.spawnDustRing(BossWorldVfxManager.snapToGround(pos), dRgb, 10, 1.6F, 0.32F, 1.2F, 2.5F, 22);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_FURIOUS_CHARGE && (t == 53 || t == 115)) {
-            BossCameraShake.triggerAt(pos, 0.30F, 22.0D);
+            BossCameraShake.triggerAt(pos, 0.32F, 22.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && (t == 31 || t == 47 || t == 63)) {
-            BossCameraShake.triggerAt(pos, 0.36F, 22.0D);
+            BossCameraShake.triggerAt(pos, 0.38F, 24.0D);
+            float dir = (t == 47) ? -1.0F : 1.0F;
+            BossWorldVfxManager.spawnSlashVfx(pos, 1.55D, teleYaw, dir * 100.0F, dir * -22.0F, pRgb, cRgb, 5.6F);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_RAPID_PECKS && t == 79) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.58F, 24.0D);
+            Vec3 peckPos = pos.add(teleFwd.scale(3.6D));
+            BossCameraShake.triggerHitstop(peckPos, 2, 0.62F, 28.0D);
+            BossWorldVfxManager.spawnSlashVfx(pos, 2.05D, teleYaw, 0.0F, 78.0F, pRgb, cRgb, 6.4F);
+            BossWorldVfxManager.spawnDendroEruption(peckPos, pRgb, 0.98F);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_PROLIFERATING_SPORES && t == 2) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 24.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.50F, 26.0D);
+            BossWorldVfxManager.spawnRoarWave(pos, pRgb, cRgb, 1.08F);
+            BossAtmosphereManager.pulse(pos, 0x7CF23A, 0.36F, 76, 46.0D);
         } else if (st == JadeplumeTerrorshroomEntity.STATE_DEFEATED && t == 38) {
             BossCameraShake.triggerHitstop(pos, 4, 0.72F, 30.0D);
         } else {
@@ -1079,7 +1130,16 @@ public class JadeplumeTerrorshroomRenderer extends EntityRenderer<JadeplumeTerro
                 4.0F, -progress * 0.45F,
                 240, 255, 220, (int) (alpha * 0.75F), 0
         );
-        drawDualShockwave(poseStack, buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()), x, y, z, radius, 0.62F, r, g, b, (int) (alpha * 0.85F));
+        VertexConsumer ringVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(TeyvatBossesConstants.id("textures/vfx/vfx_shockwave_ring.png")));
+        int ra = Mth.clamp((int) (alpha * 0.90F), 0, 255);
+        int ov = OverlayTexture.NO_OVERLAY;
+        int lt = LightTexture.FULL_BRIGHT;
+        Matrix4f rm = poseStack.last().pose();
+        float rx = (float) x, ry = (float) (y + 0.08D), rz = (float) z;
+        ringVc.addVertex(rm, rx - radius, ry, rz - radius).setColor(r, g, b, ra).setUv(0.0F, 0.0F).setOverlay(ov).setLight(lt).setNormal(0.0F, 1.0F, 0.0F);
+        ringVc.addVertex(rm, rx + radius, ry, rz - radius).setColor(r, g, b, ra).setUv(1.0F, 0.0F).setOverlay(ov).setLight(lt).setNormal(0.0F, 1.0F, 0.0F);
+        ringVc.addVertex(rm, rx + radius, ry, rz + radius).setColor(r, g, b, ra).setUv(1.0F, 1.0F).setOverlay(ov).setLight(lt).setNormal(0.0F, 1.0F, 0.0F);
+        ringVc.addVertex(rm, rx - radius, ry, rz + radius).setColor(r, g, b, ra).setUv(0.0F, 1.0F).setOverlay(ov).setLight(lt).setNormal(0.0F, 1.0F, 0.0F);
         if (progress < 0.35F) {
             float fp = 1.0F - (progress / 0.35F);
             VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.FLARE_STAR_TEX));

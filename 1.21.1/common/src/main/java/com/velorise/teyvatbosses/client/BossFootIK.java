@@ -1,11 +1,16 @@
 package com.velorise.teyvatbosses.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import org.joml.Vector4f;
+
+import java.util.function.Function;
 
 /**
  * Lightweight 2-Bone Analytical Foot IK &amp; multi-point footprint terrain sampler for multi-legged bosses
@@ -127,5 +132,50 @@ public final class BossFootIK {
 
         outHipKnee[0] = hipAngle;
         outHipKnee[1] = kneeBend;
+    }
+
+    /**
+     * Exact real-time Forward-Kinematics ground-plane anti-sink clamp.
+     * Walks each bone chain using {@link ModelPart#translateAndRotate(PoseStack)} and transforms
+     * each local sole point {@code (px, py, pz)} (model pixels) into scaled model space (blocks,
+     * where {@code groundModelBlocks = 1.501F} at flat ground).
+     *
+     * @return vertical sink depth below {@code groundModelBlocks} in model blocks (&ge; 0).
+     *         Apply {@code poseStack.translate(0.0D, -Math.min(sink, maxLift), 0.0D)} directly after
+     *         {@code poseStack.translate(0.0D, -1.501D, 0.0D)} so feet never clip underground.
+     */
+    public static float computeFootSinkBlocks(
+            Function<String, ModelPart> boneLookup,
+            String[][] footChains,
+            float[][][] solePointsPerChain,
+            float groundModelBlocks
+    ) {
+        PoseStack fk = new PoseStack();
+        Vector4f pt = new Vector4f();
+        float maxY = Float.NEGATIVE_INFINITY;
+        for (int c = 0; c < footChains.length; c++) {
+            fk.pushPose();
+            String[] chain = footChains[c];
+            boolean ok = true;
+            for (String bName : chain) {
+                ModelPart part = boneLookup.apply(bName);
+                if (part == null) {
+                    ok = false;
+                    break;
+                }
+                part.translateAndRotate(fk);
+            }
+            if (ok) {
+                float[][] pts = solePointsPerChain[c];
+                for (float[] p : pts) {
+                    pt.set(p[0] / 16.0F, p[1] / 16.0F, p[2] / 16.0F, 1.0F).mul(fk.last().pose());
+                    if (pt.y > maxY) {
+                        maxY = pt.y;
+                    }
+                }
+            }
+            fk.popPose();
+        }
+        return (maxY == Float.NEGATIVE_INFINITY) ? 0.0F : Math.max(0.0F, maxY - groundModelBlocks);
     }
 }

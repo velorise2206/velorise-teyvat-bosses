@@ -115,6 +115,8 @@ class BoxSpec:
     v: float
     inflate: float = 0.0
     mirror: bool = False
+    inflate_y: Optional[float] = None
+    inflate_z: Optional[float] = None
 
 
 @dataclass
@@ -200,17 +202,23 @@ def _parse_cubelist(expr: str) -> List[BoxSpec]:
             dy = _eval_float(args[4])
             dz = _eval_float(args[5])
             inf = 0.0
+            inf_y = None
+            inf_z = None
             if len(args) >= 7:
                 a6 = args[6]
                 cm = re.search(r"new\s+CubeDeformation\s*\(([^)]+)\)", a6)
                 if cm:
-                    inf = _eval_float(_split_top_level_args(cm.group(1))[0])
+                    cargs = _split_top_level_args(cm.group(1))
+                    inf = _eval_float(cargs[0])
+                    if len(cargs) >= 3:
+                        inf_y = _eval_float(cargs[1])
+                        inf_z = _eval_float(cargs[2])
                 elif "NONE" not in a6:
                     try:
                         inf = _eval_float(a6)
                     except Exception:
                         inf = 0.0
-            boxes.append(BoxSpec(x, y, z, dx, dy, dz, cur_u, cur_v, inf, mirror))
+            boxes.append(BoxSpec(x, y, z, dx, dy, dz, cur_u, cur_v, inf, mirror, inf_y, inf_z))
         pos = close_p + 1
     return boxes
 
@@ -439,13 +447,15 @@ def build_triangles(root_bone: BoneNode, tex_w: int, tex_h: int):
         m = parent_mat @ _trans(ox / 16.0, oy / 16.0, oz / 16.0) @ _rot_z(rz) @ _rot_y(ry) @ _rot_x(rx) @ _scale_mat(sx, sy, sz)
 
         for box in node.boxes:
-            inf = box.inflate
-            x0 = (box.x - inf) / 16.0
-            y0 = (box.y - inf) / 16.0
-            z0 = (box.z - inf) / 16.0
-            x1 = (box.x + box.dx + inf) / 16.0
-            y1 = (box.y + box.dy + inf) / 16.0
-            z1 = (box.z + box.dz + inf) / 16.0
+            inf_x = box.inflate
+            inf_y = box.inflate if box.inflate_y is None else box.inflate_y
+            inf_z = box.inflate if box.inflate_z is None else box.inflate_z
+            x0 = (box.x - inf_x) / 16.0
+            y0 = (box.y - inf_y) / 16.0
+            z0 = (box.z - inf_z) / 16.0
+            x1 = (box.x + box.dx + inf_x) / 16.0
+            y1 = (box.y + box.dy + inf_y) / 16.0
+            z1 = (box.z + box.dz + inf_z) / 16.0
 
             w = box.dx
             h = box.dy

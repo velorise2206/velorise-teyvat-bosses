@@ -102,7 +102,7 @@ public final class RuinGuardAnimations {
     private static void initClip_1() {
         Clip c = new Clip("awaken_bootup", 2.6000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.70F, 1.65F, 2.05F, 2.60F},
-                new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-11.1F, -6.5F, 0.2F, -2.6F, -2.2F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0, 0});
+                new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-11.10F, -6.50F, 0.20F, -0.13F, -0.46F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0, 0});
         c.add("pelvis", CH_ROT, new float[]{0.0F, 0.70F, 1.70F, 2.60F},
                 new float[]{10.0F, 6.0F, -2.0F, 0.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0});
         c.add("torso", CH_ROT, new float[]{0.0F, 0.70F, 1.60F, 2.10F, 2.60F},
@@ -136,7 +136,7 @@ public final class RuinGuardAnimations {
     private static void initClip_2() {
         Clip c = new Clip("idle_combat", 2.8000F, true);
         c.add("pelvis", CH_POS, new float[]{0.0F, 1.4F, 2.8F},
-                new float[]{0.0F, 0.0F, 0.0F}, new float[]{-2.2F, -3.4F, -2.2F}, new float[]{0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0});
+                new float[]{0.0F, 0.0F, 0.0F}, new float[]{-0.46F, -0.72F, -0.46F}, new float[]{0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0});
         c.add("torso", CH_ROT, new float[]{0.0F, 1.4F, 2.8F},
                 new float[]{7.0F, 10.5F, 7.0F}, new float[]{0.0F, 0.0F, 0.0F}, new float[]{0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0});
         c.add("waist", CH_ROT, new float[]{0.0F, 0.7F, 2.1F, 2.8F},
@@ -174,7 +174,7 @@ public final class RuinGuardAnimations {
         c.add("pelvis", CH_POS,
                 new float[]{0.0F, 0.34F, 0.48F, 0.60F, 0.76F, 1.20F, 1.54F, 1.68F, 1.80F, 1.96F, 2.40F},
                 new float[]{0.0F, -0.35F, -0.20F, 0.25F, 0.25F, 0.0F, 0.35F, 0.20F, -0.25F, -0.25F, 0.0F},
-                new float[]{-0.8F, 0.25F, -0.1F, -2.5F, -1.7F, -0.8F, 0.25F, -0.1F, -2.5F, -1.7F, -0.8F},
+                new float[]{0.43F, 0.25F, -0.10F, -1.85F, -0.73F, 0.43F, 0.25F, -0.10F, -1.85F, -0.73F, 0.43F},
                 new float[]{0.0F, 0.0F, 0.0F, -0.25F, -0.05F, 0.0F, 0.0F, 0.0F, -0.25F, -0.05F, 0.0F},
                 new int[]{1, 1, 1, 1, 0, 1, 1, 1, 1, 0, 1});
         // Rigid chassis pitch + restrained hip drive supporting 1.58-block strides without wobble
@@ -272,7 +272,7 @@ public final class RuinGuardAnimations {
         c.add("pelvis", CH_POS,
                 new float[]{0.0F, 0.75F, 1.00F, 1.20F, 1.40F, 1.60F, 1.80F, 2.00F, 2.30F, 3.20F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-2.2F, -10.8F, -11.2F, -12.6F, -11.2F, -12.6F, -11.2F, -12.2F, -10.4F, -2.2F},
+                new float[]{-0.46F, -4.62F, -5.44F, -5.44F, -5.44F, -5.44F, -5.44F, -5.44F, -5.07F, -0.46F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
                 new int[]{0, 0, 0, 1, 0, 1, 0, 1, 0, 0});
         c.add("waist", CH_ROT,
@@ -333,7 +333,7 @@ public final class RuinGuardAnimations {
         c.add("pelvis", CH_POS,
                 new float[]{0.0F, 0.25F, 0.40F, 0.85F, 1.92F, 2.20F, 2.48F, 2.85F, 3.02F, 3.20F, 3.55F, 3.88F, 4.25F, 4.44F, 4.72F, 4.98F, 5.26F, 5.40F, 5.58F, 6.50F, 7.05F, 7.45F, 7.80F},
                 new float[]{0.0F, 0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F},
-                new float[]{-2.2F,-2.8F, -3.8F, -3.0F, -3.4F, -4.8F, -3.8F, -3.4F, -3.0F, -5.8F, -4.6F,-12.4F,-14.8F,  3.0F,  6.4F,  5.6F, -1.8F,-15.6F,-14.6F,-14.2F, -8.8F, -4.2F, -2.2F},
+                new float[]{-0.46F, -0.50F, -0.52F, -0.61F, -0.30F, -0.66F, -0.38F, -0.46F, -0.67F, -0.92F, -1.58F, -5.25F, -7.78F, 4.02F, 6.40F, 5.60F, 1.41F, -5.53F, -4.85F, -4.41F, -1.57F, -0.53F, -0.46F},
                 new float[]{0.0F, 0.4F,  -0.8F,  0.2F,  1.2F, -2.6F, -1.5F, -0.4F,  0.8F, -3.2F, -1.4F,  1.8F,  2.8F, -0.4F, -1.0F, -1.2F, -1.6F, -2.4F, -2.2F, -2.0F, -1.2F, -0.5F,  0.0F},
                 new int[]{  4,    2,     3,     4,     2,     3,     4,     4,     2,     3,     4,     4,     3,     3,     4,     2,     2,     3,     4,     4,     4,     4,     0});
         c.add("pelvis", CH_ROT,
@@ -446,7 +446,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("double_clap", 2.6000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.72F, 1.00F, 1.15F, 1.50F, 2.05F, 2.60F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-2.2F, -4.0F, -4.6F, -6.2F, -5.6F, -3.6F, -2.2F},
+                new float[]{-0.46F, -0.93F, -1.15F, -2.51F, -1.99F, -1.09F, -0.46F},
                 new float[]{0.0F, 1.2F, 1.4F, -2.6F, -2.2F, -0.8F, 0.0F}, new int[]{0, 0, 1, 1, 0, 0, 0});
         c.add("torso", CH_ROT, new float[]{0.0F, 0.72F, 1.00F, 1.15F, 1.50F, 2.05F, 2.60F},
                 new float[]{7.0F, 12.0F, 16.0F, 20.0F, 18.0F, 12.0F, 7.0F},
@@ -489,7 +489,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("stomp_shockwave", 2.2000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.56F, 0.86F, 1.00F, 1.38F, 2.20F},
                 new float[]{0.0F, -0.8F, -1.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-2.2F, -1.4F, -1.2F, -5.8F, -4.6F, -2.2F},
+                new float[]{-0.46F, 0.00F, 0.18F, -0.07F, -0.30F, -0.46F},
                 new float[]{0.0F, 0.3F, 0.4F, -1.2F, -0.8F, 0.0F}, new int[]{0, 0, 1, 1, 0, 0});
         c.add("pelvis", CH_ROT, new float[]{0.0F, 0.56F, 0.86F, 1.00F, 1.38F, 2.20F},
                 new float[]{0.0F, -3.0F, -4.0F, 5.0F, 3.0F, 0.0F},
@@ -526,7 +526,7 @@ public final class RuinGuardAnimations {
     private static void initClip_8() {
         Clip c = new Clip("cyclone_spin_windup", 1.4000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.72F, 1.00F, 1.40F},
-                new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-2.2F, -5.8F, -6.4F, -5.4F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0});
+                new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-0.46F, -2.00F, -1.35F, -0.63F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0});
         c.add("waist", CH_ROT, new float[]{0.0F, 0.68F, 0.96F, 1.20F, 1.40F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new float[]{0.0F, -56.0F, -85.0F, 120.0F, 360.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 1, 1, 1});
         c.add("torso", CH_ROT, new float[]{0.0F, 0.72F, 1.00F, 1.40F},
@@ -567,7 +567,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("cyclone_spin_active", 1.0000F, true);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.25F, 0.50F, 0.75F, 1.00F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-5.4F, -3.8F, -5.6F, -3.8F, -5.4F},
+                new float[]{-0.63F, -0.28F, -0.63F, -0.28F, -0.63F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0, 0});
         c.add("waist", CH_ROT, new float[]{0.0F, 0.3333F, 0.6667F, 1.0000F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F},
@@ -612,7 +612,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("cyclone_spin_recovery", 2.2000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.55F, 1.10F, 1.40F, 1.80F, 2.20F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-5.4F, -6.2F, -8.0F, -7.2F, -4.2F, -2.2F},
+                new float[]{-1.32F, -2.12F, -3.09F, -1.95F, -0.96F, -0.46F},
                 new float[]{0.0F, 0.0F, -1.8F, -1.4F, -0.5F, 0.0F}, new int[]{0, 0, 0, 0, 0, 0});
         c.add("waist", CH_ROT, new float[]{0.0F, 0.35F, 0.75F, 1.15F, 1.45F, 1.78F, 2.20F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
@@ -658,7 +658,7 @@ public final class RuinGuardAnimations {
         c.add("pelvis", CH_POS,
                 new float[]{0.0F, 0.52F, 0.85F, 1.00F, 1.24F, 1.44F, 1.66F, 1.80F, 1.98F, 2.65F, 3.25F, 3.90F},
                 new float[]{0.0F, 0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F,  0.0F},
-                new float[]{-2.2F,-10.0F,-14.4F, 2.8F,  6.4F,  5.6F, -1.6F,-15.2F,-14.2F,-13.8F, -6.6F, -2.2F},
+                new float[]{-0.46F, -3.31F, -6.99F, 3.93F, 6.40F, 5.60F, 1.26F, -6.84F, -6.09F, -4.96F, -1.68F, -0.46F},
                 new float[]{0.0F, 1.6F,  2.6F,  -0.4F, -1.0F, -1.2F, -1.8F, -2.6F, -2.4F, -2.2F, -1.0F,  0.0F},
                 new int[]{  4,    4,     3,      3,     4,     2,     2,     3,     4,     4,     4,     0});
         c.add("pelvis", CH_ROT,
@@ -752,13 +752,11 @@ public final class RuinGuardAnimations {
     private static void initClip_12() {
         Clip c = new Clip("phase2_overdrive", 2.4000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.75F, 1.15F, 1.65F, 2.40F},
-                new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-2.2F, -6.8F, 1.2F, 0.6F, -2.2F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 1, 0, 0});
+                new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-0.46F, -2.13F, 1.20F, 0.60F, -0.46F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 1, 0, 0});
         c.add("torso", CH_ROT, new float[]{0.0F, 0.75F, 1.15F, 1.65F, 2.40F},
                 new float[]{7.0F, 24.0F, -24.0F, -18.0F, 7.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 1, 0, 0});
         c.add("eye_core", CH_SCALE, new float[]{0.0F, 0.75F, 1.15F, 2.40F},
                 new float[]{1.0F, 1.45F, 1.75F, 1.15F}, new float[]{1.0F, 1.45F, 1.75F, 1.15F}, new float[]{1.0F, 1.20F, 1.30F, 1.05F}, new int[]{0, 0, 0, 0});
-        c.add("back_reactor", CH_SCALE, new float[]{0.0F, 1.15F, 2.40F},
-                new float[]{1.0F, 1.45F, 1.15F}, new float[]{1.0F, 1.45F, 1.15F}, new float[]{1.0F, 1.20F, 1.05F}, new int[]{0, 0, 0});
         c.add("missile_pod_r", CH_ROT, new float[]{0.0F, 1.15F, 2.40F},
                 new float[]{0.0F, 30.0F, 0.0F}, new float[]{0.0F, 0.0F, 0.0F}, new float[]{0.0F, -14.0F, 0.0F}, new int[]{0, 0, 0});
         c.add("missile_pod_l", CH_ROT, new float[]{0.0F, 1.15F, 2.40F},
@@ -796,7 +794,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("stunned_collapse", 2.0000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.25F, 0.55F, 1.10F, 1.30F, 2.00F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-2.2F, -1.0F, -4.8F, -9.4F, -9.0F, -9.3F},
+                new float[]{-0.46F, -1.00F, -2.32F, -8.31F, -8.31F, -8.31F},
                 new float[]{0.0F, 1.8F, 0.4F, -2.6F, -2.4F, -2.5F}, new int[]{1, 0, 0, 1, 0, 0});
         c.add("torso", CH_ROT, new float[]{0.0F, 0.25F, 0.55F, 1.12F, 1.35F, 2.00F},
                 new float[]{7.0F, -22.0F, 4.0F, 50.0F, 48.0F, 50.0F},
@@ -804,8 +802,6 @@ public final class RuinGuardAnimations {
                 new float[]{0.0F, 5.0F, -3.0F, 0.0F, 0.0F, 0.0F}, new int[]{1, 0, 0, 1, 0, 0});
         c.add("eye_core", CH_SCALE, new float[]{0.0F, 0.18F, 0.36F, 0.55F, 2.00F},
                 new float[]{1.35F, 0.25F, 0.75F, 0.08F, 0.08F}, new float[]{1.35F, 0.25F, 0.75F, 0.08F, 0.08F}, new float[]{1.10F, 0.25F, 0.75F, 0.08F, 0.08F}, new int[]{1, 0, 0, 0, 0});
-        c.add("back_reactor", CH_SCALE, new float[]{0.0F, 0.25F, 0.55F, 2.00F},
-                new float[]{1.00F, 0.35F, 0.08F, 0.08F}, new float[]{1.00F, 0.35F, 0.08F, 0.08F}, new float[]{1.00F, 0.35F, 0.08F, 0.08F}, new int[]{0, 0, 0, 0});
         // Arms go completely limp and hang downward near the ground in front/beside splayed knees
         c.add("upper_arm_r", CH_ROT, new float[]{0.0F, 0.30F, 1.12F, 1.35F, 2.00F},
                 new float[]{-8.0F, -20.0F, -48.0F, -45.0F, -47.0F}, new float[]{0.0F, 0.0F, -6.0F, -6.0F, -6.0F}, new float[]{-15.0F, -26.0F, -22.0F, -20.0F, -21.0F}, new int[]{1, 0, 1, 0, 0});
@@ -836,7 +832,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("death_shutdown", 2.8000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.55F, 1.30F, 2.15F, 2.80F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-2.2F, -2.5F, -13.0F, -21.0F, -21.0F},
+                new float[]{1.21F, 1.53F, -0.72F, -13.24F, -14.09F},
                 new float[]{0.0F, 2.0F, -4.0F, -14.0F, -14.0F}, new int[]{0, 0, 0, 1, 0});
         c.add("pelvis", CH_ROT, new float[]{0.0F, 1.30F, 2.15F, 2.80F},
                 new float[]{0.0F, 18.0F, 78.0F, 80.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new float[]{0.0F, 0.0F, 4.0F, 4.0F}, new int[]{0, 0, 1, 0});
@@ -846,8 +842,6 @@ public final class RuinGuardAnimations {
                 new float[]{0.0F, 8.0F, -4.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0, 0});
         c.add("eye_core", CH_SCALE, new float[]{0.0F, 0.45F, 2.80F},
                 new float[]{1.40F, 0.0F, 0.0F}, new float[]{1.40F, 0.0F, 0.0F}, new float[]{1.20F, 0.0F, 0.0F}, new int[]{0, 0, 0});
-        c.add("back_reactor", CH_SCALE, new float[]{0.0F, 0.60F, 2.80F},
-                new float[]{1.20F, 0.0F, 0.0F}, new float[]{1.20F, 0.0F, 0.0F}, new float[]{1.20F, 0.0F, 0.0F}, new int[]{0, 0, 0});
         c.add("upper_arm_r", CH_ROT, new float[]{0.0F, 1.30F, 2.15F, 2.80F},
                 new float[]{-8.0F, -24.0F, -64.0F, -66.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-15.0F, -34.0F, -40.0F, -42.0F}, new int[]{0, 0, 0, 0});
         c.add("upper_arm_l", CH_ROT, new float[]{0.0F, 1.30F, 2.15F, 2.80F},
@@ -868,7 +862,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("stunned_recovery", 1.4000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.45F, 0.95F, 1.18F, 1.40F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-12.5F, -10.5F, -0.5F, -2.8F, -2.2F},
+                new float[]{-5.26F, -2.02F, -0.22F, -0.33F, -0.46F},
                 new float[]{-2.0F, -1.5F, 0.5F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0, 0});
         c.add("torso", CH_ROT, new float[]{0.0F, 0.45F, 0.95F, 1.20F, 1.40F},
                 new float[]{40.0F, 28.0F, -6.0F, 10.0F, 7.0F},
@@ -876,8 +870,6 @@ public final class RuinGuardAnimations {
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F}, new int[]{0, 0, 0, 0, 0});
         c.add("eye_core", CH_SCALE, new float[]{0.0F, 0.30F, 0.55F, 0.85F, 1.40F},
                 new float[]{0.12F, 1.35F, 0.65F, 1.30F, 0.96F}, new float[]{0.12F, 1.35F, 0.65F, 1.30F, 0.96F}, new float[]{0.12F, 1.20F, 0.65F, 1.15F, 1.00F}, new int[]{0, 0, 0, 0, 0});
-        c.add("back_reactor", CH_SCALE, new float[]{0.0F, 0.45F, 0.95F, 1.40F},
-                new float[]{0.12F, 0.55F, 1.12F, 1.00F}, new float[]{0.12F, 0.55F, 1.12F, 1.00F}, new float[]{0.12F, 0.55F, 1.10F, 1.00F}, new int[]{0, 0, 0, 0});
         c.add("upper_arm_r", CH_ROT, new float[]{0.0F, 0.55F, 1.00F, 1.40F},
                 new float[]{-34.0F, -18.0F, 8.0F, -8.0F}, new float[]{0.0F, 0.0F, 0.0F, 0.0F}, new float[]{-16.0F, -26.0F, -24.0F, -15.0F}, new int[]{0, 0, 0, 0});
         c.add("forearm_r", CH_ROT, new float[]{0.0F, 0.95F, 1.40F},
@@ -909,7 +901,7 @@ public final class RuinGuardAnimations {
         Clip c = new Clip("overdrive_finisher", 3.2000F, false);
         c.add("pelvis", CH_POS, new float[]{0.0F, 0.55F, 0.75F, 1.08F, 1.25F, 1.42F, 1.90F, 2.45F, 3.20F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-2.2F, -9.8F, -10.5F, 4.8F, -14.5F, -12.4F, -12.8F, -5.0F, -2.2F},
+                new float[]{-0.46F, -3.41F, -5.07F, 4.80F, -7.15F, -6.88F, -6.15F, -3.03F, -0.46F},
                 new float[]{0.0F, 2.5F, 3.0F, -2.0F, -6.0F, -5.2F, -5.0F, -1.5F, 0.0F}, new int[]{0, 0, 0, 1, 1, 0, 0, 0, 0});
         c.add("torso", CH_ROT, new float[]{0.0F, 0.55F, 0.75F, 1.08F, 1.25F, 1.45F, 1.90F, 2.45F, 3.20F},
                 new float[]{7.0F, 26.0F, 30.0F, -26.0F, 54.0F, 46.0F, 44.0F, 16.0F, 7.0F},
@@ -919,10 +911,6 @@ public final class RuinGuardAnimations {
                 new float[]{1.0F, 1.65F, 1.95F, 2.10F, 1.55F, 0.96F},
                 new float[]{1.0F, 1.65F, 1.95F, 2.10F, 1.55F, 0.96F},
                 new float[]{1.0F, 1.30F, 1.40F, 1.45F, 1.20F, 1.00F}, new int[]{0, 0, 1, 1, 0, 0});
-        c.add("back_reactor", CH_SCALE, new float[]{0.0F, 0.75F, 1.25F, 1.90F, 3.20F},
-                new float[]{1.0F, 1.55F, 1.75F, 1.45F, 1.0F},
-                new float[]{1.0F, 1.55F, 1.75F, 1.45F, 1.0F},
-                new float[]{1.0F, 1.30F, 1.35F, 1.20F, 1.0F}, new int[]{0, 0, 1, 0, 0});
         c.add("missile_pod_r", CH_ROT, new float[]{0.0F, 0.75F, 1.35F, 1.55F, 1.75F, 2.15F, 3.20F},
                 new float[]{0.0F, 24.0F, 38.0F, 46.0F, 36.0F, 20.0F, 0.0F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
@@ -974,7 +962,7 @@ public final class RuinGuardAnimations {
         c.add("pelvis", CH_POS,
                 new float[]{0.0F, 0.24F, 0.28F, 0.55F, 0.85F, 1.05F, 1.15F, 1.35F, 1.65F, 1.90F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-1.0F, -9.8F, -10.2F, 5.2F, 5.8F, 1.4F, -12.0F, -9.4F, -4.2F, -1.0F},
+                new float[]{-0.47F, -5.16F, -5.06F, 5.20F, 5.80F, 2.37F, -7.07F, -4.08F, -1.44F, -0.47F},
                 new float[]{0.0F, 1.8F, 1.8F, -1.6F, -2.0F, -2.2F, -2.8F, -2.0F, -0.6F, 0.0F},
                 new int[]{1, 1, 0, 0, 0, 1, 1, 0, 0, 0});
         c.add("torso", CH_ROT,
@@ -1067,7 +1055,7 @@ public final class RuinGuardAnimations {
         c.add("pelvis", CH_POS,
                 new float[]{0.0F, 0.14F, 0.40F, 0.68F, 0.95F},
                 new float[]{0.0F, 0.0F, 0.0F, 0.0F, 0.0F},
-                new float[]{-2.2F, -2.5F, -2.9F, -2.4F, -2.2F},
+                new float[]{-0.46F, -0.54F, -0.62F, -0.57F, -0.46F},
                 new float[]{0.0F, 1.4F, -0.8F, -0.2F, 0.0F},
                 new int[]{1, 0, 0, 0, 0});
         c.add("torso", CH_ROT,
@@ -1082,12 +1070,6 @@ public final class RuinGuardAnimations {
                 new float[]{1.00F, 0.45F, 0.65F, 1.15F, 0.96F},
                 new float[]{1.00F, 0.45F, 0.65F, 1.05F, 1.00F},
                 new int[]{1, 0, 0, 0, 0});
-        c.add("back_reactor", CH_SCALE,
-                new float[]{0.0F, 0.12F, 0.32F, 0.95F},
-                new float[]{1.00F, 0.55F, 0.80F, 1.00F},
-                new float[]{1.00F, 0.55F, 0.80F, 1.00F},
-                new float[]{1.00F, 0.55F, 0.80F, 1.00F},
-                new int[]{1, 0, 0, 0});
         c.add("upper_arm_r", CH_ROT,
                 new float[]{0.0F, 0.16F, 0.42F, 0.72F, 0.95F},
                 new float[]{-8.0F, -18.0F, -12.0F, -9.0F, -8.0F},

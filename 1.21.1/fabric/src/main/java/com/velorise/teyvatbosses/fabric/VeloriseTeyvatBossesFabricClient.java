@@ -13,7 +13,10 @@ import com.velorise.teyvatbosses.client.CryoIceSpikeRenderer;
 import com.velorise.teyvatbosses.client.CryoIcicleRenderer;
 import com.velorise.teyvatbosses.client.CryoRegisvineRenderer;
 import com.velorise.teyvatbosses.client.CryoTurretRenderer;
+import com.velorise.teyvatbosses.client.BossAfterimageHelper;
+import com.velorise.teyvatbosses.client.BossAtmosphereManager;
 import com.velorise.teyvatbosses.client.BossCameraShake;
+import com.velorise.teyvatbosses.client.BossWorldVfxManager;
 import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.client.GeoDrillerClientController;
 import com.velorise.teyvatbosses.client.FlamewindFeatherRenderer;
@@ -86,6 +89,7 @@ import com.velorise.teyvatbosses.client.model.TrounceBlossomModel;
 import com.velorise.teyvatbosses.network.RuinMechSkillPayload;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -108,6 +112,7 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         BossClientBridge.setShakeHandler(BossCameraShake::triggerAt);
+        BossClientBridge.setMoteHandler(BossWorldVfxManager::spawnElementMotes);
         TeyvatBossesKeybinds.all().forEach(KeyBindingHelper::registerKeyBinding);
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(new SimpleSynchronousResourceReloadListener() {
             @Override
@@ -237,6 +242,19 @@ public class VeloriseTeyvatBossesFabricClient implements ClientModInitializer {
             AnemoBootsClientController.setPacketSender(ClientPlayNetworking::send);
             AnemoBootsClientController.tick(client);
             BossCameraShake.clientTick();
+            BossWorldVfxManager.clientTick();
+            BossAfterimageHelper.clientTick();
+            BossAtmosphereManager.clientTick();
+        });
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(ctx -> {
+            if (ctx.matrixStack() != null) {
+                BossWorldVfxManager.render(
+                        ctx.matrixStack(),
+                        net.minecraft.client.Minecraft.getInstance().renderBuffers().bufferSource(),
+                        ctx.camera(),
+                        ctx.tickCounter().getGameTimeDeltaPartialTick(true)
+                );
+            }
         });
         HudRenderCallback.EVENT.register((gui, deltaTracker) -> {
             RuinMechCockpitHud.render(gui, deltaTracker.getGameTimeDeltaPartialTick(false));

@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesSounds;
@@ -105,6 +106,8 @@ public class HydroTulpaEntity extends PathfinderMob {
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DATA_SPEAR_AIM_PITCH =
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> DATA_SPEAR_AIM_YAW =
+            SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_HEAD_YAW =
             SynchedEntityData.defineId(HydroTulpaEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Float> DATA_HEAD_PITCH =
@@ -138,6 +141,13 @@ public class HydroTulpaEntity extends PathfinderMob {
     private UUID absorbingHalfUuid = null;
     @Nullable
     private DamageSource lastDeathCause = null;
+    private Vec3 swordWaveOrigin = Vec3.ZERO;
+    private Vec3 swordWaveDir = new Vec3(0.0D, 0.0D, 1.0D);
+    private final java.util.Set<java.util.UUID> swordWaveHitIds = new java.util.HashSet<>();
+    private Vec3 hammerWaveOrigin = Vec3.ZERO;
+    private Vec3 hammerWaveDir = new Vec3(0.0D, 0.0D, 1.0D);
+    private boolean hammerWaveEnhanced = false;
+    private final java.util.Set<java.util.UUID> hammerWaveHitIds = new java.util.HashSet<>();
 
     public HydroTulpaEntity(EntityType<? extends PathfinderMob> type, Level level) {
         super(type, level);
@@ -178,6 +188,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         builder.define(DATA_BODY_YAW, 0.0F);
         builder.define(DATA_ANIM_EPOCH, 0);
         builder.define(DATA_SPEAR_AIM_PITCH, 0.0F);
+        builder.define(DATA_SPEAR_AIM_YAW, 0.0F);
         builder.define(DATA_HEAD_YAW, 0.0F);
         builder.define(DATA_HEAD_PITCH, 0.0F);
     }
@@ -190,6 +201,7 @@ public class HydroTulpaEntity extends PathfinderMob {
     public float getSyncedBodyYaw() { return entityData.get(DATA_BODY_YAW); }
     public int getAnimEpoch() { return entityData.get(DATA_ANIM_EPOCH); }
     public float getSyncedSpearAimPitch() { return entityData.get(DATA_SPEAR_AIM_PITCH); }
+    public float getSyncedSpearAimYaw() { return entityData.get(DATA_SPEAR_AIM_YAW); }
     public float getSyncedHeadYaw() { return entityData.get(DATA_HEAD_YAW); }
     public float getSyncedHeadPitch() { return entityData.get(DATA_HEAD_PITCH); }
     public Vec3 getSyncedTelegraphPos() { return new Vec3(entityData.get(DATA_TELE_X), entityData.get(DATA_TELE_Y), entityData.get(DATA_TELE_Z)); }
@@ -209,6 +221,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (state != STATE_SPEAR_TOSS) {
             entityData.set(DATA_SPEAR_AIM_PITCH, 0.0F);
+            entityData.set(DATA_SPEAR_AIM_YAW, 0.0F);
         }
     }
 
@@ -339,49 +352,25 @@ public class HydroTulpaEntity extends PathfinderMob {
                 if (tickCount % 4 == 0) {
                     double ang = random.nextDouble() * Math.PI * 2.0D;
                     double r = random.nextDouble() * 1.6D;
-                    level().addParticle(ParticleTypes.BUBBLE_POP,
-                            getX() + Math.cos(ang) * r,
-                            getY() + 0.12D,
-                            getZ() + Math.sin(ang) * r,
-                            0.0D, 0.04D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + Math.cos(ang) * r, getY() + 0.12D, getZ() + Math.sin(ang) * r), BossClientBridge.ELEM_HYDRO, 2, 0.95F, 0.07F);
                     if (tickCount % 8 == 0) {
-                        level().addParticle(ParticleTypes.SPLASH,
-                                getX() + (random.nextDouble() - 0.5D) * 2.0D,
-                                getY() + 0.10D,
-                                getZ() + (random.nextDouble() - 0.5D) * 2.0D,
-                                0.0D, 0.03D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.0D, getY() + 0.10D, getZ() + (random.nextDouble() - 0.5D) * 2.0D), BossClientBridge.ELEM_HYDRO, 2, 0.95F, 0.07F);
                     }
                 }
             } else if (cst == STATE_DIVE_TELEPORT) {
                 int t = getStateTicks();
                 if (t < 12 || t > 24) {
-                    level().addParticle(ParticleTypes.SPLASH,
-                            getX() + (random.nextDouble() - 0.5D) * 2.4D,
-                            getY() + 0.4D,
-                            getZ() + (random.nextDouble() - 0.5D) * 2.4D,
-                            0.0D, 0.14D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.4D, getY() + 0.4D, getZ() + (random.nextDouble() - 0.5D) * 2.4D), BossClientBridge.ELEM_HYDRO, 2, 0.95F, 0.07F);
                 } else if (tickCount % 2 == 0) {
-                    level().addParticle(ParticleTypes.BUBBLE_POP,
-                            getX() + (random.nextDouble() - 0.5D) * 1.6D,
-                            getY() + 0.15D,
-                            getZ() + (random.nextDouble() - 0.5D) * 1.6D,
-                            0.0D, 0.05D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 1.6D, getY() + 0.15D, getZ() + (random.nextDouble() - 0.5D) * 1.6D), BossClientBridge.ELEM_HYDRO, 2, 0.95F, 0.07F);
                 }
             } else if (cst == STATE_ABSORB_HALF_TULPA && getStateTicks() < 50 && tickCount % 4 == 0) {
                 for (int i = 0; i < 8; i++) {
-                    level().addParticle(ParticleTypes.BUBBLE_POP,
-                            getX() + (random.nextDouble() - 0.5D) * 4.4D,
-                            getY() + 0.4D + random.nextDouble() * 1.2D,
-                            getZ() + (random.nextDouble() - 0.5D) * 4.4D,
-                            0.0D, 0.08D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 4.4D, getY() + 0.4D + random.nextDouble() * 1.2D, getZ() + (random.nextDouble() - 0.5D) * 4.4D), BossClientBridge.ELEM_HYDRO, 2, 0.95F, 0.07F);
                 }
             } else if (tickCount % 3 == 0 && cst != STATE_DEFEATED) {
                 double spread = isEnhanced() ? 1.8D : 1.3D;
-                level().addParticle(ParticleTypes.SPLASH,
-                        getX() + (random.nextDouble() - 0.5D) * spread,
-                        getY() + 0.35D,
-                        getZ() + (random.nextDouble() - 0.5D) * spread,
-                        0.0D, 0.05D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * spread, getY() + 0.35D, getZ() + (random.nextDouble() - 0.5D) * spread), BossClientBridge.ELEM_HYDRO, 2, 0.95F, 0.07F);
             }
             float syncedYaw = getSyncedBodyYaw();
             this.yBodyRotO = this.yBodyRot;
@@ -424,7 +413,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 0.8D, getZ(), 12, 1.6D, 0.6D, 1.6D, 0.14D);
             }
             if (deathTicks == 20) {
-                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 2.0F, 0.86F);
+                playWaterSurgeSfx(sl, getX(), getY(), getZ(), 1.15F, 0.88F);
             }
             if (deathTicks >= 60) {
                 finishDeath(sl);
@@ -473,12 +462,15 @@ public class HydroTulpaEntity extends PathfinderMob {
         if (st == STATE_DORMANT) {
             setDeltaMovement(Vec3.ZERO);
             bossEvent.setVisible(false);
+            if (target == null && getHealth() < getMaxHealth()) {
+                setHealth(getMaxHealth());
+            }
             if (target != null && distanceTo(target) <= WAKE_RANGE) {
                 facePos(target.position(), 180.0F);
                 setAnimState(STATE_INTRO);
                 bossEvent.setVisible(true);
                 sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.6D, getZ(), 64, 2.0D, 1.0D, 2.0D, 0.30D);
-                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 1.95F, 0.94F);
+                playWaterSurgeSfx(sl, getX(), getY(), getZ(), 1.10F, 0.96F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.4F, 0.75F);
             }
             return;
@@ -539,6 +531,9 @@ public class HydroTulpaEntity extends PathfinderMob {
                 if (returnHelper.tickSettleYaw(this, savedSpawnYaw, 8.0F)) {
                     returnHelper.reset();
                     setEnhanced(false);
+                    absorbingHalfUuid = null;
+                    entityData.set(DATA_ABSORB_TARGET_ID, -1);
+                    setHealth(getMaxHealth());
                     setAnimState(STATE_DORMANT);
                 }
                 return;
@@ -604,7 +599,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 entityData.set(DATA_ABSORB_TARGET_ID, chosen.getId());
                 chosen.beginAbsorbedBy(this);
                 setAnimState(STATE_ABSORB_HALF_TULPA);
-                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_absorb_swell", SoundEvents.CONDUIT_ACTIVATE, 1.75F, 0.98F);
+                playSfx(sl, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, 1.75F, 0.98F);
                 return;
             }
         }
@@ -808,7 +803,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         this.attacksSinceDive = 0;
         setAnimState(STATE_DIVE_TELEPORT);
         sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.6D, getZ(), 54, 1.8D, 0.8D, 1.8D, 0.28D);
-        playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 1.75F, 0.96F);
+        playWaterSurgeSfx(sl, getX(), getY(), getZ(), 1.00F, 0.96F);
     }
 
     // Animation #3: dive_teleport (2.0s = 40 ticks; submerge 0..12, underwater relocate at t=18, erupt 24..40)
@@ -828,7 +823,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         if (ticks == 25) {
             breakIntersectingBlocks(sl, 0.45D, 0.25D);
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 68, 2.2D, 1.2D, 2.2D, 0.32D);
-            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_water_surge", SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.85F, 1.02F);
+            playWaterSurgeSfx(sl, getX(), getY(), getZ(), 1.05F, 1.02F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.HOSTILE, 1.2F, 0.90F);
         }
         if (ticks > 25 && target != null) {
@@ -859,7 +854,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             dealHydroAoe(sl, hitPos, 4.4D, 15.0F, 0.72D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 0.6D, hitPos.z, 52, 2.0D, 1.0D, 2.0D, 0.28D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.4D, hitPos.z, 22, 1.6D, 0.6D, 1.6D, 0.12D);
-            playSfx(sl, hitPos.x, hitPos.y, hitPos.z, "sfx.hydro_water_surge", SoundEvents.GENERIC_SPLASH, 1.85F, 0.92F);
+            playWaterSurgeSfx(sl, hitPos.x, hitPos.y, hitPos.z, 1.05F, 0.92F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1.2F, 0.75F);
         }
         if (ticks >= 56) {
@@ -872,46 +867,53 @@ public class HydroTulpaEntity extends PathfinderMob {
 
     /**
      * Exact deterministic 3D FK world-space grip position of {@code weapon_spear} at release
-     * tick 36 ({@code t=1.80s}), mirroring {@code HydroTulpaRenderer} bone order and pitch weights
-     * ({@code torso -0.25, chest -0.25, arm_r_upper -0.50}) so spawned projectile matches held spear.
+     * tick 36 ({@code t=1.80s}), mirroring {@code HydroTulpaRenderer} bone order and straight-wrist
+     * shoulder+elbow aim weights ({@code torso x:-0.16, chest x:-0.16 y:-0.35, arm_r_upper x:-0.38 y:-0.65, arm_r_fore x:-0.30})
+     * so spawned projectile matches the fist-held spear with zero offset.
      */
-    private Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg) {
+    public Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg) {
+        return computeSpearReleaseOrigin(enhScale, pitchDeg, 0.0F, this.yBodyRot);
+    }
+
+    public Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg, float bodyYawDeg) {
+        return computeSpearReleaseOrigin(enhScale, pitchDeg, 0.0F, bodyYawDeg);
+    }
+
+    public Vec3 computeSpearReleaseOrigin(double enhScale, float pitchDeg, float aimYawDeg, float bodyYawDeg) {
         double renderScale = 2.0D * enhScale;
         float pdel = pitchDeg * SPEAR_REL_DEG_TO_RAD;
+        float ydel = aimYawDeg * SPEAR_REL_DEG_TO_RAD;
         Matrix4f m = new Matrix4f();
-        m.rotateY((180.0F - yBodyRot) * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY((180.0F - bodyYawDeg) * SPEAR_REL_DEG_TO_RAD);
         m.scale((float) -renderScale, (float) -renderScale, (float) renderScale);
         m.translate(0.0F, -1.501F, 0.0F);
         // root
         m.translate(0.0F, 24.0F / 16.0F, 0.0F);
-        // vortex_base (dp = (0, 0.6, -1.6), py = by - dp.y, pz = bz + dp.z)
-        m.translate(0.0F, (-2.0F - 0.6F) / 16.0F, -1.6F / 16.0F);
+        // vortex_base at t=1.80s: dp = (0, 0.4, -1.0)
+        m.translate(0.0F, (-2.0F - 0.4F) / 16.0F, -1.0F / 16.0F);
         // vortex_mid
         m.translate(0.0F, -8.0F / 16.0F, 0.0F);
-        // torso (dr = (-6, +14, -2), erx -= dr.x, ery += dr.y, erz -= dr.z, aim: erx -= pdel*0.25)
+        // torso at t=1.80s: dr = (-4, 4, -1), aim: rx -= pdel*0.16
         m.translate(0.0F, -6.5F / 16.0F, 1.0F / 16.0F);
-        m.rotateZ(2.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(14.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(6.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
-        // chest (dr = (-8, +14, -3), aim: erx -= pdel*0.25)
-        m.translate(0.0F, -10.0F / 16.0F, -3.5F / 16.0F);
-        m.rotateZ(3.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(14.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(8.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.25F);
-        // arm_r_upper (base rot z=-0.2618, dr = (+122, +4, -24), aim: erx -= pdel*0.50)
-        m.translate(13.5F / 16.0F, -4.5F / 16.0F, 0.5F / 16.0F);
-        m.rotateZ(-0.2618F + 24.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateZ(1.0F * SPEAR_REL_DEG_TO_RAD);
         m.rotateY(4.0F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(-122.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.50F);
-        // arm_r_fore (base rot x=-0.220, z=+0.2618, dr = (+10, 0, 0))
+        m.rotateX(4.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.16F);
+        // chest at t=1.80s: dr = (-4, 4, -1), aim: rx -= pdel*0.16, ry -= ydel*0.35
+        m.translate(0.0F, -10.0F / 16.0F, -3.5F / 16.0F);
+        m.rotateZ(1.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(4.0F * SPEAR_REL_DEG_TO_RAD - ydel * 0.35F);
+        m.rotateX(4.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.16F);
+        // arm_r_upper at t=1.80s: base rot z=-0.2618, dr = (78.0, -7.569, -18.0), aim: rx -= pdel*0.38, ry -= ydel*0.65
+        m.translate(13.5F / 16.0F, -4.5F / 16.0F, 0.5F / 16.0F);
+        m.rotateZ(-0.2618F + 18.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateY(-7.569F * SPEAR_REL_DEG_TO_RAD - ydel * 0.65F);
+        m.rotateX(-78.0F * SPEAR_REL_DEG_TO_RAD - pdel * 0.38F);
+        // arm_r_fore at t=1.80s: base rot x=-0.220, z=+0.2618, dr = (97.822, 0, 15), aim: rx -= pdel*0.30
         m.translate(0.0F, 12.2F / 16.0F, 0.0F);
-        m.rotateZ(0.2618F);
-        m.rotateX(-0.220F - 10.0F * SPEAR_REL_DEG_TO_RAD);
-        // arm_r_hand (dr = (+57.3, +36.2, +28.8))
+        m.rotateZ(0.2618F - 15.0F * SPEAR_REL_DEG_TO_RAD);
+        m.rotateX(-0.220F - 97.822F * SPEAR_REL_DEG_TO_RAD - pdel * 0.30F);
+        // arm_r_hand at t=1.80s: dr = (0, 0, 0) — strictly straight wrist!
         m.translate(0.0F, 11.8F / 16.0F, 0.0F);
-        m.rotateZ(-28.8F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateY(36.2F * SPEAR_REL_DEG_TO_RAD);
-        m.rotateX(-57.3F * SPEAR_REL_DEG_TO_RAD);
         // weapon_spear offset (-2.2, 4.9, -0.2)
         m.translate(-2.2F / 16.0F, 4.9F / 16.0F, -0.2F / 16.0F);
         Vector4f p = new Vector4f(0.0F, 0.0F, 0.0F, 1.0F).mul(m);
@@ -926,7 +928,14 @@ public class HydroTulpaEntity extends PathfinderMob {
         return Mth.clamp((float) (Mth.atan2(vy, Math.max(1.0E-4D, speed)) * Mth.RAD_TO_DEG), -55.0F, 55.0F);
     }
 
-    // Animation #5: spear_toss (3.3s = 66 ticks; high-overhead release at t=36 matching weapon_spear handoff)
+    private float solveSpearAimYawOffsetDeg(Vec3 origin, Vec3 aimPos) {
+        Vec3 toTarget = aimPos.subtract(origin);
+        if (toTarget.horizontalDistanceSqr() <= 1.0E-4D) return 0.0F;
+        float launchYDeg = (float) (Mth.atan2(toTarget.x, toTarget.z) * Mth.RAD_TO_DEG);
+        return Mth.clamp(Mth.wrapDegrees(launchYDeg + yBodyRot), -28.0F, 28.0F);
+    }
+
+    // Animation #5: spear_toss (3.3s = 66 ticks; shoulder-held release at t=36 matching weapon_spear handoff)
     private void tickSpearToss(ServerLevel sl, @Nullable LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         boolean enh = isEnhanced();
@@ -934,32 +943,40 @@ public class HydroTulpaEntity extends PathfinderMob {
         double speed = enh ? 2.25D : 1.90D;
         double gravity = 0.022D;
         if (ticks < 36 && target != null) {
-            facePos(target.position(), 26.0F);
+            facePos(target.position(), ticks < 35 ? 28.0F : 16.0F);
             lockTelegraph(target.position());
             Vec3 aimPos = target.position().add(0.0D, 0.45D, 0.0D);
             float prevPitch = getSyncedSpearAimPitch();
-            Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
+            float prevYaw = getSyncedSpearAimYaw();
+            Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch, prevYaw, this.yBodyRot);
             float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
-            Vec3 origin2 = computeSpearReleaseOrigin(enhScale, pitch1);
+            float yaw1 = solveSpearAimYawOffsetDeg(origin1, aimPos);
+            Vec3 origin2 = computeSpearReleaseOrigin(enhScale, pitch1, yaw1, this.yBodyRot);
             float aimPitch = solveSpearAimPitchDeg(origin2, aimPos, speed, gravity);
+            float aimYaw = solveSpearAimYawOffsetDeg(origin2, aimPos);
             entityData.set(DATA_SPEAR_AIM_PITCH, aimPitch);
+            entityData.set(DATA_SPEAR_AIM_YAW, aimYaw);
         }
         if (ticks == 10) {
-            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_spear_cast", SoundEvents.TRIDENT_RETURN, 1.55F, 1.12F);
+            playSfx(sl, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, 1.55F, 1.12F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.CONDUIT_ACTIVATE, SoundSource.HOSTILE, 0.75F, 1.15F);
         }
         if (ticks == 36) {
             if (target != null) {
-                facePos(target.position(), 36.0F);
+                facePos(target.position(), 8.0F);
             }
             Vec3 fwd = Vec3.directionFromRotation(0.0F, yBodyRot);
             Vec3 aimPos = (target != null) ? target.position().add(0.0D, 0.45D, 0.0D) : getSyncedTelegraphPos().add(0.0D, 0.45D, 0.0D);
             float prevPitch = getSyncedSpearAimPitch();
-            Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch);
+            float prevYaw = getSyncedSpearAimYaw();
+            Vec3 origin1 = computeSpearReleaseOrigin(enhScale, prevPitch, prevYaw, this.yBodyRot);
             float pitch1 = solveSpearAimPitchDeg(origin1, aimPos, speed, gravity);
-            Vec3 origin = computeSpearReleaseOrigin(enhScale, pitch1);
+            float yaw1 = solveSpearAimYawOffsetDeg(origin1, aimPos);
+            Vec3 origin = computeSpearReleaseOrigin(enhScale, pitch1, yaw1, this.yBodyRot);
             float finalPitch = solveSpearAimPitchDeg(origin, aimPos, speed, gravity);
+            float finalYaw = solveSpearAimYawOffsetDeg(origin, aimPos);
             entityData.set(DATA_SPEAR_AIM_PITCH, finalPitch);
+            entityData.set(DATA_SPEAR_AIM_YAW, finalYaw);
 
             Vec3 toTarget = aimPos.subtract(origin);
             double horizDist = Math.hypot(toTarget.x, toTarget.z);
@@ -978,7 +995,7 @@ public class HydroTulpaEntity extends PathfinderMob {
 
             sl.sendParticles(ParticleTypes.SPLASH, origin.x, origin.y, origin.z, 32, 0.75D, 0.75D, 0.75D, 0.25D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, origin.x, origin.y, origin.z, 18, 0.6D, 0.6D, 0.6D, 0.14D);
-            playSfx(sl, origin.x, origin.y, origin.z, "sfx.hydro_spear_cast", SoundEvents.TRIDENT_THROW.value(), 1.85F, enh ? 0.90F : 1.02F);
+            playSfx(sl, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_THROW.value(), 1.85F, enh ? 0.90F : 1.02F);
             sl.playSound(null, origin.x, origin.y, origin.z, SoundEvents.TRIDENT_RIPTIDE_2.value(), SoundSource.HOSTILE, 1.25F, enh ? 0.85F : 1.05F);
             if (enh) enhancedConsumedThisAttack = true;
         }
@@ -987,6 +1004,7 @@ public class HydroTulpaEntity extends PathfinderMob {
         }
         if (ticks >= 66) {
             entityData.set(DATA_SPEAR_AIM_PITCH, 0.0F);
+            entityData.set(DATA_SPEAR_AIM_YAW, 0.0F);
             if (enhancedConsumedThisAttack) setEnhanced(false);
             attackCooldown = 18;
             setAnimState(STATE_IDLE);
@@ -1042,6 +1060,10 @@ public class HydroTulpaEntity extends PathfinderMob {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.7F, 0.64F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.55F, 0.82F);
         } else if (ticks == 86) {
+            hammerWaveOrigin = position();
+            hammerWaveDir = Vec3.directionFromRotation(0.0F, yBodyRot);
+            hammerWaveEnhanced = enh;
+            hammerWaveHitIds.clear();
             Vec3 slamPos = getSyncedTelegraphPos();
             double rad = enh ? 8.0D : 6.4D;
             dealHydroAoe(sl, slamPos, rad, enh ? 24.0F : 18.0F, 1.00D);
@@ -1054,8 +1076,28 @@ public class HydroTulpaEntity extends PathfinderMob {
             sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.5F, 0.80F);
             sl.playSound(null, slamPos.x, slamPos.y, slamPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.75F, 0.68F);
             if (enh) enhancedConsumedThisAttack = true;
+        } else if (ticks == 89 || ticks == 92 || ticks == 95 || ticks == 98 || ticks == 101) {
+            int step = (ticks - 89) / 3;
+            double dist = 7.2D + step * 2.9D;
+            double wx = hammerWaveOrigin.x + hammerWaveDir.x * dist;
+            double wz = hammerWaveOrigin.z + hammerWaveDir.z * dist;
+            double wy = findSafeGroundY(sl, wx, hammerWaveOrigin.y, wz);
+            double waveRad = hammerWaveEnhanced ? 4.4D : 3.5D;
+            float waveDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, hammerWaveEnhanced ? 19.0F : 14.0F);
+            AABB wBox = new AABB(wx - waveRad, wy - 1.5D, wz - waveRad, wx + waveRad, wy + 3.6D, wz + waveRad);
+            for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, wBox)) {
+                if (living == this || living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;
+                if (!living.isAlive() || hammerWaveHitIds.contains(living.getUUID())) continue;
+                if (horizDistToAABB(wx, wz, living.getBoundingBox()) > waveRad) continue;
+                hammerWaveHitIds.add(living.getUUID());
+                StavesElementBridge.dealElementalDamage(living, this, "HYDRO", waveDmg, 1.0F, false, 0.30F);
+                BossPhysicsHelper.applyKnockbackImpulse(living, hammerWaveDir.x * 0.78D, 0.46D, hammerWaveDir.z * 0.78D, true);
+            }
+            playWaterSurgeSfx(sl, wx, wy, wz, 1.05F + step * 0.05F, 0.96F - step * 0.05F);
+            sl.playSound(null, wx, wy, wz, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.HOSTILE, 1.15F, 0.92F - step * 0.05F);
+            sl.playSound(null, wx, wy, wz, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.25F, 0.90F - step * 0.05F);
         }
-        if (ticks == 100 && enhancedConsumedThisAttack) {
+        if (ticks == 104 && enhancedConsumedThisAttack) {
             setEnhanced(false);
         }
         if (ticks >= 116) {
@@ -1079,7 +1121,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             facePos(target.position(), 16.0F);
         }
         if (ticks == 10) {
-            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_sword_water_slash", SoundEvents.TRIDENT_RETURN, 1.55F, 1.04F);
+            playSfx(sl, getX(), getY(), getZ(), SoundEvents.TRIDENT_RETURN, 1.55F, 1.04F);
         }
         if (ticks == 28 || ticks == 55) {
             SoundEvent slashSfx = TeyvatBossesSounds.hydroHammerWhirlSlash();
@@ -1092,18 +1134,42 @@ public class HydroTulpaEntity extends PathfinderMob {
             dealArcDamage(sl, enh ? 9.2D : 7.6D, 175.0F, enh ? 19.0F : 14.5F, 0.65D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.0D, hitPos.z, 54, 2.2D, 1.0D, 2.2D, 0.28D);
             spawnWaterArcSpray(sl, enh ? 8.2D : 6.8D, 2.6D, 175.0F, 24);
-            playSfx(sl, hitPos.x, hitPos.y, hitPos.z, "sfx.hydro_sword_water_slash", SoundEvents.PLAYER_ATTACK_SWEEP, 1.85F, 0.96F);
+            playWaterSlashSfx(sl, hitPos.x, hitPos.y, hitPos.z, 1.10F, 0.96F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.25F, 1.05F);
         } else if (ticks == 57) {
-            Vec3 hitPos = position().add(Vec3.directionFromRotation(0.0F, yBodyRot).scale(4.6D));
+            swordWaveOrigin = position();
+            swordWaveDir = Vec3.directionFromRotation(0.0F, yBodyRot);
+            swordWaveHitIds.clear();
+            Vec3 hitPos = swordWaveOrigin.add(swordWaveDir.scale(4.6D));
+            lockTelegraph(hitPos);
             double rad = enh ? 5.4D : 4.4D;
             dealArcAndForwardWaveDamage(sl, hitPos, enh ? 10.6D : 8.8D, 195.0F, rad, enh ? 23.0F : 16.5F, 0.90D);
             sl.sendParticles(ParticleTypes.SPLASH, hitPos.x, hitPos.y + 1.1D, hitPos.z, 86, rad * 0.50D, 1.5D, rad * 0.50D, 0.36D);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, hitPos.x, hitPos.y + 0.8D, hitPos.z, 34, rad * 0.38D, 0.85D, rad * 0.38D, 0.16D);
             spawnWaterArcSpray(sl, enh ? 9.4D : 7.8D, 3.0D, 195.0F, 30);
-            playSfx(sl, hitPos.x, hitPos.y, hitPos.z, "sfx.hydro_sword_water_slash", SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.85F, 0.88F);
+            playWaterSlashSfx(sl, hitPos.x, hitPos.y, hitPos.z, 1.15F, 0.88F);
             sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.65F, 0.72F);
             if (enh) enhancedConsumedThisAttack = true;
+        } else if (ticks == 60 || ticks == 63 || ticks == 66 || ticks == 69 || ticks == 72) {
+            int step = (ticks - 60) / 3;
+            double dist = 6.2D + step * 2.6D;
+            double wx = swordWaveOrigin.x + swordWaveDir.x * dist;
+            double wz = swordWaveOrigin.z + swordWaveDir.z * dist;
+            double wy = findSafeGroundY(sl, wx, swordWaveOrigin.y, wz);
+            Vec3 wavePos = new Vec3(wx, wy, wz);
+            double waveRad = enh ? 3.8D : 3.0D;
+            float waveDmg = TeyvatBossesConfig.scaleDamage(BOSS_ID, enh ? 16.0F : 11.5F);
+            AABB wBox = new AABB(wx - waveRad, wy - 1.5D, wz - waveRad, wx + waveRad, wy + 3.2D, wz + waveRad);
+            for (LivingEntity living : sl.getEntitiesOfClass(LivingEntity.class, wBox)) {
+                if (living == this || living instanceof HydroTulpaEntity || living instanceof HalfTulpaEntity) continue;
+                if (!living.isAlive() || swordWaveHitIds.contains(living.getUUID())) continue;
+                if (horizDistToAABB(wx, wz, living.getBoundingBox()) > waveRad) continue;
+                swordWaveHitIds.add(living.getUUID());
+                StavesElementBridge.dealElementalDamage(living, this, "HYDRO", waveDmg, 1.0F, false, 0.30F);
+                BossPhysicsHelper.applyKnockbackImpulse(living, swordWaveDir.x * 0.65D, 0.38D, swordWaveDir.z * 0.65D, true);
+            }
+            playWaterSurgeSfx(sl, wx, wy, wz, 0.95F + step * 0.05F, 1.08F - step * 0.05F);
+            sl.playSound(null, wx, wy, wz, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.HOSTILE, 1.05F, 0.96F - step * 0.05F);
         }
         if (ticks == 76 && enhancedConsumedThisAttack) {
             setEnhanced(false);
@@ -1156,14 +1222,14 @@ public class HydroTulpaEntity extends PathfinderMob {
                 }
             }
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.8D, getZ(), 48, 2.0D, 0.8D, 2.0D, 0.25D);
-            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_sky_lance_impact", SoundEvents.TRIDENT_THUNDER.value(), 1.65F, 1.04F);
+            playSfx(sl, getX(), getY(), getZ(), SoundEvents.TRIDENT_THUNDER.value(), 1.65F, 1.04F);
         }
         // Genshin parity: no periodic DoT while the 3 sky lances hover — damage only triggers on slam impact (tick 86)
         // Synchronized double-fist slam detonation (24 + HydroSkyLanceEntity.DETONATE_TICK(62) == 86!)
         if (ticks == 86) {
             dealHydroAoe(sl, position(), 5.5D, 20.0F, 0.95D);
             sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 0.9D, getZ(), 92, 3.0D, 1.5D, 3.0D, 0.36D);
-            playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_sky_lance_impact", SoundEvents.GENERIC_EXPLODE.value(), 1.9F, 0.92F);
+            playSkyLanceImpactSfx(sl, getX(), getY(), getZ(), 1.15F, 0.92F);
         }
         if (ticks >= 130) {
             attackCooldown = 26;
@@ -1195,7 +1261,7 @@ public class HydroTulpaEntity extends PathfinderMob {
                 heal(getMaxHealth() * 0.08F);
                 setEnhanced(true);
                 sl.sendParticles(ParticleTypes.SPLASH, getX(), getY() + 1.8D, getZ(), 85, 2.4D, 1.8D, 2.4D, 0.34D);
-                playSfx(sl, getX(), getY(), getZ(), "sfx.hydro_absorb_swell", SoundEvents.CONDUIT_ATTACK_TARGET, 1.85F, 0.88F);
+                playSfx(sl, getX(), getY(), getZ(), SoundEvents.CONDUIT_ATTACK_TARGET, 1.85F, 0.88F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.TRIDENT_RIPTIDE_3.value(), SoundSource.HOSTILE, 1.4F, 0.75F);
             } else {
                 triggerAbsorbInterrupted(sl);
@@ -1237,7 +1303,7 @@ public class HydroTulpaEntity extends PathfinderMob {
             half.setParentBoss(this);
             sl.addFreshEntity(half);
             sl.sendParticles(ParticleTypes.SPLASH, pos.x, pos.y + 0.6D, pos.z, 36, 1.0D, 0.7D, 1.0D, 0.18D);
-            playSfx(sl, pos.x, pos.y, pos.z, "sfx.hydro_water_surge", SoundEvents.PLAYER_SPLASH, 1.45F, 1.12F);
+            playSfx(sl, pos.x, pos.y, pos.z, SoundEvents.PLAYER_SPLASH, 1.45F, 1.12F);
         }
     }
 
@@ -1473,8 +1539,26 @@ public class HydroTulpaEntity extends PathfinderMob {
     @Override
     public void knockback(double strength, double x, double z) {}
 
-    private void playSfx(ServerLevel sl, double x, double y, double z, String key, SoundEvent fallback, float vol, float pitch) {
-        sl.playSound(null, x, y, z, TeyvatBossesSounds.getOr(key, fallback), SoundSource.HOSTILE, vol, TeyvatBossesSounds.varyPitch(sl, pitch));
+    private void playSfx(ServerLevel sl, double x, double y, double z, SoundEvent sound, float vol, float pitch) {
+        sl.playSound(null, x, y, z, sound, SoundSource.HOSTILE, vol, TeyvatBossesSounds.varyPitch(sl, pitch));
+    }
+
+    private void playWaterSurgeSfx(ServerLevel sl, double x, double y, double z, float scale, float pitchMul) {
+        playSfx(sl, x, y, z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.25F * scale, 0.78F * pitchMul);
+        playSfx(sl, x, y, z, SoundEvents.TRIDENT_RIPTIDE_3.value(), 1.05F * scale, 0.72F * pitchMul);
+        playSfx(sl, x, y, z, SoundEvents.CONDUIT_ACTIVATE, 0.65F * scale, 0.82F * pitchMul);
+    }
+
+    private void playWaterSlashSfx(ServerLevel sl, double x, double y, double z, float scale, float pitchMul) {
+        playSfx(sl, x, y, z, SoundEvents.PLAYER_ATTACK_SWEEP, 1.20F * scale, 0.72F * pitchMul);
+        playSfx(sl, x, y, z, SoundEvents.TRIDENT_RIPTIDE_2.value(), 1.00F * scale, 0.92F * pitchMul);
+        playSfx(sl, x, y, z, SoundEvents.GENERIC_SPLASH, 0.85F * scale, 0.88F * pitchMul);
+    }
+
+    private void playSkyLanceImpactSfx(ServerLevel sl, double x, double y, double z, float scale, float pitchMul) {
+        playSfx(sl, x, y, z, SoundEvents.TRIDENT_THUNDER.value(), 0.90F * scale, 1.08F * pitchMul);
+        playSfx(sl, x, y, z, SoundEvents.PLAYER_SPLASH_HIGH_SPEED, 1.25F * scale, 0.66F * pitchMul);
+        playSfx(sl, x, y, z, SoundEvents.GENERIC_EXPLODE.value(), 0.90F * scale, 0.72F * pitchMul);
     }
 
     @Override

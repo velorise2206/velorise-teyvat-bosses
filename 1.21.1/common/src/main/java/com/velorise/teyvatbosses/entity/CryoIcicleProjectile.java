@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
@@ -92,10 +93,9 @@ public class CryoIcicleProjectile extends Projectile {
         updateRotation();
 
         if (level().isClientSide()) {
-            level().addParticle(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(),
-                    -vel.x * 0.08D, -vel.y * 0.08D, -vel.z * 0.08D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_CRYO, 1, 0.2F, 0.04F);
             if (tickCount % 2 == 0) {
-                level().addParticle(ParticleTypes.END_ROD, getX(), getY(), getZ(), 0.0D, 0.0D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_CRYO, 1, 0.2F, 0.04F);
             }
         }
     }
@@ -116,7 +116,7 @@ public class CryoIcicleProjectile extends Projectile {
             StavesElementBridge.dealElementalDamage(living, owner, "CRYO", damage, 1.0F, false, 0.25F);
             if (level() instanceof ServerLevel sl) {
                 sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 16, 0.32D, 0.32D, 0.32D, 0.08D);
-                sl.sendParticles(ParticleTypes.ITEM_SNOWBALL, getX(), getY(), getZ(), 8, 0.25D, 0.25D, 0.25D, 0.1D);
+                {}
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.72F, 1.55F);
             }
         }
@@ -128,7 +128,7 @@ public class CryoIcicleProjectile extends Projectile {
         super.onHitBlock(result);
         if (!level().isClientSide() && level() instanceof ServerLevel sl) {
             sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY(), getZ(), 12, 0.28D, 0.28D, 0.28D, 0.07D);
-            sl.sendParticles(ParticleTypes.ITEM_SNOWBALL, getX(), getY(), getZ(), 6, 0.2D, 0.2D, 0.2D, 0.08D);
+            {}
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.55F, 1.65F);
         }
         discard();

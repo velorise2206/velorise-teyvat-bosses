@@ -306,14 +306,6 @@ public class PrimoGeovishapEntity extends Monster {
             default -> BossEvent.BossBarColor.RED;
         };
         bossEvent.setColor(col);
-        String elemLabel = switch (getInfusion()) {
-            case INFUSION_HYDRO -> "Hydro";
-            case INFUSION_ELECTRO -> "Electro";
-            case INFUSION_CRYO -> "Cryo";
-            default -> "Pyro";
-        };
-        bossEvent.setName(Component.translatable("entity.velorise_teyvat_bosses.primo_geovishap")
-                .append(Component.literal(" · " + elemLabel)));
     }
 
     public static String clipNameForAnim(int animId) {
@@ -546,7 +538,7 @@ public class PrimoGeovishapEntity extends Monster {
             bossEvent.setVisible(false);
             if (stateTick == 26 || stateTick == 48) {
                 sl.playSound(null, getX(), getY(), getZ(), sfx(TeyvatBossesSounds.primoDeath(), SoundEvents.GENERIC_EXPLODE), SoundSource.HOSTILE, 1.6F, 0.95F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.8D, getZ(), 32, 3.0D, 0.4D, 3.0D, 0.07D);
+                {}
             }
             if (stateTick >= 72) {
                 if (!spawnedBlossom) {
@@ -581,7 +573,7 @@ public class PrimoGeovishapEntity extends Monster {
             if (target != null) faceTargetSmooth(target, 4.5F);
             if (stateTick == 36) {
                 sl.playSound(null, getX(), getY() + 3.0D, getZ(), sfx(TeyvatBossesSounds.primoRoar(), SoundEvents.ENDER_DRAGON_GROWL), SoundSource.HOSTILE, 2.0F, 0.95F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 2.2D, getZ(), 42, 3.0D, 1.5D, 3.0D, 0.09D);
+                {}
             } else if (stateTick == 59) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.5F, 0.55F);
             }
@@ -596,7 +588,7 @@ public class PrimoGeovishapEntity extends Monster {
             setDeltaMovement(getDeltaMovement().x * 0.7D, getDeltaMovement().y, getDeltaMovement().z * 0.7D);
             if (stateTick == 17) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.4F, 0.52F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.6D, getZ(), 32, 3.0D, 0.4D, 3.0D, 0.08D);
+                {}
             }
             // Canonical 5.0-second (100-tick) stagger window after Primordial Shower reflection
             if (stateTick >= 100) {
@@ -767,7 +759,7 @@ public class PrimoGeovishapEntity extends Monster {
         switch (stone.infusion) {
             case INFUSION_PYRO -> {
                 sl.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.9F, 0.85F);
-                sl.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y + 0.4D, p.z, 2, 0.6D, 0.3D, 0.6D, 0.0D);
+                {}
                 sl.sendParticles(ParticleTypes.FLAME, p.x, p.y + 0.5D, p.z, 18, 1.3D, 0.6D, 1.3D, 0.08D);
                 dealPointRadialDamage(sl, p, 3.0D, 11.0F, 0.7D, 0.35D, true);
                 activeLavaPools.add(new LavaPoolHazard(p, 70)); // 3.5s lava pool DoT
@@ -1209,7 +1201,7 @@ public class PrimoGeovishapEntity extends Monster {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.STONE_BREAK, SoundSource.HOSTILE, 1.8F, 0.45F);
             dealRadialDamage(sl, 8.6D, 27.5F, 1.55D, 0.70D, false);
             spawnGroundRing(sl, 7.6D, 48, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState()));
-            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.6D, getZ(), 6, 2.6D, 0.4D, 2.6D, 0.0D);
+            {}
         }
         if (stateTick >= 72) finishAttack(50);
     }
@@ -1239,7 +1231,7 @@ public class PrimoGeovishapEntity extends Monster {
             dealPointRadialDamage(sl, impactPos, 5.6D, 23.0F, 1.45D, 0.68D, false);
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.COBBLESTONE.defaultBlockState()),
                     impactPos.x, getY() + 0.5D, impactPos.z, 38, 2.2D, 0.6D, 2.2D, 0.16D);
-            sl.sendParticles(ParticleTypes.EXPLOSION, impactPos.x, getY() + 0.6D, impactPos.z, 4, 1.6D, 0.3D, 1.6D, 0.0D);
+            {}
         }
         if (stateTick >= 37) finishAttack(36);
     }
@@ -1287,7 +1279,7 @@ public class PrimoGeovishapEntity extends Monster {
                         pt.x, impactPos.y + 0.5D, pt.z, 18, 1.3D, 0.5D, 1.3D, 0.14D);
                 sl.sendParticles(infusionParticle(), pt.x, impactPos.y + 0.6D, pt.z, 8, 1.0D, 0.4D, 1.0D, 0.08D);
             }
-            sl.sendParticles(ParticleTypes.EXPLOSION, impactPos.x, impactPos.y + 0.6D, impactPos.z, 5, 1.8D, 0.3D, 1.8D, 0.0D);
+            {}
         }
         if (stateTick >= 58) finishAttack(44);
     }
@@ -1493,7 +1485,7 @@ public class PrimoGeovishapEntity extends Monster {
             ParticleOptions secondary = switch (getInfusion()) {
                 case INFUSION_HYDRO -> ParticleTypes.BUBBLE_POP;
                 case INFUSION_CRYO -> ParticleTypes.CLOUD;
-                case INFUSION_ELECTRO -> ParticleTypes.END_ROD;
+                case INFUSION_ELECTRO -> ParticleTypes.PORTAL;
                 default -> ParticleTypes.LARGE_SMOKE;
             };
             double floorY = getY() + 0.35D;
@@ -1548,7 +1540,7 @@ public class PrimoGeovishapEntity extends Monster {
             sl.playSound(null, getX(), getY() + 1.5D, getZ(), sfx(TeyvatBossesSounds.primoShowerBlast(), SoundEvents.GENERIC_EXPLODE), SoundSource.HOSTILE, 2.2F, 1.0F);
             sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.ENDER_DRAGON_GROWL, SoundSource.HOSTILE, 2.2F, 0.50F);
             spawnGroundRing(sl, 16.0D, 76, infusionParticle());
-            spawnGroundRing(sl, 11.5D, 52, ParticleTypes.EXPLOSION);
+            /* bespoke Geo rupture VFX + 3D terrain debris handles explosion ring */
 
             AABB box = getBoundingBox().inflate(16.0D, 6.0D, 16.0D);
             LivingEntity counterSource = null;
@@ -1575,7 +1567,7 @@ public class PrimoGeovishapEntity extends Monster {
                 super.hurt(sl.damageSources().thorns(counterSource), reflectDmg);
                 sl.playSound(null, counterSource.getX(), counterSource.getY() + 1.2D, counterSource.getZ(), SoundEvents.SHIELD_BLOCK, SoundSource.PLAYERS, 2.2F, 0.85F);
                 sl.playSound(null, getX(), getY() + 2.2D, getZ(), sfx(TeyvatBossesSounds.primoShieldReflect(), SoundEvents.ANVIL_LAND), SoundSource.HOSTILE, 2.0F, 1.0F);
-                sl.sendParticles(ParticleTypes.FLASH, getX(), getY() + 2.4D, getZ(), 3, 0.7D, 0.7D, 0.7D, 0.0D);
+                {}
                 if (counterSource instanceof Player p) {
                     p.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.primo_geovishap.countered")
                             .withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD), true);
@@ -1686,7 +1678,7 @@ public class PrimoGeovishapEntity extends Monster {
     private static ParticleOptions infusionParticleFor(int infusion) {
         return switch (infusion) {
             case INFUSION_HYDRO -> ParticleTypes.SPLASH;
-            case INFUSION_ELECTRO -> ParticleTypes.ELECTRIC_SPARK;
+            case INFUSION_ELECTRO -> ParticleTypes.WITCH;
             case INFUSION_CRYO -> ParticleTypes.SNOWFLAKE;
             default -> ParticleTypes.FLAME;
         };

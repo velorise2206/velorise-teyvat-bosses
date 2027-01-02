@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.ChatFormatting;
@@ -117,7 +118,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
             JadeplumeSfxHelper.playSporePodDestroyed(sl, getX(), getY(), getZ());
             sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.35D, getZ(), 14, 0.45D, 0.35D, 0.45D, 0.08D);
             sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 0.30D, getZ(), 8, 0.35D, 0.25D, 0.35D, 0.04D);
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.35D, getZ(), 10, 0.45D, 0.35D, 0.45D, 0.06D);
+            {}
             if (source.getEntity() instanceof Player p) {
                 p.displayClientMessage(Component.literal("Spore Pod Destroyed").withStyle(ChatFormatting.GREEN), true);
             }
@@ -139,11 +140,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
             } else {
                 int pt = getPlantedTicks();
                 if (tickCount % 3 == 0) {
-                    level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR,
-                            getX() + (random.nextDouble() - 0.5D) * 0.65D,
-                            getY() + 0.25D,
-                            getZ() + (random.nextDouble() - 0.5D) * 0.65D,
-                            0.0D, 0.04D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 0.65D, getY() + 0.25D, getZ() + (random.nextDouble() - 0.5D) * 0.65D), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 }
                 if (pt >= 55 && tickCount % 2 == 0) {
                     level().addParticle(DENDRO_GOLD_DUST,
@@ -151,11 +148,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                             getY() + 0.35D,
                             getZ() + (random.nextDouble() - 0.5D) * 0.7D,
                             0.0D, 0.08D, 0.0D);
-                    level().addParticle(ParticleTypes.FLAME,
-                            getX() + (random.nextDouble() - 0.5D) * 0.4D,
-                            getY() + 0.30D,
-                            getZ() + (random.nextDouble() - 0.5D) * 0.4D,
-                            0.0D, 0.05D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 0.4D, getY() + 0.30D, getZ() + (random.nextDouble() - 0.5D) * 0.4D), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 }
             }
             return;
@@ -175,7 +168,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                 setPos(getX() + vel.x, getY() + vel.y, getZ() + vel.z);
                 if (level().isClientSide()) {
                     level().addParticle(DENDRO_GOLD_DUST, getX(), getY() + 0.2D, getZ(), 0.0D, -0.05D, 0.0D);
-                    level().addParticle(ParticleTypes.END_ROD, getX(), getY() + 0.1D, getZ(), 0.0D, -0.08D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 0.1D, getZ()), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 }
                 return;
             }
@@ -189,7 +182,7 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
                 if (level() instanceof ServerLevel sl) {
                     JadeplumeSfxHelper.playOrbitalSpearDive(sl, divePos.x, divePos.y, divePos.z);
                     sl.sendParticles(DENDRO_GOLD_DUST, divePos.x, divePos.y, divePos.z, 8, 0.35D, 0.35D, 0.35D, 0.08D);
-                    sl.sendParticles(ParticleTypes.END_ROD, divePos.x, divePos.y, divePos.z, 4, 0.25D, 0.25D, 0.25D, 0.05D);
+                    {}
                 }
             }
         } else if (isScorched()) {
@@ -212,9 +205,9 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
 
         if (level().isClientSide()) {
             if (isScorched()) {
-                level().addParticle(ParticleTypes.FLAME, getX(), getY() + 0.15D, getZ(), 0.0D, 0.01D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 0.15D, getZ()), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 if (lifeTicks % 3 == 0) {
-                    level().addParticle(ParticleTypes.SMOKE, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 0.18D, getZ()), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 }
                 if (vel.y < -0.10D && lifeTicks % 2 == 0) {
                     level().addParticle(DENDRO_GOLD_DUST,
@@ -226,14 +219,14 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
             } else if (isLeafDart() || isOrbital()) {
                 level().addParticle(DENDRO_GOLD_DUST, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
                 if (isOrbital()) {
-                    level().addParticle(ParticleTypes.END_ROD, getX(), getY() + 0.18D, getZ(), 0.0D, 0.02D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 0.18D, getZ()), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 } else if (lifeTicks % 3 == 0) {
-                    level().addParticle(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 0.18D, getZ()), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 }
             } else {
                 level().addParticle(DENDRO_TRAIL_DUST, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
                 if (lifeTicks % 2 == 0) {
-                    level().addParticle(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.18D, getZ(), 0.0D, 0.01D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 0.18D, getZ()), BossClientBridge.ELEM_DENDRO, 1, 0.25F, 0.05F);
                 }
             }
         }
@@ -315,8 +308,8 @@ public class JadeplumeSporeProjectileEntity extends Projectile {
         } else {
             sl.sendParticles(DENDRO_BURST_DUST, getX(), getY() + 0.25D, getZ(), plantedBlast ? 24 : 14, plantedBlast ? 1.15D : 0.55D, 0.40D, plantedBlast ? 1.15D : 0.55D, 0.08D);
             sl.sendParticles(DENDRO_GOLD_DUST, getX(), getY() + 0.28D, getZ(), plantedBlast ? 18 : 10, plantedBlast ? 1.0D : 0.45D, 0.35D, plantedBlast ? 1.0D : 0.45D, 0.09D);
-            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.30D, getZ(), isOrbital() ? 10 : 5, 0.35D, 0.35D, 0.35D, 0.12D);
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.2D, getZ(), 8, 0.55D, 0.35D, 0.55D, 0.07D);
+            {}
+            {}
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.3D, getZ(), 10, 0.55D, 0.35D, 0.55D, 0.05D);
         }
         discard();

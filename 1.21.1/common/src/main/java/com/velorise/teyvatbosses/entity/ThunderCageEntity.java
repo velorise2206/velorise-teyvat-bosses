@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -43,7 +44,7 @@ public class ThunderCageEntity extends Entity {
         lifeTicks++;
         if (level().isClientSide()) {
             if (lifeTicks % 3 == 0) {
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 0.0D, 0.05D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 1.2D, getZ()), BossClientBridge.ELEM_ELECTRO, 2, 0.35F, 0.08F);
             }
             return;
         }

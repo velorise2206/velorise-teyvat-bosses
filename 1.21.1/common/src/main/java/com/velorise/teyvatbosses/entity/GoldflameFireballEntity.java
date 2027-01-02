@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
@@ -75,9 +76,9 @@ public class GoldflameFireballEntity extends Projectile {
         setDeltaMovement(vel.add(0.0D, -0.012D, 0.0D));
 
         if (level().isClientSide()) {
-            level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), 0.0D, 0.01D, 0.0D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_PYRO, 2, 0.28F, 0.06F);
             if (lifeTicks % 2 == 0) {
-                level().addParticle(ParticleTypes.LAVA, getX(), getY(), getZ(), 0.0D, 0.0D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_PYRO, 2, 0.28F, 0.06F);
             }
         }
     }
@@ -120,7 +121,7 @@ public class GoldflameFireballEntity extends Projectile {
             }
         }
 
-        sl.sendParticles(ParticleTypes.EXPLOSION, pos.x, pos.y + 0.2D, pos.z, 2, 0.3D, 0.3D, 0.3D, 0.0D);
+        {}
         sl.sendParticles(ParticleTypes.FLAME, pos.x, pos.y + 0.2D, pos.z, 22, 0.65D, 0.55D, 0.65D, 0.12D);
         sl.playSound(null, pos.x, pos.y, pos.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.85F, 1.25F);
         discard();

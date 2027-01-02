@@ -1,6 +1,7 @@
 package com.velorise.teyvatbosses.entity;
 
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.entity.ai.BossReturnHomeHelper;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
@@ -287,11 +288,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         super.tick();
         if (level().isClientSide()) {
             if (tickCount % 3 == 0) {
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK,
-                        getX() + (random.nextDouble() - 0.5D) * 2.6D,
-                        getY() + 1.0D + random.nextDouble() * 2.6D,
-                        getZ() + (random.nextDouble() - 0.5D) * 2.6D,
-                        0.0D, 0.04D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 2.6D, getY() + 1.0D + random.nextDouble() * 2.6D, getZ() + (random.nextDouble() - 0.5D) * 2.6D), BossClientBridge.ELEM_ELECTRO, 2, 0.85F, 0.1F);
             }
             return;
         }
@@ -311,7 +308,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             setDeltaMovement(Vec3.ZERO);
             if (deathTicks == 20) {
                 ThunderSfxHelper.playDeathShatter(sl, getX(), getY(), getZ());
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 48, 2.0D, 1.5D, 2.0D, 0.25D);
+                {}
             }
             if (deathTicks >= 40) {
                 spawnRewardAndAnchor(sl);
@@ -339,8 +336,12 @@ public class ThunderManifestationEntity extends PathfinderMob {
                 bossEvent.setColor(BossEvent.BossBarColor.PURPLE);
             }
             bossEvent.setVisible(false);
-            if (getHealth() < getMaxHealth() && tickCount % 40 == 0) {
-                heal(8.0F);
+            if (position().distanceToSqr(arenaHome) <= 6.25D) {
+                if (getHealth() < getMaxHealth()) {
+                    setHealth(getMaxHealth());
+                }
+            } else {
+                BossReturnHomeHelper.tickGradualRegen(this, 0.08F);
             }
             hoverToward(arenaHome, 0.18D);
             entityData.set(DATA_STATE_TICKS, getStateTicks() + 1);
@@ -391,7 +392,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         hoverToward(arenaHome.add(0.0D, HOVER_HEIGHT, 0.0D), 0.16D);
         if (ticks == 10) {
             ThunderSfxHelper.playWakeUpStrike(sl, getX(), getY(), getZ());
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5D, getZ(), 52, 2.2D, 2.5D, 2.2D, 0.28D);
+            {}
         }
         if (ticks == 18) {
             bossEvent.setVisible(true);
@@ -492,10 +493,10 @@ public class ThunderManifestationEntity extends PathfinderMob {
     private void tickBlink(ServerLevel sl, LivingEntity target, int ticks) {
         setDeltaMovement(Vec3.ZERO);
         if (ticks == 4) {
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 28, 1.0D, 1.2D, 1.0D, 0.2D);
+            {}
             ThunderSfxHelper.playBlink(sl, getX(), getY(), getZ());
             setPos(blinkTarget.x, blinkTarget.y, blinkTarget.z);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 28, 1.0D, 1.2D, 1.0D, 0.2D);
+            {}
         }
         if (ticks >= 10) {
             faceTarget(target, 180.0F);
@@ -546,7 +547,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ticks == 22) {
             ThunderSfxHelper.playProbeActivateBurst(sl, getX(), getY(), getZ());
             dealCircleDamage(sl, position(), 8.5D, 12.0F, 1.35D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 46, 3.6D, 1.4D, 3.6D, 0.26D);
+            {}
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()),
                     getX(), arenaHome.y + 0.3D, getZ(), 28, 3.2D, 0.5D, 3.2D, 0.18D);
         }
@@ -569,7 +570,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ticks == 12) {
             ThunderSfxHelper.playGroundRepulse(sl, getX(), getY(), getZ());
             dealCircleDamage(sl, position(), 6.5D, 11.5F, 1.6D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 36, 2.8D, 0.9D, 2.8D, 0.24D);
+            {}
             sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.DEEPSLATE.defaultBlockState()),
                     getX(), arenaHome.y + 0.25D, getZ(), 22, 2.5D, 0.4D, 2.5D, 0.16D);
         }
@@ -586,7 +587,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ticks == 20) {
             ThunderSfxHelper.playLockOnRoar(sl, getX(), getY(), getZ());
             dealCircleDamage(sl, position(), 9.0D, 14.0F, 1.4D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.5D, getZ(), 40, 3.0D, 1.5D, 3.0D, 0.25D);
+            {}
         }
         if (ticks >= 36) {
             setAnimState(STATE_HOVER_IDLE);
@@ -607,7 +608,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ticks == 35 || ticks == 43) {
             ThunderSfxHelper.playSlicingStormHit(sl, getX(), getY() + 1.8D, getZ(), ticks == 35 ? 0 : 1);
             dealCircleDamage(sl, position(), 7.5D, 11.0F, 1.1D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 32, 3.2D, 0.6D, 3.2D, 0.22D);
+            {}
         }
         if (ticks >= 52) {
             setAnimState(STATE_HOVER_IDLE);
@@ -628,7 +629,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
         if (ticks == 22) {
             ThunderSfxHelper.playWingslash(sl, getX(), getY() + 1.8D, getZ(), getAnimState() == STATE_WINGSLASH_RIGHT);
             dealConeDamage(sl, 8.0D, 80.0D, 14.0F, 1.1D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.8D, getZ(), 24, 2.8D, 0.6D, 2.8D, 0.2D);
+            {}
         }
         if (ticks >= 45) {
             if (isEnraged() && getAnimState() == STATE_WINGSLASH_LEFT && !wingslashComboQueued) {
@@ -669,7 +670,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
                 plume.setDeltaMovement(new Vec3(vx, to.y, vz).normalize().scale(1.12D));
                 sl.addFreshEntity(plume);
             }
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, spawnPos.x, spawnPos.y, spawnPos.z, 8, 0.25D, 0.25D, 0.25D, 0.08D);
+            {}
         }
         if (ticks >= 36) {
             setAnimState(STATE_HOVER_IDLE);
@@ -753,7 +754,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             setDeltaMovement(vel);
             move(MoverType.SELF, vel);
             faceTarget(target, 24.0F);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 8, 0.5D, 0.5D, 0.5D, 0.12D);
+            {}
         } else if (dashPass1 || dashPass2) {
             setDeltaMovement(dashDir.scale(1.02D));
             move(MoverType.SELF, getDeltaMovement());
@@ -763,7 +764,7 @@ public class ThunderManifestationEntity extends PathfinderMob {
             }
             if (ticks % 3 == 0) {
                 dealCircleDamage(sl, position(), 3.8D, 15.0F, 1.5D);
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 14, 0.9D, 0.8D, 0.9D, 0.18D);
+                {}
             }
         }
         if (ticks >= 80) {
@@ -786,16 +787,14 @@ public class ThunderManifestationEntity extends PathfinderMob {
             ThunderSfxHelper.playTorrentialStrike(sl, torrentialTarget.x, torrentialTarget.y, torrentialTarget.z);
             dealCircleDamage(sl, torrentialTarget, 3.6D, 12.0F, 1.1D);
             for (int y = 0; y < 8; y++) {
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK,
-                        torrentialTarget.x, torrentialTarget.y + y * 1.2D, torrentialTarget.z,
-                        6, 0.5D, 0.3D, 0.5D, 0.12D);
+                {}
             }
             for (int k = 0; k < 2; k++) {
                 double a = random.nextDouble() * Math.PI * 2.0D;
                 double r = 5.0D + random.nextDouble() * 10.0D;
                 Vec3 stormPos = new Vec3(arenaHome.x + Math.cos(a) * r, arenaHome.y, arenaHome.z + Math.sin(a) * r);
                 dealCircleDamage(sl, stormPos, 2.8D, 8.5F, 0.9D);
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, stormPos.x, stormPos.y + 2.5D, stormPos.z, 18, 0.8D, 2.2D, 0.8D, 0.18D);
+                {}
             }
         }
         if (ticks >= 76) {

@@ -207,13 +207,77 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         sm.lastClip = currClip;
         sm.lastEpoch = currEpoch;
 
-        // Unified AAA hitstop & shake on Cryo Core shatter and heavy head slams
+        Vec3 ePos = entity.position();
         if (entity.getBossState() == CryoRegisvineEntity.STATE_STUNNED && entity.getAnimTick() <= 2 && sm.lastImpactEpoch != currEpoch) {
             sm.lastImpactEpoch = currEpoch;
-            BossCameraShake.triggerHitstop(entity.position().add(0.0D, 2.0D, 0.0D), 4, 0.50F, 42.0D);
-        } else if ((currClip.contains("slam") || currClip.contains("flail")) && currSec >= 0.72F && currSec <= 0.85F && sm.lastImpactEpoch != currEpoch) {
-            sm.lastImpactEpoch = currEpoch;
-            BossCameraShake.triggerAt(entity.position(), 0.34F, 34.0D);
+            BossCameraShake.triggerHitstop(ePos.add(0.0D, 2.0D, 0.0D), 4, 0.62F, 46.0D);
+            BossWorldVfxManager.spawnCryoShatter(ePos, 1.38F);
+            BossAtmosphereManager.pulse(ePos, 0x62E2FF, 0.32F, 52, 42.0D);
+        } else if (entity.getBossState() == CryoRegisvineEntity.STATE_COMBAT) {
+            int cAnim = entity.getAnimId();
+            int cTick = entity.getAnimTick();
+            if ((cAnim == CryoRegisvineEntity.ANIM_FLAIL_360 || cAnim == CryoRegisvineEntity.ANIM_SPIN_FROST_RING)
+                    && cTick >= 13 && cTick <= 16 && sm.lastImpactEpoch != currEpoch) {
+                sm.lastImpactEpoch = currEpoch;
+                BossCameraShake.triggerTremor(ePos, 0.54F, 14, 38.0D);
+                BossWorldVfxManager.spawnSlashVfx(ePos, 1.05D, stemWorldYaw, -150.0F, 0.0F, 0x4CD8FF, 0xE8FCFF, 9.0F);
+                BossWorldVfxManager.spawnCryoShatter(ePos, 1.18F);
+                BossAtmosphereManager.pulse(ePos, 0x5AD8FF, 0.34F, 64, 44.0D);
+            } else if (cAnim == CryoRegisvineEntity.ANIM_HALF_FLAIL_COMBO) {
+                if (cTick >= 14 && cTick <= 16 && sm.lastImpactEpoch != currEpoch) {
+                    sm.lastImpactEpoch = currEpoch;
+                    BossCameraShake.triggerTremor(ePos, 0.44F, 10, 36.0D);
+                    BossWorldVfxManager.spawnSlashVfx(ePos, 1.0D, stemWorldYaw, -125.0F, 8.0F, 0x4CD8FF, 0xE8FCFF, 8.6F);
+                } else if (cTick >= 30 && cTick <= 32 && sm.lastImpactEpoch != currEpoch + 1000) {
+                    sm.lastImpactEpoch = currEpoch + 1000;
+                    BossCameraShake.triggerTremor(ePos, 0.48F, 12, 36.0D);
+                    BossWorldVfxManager.spawnSlashVfx(ePos, 1.0D, stemWorldYaw, 125.0F, -8.0F, 0x4CD8FF, 0xE8FCFF, 8.8F);
+                    BossWorldVfxManager.spawnCryoShatter(ePos, 1.05F);
+                } else if (cTick >= 58 && cTick <= 60 && sm.lastImpactEpoch != currEpoch + 2000) {
+                    sm.lastImpactEpoch = currEpoch + 2000;
+                    float rad = stemWorldYaw * Mth.DEG_TO_RAD;
+                    Vec3 slamPos = ePos.add(-Mth.sin(rad) * 4.9D, 0.0D, Mth.cos(rad) * 4.9D);
+                    BossCameraShake.triggerHitstop(slamPos, 3, 0.60F, 42.0D);
+                    BossWorldVfxManager.spawnCryoShatter(slamPos, 1.32F);
+                }
+            } else if (cAnim == CryoRegisvineEntity.ANIM_FACEPLANT_SINGLE
+                    && cTick >= 20 && cTick <= 22 && sm.lastImpactEpoch != currEpoch) {
+                sm.lastImpactEpoch = currEpoch;
+                float rad = stemWorldYaw * Mth.DEG_TO_RAD;
+                Vec3 slamPos = ePos.add(-Mth.sin(rad) * 4.8D, 0.0D, Mth.cos(rad) * 4.8D);
+                BossCameraShake.triggerHitstop(slamPos, 3, 0.58F, 40.0D);
+                BossWorldVfxManager.spawnCryoShatter(slamPos, 1.30F);
+            } else if (cAnim == CryoRegisvineEntity.ANIM_FACEPLANT_TRIPLE) {
+                if (cTick >= 16 && cTick <= 18 && sm.lastImpactEpoch != currEpoch) {
+                    sm.lastImpactEpoch = currEpoch;
+                    float rad = stemWorldYaw * Mth.DEG_TO_RAD;
+                    Vec3 slamPos = ePos.add(-Mth.sin(rad) * 4.6D, 0.0D, Mth.cos(rad) * 4.6D);
+                    BossCameraShake.triggerHitstop(slamPos, 2, 0.48F, 38.0D);
+                    BossWorldVfxManager.spawnCryoShatter(slamPos, 1.12F);
+                } else if (cTick >= 36 && cTick <= 38 && sm.lastImpactEpoch != currEpoch + 1000) {
+                    sm.lastImpactEpoch = currEpoch + 1000;
+                    float rad = stemWorldYaw * Mth.DEG_TO_RAD;
+                    Vec3 slamPos = ePos.add(-Mth.sin(rad) * 4.9D, 0.0D, Mth.cos(rad) * 4.9D);
+                    BossCameraShake.triggerHitstop(slamPos, 2, 0.52F, 38.0D);
+                    BossWorldVfxManager.spawnCryoShatter(slamPos, 1.20F);
+                } else if (cTick >= 56 && cTick <= 58 && sm.lastImpactEpoch != currEpoch + 2000) {
+                    sm.lastImpactEpoch = currEpoch + 2000;
+                    float rad = stemWorldYaw * Mth.DEG_TO_RAD;
+                    Vec3 slamPos = ePos.add(-Mth.sin(rad) * 5.3D, 0.0D, Mth.cos(rad) * 5.3D);
+                    BossCameraShake.triggerHitstop(slamPos, 3, 0.62F, 42.0D);
+                    BossWorldVfxManager.spawnCryoShatter(slamPos, 1.38F);
+                }
+            } else if ((currClip.contains("beam") || currClip.contains("blizzard") || currClip.contains("ice_rain") || currClip.contains("roar"))
+                    && cTick >= 16 && cTick <= 20 && sm.lastImpactEpoch != currEpoch) {
+                sm.lastImpactEpoch = currEpoch;
+                BossWorldVfxManager.spawnRoarWave(ePos, 0x4CD8FF, 0xECFCFF, 1.25F);
+                BossAtmosphereManager.pulse(ePos, 0x5AD8FF, 0.38F, 80, 48.0D);
+                BossCameraShake.triggerTremor(ePos, 0.52F, 14, 40.0D);
+            }
+            if (entity.tickCount % 6 == 0) {
+                BossWorldVfxManager.spawnElementMotes(ePos.add(0.0D, 2.2D, 0.0D),
+                        com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_CRYO, 2, 1.8F, 0.04F);
+            }
         }
 
         poseStack.pushPose();
@@ -245,7 +309,8 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         float liveSec = liveTick / 20.0F;
         float dtSec = Mth.clamp(liveSec - sm.lastLiveSec, 0.0F, 0.1F);
         sm.lastLiveSec = liveSec;
-        boolean energized = currClip.contains("slam") || currClip.contains("flail") || currClip.contains("beam") || currClip.contains("rotary");
+        boolean energized = currClip.contains("slam") || currClip.contains("faceplant") || currClip.contains("spin")
+                || currClip.contains("flail") || currClip.contains("beam") || currClip.contains("rotary");
         float chainWeight = (entity.getBossState() == CryoRegisvineEntity.STATE_DEATH) ? 0.0F : (energized ? 0.70F : 0.90F);
         DynamicBoneChain.apply(model::getBone, PETAL_UR_CFG, sm.petalUR, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
         DynamicBoneChain.apply(model::getBone, PETAL_UL_CFG, sm.petalUL, dtSec, liveSec, stemWorldYaw, 0.0F, 0.0F, 0.0F, chainWeight, energized);
@@ -448,16 +513,29 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         float halfH = 0.058F;
         float padX = 0.035F;
         float padY = 0.025F;
-        barQuad(vc, mat, -halfW - padX, -halfH - padY, halfW + padX, halfH + padY, 0.000F, 0.0F, 0.45F, 14, 24, 36, 215);
-        barQuad(vc, mat, -halfW, -halfH, halfW, halfH, 0.003F, 0.0F, 0.45F, 26, 42, 58, 200);
-        float trailX = -halfW + (2.0F * halfW) * sm.smoothShieldTrail;
-        if (sm.smoothShieldTrail > shield + 0.005F) {
-            barQuad(vc, mat, -halfW, -halfH, trailX, halfH, 0.006F, 0.0F, 0.45F, 220, 248, 255, 185);
-        }
-        float fillX = -halfW + (2.0F * halfW) * shield;
-        barQuad(vc, mat, -halfW, -halfH, fillX, halfH, 0.009F, 0.50F, 1.00F, 122, 238, 255, 248);
+        float visShield = shield > 0.001F ? Math.max(shield, 0.025F) : 0.0F;
+        float visTrail = Math.max(visShield, sm.smoothShieldTrail);
+        float fillX = -halfW + (2.0F * halfW) * visShield;
+        float trailX = -halfW + (2.0F * halfW) * visTrail;
         float tipL = Math.max(-halfW, fillX - 0.045F);
-        barQuad(vc, mat, tipL, -halfH, fillX, halfH, 0.012F, 0.50F, 1.00F, 232, 253, 255, 248);
+        // 1. 4 non-overlapping outer border frame strips (prevents translucent centroid-sorting occlusion)
+        barQuad(vc, mat, -halfW - padX, halfH, halfW + padX, halfH + padY, 0.000F, 0.0F, 0.45F, 14, 24, 36, 215);
+        barQuad(vc, mat, -halfW - padX, -halfH - padY, halfW + padX, -halfH, 0.000F, 0.0F, 0.45F, 14, 24, 36, 215);
+        barQuad(vc, mat, -halfW - padX, -halfH, -halfW, halfH, 0.000F, 0.0F, 0.45F, 14, 24, 36, 215);
+        barQuad(vc, mat, halfW, -halfH, halfW + padX, halfH, 0.000F, 0.0F, 0.45F, 14, 24, 36, 215);
+        // 2. Non-overlapping interior segments: [fill | bright tip | drain trail | empty track]
+        if (tipL > -halfW + 0.001F) {
+            barQuad(vc, mat, -halfW, -halfH, tipL, halfH, 0.002F, 0.50F, 1.00F, 122, 238, 255, 248);
+        }
+        if (fillX > tipL + 0.001F) {
+            barQuad(vc, mat, tipL, -halfH, fillX, halfH, 0.002F, 0.50F, 1.00F, 232, 253, 255, 248);
+        }
+        if (trailX > fillX + 0.004F) {
+            barQuad(vc, mat, fillX, -halfH, trailX, halfH, 0.002F, 0.0F, 0.45F, 220, 248, 255, 185);
+        }
+        if (halfW > trailX + 0.004F) {
+            barQuad(vc, mat, trailX, -halfH, halfW, halfH, 0.002F, 0.0F, 0.45F, 26, 42, 58, 200);
+        }
         poseStack.popPose();
     }
 
@@ -468,10 +546,6 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         tv(vc, mat, x1, y0, z, 1.0F, v1, r, g, b, a);
         tv(vc, mat, x1, y1, z, 1.0F, v0, r, g, b, a);
         tv(vc, mat, x0, y1, z, 0.0F, v0, r, g, b, a);
-        tv(vc, mat, x0, y1, z, 0.0F, v0, r, g, b, a);
-        tv(vc, mat, x1, y1, z, 1.0F, v0, r, g, b, a);
-        tv(vc, mat, x1, y0, z, 1.0F, v1, r, g, b, a);
-        tv(vc, mat, x0, y0, z, 0.0F, v1, r, g, b, a);
     }
 
     /**
@@ -572,31 +646,33 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         }
 
         // 2. Matrix-Verified 3D Sweeping Frost-Slash Crescent:
-        // flail_360 & spin_frost_ring: stem_1.yRot sweeps +58 -> -378 (DECREASING yaw!)
-        boolean is360 = (anim == CryoRegisvineEntity.ANIM_FLAIL_360 || anim == CryoRegisvineEntity.ANIM_SPIN_FROST_RING);
-        if (is360 && t >= 18.0F && t <= 44.0F) {
-            float prog = Mth.clamp((t - 18.0F) / 26.0F, 0.0F, 1.0F);
-            float fade = prog < 0.15F ? prog / 0.15F : (prog > 0.78F ? (1.0F - prog) / 0.22F : 1.0F);
-            float leadDeg = yaw + 48.0F - prog * 410.0F; // EXACTLY follows stem_1.yRot!
-            // Trail trails BEHIND decreasing leadDeg -> trailSign = +1.0F
-            drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()),
-                    leadDeg, 140.0F, 1.0F, 5.0F, 8.6F, 1.05F, fade);
+        // flail_360 & spin_frost_ring: stem_1.yRot sweeps 3 full revolutions (DECREASING yaw!)
+        if (anim == CryoRegisvineEntity.ANIM_FLAIL_360 && t >= 13.0F && t <= 41.0F) {
+            float prog = Mth.clamp((t - 13.0F) / 28.0F, 0.0F, 1.0F);
+            float fade = prog < 0.12F ? prog / 0.12F : (prog > 0.82F ? (1.0F - prog) / 0.18F : 1.0F);
+            float leadDeg = yaw + 68.0F - prog * 1080.0F;
+            drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(TeyvatBossesConstants.id("textures/vfx/vfx_slash_arc.png"))),
+                    leadDeg, 150.0F, 1.0F, 5.2F, 9.2F, 0.85F, fade);
+        } else if (anim == CryoRegisvineEntity.ANIM_SPIN_FROST_RING && t >= 12.0F && t <= 39.0F) {
+            float prog = Mth.clamp((t - 12.0F) / 27.0F, 0.0F, 1.0F);
+            float fade = prog < 0.12F ? prog / 0.12F : (prog > 0.82F ? (1.0F - prog) / 0.18F : 1.0F);
+            float leadDeg = yaw + 56.0F - prog * 1080.0F;
+            drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(TeyvatBossesConstants.id("textures/vfx/vfx_slash_arc.png"))),
+                    leadDeg, 155.0F, 1.0F, 5.4F, 9.8F, 1.05F, fade);
         } else if (anim == CryoRegisvineEntity.ANIM_HALF_FLAIL_COMBO) {
-            // Strike 1 (t=13..22): stem_1.yRot sweeps +98 -> -106 (DECREASING yaw!)
             if (t >= 13.0F && t <= 22.0F) {
                 float prog = Mth.clamp((t - 13.0F) / 9.0F, 0.0F, 1.0F);
                 float fade = 1.0F - Math.abs(prog - 0.5F) * 1.6F;
                 float leadDeg = yaw + 95.0F - prog * 195.0F;
-                drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()),
-                        leadDeg, 105.0F, 1.0F, 4.8F, 8.4F, 1.15F, Mth.clamp(fade, 0.0F, 1.0F));
+                drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(TeyvatBossesConstants.id("textures/vfx/vfx_slash_arc.png"))),
+                        leadDeg, 105.0F, 1.0F, 5.0F, 8.8F, 0.90F, Mth.clamp(fade, 0.0F, 1.0F));
             }
-            // Strike 2 (t=29..38): stem_1.yRot sweeps -98 -> +102 (INCREASING yaw!)
             if (t >= 29.0F && t <= 38.0F) {
                 float prog = Mth.clamp((t - 29.0F) / 9.0F, 0.0F, 1.0F);
                 float fade = 1.0F - Math.abs(prog - 0.5F) * 1.6F;
                 float leadDeg = yaw - 95.0F + prog * 195.0F;
-                drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor()),
-                        leadDeg, 105.0F, -1.0F, 4.8F, 8.4F, 1.15F, Mth.clamp(fade, 0.0F, 1.0F));
+                drawSweepingCrescent(poseStack, bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(TeyvatBossesConstants.id("textures/vfx/vfx_slash_arc.png"))),
+                        leadDeg, 105.0F, -1.0F, 5.0F, 8.8F, 0.90F, Mth.clamp(fade, 0.0F, 1.0F));
             }
         }
     }
@@ -609,6 +685,8 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
         poseStack.translate(0.0D, yH, 0.0D);
         Matrix4f m = poseStack.last().pose();
         int segs = 22;
+        int ov = OverlayTexture.NO_OVERLAY;
+        int lt = LightTexture.FULL_BRIGHT;
         for (int i = 0; i < segs; i++) {
             float f0 = (float) i / segs;
             float f1 = (float) (i + 1) / segs;
@@ -616,19 +694,20 @@ public class CryoRegisvineRenderer extends EntityRenderer<CryoRegisvineEntity> {
             float a1 = (leadDeg + trailSign * f1 * arcDeg) * Mth.DEG_TO_RAD;
             float dx0 = -Mth.sin(a0), dz0 = Mth.cos(a0);
             float dx1 = -Mth.sin(a1), dz1 = Mth.cos(a1);
-            int al0 = (int) (215 * alphaMul * (1.0F - f0));
-            int al1 = (int) (215 * alphaMul * (1.0F - f1));
-            float w0 = rIn + (rOut - rIn) * (1.0F - f0 * 0.45F);
-            float w1 = rIn + (rOut - rIn) * (1.0F - f1 * 0.45F);
-
-            vc.vertex(m, dx0 * rIn, 0.0F, dz0 * rIn).color(80, 200, 255, al0 / 3).endVertex();
-            vc.vertex(m, dx0 * w0, 0.08F, dz0 * w0).color(235, 252, 255, al0).endVertex();
-            vc.vertex(m, dx1 * w1, 0.08F, dz1 * w1).color(235, 252, 255, al1).endVertex();
-            vc.vertex(m, dx1 * rIn, 0.0F, dz1 * rIn).color(80, 200, 255, al1 / 3).endVertex();
-            vc.vertex(m, dx1 * rIn, 0.0F, dz1 * rIn).color(80, 200, 255, al1 / 3).endVertex();
-            vc.vertex(m, dx1 * w1, 0.08F, dz1 * w1).color(235, 252, 255, al1).endVertex();
-            vc.vertex(m, dx0 * w0, 0.08F, dz0 * w0).color(235, 252, 255, al0).endVertex();
-            vc.vertex(m, dx0 * rIn, 0.0F, dz0 * rIn).color(80, 200, 255, al0 / 3).endVertex();
+            int al0 = (int) (225 * alphaMul * (1.0F - f0));
+            int al1 = (int) (225 * alphaMul * (1.0F - f1));
+            float w0 = rIn + (rOut - rIn) * (1.0F - f0 * 0.42F);
+            float w1 = rIn + (rOut - rIn) * (1.0F - f1 * 0.42F);
+            float u0 = f0 * 0.5F;
+            float u1 = f1 * 0.5F;
+            vc.vertex(m, dx0 * rIn, 0.0F, dz0 * rIn).color(88, 214, 255, al0).uv(u0, 0.5F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
+            vc.vertex(m, dx0 * w0, 0.08F, dz0 * w0).color(235, 252, 255, al0).uv(u0, 0.0F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
+            vc.vertex(m, dx1 * w1, 0.08F, dz1 * w1).color(235, 252, 255, al1).uv(u1, 0.0F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
+            vc.vertex(m, dx1 * rIn, 0.0F, dz1 * rIn).color(88, 214, 255, al1).uv(u1, 0.5F).overlayCoords(ov).uv2(lt).normal(0.0F, 1.0F, 0.0F).endVertex();
+            vc.vertex(m, dx1 * rIn, 0.0F, dz1 * rIn).color(88, 214, 255, al1).uv(u1, 0.5F).overlayCoords(ov).uv2(lt).normal(0.0F, -1.0F, 0.0F).endVertex();
+            vc.vertex(m, dx1 * w1, 0.08F, dz1 * w1).color(235, 252, 255, al1).uv(u1, 0.0F).overlayCoords(ov).uv2(lt).normal(0.0F, -1.0F, 0.0F).endVertex();
+            vc.vertex(m, dx0 * w0, 0.08F, dz0 * w0).color(235, 252, 255, al0).uv(u0, 0.0F).overlayCoords(ov).uv2(lt).normal(0.0F, -1.0F, 0.0F).endVertex();
+            vc.vertex(m, dx0 * rIn, 0.0F, dz0 * rIn).color(88, 214, 255, al0).uv(u0, 0.5F).overlayCoords(ov).uv2(lt).normal(0.0F, -1.0F, 0.0F).endVertex();
         }
         poseStack.popPose();
     }

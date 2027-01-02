@@ -3,29 +3,12 @@ package com.velorise.teyvatbosses.registry;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.level.Level;
 
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 /**
- * Loader-agnostic holder for custom synthesized boss, vehicle, and combat sound effects.
+ * Loader-agnostic holder for custom synthesized Ruin Mech & Ruin Guard sound effects.
  */
 public final class TeyvatBossesSounds {
-    public static final String[] BOSS_SFX_KEYS = {
-            "sfx.goldflame_roar", "sfx.goldflame_heavy_wingbeat", "sfx.goldflame_vortex_charge",
-            "sfx.goldflame_flame_dive_impact", "sfx.goldflame_feather_stake", "sfx.goldflame_shield_shatter",
-            "sfx.hydro_water_surge", "sfx.hydro_spear_cast", "sfx.hydro_sword_water_slash",
-            "sfx.hydro_sky_lance_impact", "sfx.hydro_absorb_swell",
-            "sfx.thunder_electro_roar", "sfx.thunder_lock_on_chime", "sfx.thunder_lightning_wing_slash",
-            "sfx.thunder_wall_crackle", "sfx.thunder_cage_pulse", "sfx.thunder_dive_thunderclap",
-            "sfx.jadeplume_avian_roar", "sfx.jadeplume_heavy_stomp", "sfx.jadeplume_spore_burst",
-            "sfx.jadeplume_rapid_peck_snap", "sfx.jadeplume_charge_rush", "sfx.jadeplume_collapse",
-            "sfx.cryo_ice_crack", "sfx.cryo_root_whip", "sfx.cryo_frost_beam_hum",
-            "sfx.cryo_ice_spike_shatter", "sfx.cryo_core_break",
-            "sfx.anemo_cube_shift_chime", "sfx.anemo_gale_clap", "sfx.anemo_tornado_roar",
-            "sfx.anemo_vacuum_pull", "sfx.anemo_crystal_shatter"
-    };
-    private static final Map<String, Supplier<SoundEvent>> DYNAMIC_SFX = new ConcurrentHashMap<>();
     private static Supplier<SoundEvent> mechEngineHum;
     private static Supplier<SoundEvent> mechLockonBeep;
     private static Supplier<SoundEvent> mechVisorSeal;
@@ -151,60 +134,8 @@ public final class TeyvatBossesSounds {
     public static SoundEvent hydroHammerWhirlSlash() { return hydroHammerWhirlSlash != null ? hydroHammerWhirlSlash.get() : null; }
     public static SoundEvent hydroHammerSlam() { return hydroHammerSlam != null ? hydroHammerSlam.get() : null; }
 
-    public static void registerDynamic(String key, Supplier<SoundEvent> supplier) {
-        DYNAMIC_SFX.put(key, supplier);
-    }
-
-    public static SoundEvent getDynamic(String key) {
-        Supplier<SoundEvent> s = DYNAMIC_SFX.get(key);
-        return s != null ? s.get() : null;
-    }
-
-    public static SoundEvent getOr(String key, SoundEvent fallback) {
-        SoundEvent ev = getDynamic(key);
-        return ev != null ? ev : fallback;
-    }
-
     public static float varyPitch(Level level, float basePitch) {
-        return basePitch * (0.93F + level.getRandom().nextFloat() * 0.14F);
+        if (level == null) return basePitch;
+        return basePitch * (0.94F + level.random.nextFloat() * 0.12F);
     }
-
-    public static SoundEvent goldflameRoar() { return getDynamic("sfx.goldflame_roar"); }
-    public static SoundEvent goldflameHeavyWingbeat() { return getDynamic("sfx.goldflame_heavy_wingbeat"); }
-    public static SoundEvent goldflameVortexCharge() { return getDynamic("sfx.goldflame_vortex_charge"); }
-    public static SoundEvent goldflameFlameDiveImpact() { return getDynamic("sfx.goldflame_flame_dive_impact"); }
-    public static SoundEvent goldflameFeatherStake() { return getDynamic("sfx.goldflame_feather_stake"); }
-    public static SoundEvent goldflameShieldShatter() { return getDynamic("sfx.goldflame_shield_shatter"); }
-
-    public static SoundEvent hydroWaterSurge() { return getDynamic("sfx.hydro_water_surge"); }
-    public static SoundEvent hydroSpearCast() { return getDynamic("sfx.hydro_spear_cast"); }
-    public static SoundEvent hydroSwordWaterSlash() { return getDynamic("sfx.hydro_sword_water_slash"); }
-    public static SoundEvent hydroSkyLanceImpact() { return getDynamic("sfx.hydro_sky_lance_impact"); }
-    public static SoundEvent hydroAbsorbSwell() { return getDynamic("sfx.hydro_absorb_swell"); }
-
-    public static SoundEvent thunderElectroRoar() { return getDynamic("sfx.thunder_electro_roar"); }
-    public static SoundEvent thunderLockOnChime() { return getDynamic("sfx.thunder_lock_on_chime"); }
-    public static SoundEvent thunderLightningWingSlash() { return getDynamic("sfx.thunder_lightning_wing_slash"); }
-    public static SoundEvent thunderWallCrackle() { return getDynamic("sfx.thunder_wall_crackle"); }
-    public static SoundEvent thunderCagePulse() { return getDynamic("sfx.thunder_cage_pulse"); }
-    public static SoundEvent thunderDiveThunderclap() { return getDynamic("sfx.thunder_dive_thunderclap"); }
-
-    public static SoundEvent jadeplumeAvianRoar() { return getDynamic("sfx.jadeplume_avian_roar"); }
-    public static SoundEvent jadeplumeHeavyStomp() { return getDynamic("sfx.jadeplume_heavy_stomp"); }
-    public static SoundEvent jadeplumeSporeBurst() { return getDynamic("sfx.jadeplume_spore_burst"); }
-    public static SoundEvent jadeplumeRapidPeckSnap() { return getDynamic("sfx.jadeplume_rapid_peck_snap"); }
-    public static SoundEvent jadeplumeChargeRush() { return getDynamic("sfx.jadeplume_charge_rush"); }
-    public static SoundEvent jadeplumeCollapse() { return getDynamic("sfx.jadeplume_collapse"); }
-
-    public static SoundEvent cryoIceCrack() { return getDynamic("sfx.cryo_ice_crack"); }
-    public static SoundEvent cryoRootWhip() { return getDynamic("sfx.cryo_root_whip"); }
-    public static SoundEvent cryoFrostBeamHum() { return getDynamic("sfx.cryo_frost_beam_hum"); }
-    public static SoundEvent cryoIceSpikeShatter() { return getDynamic("sfx.cryo_ice_spike_shatter"); }
-    public static SoundEvent cryoCoreBreak() { return getDynamic("sfx.cryo_core_break"); }
-
-    public static SoundEvent anemoCubeShiftChime() { return getDynamic("sfx.anemo_cube_shift_chime"); }
-    public static SoundEvent anemoGaleClap() { return getDynamic("sfx.anemo_gale_clap"); }
-    public static SoundEvent anemoTornadoRoar() { return getDynamic("sfx.anemo_tornado_roar"); }
-    public static SoundEvent anemoVacuumPull() { return getDynamic("sfx.anemo_vacuum_pull"); }
-    public static SoundEvent anemoCrystalShatter() { return getDynamic("sfx.anemo_crystal_shatter"); }
 }

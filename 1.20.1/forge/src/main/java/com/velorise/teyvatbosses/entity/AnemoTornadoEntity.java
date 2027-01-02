@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
@@ -78,11 +79,7 @@ public class AnemoTornadoEntity extends Entity {
                     double h = random.nextDouble() * 5.8D;
                     double rad = 0.7D + h * 0.28D;
                     double a = tickCount * 0.45D + h * 1.1D + i * 2.1D;
-                    level().addParticle(ParticleTypes.CLOUD,
-                            getX() + Math.cos(a) * rad,
-                            getY() + h,
-                            getZ() + Math.sin(a) * rad,
-                            -Math.sin(a) * 0.14D, 0.14D, Math.cos(a) * 0.14D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + Math.cos(a) * rad, getY() + h, getZ() + Math.sin(a) * rad), BossClientBridge.ELEM_ANEMO, 2, 0.9F, 0.12F);
                 }
             }
             return;

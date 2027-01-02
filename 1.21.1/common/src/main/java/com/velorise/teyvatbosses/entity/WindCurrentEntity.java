@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -77,7 +78,7 @@ public class WindCurrentEntity extends Entity {
                     double px = getX() + Math.cos(ang) * rad;
                     double pz = getZ() + Math.sin(ang) * rad;
                     double py = getY() + random.nextDouble() * (h * 0.45D);
-                    level().addParticle(ParticleTypes.CLOUD, px, py, pz, -Math.sin(ang) * 0.08D, 0.42D, Math.cos(ang) * 0.08D);
+                    BossClientBridge.spawnElementMotes(new Vec3(px, py, pz), BossClientBridge.ELEM_ANEMO, 1, 0.8F, 0.06F);
                 }
             }
         }

@@ -538,7 +538,7 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 e.push(look.x * (0.55D + comboStep * 0.18D), 0.28D + comboStep * 0.08D, look.z * (0.55D + comboStep * 0.18D));
             }
             sl.sendParticles(ParticleTypes.FLAME, center.x, center.y, center.z, 18 + comboStep * 8, 1.4D, 0.6D, 1.4D, 0.12D);
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y, center.z, 2, 0.5D, 0.3D, 0.5D, 0.0D);
+            {}
         }
     }
 
@@ -818,8 +818,8 @@ public class GoldflameQucusaurMountEntity extends PathfinderMob {
                 e.push(push.x, 0.52D, push.z);
             }
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.NEUTRAL, 1.45F, 0.85F);
-            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.6D, getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
-            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.5D, getZ(), 6, 1.6D, 0.4D, 1.6D, 0.0D);
+            {}
+            {}
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.4D, getZ(), 65, 3.0D, 0.5D, 3.0D, 0.20D);
             sl.sendParticles(ParticleTypes.LAVA, getX(), getY() + 0.5D, getZ(), 20, 2.2D, 0.4D, 2.2D, 0.12D);
         }

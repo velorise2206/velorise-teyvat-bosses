@@ -460,15 +460,20 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         if (act == st.lastShakeAction && t == st.lastShakeTick) return;
 
         Vec3 pos = entity.position();
+        int pRgb = entity.isOverdriveActive() ? 0xB8FF38 : 0x58E848;
         if (act == JadeplumeMountEntity.ACTION_PECK && t == JadeplumeMountEntity.PECK_HIT_TICK) {
-            BossCameraShake.triggerAt(pos, 0.22F, 14.0D);
+            BossCameraShake.triggerAt(pos, 0.24F, 16.0D);
+            BossWorldVfxManager.spawnSlashVfx(pos, 1.35D, entity.yBodyRot, 95.0F, 12.0F, pRgb, 0xECFFA8, 4.4F);
         } else if (act == JadeplumeMountEntity.ACTION_TAIL_WHIP && t == JadeplumeMountEntity.TAIL_WHIP_HIT_TICK) {
-            BossCameraShake.triggerAt(pos, 0.28F, 16.0D);
+            BossCameraShake.triggerAt(pos, 0.30F, 18.0D);
+            BossWorldVfxManager.spawnSlashVfx(pos, 1.25D, entity.yBodyRot, -165.0F, 0.0F, pRgb, 0xECFFA8, 5.2F);
+            BossWorldVfxManager.spawnElementMotes(pos.add(0.0D, 1.0D, 0.0D), com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_DENDRO, 10, 1.2F, 0.20F);
         } else if (act == JadeplumeMountEntity.ACTION_SPORE_NOVA
                 && (t == JadeplumeMountEntity.NOVA_WAVE_1_TICK
                 || t == JadeplumeMountEntity.NOVA_WAVE_2_TICK
                 || t == JadeplumeMountEntity.NOVA_WAVE_3_TICK)) {
-            BossCameraShake.triggerAt(pos, t == JadeplumeMountEntity.NOVA_WAVE_3_TICK ? 0.45F : 0.30F, 22.0D);
+            BossCameraShake.triggerAt(pos, t == JadeplumeMountEntity.NOVA_WAVE_3_TICK ? 0.48F : 0.32F, 24.0D);
+            BossWorldVfxManager.spawnDendroEruption(pos, pRgb, t == JadeplumeMountEntity.NOVA_WAVE_3_TICK ? 1.08F : 0.78F);
         } else {
             return;
         }
@@ -511,10 +516,10 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                         4.25F, 0.68F, 120.0F, 18.0F, 0.0F,
                         1, 1, p * 0.65F, rCore, gCore, bCore, (int) (240 * fade)
                 );
-                VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-                drawImpactCone(poseStack, vc, bodyYaw, 0.14F, Mth.lerp(p, 1.2F, 4.3F), 62.0F,
-                        rMain, gMain, bMain, (int) (135 * fade),
-                        rCore, gCore, bCore, (int) (175 * fade));
+                VertexConsumer arcVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SLASH_ARC_TEX));
+                drawImpactCone(poseStack, arcVc, bodyYaw, 0.14F, Mth.lerp(p, 1.2F, 4.3F), 62.0F,
+                        rMain, gMain, bMain, (int) (185 * fade),
+                        rCore, gCore, bCore, (int) (225 * fade));
             }
         } else if (act == JadeplumeMountEntity.ACTION_TAIL_WHIP) {
             float hitStart = JadeplumeMountEntity.TAIL_WHIP_HIT_TICK - 2.0F;
@@ -535,34 +540,35 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                         rad * 0.78F, rad, 1.15F * fade,
                         5.0F, p * 0.5F, rMain, gMain, bMain, (int) (185 * fade), 0
                 );
-                VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-                drawShockwaveRing(poseStack, vc, 0.16F, rad * 0.94F, 0.48F,
-                        rMain, gMain, bMain, (int) (140 * fade),
-                        rCore, gCore, bCore, (int) (180 * fade));
+                VertexConsumer swVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+                drawShockwaveRing(poseStack, swVc, 0.16F, rad * 0.94F, 0.48F,
+                        rMain, gMain, bMain, (int) (195 * fade),
+                        rCore, gCore, bCore, (int) (225 * fade));
             }
         } else if (act == JadeplumeMountEntity.ACTION_CHARGE) {
-            VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             if (actTicks >= JadeplumeMountEntity.CHARGE_WINDUP_TICKS) {
                 float pulse = 0.75F + 0.25F * Mth.sin(actTicks * 1.4F);
-                drawChargeChevron(poseStack, vc, bodyYaw, 0.85F, 2.3F, 2.8F,
-                        rMain, gMain, bMain, (int) (155 * pulse),
-                        rCore, gCore, bCore, (int) (210 * pulse));
+                VertexConsumer trailVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+                drawChargeChevron(poseStack, trailVc, bodyYaw, 0.85F, 2.3F, 2.8F,
+                        rMain, gMain, bMain, (int) (195 * pulse),
+                        rCore, gCore, bCore, (int) (240 * pulse));
             } else {
                 float p = Mth.clamp(actTicks / (float) JadeplumeMountEntity.CHARGE_WINDUP_TICKS, 0.0F, 1.0F);
-                drawShockwaveRing(poseStack, vc, 0.14F, Mth.lerp(p, 2.8F, 1.4F), 0.35F,
-                        rMain, gMain, bMain, 145, rCore, gCore, bCore, 195);
+                VertexConsumer ringVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+                drawShockwaveRing(poseStack, ringVc, 0.14F, Mth.lerp(p, 2.8F, 1.4F), 0.35F,
+                        rMain, gMain, bMain, 185, rCore, gCore, bCore, 225);
             }
         } else if (act == JadeplumeMountEntity.ACTION_SPORE_NOVA) {
             if (actTicks < JadeplumeMountEntity.NOVA_WAVE_1_TICK) {
                 // Expanding charge-up circle on ground before the 3 synchronized shockwaves
                 float prog = Mth.clamp(actTicks / (float) JadeplumeMountEntity.NOVA_WAVE_1_TICK, 0.0F, 1.0F);
                 float curR = Mth.lerp(prog, 1.0F, 7.6F);
-                VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-                drawShockwaveRing(poseStack, vc, 0.14F, curR, 0.45F,
-                        rMain, gMain, bMain, (int) (130 + 85 * prog),
-                        rCore, gCore, bCore, (int) (155 + 85 * prog));
-                drawShockwaveRing(poseStack, vc, 0.12F, 7.6F, 0.24F,
-                        rMain, gMain, bMain, 95, rCore, gCore, bCore, 120);
+                VertexConsumer ringVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+                drawShockwaveRing(poseStack, ringVc, 0.14F, curR, 0.45F,
+                        rMain, gMain, bMain, (int) (165 + 75 * prog),
+                        rCore, gCore, bCore, (int) (190 + 60 * prog));
+                drawShockwaveRing(poseStack, ringVc, 0.12F, 7.6F, 0.24F,
+                        rMain, gMain, bMain, 130, rCore, gCore, bCore, 155);
             }
             // Render expanding shockwave ring for each of the 3 burst waves
             renderNovaWaveRing(poseStack, buffer, actTicks, JadeplumeMountEntity.NOVA_WAVE_1_TICK, 5.4F, rMain, gMain, bMain, rCore, gCore, bCore);
@@ -586,29 +592,18 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
                 6.0F, p * 0.60F,
                 rM, gM, bM, (int) (220 * fade), (int) (80 * fade)
         );
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        drawShockwaveRing(poseStack, vc, 0.22F, rad, 0.82F,
-                rM, gM, bM, (int) (185 * fade),
-                rC, gC, bC, (int) (235 * fade));
+        VertexConsumer swVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+        drawShockwaveRing(poseStack, swVc, 0.22F, rad, 0.82F,
+                rM, gM, bM, (int) (225 * fade),
+                rC, gC, bC, (int) (245 * fade));
     }
 
     private static void drawShockwaveRing(PoseStack poseStack, VertexConsumer vc, float y, float radius, float bandWidth,
                                           int rM, int gM, int bM, int aM, int rC, int gC, int bC, int aC) {
         if (aM <= 2 && aC <= 2) return;
         Matrix4f mat = poseStack.last().pose();
-        int segs = 36;
-        float rIn = Math.max(0.15F, radius - bandWidth);
-        float rMid = Math.max(rIn + 0.05F, radius - bandWidth * 0.35F);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            // Outer trailing glow band
-            addRingQuad(vc, mat, c0, s0, c1, s1, rIn, rMid, y, rM, gM, bM, aM);
-            // Bright leading edge
-            addRingQuad(vc, mat, c0, s0, c1, s1, rMid, radius, y + 0.02F, rC, gC, bC, aC);
-        }
+        GenshinVfxHelper.drawTexturedFlatRing(vc, mat, y, radius, 0.0F, rM, gM, bM, aM);
+        GenshinVfxHelper.drawTexturedFlatRing(vc, mat, y + 0.02F, radius * 0.96F, 0.35F, rC, gC, bC, aC);
     }
 
     private static void drawImpactCone(PoseStack poseStack, VertexConsumer vc, float bodyYaw, float y,
@@ -619,15 +614,18 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         Matrix4f mat = poseStack.last().pose();
         int segs = 20;
         float halfRad = (float) Math.toRadians(halfAngleDeg);
-        float rIn = Math.max(0.25F, radius - 0.85F);
-        float rMid = Math.max(rIn + 0.05F, radius - 0.30F);
+        float rIn = Math.max(0.25F, radius - 1.15F);
         for (int i = 0; i < segs; i++) {
-            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
-            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
+            float u0 = i / (float) segs;
+            float u1 = (i + 1) / (float) segs;
+            float a0 = Mth.lerp(u0, -halfRad, halfRad);
+            float a1 = Mth.lerp(u1, -halfRad, halfRad);
             float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
             float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
-            addRingQuad(vc, mat, x0, z0, x1, z1, rIn, rMid, y, rM, gM, bM, aM);
-            addRingQuad(vc, mat, x0, z0, x1, z1, rMid, radius, y + 0.02F, rC, gC, bC, aC);
+            GenshinVfxHelper.vfxVertex(vc, mat, x0 * rIn, y, z0 * rIn, u0, 1.0F, rM, gM, bM, aM);
+            GenshinVfxHelper.vfxVertex(vc, mat, x1 * rIn, y, z1 * rIn, u1, 1.0F, rM, gM, bM, aM);
+            GenshinVfxHelper.vfxVertex(vc, mat, x1 * radius, y + 0.03F, z1 * radius, u1, 0.0F, rC, gC, bC, aC);
+            GenshinVfxHelper.vfxVertex(vc, mat, x0 * radius, y + 0.03F, z0 * radius, u0, 0.0F, rC, gC, bC, aC);
         }
         poseStack.popPose();
     }
@@ -640,17 +638,17 @@ public class JadeplumeMountRenderer extends EntityRenderer<JadeplumeMountEntity>
         Matrix4f mat = poseStack.last().pose();
         float tipZ = -length;
         float tailZ = 0.6F;
-        float band = 0.42F;
-        // Left & right glowing wind-blades forming a forward chevron
-        vc.vertex(mat, 0.0F, y, tipZ).color(rC, gC, bC, aC).endVertex();
-        vc.vertex(mat, -halfWidth, y - 0.15F, tailZ).color(rM, gM, bM, aM).endVertex();
-        vc.vertex(mat, -halfWidth + band, y - 0.15F, tailZ).color(rM, gM, bM, 0).endVertex();
-        vc.vertex(mat, 0.0F, y, tipZ + band).color(rC, gC, bC, 0).endVertex();
+        float band = 0.62F;
+        // Left & right UV-mapped wind-blades forming a forward chevron
+        GenshinVfxHelper.vfxVertex(vc, mat, 0.0F, y, tipZ, 0.0F, 0.5F, rC, gC, bC, aC);
+        GenshinVfxHelper.vfxVertex(vc, mat, -halfWidth, y - 0.15F, tailZ, 1.0F, 0.0F, rM, gM, bM, aM);
+        GenshinVfxHelper.vfxVertex(vc, mat, -halfWidth + band, y - 0.15F, tailZ, 1.0F, 1.0F, rM, gM, bM, aM / 2);
+        GenshinVfxHelper.vfxVertex(vc, mat, 0.0F, y, tipZ + band, 0.0F, 1.0F, rC, gC, bC, aC / 2);
 
-        vc.vertex(mat, 0.0F, y, tipZ).color(rC, gC, bC, aC).endVertex();
-        vc.vertex(mat, 0.0F, y, tipZ + band).color(rC, gC, bC, 0).endVertex();
-        vc.vertex(mat, halfWidth - band, y - 0.15F, tailZ).color(rM, gM, bM, 0).endVertex();
-        vc.vertex(mat, halfWidth, y - 0.15F, tailZ).color(rM, gM, bM, aM).endVertex();
+        GenshinVfxHelper.vfxVertex(vc, mat, 0.0F, y, tipZ, 0.0F, 0.5F, rC, gC, bC, aC);
+        GenshinVfxHelper.vfxVertex(vc, mat, 0.0F, y, tipZ + band, 0.0F, 1.0F, rC, gC, bC, aC / 2);
+        GenshinVfxHelper.vfxVertex(vc, mat, halfWidth - band, y - 0.15F, tailZ, 1.0F, 1.0F, rM, gM, bM, aM / 2);
+        GenshinVfxHelper.vfxVertex(vc, mat, halfWidth, y - 0.15F, tailZ, 1.0F, 0.0F, rM, gM, bM, aM);
         poseStack.popPose();
     }
 

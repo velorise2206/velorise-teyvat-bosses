@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesItems;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -180,7 +181,7 @@ public class AnemoCompanionEntity extends Mob {
             stack.shrink(1);
         }
         sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 0.95F + next * 0.08F);
-        sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.55D, getZ(), 8, 0.30D, 0.30D, 0.30D, 0.04D);
+        {}
 
         if (next >= MAX_CUBES) {
             entityData.set(DATA_OWNER, Optional.of(player.getUUID()));
@@ -190,7 +191,7 @@ public class AnemoCompanionEntity extends Mob {
             updateAssemblyLabel();
             sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.1F, 1.30F);
             sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.6D, getZ(), 1, 0, 0, 0, 0);
-            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.6D, getZ(), 24, 0.45D, 0.45D, 0.45D, 0.08D);
+            {}
             player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.anemo_pet.assembled"), true);
         } else {
             updateAssemblyLabel();
@@ -304,11 +305,7 @@ public class AnemoCompanionEntity extends Mob {
 
         if (level().isClientSide()) {
             if (isFullyAssembled() && tickCount % 6 == 0) {
-                level().addParticle(ParticleTypes.END_ROD,
-                        getX() + (random.nextDouble() - 0.5D) * 0.5D,
-                        getY() + 0.45D + (random.nextDouble() - 0.5D) * 0.35D,
-                        getZ() + (random.nextDouble() - 0.5D) * 0.5D,
-                        0.0D, 0.015D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 0.5D, getY() + 0.45D + (random.nextDouble() - 0.5D) * 0.35D, getZ() + (random.nextDouble() - 0.5D) * 0.5D), BossClientBridge.ELEM_ANEMO, 1, 0.25F, 0.05F);
             }
             return;
         }
@@ -444,7 +441,7 @@ public class AnemoCompanionEntity extends Mob {
                 int nextShells = Math.min(MAX_CUBES, getActiveShells() + 1);
                 entityData.set(DATA_ACTIVE_SHELLS, nextShells);
                 sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.45F, 1.05F + nextShells * 0.06F);
-                sl.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 0.55D, getZ(), 4, 0.28D, 0.28D, 0.28D, 0.03D);
+                {}
                 if (nextShells >= MAX_CUBES) {
                     entityData.set(DATA_RECHARGING, false);
                     fireCooldown = 12;

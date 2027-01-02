@@ -24,6 +24,7 @@ import net.minecraft.world.phys.Vec3;
 public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntity> {
     private static final ResourceLocation TEX = TeyvatBossesConstants.id("textures/entity/hydro_spear.png");
     private static final ResourceLocation EM = TeyvatBossesConstants.id("textures/entity/hydro_spear_emissive.png");
+    private final java.util.Map<HydroSpearProjectileEntity, Boolean> impactVfxFired = new java.util.WeakHashMap<>();
     private final HydroSpearModel<HydroSpearProjectileEntity> model;
 
     public HydroSpearRenderer(EntityRendererProvider.Context ctx) {
@@ -45,6 +46,15 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
 
         // Conical water burst + glowing ground ring + ripples + star flare anchored at surface impact
         if (stuckTicks > 0) {
+            Vec3 imp = entity.getImpactPos();
+            if (!Boolean.TRUE.equals(impactVfxFired.get(entity))) {
+                impactVfxFired.put(entity, Boolean.TRUE);
+                BossWorldVfxManager.spawnHydroSplash(imp, enh ? 1.22F : 0.90F);
+                if (enh && entity.hasStuckBlock()) {
+                    BossWorldVfxManager.spawnTerrainDebris(imp, 7, 2.8F, 0.34F);
+                }
+                BossCameraShake.triggerHitstop(imp, 2, enh ? 0.62F : 0.44F, 34.0D);
+            }
             float stuckAge = stuckTicks + partialTicks;
             int holdTicks = entity.hasStuckBlock() ? HydroSpearProjectileEntity.STUCK_HOLD_TICKS : 2;
             Vec3 lerpedEntityPos = new Vec3(
@@ -52,7 +62,7 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
                     Mth.lerp(partialTicks, entity.yo, entity.getY()),
                     Mth.lerp(partialTicks, entity.zo, entity.getZ())
             );
-            Vec3 rel = entity.getImpactPos().subtract(lerpedEntityPos);
+            Vec3 rel = imp.subtract(lerpedEntityPos);
 
             if (stuckAge <= 16.0F) {
                 float burstProg = Mth.clamp(stuckAge / 16.0F, 0.0F, 1.0F);
@@ -136,6 +146,10 @@ public class HydroSpearRenderer extends EntityRenderer<HydroSpearProjectileEntit
             }
             poseStack.mulPose(Axis.YP.rotationDegrees(yDeg));
             poseStack.mulPose(Axis.XP.rotationDegrees(-pDeg));
+            if (entity.tickCount % 2 == 0) {
+                BossWorldVfxManager.spawnElementMotes(entity.position(),
+                        com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_HYDRO, 2, 0.35F, 0.08F);
+            }
             // In-flight conical Hydro wake trailing behind the spearhead guard along -velocity
             float ageSec = (entity.tickCount + partialTicks) * 0.05F;
             float wakePulse = 0.92F + 0.08F * Mth.sin(ageSec * 28.0F);

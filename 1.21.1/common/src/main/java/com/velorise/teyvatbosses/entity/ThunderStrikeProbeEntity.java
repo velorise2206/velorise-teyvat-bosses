@@ -1,5 +1,7 @@
 package com.velorise.teyvatbosses.entity;
 
+import net.minecraft.world.phys.Vec3;
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -52,7 +54,7 @@ public class ThunderStrikeProbeEntity extends Entity {
         lifeTicks++;
         if (level().isClientSide()) {
             if (lifeTicks % 5 == 0) {
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.1D, getZ(), 0.0D, 0.06D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX(), getY() + 1.1D, getZ()), BossClientBridge.ELEM_ELECTRO, 2, 0.4F, 0.09F);
             }
             return;
         }
@@ -69,7 +71,7 @@ public class ThunderStrikeProbeEntity extends Entity {
 
     private void detonateWave(ServerLevel sl) {
         ThunderSfxHelper.playProbeDetonate(sl, getX(), getY(), getZ());
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 28, 1.5D, 1.2D, 1.5D, 0.2D);
+        {}
         AABB box = new AABB(getX() - BLAST_RADIUS, getY() - 1.5D, getZ() - BLAST_RADIUS,
                 getX() + BLAST_RADIUS, getY() + 4.5D, getZ() + BLAST_RADIUS);
         List<LivingEntity> victims = sl.getEntitiesOfClass(LivingEntity.class, box,

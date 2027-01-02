@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.core.particles.ParticleTypes;
@@ -49,7 +50,7 @@ public class ThunderFeatherPlumeEntity extends Projectile {
         Vec3 v = getDeltaMovement();
         setPos(getX() + v.x, getY() + v.y, getZ() + v.z);
         if (level().isClientSide()) {
-            level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 0.0D, 0.0D, 0.0D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_ELECTRO, 2, 0.25F, 0.07F);
         }
     }
 
@@ -73,7 +74,7 @@ public class ThunderFeatherPlumeEntity extends Projectile {
         super.onHitBlock(result);
         if (!level().isClientSide()) {
             ThunderSfxHelper.playPlumeImpact(level(), getX(), getY(), getZ());
-            ((ServerLevel) level()).sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY(), getZ(), 8, 0.3D, 0.3D, 0.3D, 0.1D);
+            {}
             discard();
         }
     }

@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -99,28 +100,18 @@ public class FlamewindFeatherEntity extends Entity {
             double r = 0.52D + 0.18D * shield;
             double h1 = 0.25D + ((tickCount % 24) / 24.0D) * 2.35D;
             double h2 = 0.25D + (((tickCount + 12) % 24) / 24.0D) * 2.35D;
-            level().addParticle(ParticleTypes.FLAME,
-                    getX() + Math.cos(ang1) * r, getY() + h1, getZ() + Math.sin(ang1) * r,
-                    -Math.sin(ang1) * 0.025D, 0.055D, Math.cos(ang1) * 0.025D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX() + Math.cos(ang1) * r, getY() + h1, getZ() + Math.sin(ang1) * r), BossClientBridge.ELEM_PYRO, 2, 0.25F, 0.05F);
             if (tickCount % 2 == 0) {
-                level().addParticle(ParticleTypes.FLAME,
-                        getX() + Math.cos(ang2) * r, getY() + h2, getZ() + Math.sin(ang2) * r,
-                        -Math.sin(ang2) * 0.025D, 0.065D, Math.cos(ang2) * 0.025D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + Math.cos(ang2) * r, getY() + h2, getZ() + Math.sin(ang2) * r), BossClientBridge.ELEM_PYRO, 2, 0.25F, 0.05F);
             }
             // Ground heat-sigil ember ring + rising molten lava sparks
             if (tickCount % 3 == 0) {
                 double ga = (tickCount * 0.55D) % (Math.PI * 2.0D);
                 double gr = 0.95D;
-                level().addParticle(ParticleTypes.SMOKE,
-                        getX() + Math.cos(ga) * gr, getY() + 0.08D, getZ() + Math.sin(ga) * gr,
-                        0.0D, 0.04D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + Math.cos(ga) * gr, getY() + 0.08D, getZ() + Math.sin(ga) * gr), BossClientBridge.ELEM_PYRO, 2, 0.25F, 0.05F);
             }
             if (tickCount % 6 == 0) {
-                level().addParticle(ParticleTypes.LAVA,
-                        getX() + (random.nextDouble() - 0.5D) * 0.65D,
-                        getY() + 0.45D + random.nextDouble() * 1.9D,
-                        getZ() + (random.nextDouble() - 0.5D) * 0.65D,
-                        0.0D, 0.06D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 0.65D, getY() + 0.45D + random.nextDouble() * 1.9D, getZ() + (random.nextDouble() - 0.5D) * 0.65D), BossClientBridge.ELEM_PYRO, 2, 0.25F, 0.05F);
             }
             return;
         }

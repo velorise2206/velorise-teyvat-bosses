@@ -115,8 +115,8 @@ public class PrimoInfusedStoneRenderer extends EntityRenderer<PrimoInfusedStoneE
         GenshinVfxHelper.drawTelegraphCircle(poseStack, buf, 0.0D, 0.02D, 0.0D, blastRadius, urgency);
         poseStack.pushPose();
         Matrix4f mat = poseStack.last().pose();
-        VertexConsumer lvc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        drawStarRune(lvc, mat, 1.35F, clientSec * (1.2F + urgency * 3.0F), rgb[0], rgb[1], rgb[2], (int) (195 * pulse));
+        VertexConsumer lvc = buf.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RUNE_RING_TEX));
+        GenshinVfxHelper.drawTexturedFlatRing(lvc, mat, 0.07F, 1.48F, clientSec * (1.2F + urgency * 3.0F), rgb[0], rgb[1], rgb[2], (int) (225 * pulse));
         poseStack.popPose();
 
         // 2. Solid 3D hollowed-rock monolith + suspended spinning elemental crystal core

@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
@@ -217,8 +218,8 @@ public class RuinMissileProjectile extends Entity {
         updateRotationFromVelocity(flightVec, tickCount <= 1);
 
         if (level().isClientSide()) {
-            level().addParticle(ParticleTypes.FLAME, getX(), getY(), getZ(), -flightVec.x * 0.15D, -flightVec.y * 0.15D, -flightVec.z * 0.15D);
-            level().addParticle(ParticleTypes.SMOKE, getX(), getY(), getZ(), 0.0D, 0.02D, 0.0D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_RUIN, 2, 0.2F, 0.05F);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_RUIN, 2, 0.2F, 0.05F);
             return;
         }
 
@@ -249,7 +250,7 @@ public class RuinMissileProjectile extends Entity {
     private void detonate(ServerLevel sl) {
         LivingEntity owner = (ownerUuid != null && sl.getEntity(ownerUuid) instanceof LivingEntity le) ? le : null;
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.05F, 1.12F);
-        sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY(), getZ(), 1, 0.0D, 0.0D, 0.0D, 0.0D);
+        {}
         sl.sendParticles(ParticleTypes.FLAME, getX(), getY(), getZ(), 16, 0.55D, 0.45D, 0.55D, 0.09D);
 
         AABB blast = new AABB(getX() - 2.4D, getY() - 2.0D, getZ() - 2.4D,

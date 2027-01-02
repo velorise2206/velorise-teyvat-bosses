@@ -28,6 +28,7 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
     private static final float HOVER_BASE_Y = 8.4F;
     private static final float HOVER_RISE_Y = 1.2F;
     private static final float BASE_SCALE = 2.05F;
+    private final java.util.Map<HydroSkyLanceEntity, Boolean> impactVfxFired = new java.util.WeakHashMap<>();
     private final HydroSpearModel<HydroSkyLanceEntity> model;
 
     public HydroSkyLanceRenderer(EntityRendererProvider.Context ctx) {
@@ -50,7 +51,13 @@ public class HydroSkyLanceRenderer extends EntityRenderer<HydroSkyLanceEntity> {
             GenshinVfxHelper.drawTelegraphCircle(poseStack, buffer, 0.0D, 0.0D, 0.0D, 5.4F, prog);
         }
 
-        // 2. Synchronized textured conical Hydro slam burst right when the lance impales the ground
+        // 2. Synchronized textured conical Hydro slam burst + tall geyser pillar right when the lance impales the ground
+        if (age >= impactTick && !Boolean.TRUE.equals(impactVfxFired.get(entity))) {
+            impactVfxFired.put(entity, Boolean.TRUE);
+            net.minecraft.world.phys.Vec3 lp = entity.position();
+            BossWorldVfxManager.spawnHydroSkyLanceImpact(lp, 1.22F);
+            BossCameraShake.triggerTremor(lp, 0.56F, 12, 38.0D);
+        }
         if (age >= impactTick && age <= impactTick + 18.0F) {
             float p = (age - impactTick) / 18.0F;
             VertexConsumer skirtVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));

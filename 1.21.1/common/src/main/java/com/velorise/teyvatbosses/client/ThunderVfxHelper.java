@@ -193,28 +193,21 @@ public final class ThunderVfxHelper {
     ) {
         int a = Mth.clamp((int) (235.0F * Mth.clamp(alphaScale, 0.0F, 1.0F)), 0, 255);
         if (a <= 4 || radius <= 0.1F) return;
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer ringVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
         poseStack.pushPose();
         poseStack.translate(x, y, z);
         poseStack.mulPose(net.minecraft.client.Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
         Matrix4f mat = poseStack.last().pose();
-        int segs = 36;
-        float rIn = Math.max(0.05F, radius - thickness);
-        float rMid = Math.max(0.05F, radius - thickness * 0.38F);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn,  s0 * rIn,  0.0F).setColor(158, 62, 255, a / 4);
-            vc.addVertex(mat, c1 * rIn,  s1 * rIn,  0.0F).setColor(158, 62, 255, a / 4);
-            vc.addVertex(mat, c1 * rMid, s1 * rMid, 0.0F).setColor(255, 224, 255, a);
-            vc.addVertex(mat, c0 * rMid, s0 * rMid, 0.0F).setColor(255, 224, 255, a);
-
-            vc.addVertex(mat, c0 * rMid,   s0 * rMid,   0.01F).setColor(255, 238, 255, a);
-            vc.addVertex(mat, c1 * rMid,   s1 * rMid,   0.01F).setColor(255, 238, 255, a);
-            vc.addVertex(mat, c1 * radius, s1 * radius, 0.01F).setColor(195, 98, 255, a / 3);
-            vc.addVertex(mat, c0 * radius, s0 * radius, 0.01F).setColor(195, 98, 255, a / 3);
-        }
+        GenshinVfxHelper.vfxVertex(ringVc, mat, -radius, -radius, 0.0F, 0.0F, 1.0F, 185, 86, 255, a);
+        GenshinVfxHelper.vfxVertex(ringVc, mat,  radius, -radius, 0.0F, 1.0F, 1.0F, 185, 86, 255, a);
+        GenshinVfxHelper.vfxVertex(ringVc, mat,  radius,  radius, 0.0F, 1.0F, 0.0F, 255, 224, 255, a);
+        GenshinVfxHelper.vfxVertex(ringVc, mat, -radius,  radius, 0.0F, 0.0F, 0.0F, 255, 224, 255, a);
+        VertexConsumer thinVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+        float rCore = radius * 0.92F;
+        GenshinVfxHelper.vfxVertex(thinVc, mat, -rCore, -rCore, 0.02F, 0.0F, 1.0F, 255, 238, 255, a);
+        GenshinVfxHelper.vfxVertex(thinVc, mat,  rCore, -rCore, 0.02F, 1.0F, 1.0F, 255, 238, 255, a);
+        GenshinVfxHelper.vfxVertex(thinVc, mat,  rCore,  rCore, 0.02F, 1.0F, 0.0F, 255, 238, 255, a);
+        GenshinVfxHelper.vfxVertex(thinVc, mat, -rCore,  rCore, 0.02F, 0.0F, 0.0F, 255, 238, 255, a);
         poseStack.popPose();
     }
 
@@ -227,7 +220,7 @@ public final class ThunderVfxHelper {
         int segs = Math.max(3, segments);
         float aScale = Mth.clamp(alphaScale, 0.0F, 1.0F);
         if (aScale <= 0.03F) return;
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
         Matrix4f mat = poseStack.last().pose();
 
         float[] px = new float[segs + 1];
@@ -243,11 +236,11 @@ public final class ThunderVfxHelper {
             py[i] = Mth.lerp(t, y0, y1) + h2 * jitter * env;
             pz[i] = Mth.lerp(t, z0, z1) + h3 * jitter * env;
         }
-        int outerA = Mth.clamp((int) (145 * aScale), 0, 255);
-        int coreA  = Mth.clamp((int) (245 * aScale), 0, 255);
+        int outerA = Mth.clamp((int) (185 * aScale), 0, 255);
+        int coreA  = Mth.clamp((int) (250 * aScale), 0, 255);
         for (int i = 0; i < segs; i++) {
-            emitRibbonSegment(vc, mat, px[i], py[i], pz[i], px[i + 1], py[i + 1], pz[i + 1], coreWidth * 2.2F, 175, 78, 255, outerA);
-            emitRibbonSegment(vc, mat, px[i], py[i], pz[i], px[i + 1], py[i + 1], pz[i + 1], coreWidth,        252, 232, 255, coreA);
+            emitRibbonSegment(vc, mat, px[i], py[i], pz[i], px[i + 1], py[i + 1], pz[i + 1], coreWidth * 2.5F, 175, 78, 255, outerA);
+            emitRibbonSegment(vc, mat, px[i], py[i], pz[i], px[i + 1], py[i + 1], pz[i + 1], coreWidth * 1.2F, 252, 232, 255, coreA);
         }
     }
 
@@ -256,9 +249,9 @@ public final class ThunderVfxHelper {
             PoseStack poseStack, MultiBufferSource buffer,
             double oy, float radius, float alphaScale
     ) {
-        int a = Mth.clamp((int) (155 * Mth.clamp(alphaScale, 0.0F, 1.0F)), 0, 255);
+        int a = Mth.clamp((int) (195 * Mth.clamp(alphaScale, 0.0F, 1.0F)), 0, 255);
         if (a <= 6 || radius <= 0.1F) return;
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ENERGY_DOME_TEX));
         poseStack.pushPose();
         poseStack.translate(0.0D, oy, 0.0D);
         Matrix4f mat = poseStack.last().pose();
@@ -268,14 +261,18 @@ public final class ThunderVfxHelper {
             float phi1 = (float) (-Math.PI * 0.5D + Math.PI * (ri + 1) / rings);
             float y0 = Mth.sin(phi0) * radius, rr0 = Mth.cos(phi0) * radius;
             float y1 = Mth.sin(phi1) * radius, rr1 = Mth.cos(phi1) * radius;
+            float v0 = (float) ri / rings * 2.0F;
+            float v1 = (float) (ri + 1) / rings * 2.0F;
             for (int si = 0; si < segs; si++) {
                 float th0 = (float) (Math.PI * 2.0D * si / segs);
                 float th1 = (float) (Math.PI * 2.0D * (si + 1) / segs);
+                float u0 = (float) si / segs * 3.0F;
+                float u1 = (float) (si + 1) / segs * 3.0F;
                 float c0 = Mth.cos(th0), s0 = Mth.sin(th0), c1 = Mth.cos(th1), s1 = Mth.sin(th1);
-                vc.addVertex(mat, c0 * rr0, y0, s0 * rr0).setColor(168, 72, 255, a);
-                vc.addVertex(mat, c1 * rr0, y0, s1 * rr0).setColor(168, 72, 255, a);
-                vc.addVertex(mat, c1 * rr1, y1, s1 * rr1).setColor(238, 178, 255, a);
-                vc.addVertex(mat, c0 * rr1, y1, s0 * rr1).setColor(238, 178, 255, a);
+                GenshinVfxHelper.vfxVertex(vc, mat, c0 * rr0, y0, s0 * rr0, u0, v0, 168, 72, 255, a);
+                GenshinVfxHelper.vfxVertex(vc, mat, c1 * rr0, y0, s1 * rr0, u1, v0, 168, 72, 255, a);
+                GenshinVfxHelper.vfxVertex(vc, mat, c1 * rr1, y1, s1 * rr1, u1, v1, 238, 178, 255, a);
+                GenshinVfxHelper.vfxVertex(vc, mat, c0 * rr1, y1, s0 * rr1, u0, v1, 238, 178, 255, a);
             }
         }
         poseStack.popPose();
@@ -286,9 +283,9 @@ public final class ThunderVfxHelper {
             PoseStack poseStack, MultiBufferSource buffer,
             float bodyYaw, float timeSec, float alphaScale
     ) {
-        int a = Mth.clamp((int) (185 * Mth.clamp(alphaScale, 0.0F, 1.0F)), 0, 255);
+        int a = Mth.clamp((int) (215 * Mth.clamp(alphaScale, 0.0F, 1.0F)), 0, 255);
         if (a <= 6) return;
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
         poseStack.pushPose();
         poseStack.translate(0.0D, 3.0D, 0.0D);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
@@ -296,15 +293,19 @@ public final class ThunderVfxHelper {
         Matrix4f mat = poseStack.last().pose();
         int segs = 16;
         float tipZ = -5.4F, backZ = 2.6F, backR = 3.2F;
+        float v0 = -timeSec * 3.0F;
+        float v1 = v0 + 2.0F;
         for (int i = 0; i < segs; i++) {
+            float u0 = (float) i / segs * 2.0F;
+            float u1 = (float) (i + 1) / segs * 2.0F;
             float th0 = (float) (Math.PI * 2.0D * i / segs);
             float th1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
             float c0 = Mth.cos(th0) * backR, s0 = Mth.sin(th0) * backR;
             float c1 = Mth.cos(th1) * backR, s1 = Mth.sin(th1) * backR;
-            vc.addVertex(mat, 0.0F, 0.0F, tipZ).setColor(255, 232, 255, a);
-            vc.addVertex(mat, 0.0F, 0.0F, tipZ).setColor(255, 232, 255, a);
-            vc.addVertex(mat, c1, s1, backZ).setColor(152, 58, 255, a / 4);
-            vc.addVertex(mat, c0, s0, backZ).setColor(152, 58, 255, a / 4);
+            GenshinVfxHelper.vfxVertex(vc, mat, 0.0F, 0.0F, tipZ, u0, v0, 255, 232, 255, a);
+            GenshinVfxHelper.vfxVertex(vc, mat, 0.0F, 0.0F, tipZ, u1, v0, 255, 232, 255, a);
+            GenshinVfxHelper.vfxVertex(vc, mat, c1, s1, backZ, u1, v1, 152, 58, 255, a / 3);
+            GenshinVfxHelper.vfxVertex(vc, mat, c0, s0, backZ, u0, v1, 152, 58, 255, a / 3);
         }
         poseStack.popPose();
     }
@@ -314,9 +315,9 @@ public final class ThunderVfxHelper {
             PoseStack poseStack, MultiBufferSource buffer, float progress, float timeSec
     ) {
         float p = Mth.clamp(progress, 0.0F, 1.0F);
-        int a = Mth.clamp((int) (Mth.sin(p * (float) Math.PI) * 235.0F), 0, 255);
+        int a = Mth.clamp((int) (Mth.sin(p * (float) Math.PI) * 245.0F), 0, 255);
         if (a <= 6) return;
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
         Matrix4f mat = poseStack.last().pose();
         float radius = Mth.lerp(p, 4.6F, 0.55F);
         int segs = 28;
@@ -329,11 +330,11 @@ public final class ThunderVfxHelper {
                 float y0 = baseY + (f0 - 0.5F) * 2.4F, y1 = baseY + (f1 - 0.5F) * 2.4F;
                 float x0 = Mth.cos(a0) * radius, z0 = Mth.sin(a0) * radius;
                 float x1 = Mth.cos(a1) * radius, z1 = Mth.sin(a1) * radius;
-                float halfH = 0.28F * Mth.sin(f0 * (float) Math.PI);
-                vc.addVertex(mat, x0, y0 - halfH, z0).setColor(140, 42, 235, a);
-                vc.addVertex(mat, x1, y1 - halfH, z1).setColor(140, 42, 235, a);
-                vc.addVertex(mat, x1, y1 + halfH, z1).setColor(255, 185, 255, a);
-                vc.addVertex(mat, x0, y0 + halfH, z0).setColor(255, 185, 255, a);
+                float halfH = 0.34F * Mth.sin(f0 * (float) Math.PI);
+                GenshinVfxHelper.vfxVertex(vc, mat, x0, y0 - halfH, z0, f0, 0.0F, 140, 42, 235, a);
+                GenshinVfxHelper.vfxVertex(vc, mat, x1, y1 - halfH, z1, f1, 0.0F, 140, 42, 235, a);
+                GenshinVfxHelper.vfxVertex(vc, mat, x1, y1 + halfH, z1, f1, 1.0F, 255, 185, 255, a);
+                GenshinVfxHelper.vfxVertex(vc, mat, x0, y0 + halfH, z0, f0, 1.0F, 255, 185, 255, a);
             }
         }
     }
@@ -343,7 +344,6 @@ public final class ThunderVfxHelper {
             PoseStack poseStack, MultiBufferSource buffer,
             double dx, double dy, double dz, float targetYawDeg, float timeSec
     ) {
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         poseStack.pushPose();
         poseStack.translate(dx, dy, dz);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - targetYawDeg));
@@ -351,29 +351,19 @@ public final class ThunderVfxHelper {
         poseStack.mulPose(Axis.ZP.rotationDegrees(timeSec * 42.0F));
         Matrix4f mat = poseStack.last().pose();
         float pulse = 0.85F + 0.15F * Mth.sin(timeSec * 6.0F);
-        int rimA = Mth.clamp((int) (225 * pulse), 0, 255);
-        int segs = 24;
-        float rOut = 0.62F, rIn = 0.50F;
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn,  s0 * rIn,  0.0F).setColor(195, 105, 255, rimA);
-            vc.addVertex(mat, c1 * rIn,  s1 * rIn,  0.0F).setColor(195, 105, 255, rimA);
-            vc.addVertex(mat, c1 * rOut, s1 * rOut, 0.0F).setColor(255, 225, 255, rimA);
-            vc.addVertex(mat, c0 * rOut, s0 * rOut, 0.0F).setColor(255, 225, 255, rimA);
-        }
-        // 3 Electro Tomoe/crest petals around the lock-on ring
-        for (int k = 0; k < 3; k++) {
-            float ang = k * 2.0944F;
-            float cx = Mth.cos(ang) * 0.68F, cy = Mth.sin(ang) * 0.68F;
-            float tx = Mth.cos(ang) * 0.94F, ty = Mth.sin(ang) * 0.94F;
-            float nx = -Mth.sin(ang) * 0.10F, ny = Mth.cos(ang) * 0.10F;
-            vc.addVertex(mat, cx - nx, cy - ny, 0.01F).setColor(220, 145, 255, rimA);
-            vc.addVertex(mat, cx + nx, cy + ny, 0.01F).setColor(220, 145, 255, rimA);
-            vc.addVertex(mat, tx,      ty,      0.01F).setColor(255, 240, 255, rimA);
-            vc.addVertex(mat, tx,      ty,      0.01F).setColor(255, 240, 255, rimA);
-        }
+        int rimA = Mth.clamp((int) (235 * pulse), 0, 255);
+        float s = 0.92F;
+        VertexConsumer runeVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RUNE_RING_TEX));
+        GenshinVfxHelper.vfxVertex(runeVc, mat, -s, -s, 0.0F, 0.0F, 1.0F, 210, 118, 255, rimA);
+        GenshinVfxHelper.vfxVertex(runeVc, mat,  s, -s, 0.0F, 1.0F, 1.0F, 210, 118, 255, rimA);
+        GenshinVfxHelper.vfxVertex(runeVc, mat,  s,  s, 0.0F, 1.0F, 0.0F, 255, 228, 255, rimA);
+        GenshinVfxHelper.vfxVertex(runeVc, mat, -s,  s, 0.0F, 0.0F, 0.0F, 255, 228, 255, rimA);
+        float sIn = 0.56F;
+        VertexConsumer ringVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+        GenshinVfxHelper.vfxVertex(ringVc, mat, -sIn, -sIn, 0.015F, 0.0F, 1.0F, 255, 240, 255, rimA);
+        GenshinVfxHelper.vfxVertex(ringVc, mat,  sIn, -sIn, 0.015F, 1.0F, 1.0F, 255, 240, 255, rimA);
+        GenshinVfxHelper.vfxVertex(ringVc, mat,  sIn,  sIn, 0.015F, 1.0F, 0.0F, 255, 240, 255, rimA);
+        GenshinVfxHelper.vfxVertex(ringVc, mat, -sIn,  sIn, 0.015F, 0.0F, 0.0F, 255, 240, 255, rimA);
         poseStack.popPose();
     }
 
@@ -385,16 +375,16 @@ public final class ThunderVfxHelper {
     private static void emitRibbonSegment(VertexConsumer vc, Matrix4f mat,
                                           float x0, float y0, float z0, float x1, float y1, float z1,
                                           float hw, int r, int g, int b, int a) {
-        // Crossed orthogonal ribbons so bolt is readable from every camera angle
-        vc.addVertex(mat, x0 - hw, y0, z0).setColor(r, g, b, a);
-        vc.addVertex(mat, x0 + hw, y0, z0).setColor(r, g, b, a);
-        vc.addVertex(mat, x1 + hw, y1, z1).setColor(r, g, b, a);
-        vc.addVertex(mat, x1 - hw, y1, z1).setColor(r, g, b, a);
+        // Crossed orthogonal UV-mapped ribbons so bolt is readable from every camera angle
+        GenshinVfxHelper.vfxVertex(vc, mat, x0 - hw, y0, z0, 0.0F, 0.0F, r, g, b, a);
+        GenshinVfxHelper.vfxVertex(vc, mat, x0 + hw, y0, z0, 0.0F, 1.0F, r, g, b, a);
+        GenshinVfxHelper.vfxVertex(vc, mat, x1 + hw, y1, z1, 1.0F, 1.0F, r, g, b, a);
+        GenshinVfxHelper.vfxVertex(vc, mat, x1 - hw, y1, z1, 1.0F, 0.0F, r, g, b, a);
 
-        vc.addVertex(mat, x0, y0, z0 - hw).setColor(r, g, b, a);
-        vc.addVertex(mat, x0, y0, z0 + hw).setColor(r, g, b, a);
-        vc.addVertex(mat, x1, y1, z1 + hw).setColor(r, g, b, a);
-        vc.addVertex(mat, x1, y1, z1 - hw).setColor(r, g, b, a);
+        GenshinVfxHelper.vfxVertex(vc, mat, x0, y0, z0 - hw, 0.0F, 0.0F, r, g, b, a);
+        GenshinVfxHelper.vfxVertex(vc, mat, x0, y0, z0 + hw, 0.0F, 1.0F, r, g, b, a);
+        GenshinVfxHelper.vfxVertex(vc, mat, x1, y1, z1 + hw, 1.0F, 1.0F, r, g, b, a);
+        GenshinVfxHelper.vfxVertex(vc, mat, x1, y1, z1 - hw, 1.0F, 0.0F, r, g, b, a);
     }
 
     private static void emitRingQuadDS(VertexConsumer vc, Matrix4f mat,

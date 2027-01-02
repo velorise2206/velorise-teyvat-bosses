@@ -59,11 +59,11 @@ public class AnemoMissileRenderer extends EntityRenderer<AnemoMissileProjectile>
             return;
         }
 
-        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         poseStack.pushPose();
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - entity.getYRot()));
 
         if (kind == AnemoMissileProjectile.KIND_WIND_BLADE) {
+            VertexConsumer slashVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_ARC_TEX));
             Matrix4f m = poseStack.last().pose();
             int segs = 14;
             for (int i = 0; i < segs; i++) {
@@ -71,34 +71,26 @@ public class AnemoMissileRenderer extends EntityRenderer<AnemoMissileProjectile>
                 float f1 = (float) (i + 1) / segs;
                 float a0 = (f0 - 0.5F) * 2.1F;
                 float a1 = (f1 - 0.5F) * 2.1F;
-                float rOut = 2.25F;
-                float rIn = 1.35F + 0.55F * Math.abs(f0 - 0.5F);
+                float rOut = 2.30F;
+                float rIn = 1.25F + 0.55F * Math.abs(f0 - 0.5F);
+                float rIn1 = 1.25F + 0.55F * Math.abs(f1 - 0.5F);
                 float x0 = Mth.sin(a0) * rOut, z0 = Mth.cos(a0) * rOut - rOut;
                 float x1 = Mth.sin(a1) * rOut, z1 = Mth.cos(a1) * rOut - rOut;
                 float ix0 = Mth.sin(a0) * rIn, iz0 = Mth.cos(a0) * rIn - rOut;
-                float ix1 = Mth.sin(a1) * rIn, iz1 = Mth.cos(a1) * rIn - rOut;
-                vc.vertex(m, ix0, 0.0F, iz0).color(85, 245, 215, 75).endVertex();
-                vc.vertex(m, x0, 0.1F, z0).color(235, 255, 250, 235).endVertex();
-                vc.vertex(m, x1, 0.1F, z1).color(235, 255, 250, 235).endVertex();
-                vc.vertex(m, ix1, 0.0F, iz1).color(85, 245, 215, 75).endVertex();
-                vc.vertex(m, ix1, 0.0F, iz1).color(85, 245, 215, 75).endVertex();
-                vc.vertex(m, x1, 0.1F, z1).color(235, 255, 250, 235).endVertex();
-                vc.vertex(m, x0, 0.1F, z0).color(235, 255, 250, 235).endVertex();
-                vc.vertex(m, ix0, 0.0F, iz0).color(85, 245, 215, 75).endVertex();
+                float ix1 = Mth.sin(a1) * rIn1, iz1 = Mth.cos(a1) * rIn1 - rOut;
+                GenshinVfxHelper.vfxVertex(slashVc, m, ix0, 0.0F, iz0, f0, 1.0F, 85, 245, 215, 165);
+                GenshinVfxHelper.vfxVertex(slashVc, m, x0, 0.12F, z0, f0, 0.0F, 235, 255, 250, 245);
+                GenshinVfxHelper.vfxVertex(slashVc, m, x1, 0.12F, z1, f1, 0.0F, 235, 255, 250, 245);
+                GenshinVfxHelper.vfxVertex(slashVc, m, ix1, 0.0F, iz1, f1, 1.0F, 85, 245, 215, 165);
             }
         } else {
-            poseStack.mulPose(Axis.ZP.rotationDegrees(t * 14.0F));
-            Matrix4f m = poseStack.last().pose();
-            float r = 0.42F;
-            float[][] pts = {{r, 0}, {0, r}, {-r, 0}, {0, -r}};
-            for (int i = 0; i < 4; i++) {
-                float[] a = pts[i];
-                float[] b = pts[(i + 1) % 4];
-                vc.vertex(m, 0.0F, 0.0F, -r * 1.8F).color(235, 255, 250, 245).endVertex();
-                vc.vertex(m, a[0], a[1], 0.0F).color(95, 248, 220, 215).endVertex();
-                vc.vertex(m, b[0], b[1], 0.0F).color(95, 248, 220, 215).endVertex();
-                vc.vertex(m, 0.0F, 0.0F, r * 1.8F).color(60, 220, 195, 165).endVertex();
-            }
+            int frame = (int) (t * 0.7F) % 4;
+            VertexConsumer orbVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ANEMO_ORB_TEX));
+            GenshinVfxHelper.drawTexturedBillboardFrame(poseStack, orbVc, 0.0D, 0.0D, 0.0D,
+                    0.56F, frame, 4, t * 8.0F, 255, 255, 255, 255);
+            VertexConsumer trailVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+            GenshinVfxHelper.drawTexturedCrossedSegment(trailVc, poseStack.last().pose(),
+                    0.0F, 0.0F, -0.35F, 0.0F, 0.0F, 1.35F, 0.28F, 0.0F, 1.0F, 95, 248, 220, 220);
         }
 
         poseStack.popPose();

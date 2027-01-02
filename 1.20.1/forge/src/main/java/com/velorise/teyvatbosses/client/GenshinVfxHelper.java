@@ -30,6 +30,30 @@ public final class GenshinVfxHelper {
             TeyvatBossesConstants.id("textures/vfx/beam_flow.png");
     public static final ResourceLocation FLARE_STAR_TEX =
             TeyvatBossesConstants.id("textures/vfx/flare_star.png");
+    public static final ResourceLocation ANEMO_FUNNEL_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_anemo_funnel.png");
+    public static final ResourceLocation ANEMO_ORB_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_anemo_orb.png");
+    public static final ResourceLocation ANEMO_STREAM_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_anemo_stream.png");
+    public static final ResourceLocation PLASMA_TRAIL_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_plasma_trail.png");
+    public static final ResourceLocation FIREBALL_ORB_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_fireball_orb.png");
+    public static final ResourceLocation ENERGY_DOME_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_energy_dome.png");
+    public static final ResourceLocation RING_THIN_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_ring_thin.png");
+    public static final ResourceLocation RUNE_RING_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_rune_ring.png");
+    public static final ResourceLocation SHOCKWAVE_RING_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_shockwave_ring.png");
+    public static final ResourceLocation SLASH_ARC_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_slash_arc.png");
+    public static final ResourceLocation LIGHTNING_SHEET_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_lightning_sheet.png");
+    public static final ResourceLocation IMPACT_FLASH_TEX =
+            TeyvatBossesConstants.id("textures/vfx/vfx_impact_flash.png");
 
     private GenshinVfxHelper() {}
 
@@ -257,6 +281,95 @@ public final class GenshinVfxHelper {
         vfxVertex(flareVc, mat,  size,  size, 0.0F, 1.0F, 0.0F, r, g, b, alpha);
         vfxVertex(flareVc, mat, -size,  size, 0.0F, 0.0F, 0.0F, r, g, b, alpha);
         poseStack.popPose();
+    }
+
+    /**
+     * Single rotated flat XZ quad mapped 0..1 for crisp pixel rings ({@code vfx_ring_thin}, {@code vfx_shockwave_ring}, {@code vfx_rune_ring}).
+     */
+    public static void drawTexturedFlatRing(
+            VertexConsumer vc, Matrix4f mat,
+            float y, float radius, float spinRad,
+            int r, int g, int b, int a
+    ) {
+        if (a <= 4 || radius <= 0.02F) return;
+        float c = Mth.cos(spinRad) * radius;
+        float s = Mth.sin(spinRad) * radius;
+        vfxVertex(vc, mat, -c + s, y, -s - c, 0.0F, 0.0F, r, g, b, a);
+        vfxVertex(vc, mat,  c + s, y,  s - c, 1.0F, 0.0F, r, g, b, a);
+        vfxVertex(vc, mat,  c - s, y,  s + c, 1.0F, 1.0F, r, g, b, a);
+        vfxVertex(vc, mat, -c - s, y, -s + c, 0.0F, 1.0F, r, g, b, a);
+    }
+
+    /**
+     * Camera-facing billboard quad displaying one frame from a horizontal sprite strip ({@code vfx_anemo_orb}, {@code vfx_fireball_orb}).
+     */
+    public static void drawTexturedBillboardFrame(
+            PoseStack poseStack, VertexConsumer vc,
+            double x, double y, double z,
+            float radius, int frameIdx, int frameCount, float spinDeg,
+            int r, int g, int b, int a
+    ) {
+        if (a <= 4 || radius <= 0.02F) return;
+        int count = Math.max(1, frameCount);
+        int idx = ((frameIdx % count) + count) % count;
+        float u0 = (float) idx / count;
+        float u1 = (float) (idx + 1) / count;
+        poseStack.pushPose();
+        poseStack.translate(x, y, z);
+        poseStack.mulPose(Minecraft.getInstance().getEntityRenderDispatcher().cameraOrientation());
+        if (Math.abs(spinDeg) > 0.05F) {
+            poseStack.mulPose(Axis.ZP.rotationDegrees(spinDeg));
+        }
+        Matrix4f mat = poseStack.last().pose();
+        vfxVertex(vc, mat, -radius, -radius, 0.0F, u0, 1.0F, r, g, b, a);
+        vfxVertex(vc, mat,  radius, -radius, 0.0F, u1, 1.0F, r, g, b, a);
+        vfxVertex(vc, mat,  radius,  radius, 0.0F, u1, 0.0F, r, g, b, a);
+        vfxVertex(vc, mat, -radius,  radius, 0.0F, u0, 0.0F, r, g, b, a);
+        poseStack.popPose();
+    }
+
+    /**
+     * Two orthogonal crossed UV-mapped quads along segment {@code p0 -> p1} ({@code u0..u1} along length, {@code v=0..1} across width).
+     */
+    public static void drawTexturedCrossedSegment(
+            VertexConsumer vc, Matrix4f mat,
+            float x0, float y0, float z0,
+            float x1, float y1, float z1,
+            float halfW, float u0, float u1,
+            int r, int g, int b, int a
+    ) {
+        if (a <= 4 || halfW <= 0.001F) return;
+        float dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+        float len = Mth.sqrt(dx * dx + dy * dy + dz * dz);
+        if (len < 1.0E-4F) return;
+        float inv = 1.0F / len;
+        dx *= inv; dy *= inv; dz *= inv;
+        // Pick stable reference up vector
+        float ux = Math.abs(dy) > 0.90F ? 1.0F : 0.0F;
+        float uy = Math.abs(dy) > 0.90F ? 0.0F : 1.0F;
+        float uz = 0.0F;
+        // right = normalize(dir x up)
+        float rx = dy * uz - dz * uy;
+        float ry = dz * ux - dx * uz;
+        float rz = dx * uy - dy * ux;
+        float rLen = Mth.sqrt(rx * rx + ry * ry + rz * rz);
+        if (rLen < 1.0E-4F) return;
+        float rInv = halfW / rLen;
+        rx *= rInv; ry *= rInv; rz *= rInv;
+        // ortho = normalize(right x dir)
+        float ox = (ry * dz - rz * dy);
+        float oy = (rz * dx - rx * dz);
+        float oz = (rx * dy - ry * dx);
+
+        vfxVertex(vc, mat, x0 - rx, y0 - ry, z0 - rz, u0, 0.0F, r, g, b, a);
+        vfxVertex(vc, mat, x0 + rx, y0 + ry, z0 + rz, u0, 1.0F, r, g, b, a);
+        vfxVertex(vc, mat, x1 + rx, y1 + ry, z1 + rz, u1, 1.0F, r, g, b, a);
+        vfxVertex(vc, mat, x1 - rx, y1 - ry, z1 - rz, u1, 0.0F, r, g, b, a);
+
+        vfxVertex(vc, mat, x0 - ox, y0 - oy, z0 - oz, u0, 0.0F, r, g, b, a);
+        vfxVertex(vc, mat, x0 + ox, y0 + oy, z0 + oz, u0, 1.0F, r, g, b, a);
+        vfxVertex(vc, mat, x1 + ox, y1 + oy, z1 + oz, u1, 1.0F, r, g, b, a);
+        vfxVertex(vc, mat, x1 - ox, y1 - oy, z1 - oz, u1, 0.0F, r, g, b, a);
     }
 
     /**

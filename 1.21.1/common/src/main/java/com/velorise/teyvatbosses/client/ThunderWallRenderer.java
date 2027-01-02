@@ -136,16 +136,17 @@ public class ThunderWallRenderer extends EntityRenderer<ThunderWallEntity> {
                     0.11F, 0.52F, 10, seed * 23 + 9, 0.88F);
         }
 
-        // Pass 4: Electro lavender-purple ground strip spanning full 16.8 blocks
-        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        // Pass 4: UV-scrolling Electro lavender-purple ground strip spanning full 16.8 blocks
+        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
         boolean windup = age < ThunderWallEntity.MOVE_START_TICK;
-        float railHalfW = windup ? 0.62F : 0.34F;
-        int wr = windup ? 232 : 195, wg = windup ? 145 : 88,  wb = 255, wa = windup ? 215 : 190;
-        int er = windup ? 255 : 242, eg = windup ? 218 : 175, eb = 255, ea = windup ? 245 : 220;
-        lvc.addVertex(mat, -railHalfW, 0.05F, -halfLen).setColor(wr, wg, wb, wa);
-        lvc.addVertex(mat, railHalfW, 0.05F, -halfLen).setColor(wr, wg, wb, wa);
-        lvc.addVertex(mat, railHalfW, 0.05F, halfLen).setColor(er, eg, eb, ea);
-        lvc.addVertex(mat, -railHalfW, 0.05F, halfLen).setColor(er, eg, eb, ea);
+        float railHalfW = windup ? 0.68F : 0.42F;
+        int wr = windup ? 232 : 195, wg = windup ? 145 : 88,  wb = 255, wa = windup ? 225 : 200;
+        int er = windup ? 255 : 242, eg = windup ? 218 : 175, eb = 255, ea = windup ? 245 : 230;
+        float vScroll = age * 0.14F;
+        GenshinVfxHelper.vfxVertex(lvc, mat, -railHalfW, 0.05F, -halfLen, 0.0F, vScroll, wr, wg, wb, wa);
+        GenshinVfxHelper.vfxVertex(lvc, mat, railHalfW, 0.05F, -halfLen, 1.0F, vScroll, wr, wg, wb, wa);
+        GenshinVfxHelper.vfxVertex(lvc, mat, railHalfW, 0.05F, halfLen, 1.0F, vScroll + 4.0F, er, eg, eb, ea);
+        GenshinVfxHelper.vfxVertex(lvc, mat, -railHalfW, 0.05F, halfLen, 0.0F, vScroll + 4.0F, er, eg, eb, ea);
 
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

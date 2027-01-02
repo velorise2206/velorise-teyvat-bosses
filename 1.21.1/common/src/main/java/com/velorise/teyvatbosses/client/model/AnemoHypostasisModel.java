@@ -78,21 +78,15 @@ public class AnemoHypostasisModel<T extends Entity> extends EntityModel<T> {
         PartDefinition root = rootDef.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
         PartDefinition bodyPivot = root.addOrReplaceChild("body_pivot", CubeListBuilder.create(), PartPose.offset(0.0F, -20.0F, 0.0F));
 
-        // Inner glowing Anemo crystal core (multi-faceted octahedron silhouette)
-        PartDefinition coreGroup = bodyPivot.addOrReplaceChild("core_group",
+        // Inner glowing Anemo crystal core (octahedron silhouette via 45-deg rotated crystal cube + inner heart)
+        bodyPivot.addOrReplaceChild("core_group",
                 CubeListBuilder.create()
                         .texOffs(0, 64).addBox(-5.0F, -5.0F, -5.0F, 10.0F, 10.0F, 10.0F, CubeDeformation.NONE)
                         .texOffs(48, 64).addBox(-3.0F, -3.0F, -3.0F, 6.0F, 6.0F, 6.0F, new CubeDeformation(0.25F)),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.7853982F, 0.0F, 0.7853982F));
-        coreGroup.addOrReplaceChild("core_facet_a",
-                CubeListBuilder.create().texOffs(48, 64).addBox(-4.2F, -4.2F, -4.2F, 8.4F, 8.4F, 8.4F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.7853982F, 0.7853982F, 0.0F));
-        coreGroup.addOrReplaceChild("core_facet_b",
-                CubeListBuilder.create().texOffs(48, 64).addBox(-3.8F, -3.8F, -3.8F, 7.6F, 7.6F, 7.6F, CubeDeformation.NONE),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7853982F, 0.7853982F));
 
-        // Rotating luminous wireframe cage around core + diagonal corner energy braces
-        PartDefinition coreFrame = bodyPivot.addOrReplaceChild("core_frame",
+        // Rotating luminous wireframe cage around core
+        bodyPivot.addOrReplaceChild("core_frame",
                 CubeListBuilder.create()
                         .texOffs(0, 96).addBox(-8.5F, -8.5F, -0.5F, 17.0F, 1.0F, 1.0F)
                         .texOffs(0, 96).addBox(-8.5F, 7.5F, -0.5F, 17.0F, 1.0F, 1.0F)
@@ -101,14 +95,8 @@ public class AnemoHypostasisModel<T extends Entity> extends EntityModel<T> {
                         .texOffs(0, 96).addBox(-0.5F, -8.5F, -8.5F, 1.0F, 1.0F, 17.0F)
                         .texOffs(0, 96).addBox(-0.5F, 7.5F, -8.5F, 1.0F, 1.0F, 17.0F),
                 PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7853982F, 0.0F));
-        coreFrame.addOrReplaceChild("core_brace_a",
-                CubeListBuilder.create().texOffs(0, 96).addBox(-11.0F, -0.5F, -0.5F, 22.0F, 1.0F, 1.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, 0.7853982F, 0.7853982F));
-        coreFrame.addOrReplaceChild("core_brace_b",
-                CubeListBuilder.create().texOffs(0, 96).addBox(-11.0F, -0.5F, -0.5F, 22.0F, 1.0F, 1.0F),
-                PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, 0.0F, -0.7853982F, -0.7853982F));
 
-        // 8 Outer Shell Cubes (16x16x16 each + outward-only beveled rune plaques, corner stone clasp & wind-shard flatPlane)
+        // 8 Outer Shell Cubes (16x16x16 each; resting in a tight 2x2x2 cube with 2-unit central seam)
         PartDefinition shellRing = bodyPivot.addOrReplaceChild("shell_ring", CubeListBuilder.create(), PartPose.ZERO);
         float[][] shellOffsets = {
                 {-9.0F, -9.0F, -9.0F, 0,  0},   // 0: top-right-front
@@ -122,35 +110,14 @@ public class AnemoHypostasisModel<T extends Entity> extends EntityModel<T> {
         };
         for (int i = 0; i < 8; i++) {
             float[] s = shellOffsets[i];
-            float sx = Math.signum(s[0]);
-            float sy = Math.signum(s[1]);
-            float sz = Math.signum(s[2]);
-            PartDefinition shell = shellRing.addOrReplaceChild("shell_" + i,
+            shellRing.addOrReplaceChild("shell_" + i,
                     CubeListBuilder.create()
                             .texOffs((int) s[3], (int) s[4])
                             .addBox(-8.0F, -8.0F, -8.0F, 16.0F, 16.0F, 16.0F, CubeDeformation.NONE),
                     PartPose.offset(s[0], s[1], s[2]));
-            // 3 outward beveled rune relief plaques (never on interior seam faces so dormant 2x2x2 cube locks cleanly)
-            shell.addOrReplaceChild("shell_" + i + "_plaque_z",
-                    CubeListBuilder.create().texOffs(60, 82).addBox(-6.0F, -6.0F, -1.0F, 12.0F, 12.0F, 2.0F, new CubeDeformation(-0.2F)),
-                    PartPose.offset(0.0F, 0.0F, sz * 7.8F));
-            shell.addOrReplaceChild("shell_" + i + "_plaque_x",
-                    CubeListBuilder.create().texOffs(60, 82).addBox(-6.0F, -6.0F, -1.0F, 12.0F, 12.0F, 2.0F, new CubeDeformation(-0.2F)),
-                    PartPose.offsetAndRotation(sx * 7.8F, 0.0F, 0.0F, 0.0F, 1.5707963F, 0.0F));
-            shell.addOrReplaceChild("shell_" + i + "_plaque_y",
-                    CubeListBuilder.create().texOffs(60, 82).addBox(-6.0F, -6.0F, -1.0F, 12.0F, 12.0F, 2.0F, new CubeDeformation(-0.2F)),
-                    PartPose.offsetAndRotation(0.0F, sy * 7.8F, 0.0F, 1.5707963F, 0.0F, 0.0F));
-            // Outward carved corner clasp
-            shell.addOrReplaceChild("shell_" + i + "_clasp",
-                    CubeListBuilder.create().texOffs(60, 100).addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, new CubeDeformation(0.35F)),
-                    PartPose.offset(sx * 6.4F, sy * 6.4F, sz * 6.4F));
-            // Floating outer emerald wind-shard flatPlane
-            shell.addOrReplaceChild("shell_" + i + "_shard",
-                    CubeListBuilder.create().texOffs(98, 82).addBox(-5.0F, -5.0F, 0.0F, 10.0F, 10.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F)),
-                    PartPose.offsetAndRotation(sx * 9.8F, sy * 9.8F, sz * 9.8F, sy * -0.45F, sx * sz * 0.7854F, 0.0F));
         }
 
-        // 4 Small orbiting energy cubes + wind-shard flatPlanes
+        // 4 Small orbiting energy cubes
         float[][] miniOffsets = {
                 {-22.0F, -4.0F, 0.0F},
                 { 22.0F, -4.0F, 0.0F},
@@ -158,16 +125,11 @@ public class AnemoHypostasisModel<T extends Entity> extends EntityModel<T> {
                 {  0.0F, -4.0F,  22.0F}
         };
         for (int i = 0; i < 4; i++) {
-            PartDefinition mini = bodyPivot.addOrReplaceChild("mini_" + i,
+            bodyPivot.addOrReplaceChild("mini_" + i,
                     CubeListBuilder.create()
                             .texOffs(80, 64)
                             .addBox(-2.0F, -2.0F, -2.0F, 4.0F, 4.0F, 4.0F, CubeDeformation.NONE),
                     PartPose.offset(miniOffsets[i][0], miniOffsets[i][1], miniOffsets[i][2]));
-            mini.addOrReplaceChild("mini_" + i + "_shard",
-                    CubeListBuilder.create()
-                            .texOffs(98, 82)
-                            .addBox(-3.5F, -3.5F, 0.0F, 7.0F, 7.0F, 0.0F, new CubeDeformation(0.0F, 0.0F, 0.02F)),
-                    PartPose.offsetAndRotation(0.0F, -5.2F, 0.0F, 0.25F, 0.7854F, 0.0F));
         }
 
         return LayerDefinition.create(mesh, 128, 128);

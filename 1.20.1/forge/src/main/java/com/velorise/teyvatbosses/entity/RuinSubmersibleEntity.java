@@ -212,7 +212,7 @@ public class RuinSubmersibleEntity extends Mob {
         sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2F, 0.62F);
         sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.1D, getZ(), 20, 0.9D, 0.6D, 0.9D, 0.05D);
         sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.0D, getZ(), 28, 1.0D, 0.7D, 1.0D, 0.12D);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(), 18, 0.8D, 0.5D, 0.8D, 0.12D);
+        {}
     }
 
     public void initAssemblyChassis() {
@@ -739,7 +739,7 @@ public class RuinSubmersibleEntity extends Mob {
             entityData.set(DATA_ETERNAL_BATTERY, true);
             entityData.set(DATA_ENERGY, getMaxEnergy());
             playSfx(null, SoundEvents.BEACON_ACTIVATE, 1.1F, 1.30F);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(), 28, 0.7D, 0.5D, 0.7D, 0.08D);
+            {}
             player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.installed")
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return InteractionResult.CONSUME;
@@ -760,7 +760,7 @@ public class RuinSubmersibleEntity extends Mob {
             if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
                 setDisabled(false);
                 sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.1D, getZ(), 16, 0.8D, 0.6D, 0.8D, 0.05D);
+                {}
                 player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
                         .withStyle(ChatFormatting.GREEN), true);
             }
@@ -774,7 +774,7 @@ public class RuinSubmersibleEntity extends Mob {
             if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
                 setDisabled(false);
                 sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.1D, getZ(), 16, 0.8D, 0.6D, 0.8D, 0.05D);
+                {}
                 player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
                         .withStyle(ChatFormatting.GREEN), true);
             }
@@ -811,8 +811,7 @@ public class RuinSubmersibleEntity extends Mob {
             int bubbleCount = (action == ACTION_IMPACT_HEAVY) ? 28 : (action == ACTION_IMPACT_MEDIUM ? 16 : 8);
             sl.sendParticles(ParticleTypes.BUBBLE_POP, getX(), getY() + 1.0D, getZ(), bubbleCount, 1.1D, 0.7D, 1.1D, 0.12D);
             if (action >= ACTION_IMPACT_MEDIUM) {
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.0D, getZ(),
-                        action == ACTION_IMPACT_HEAVY ? 18 : 8, 0.9D, 0.6D, 0.9D, 0.18D);
+                {}
             }
             if (action == ACTION_IMPACT_HEAVY) {
                 sl.sendParticles(ParticleTypes.SMOKE, getX(), getY() + 1.1D, getZ(), 14, 0.8D, 0.5D, 0.8D, 0.05D);
@@ -844,7 +843,7 @@ public class RuinSubmersibleEntity extends Mob {
             }
             // Visible expanding sonar ring particles
             Vec3 center = position().add(0.0D, 1.3D, 0.0D);
-            sl.sendParticles(ParticleTypes.SONIC_BOOM, center.x, center.y, center.z, 1, 0, 0, 0, 0);
+            {}
             for (int i = 0; i < 16; i++) {
                 double ang = (Math.PI * 2.0D * i) / 16.0D;
                 sl.sendParticles(ParticleTypes.BUBBLE_POP,
@@ -996,7 +995,7 @@ public class RuinSubmersibleEntity extends Mob {
                             getX(), getY() + 1.1D, getZ(), 3, 0.7D, 0.4D, 0.7D, 0.03D);
                 }
                 if (tickCount % 26 == 0) {
-                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.0D, getZ(), 4, 0.65D, 0.45D, 0.65D, 0.08D);
+                    {}
                 }
             }
         }

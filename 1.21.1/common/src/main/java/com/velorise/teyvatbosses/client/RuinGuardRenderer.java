@@ -41,6 +41,14 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
     private static final ResourceLocation DAMAGE_OVERHEAT_TEX = TeyvatBossesConstants.id("textures/vfx/damage_crack_overheat.png");
     private static final ResourceLocation MUSIC_ID = TeyvatBossesConstants.id("music.ruin_guard_theme");
     public static final float BOSS_SCALE = 2.025F;
+    private static final String[][] FOOT_CHAINS = {
+            {"root", "pelvis", "hip_r", "knee_r", "foot_r"},
+            {"root", "pelvis", "hip_l", "knee_l", "foot_l"}
+    };
+    private static final float[][][] SOLE_POINTS = {
+            {{0.0F, 4.0F, -7.70F}, {0.0F, 4.0F, 3.80F}, {-2.85F, 4.0F, -2.0F}, {2.85F, 4.0F, -2.0F}},
+            {{0.0F, 4.0F, -7.70F}, {0.0F, 4.0F, 3.80F}, {-2.85F, 4.0F, -2.0F}, {2.85F, 4.0F, -2.0F}}
+    };
 
     private static final class BonePose {
         float x, y, z, xRot, yRot, zRot, xScale, yScale, zScale;
@@ -76,6 +84,7 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         float ikPelvisDrop = 0.0F;
         int lastHitstopEpoch = -1;
         int lastSlamHitstopEpoch = -1;
+        int lastExtraVfxStep = -1;
         int lastStepHalf = -1;
         float frozenEvalSec = 0.0F;
         float lastLiveSec = 0.0F;
@@ -161,27 +170,76 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         sm.currClip = clip;
         sm.lastEpoch = epoch;
 
-        // Trigger tactile client-side hitstop + camera punch on weakpoint breaks & heavy slams
+        // Trigger tactile client-side hitstop + seismic tremor + pixel VFX at exact impact coordinates
+        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+        float fRad = bodyYaw * Mth.DEG_TO_RAD;
+        double fwdX = -Mth.sin(fRad);
+        double fwdZ = Mth.cos(fRad);
         int animTick = entity.getAnimTick();
+        net.minecraft.world.phys.Vec3 ePos = entity.position();
+        int pRgb = entity.isPhase2() ? 0xFF4C22 : 0xFF9C28;
+        if (sm.lastEpoch != epoch) {
+            sm.lastExtraVfxStep = -1;
+        }
         if ((animId == RuinGuardEntity.ANIM_WEAKPOINT_FLINCH || animId == RuinGuardEntity.ANIM_STUNNED)
                 && animTick <= 2 && sm.lastHitstopEpoch != epoch) {
             sm.lastHitstopEpoch = epoch;
             boolean paralyze = (animId == RuinGuardEntity.ANIM_STUNNED);
             BossCameraShake.triggerHitstop(
-                    entity.position().add(0.0D, 2.8D, 0.0D),
+                    ePos.add(0.0D, 2.8D, 0.0D),
                     paralyze ? 4 : 3,
-                    paralyze ? 0.52F : 0.34F,
+                    paralyze ? 0.60F : 0.40F,
                     44.0D
             );
+            net.minecraft.world.phys.Vec3 eyePos = ePos.add(0.0D, 3.0D * BOSS_SCALE, 0.0D);
+            BossWorldVfxManager.spawnFlash(eyePos, 0xFFF2C4, 3.2F, 6.2F, 5);
+            BossWorldVfxManager.spawnElementMotes(eyePos, com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_RUIN, paralyze ? 18 : 10, 0.9F, 0.26F);
         } else if (((animId == RuinGuardEntity.ANIM_LEAP_SLAM && currSec >= 1.78F && currSec <= 1.88F)
                 || (animId == RuinGuardEntity.ANIM_MELEE_3HIT && currSec >= 5.38F && currSec <= 5.48F)
                 || (animId == RuinGuardEntity.ANIM_OVERDRIVE_FINISHER && currSec >= 1.23F && currSec <= 1.33F))
                 && sm.lastSlamHitstopEpoch != epoch) {
             sm.lastSlamHitstopEpoch = epoch;
-            BossCameraShake.triggerHitstop(entity.position(), 2, 0.44F, 40.0D);
+            if (animId == RuinGuardEntity.ANIM_LEAP_SLAM) {
+                net.minecraft.world.phys.Vec3 slamPos = ePos.add(fwdX * 1.8D, 0.0D, fwdZ * 1.8D);
+                BossCameraShake.triggerHitstop(slamPos, 3, 0.62F, 44.0D);
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(slamPos, entity.isPhase2() ? 1.38F : 1.24F);
+            } else if (animId == RuinGuardEntity.ANIM_MELEE_3HIT) {
+                net.minecraft.world.phys.Vec3 slamPos = ePos.add(fwdX * 3.6D, 0.0D, fwdZ * 3.6D);
+                BossCameraShake.triggerHitstop(slamPos, 2, 0.56F, 42.0D);
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(slamPos, 1.18F);
+            } else if (animId == RuinGuardEntity.ANIM_OVERDRIVE_FINISHER) {
+                BossCameraShake.triggerHitstop(ePos, 4, 0.80F, 48.0D);
+                BossWorldVfxManager.spawnRuinPlasmaExplosion(ePos, 1.48F);
+                BossWorldVfxManager.spawnGeoQuake(ePos, 0xFF461E, 0xFFF2B8, 1.30F);
+                BossAtmosphereManager.pulse(ePos, 0xFF8820, 0.36F, 74, 46.0D);
+                BossCameraShake.triggerTremor(ePos, 0.85F, 22, 46.0D);
+            }
         }
-
-        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+        if (animId == RuinGuardEntity.ANIM_STOMP_SHOCKWAVE && currSec >= 0.98F && currSec <= 1.10F && sm.lastExtraVfxStep < 1) {
+            sm.lastExtraVfxStep = 1;
+            BossWorldVfxManager.spawnRuinPlasmaExplosion(ePos.add(fwdX * 1.5D, 0.0D, fwdZ * 1.5D), 1.08F);
+        } else if (animId == RuinGuardEntity.ANIM_TWO_HAND_GROUND_SLAM && currSec >= 1.02F && currSec <= 1.14F && sm.lastExtraVfxStep < 1) {
+            sm.lastExtraVfxStep = 1;
+            net.minecraft.world.phys.Vec3 slamPos = ePos.add(fwdX * 1.8D, 0.0D, fwdZ * 1.8D);
+            BossCameraShake.triggerHitstop(slamPos, 3, 0.65F, 40.0D);
+            BossWorldVfxManager.spawnRuinPlasmaExplosion(slamPos, 1.28F);
+        } else if (animId == RuinGuardEntity.ANIM_DOUBLE_CLAP && currSec >= 1.12F && currSec <= 1.24F && sm.lastExtraVfxStep < 1) {
+            sm.lastExtraVfxStep = 1;
+            net.minecraft.world.phys.Vec3 clapPos = ePos.add(fwdX * 2.6D, 1.9D, fwdZ * 2.6D);
+            BossWorldVfxManager.spawnFlash(clapPos, 0xFFF2C4, 4.6F, 8.8F, 5);
+            BossWorldVfxManager.spawnFlipbookBurst(clapPos, pRgb, 3.0F, 7.2F, 13);
+            BossWorldVfxManager.spawnShards(clapPos, pRgb, 0xFFF2C4, 10, 0.30F, 0.58F, 16, true);
+            BossWorldVfxManager.spawnShockwaveRing(BossWorldVfxManager.snapToGround(ePos).add(0.0D, 0.14D, 0.0D), pRgb, 1.6F, 10.2F, 16);
+            BossCameraShake.triggerTremor(clapPos, 0.50F, 11, 34.0D);
+        } else if (animId == RuinGuardEntity.ANIM_MELEE_3HIT) {
+            if (currSec >= 1.98F && currSec <= 2.10F && sm.lastExtraVfxStep < 1) {
+                sm.lastExtraVfxStep = 1;
+                BossWorldVfxManager.spawnSlashVfx(ePos, 4.15D, bodyYaw, -110.0F, 20.0F, pRgb, 0xFFF2C4, 6.0F);
+            } else if (currSec >= 3.02F && currSec <= 3.14F && sm.lastExtraVfxStep < 2) {
+                sm.lastExtraVfxStep = 2;
+                BossWorldVfxManager.spawnSlashVfx(ePos, 4.35D, bodyYaw, -110.0F, 28.0F, pRgb, 0xFFF2C4, 6.0F);
+            }
+        }
 
         renderCombatVFX(entity, bodyYaw, partialTicks, liveTick, currSec, poseStack, bufferSource);
 
@@ -290,6 +348,11 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             }
         }
         sm.hasLastPose = true;
+
+        float footSink = BossFootIK.computeFootSinkBlocks(model::getBone, FOOT_CHAINS, SOLE_POINTS, 1.501F + (-sm.ikPelvisDrop));
+        if (footSink > 0.002F) {
+            poseStack.translate(0.0D, -Math.min(footSink, 1.25F), 0.0D);
+        }
 
         float deathDissolve = (entity.getBossState() == RuinGuardEntity.STATE_DEATH || entity.deathTime > 0)
                 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 24.0F, 57.0F)
@@ -466,19 +529,20 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             }
         }
 
-        // Phase 2 Overdrive: pulsing eye_core & back_reactor
+        // Phase 2 Overdrive: pulsing eye_core only (keep back_reactor fixed at 1.0 scale)
         if (entity.isPhase2() && entity.getBossState() == RuinGuardEntity.STATE_COMBAT) {
             float pulse = 1.08F + 0.10F * Mth.sin(liveTick * 0.48F);
             ModelPart eye = model.getBone("eye_core");
-            ModelPart reactor = model.getBone("back_reactor");
             if (eye != null) {
                 eye.xScale *= pulse;
                 eye.yScale *= pulse;
             }
-            if (reactor != null) {
-                reactor.xScale *= pulse;
-                reactor.yScale *= pulse;
-            }
+        }
+        ModelPart reactor = model.getBone("back_reactor");
+        if (reactor != null) {
+            reactor.xScale = 1.0F;
+            reactor.yScale = 1.0F;
+            reactor.zScale = 1.0F;
         }
     }
 
@@ -522,17 +586,12 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             PoseStack poseStack,
             MultiBufferSource bufferSource
     ) {
-        VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
         float teleR = entity.getTelegraphRadius();
         if (teleR > 0.5F) {
             Vec3 telePos = entity.getTelegraphPos();
             double lerpX = Mth.lerp(partialTicks, entity.xo, entity.getX());
             double lerpY = Mth.lerp(partialTicks, entity.yo, entity.getY());
             double lerpZ = Mth.lerp(partialTicks, entity.zo, entity.getZ());
-
-            poseStack.pushPose();
-            poseStack.translate(telePos.x - lerpX, telePos.y - lerpY + 0.12D, telePos.z - lerpZ);
-            Matrix4f m = poseStack.last().pose();
             float tF = entity.getAnimTick() + partialTicks;
             float prog = switch (entity.getAnimId()) {
                 case RuinGuardEntity.ANIM_MELEE_3HIT -> Mth.clamp((tF - 74.0F) / 34.0F, 0.0F, 1.0F);
@@ -542,41 +601,39 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
                 case RuinGuardEntity.ANIM_OVERDRIVE_FINISHER -> Mth.clamp(tF / 25.0F, 0.0F, 1.0F);
                 default -> 0.5F;
             };
-            float fillR = Math.max(0.15F, teleR * prog);
-            drawHorizontalRing(vc, m, teleR - 0.32F, teleR, 36, 235, 28, 36, 225);
-            drawHorizontalRing(vc, m, 0.08F, Math.max(0.10F, teleR - 0.32F), 32, 200, 18, 24, 42);
-            drawHorizontalRing(vc, m, 0.08F, fillR, 32, 255, 42, 48, 86);
-            drawHorizontalRing(vc, m, Math.max(0.08F, fillR - 0.22F), fillR, 36, 255, 85, 78, 210);
-            poseStack.popPose();
+            GenshinVfxHelper.drawTelegraphCircle(poseStack, bufferSource,
+                    telePos.x - lerpX, telePos.y - lerpY + 0.03D, telePos.z - lerpZ, teleR, prog);
         }
 
         int anim = entity.getAnimId();
 
         if (anim == RuinGuardEntity.ANIM_CYCLONE_ACTIVE) {
+            VertexConsumer arcVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SLASH_ARC_TEX));
             float spinYaw = liveTick * 54.0F;
-            // Sweeping wind arcs aligned to outstretched spinning fists at BOSS_SCALE 2.025 (R ~6.45, Y ~2.9)
-            drawSpinWindArc(vc, poseStack, spinYaw, 2.85D, 4.60F, 6.55F, 165, 255, 238, 195);
-            drawSpinWindArc(vc, poseStack, spinYaw + 180.0F, 2.85D, 4.60F, 6.55F, 165, 255, 238, 195);
-            drawSpinWindArc(vc, poseStack, spinYaw + 90.0F, 2.55D, 5.00F, 6.70F, 100, 255, 190, 95);
+            drawSpinWindArc(arcVc, poseStack, spinYaw, 2.85D, 4.60F, 6.55F, 215, 255, 238, 195);
+            drawSpinWindArc(arcVc, poseStack, spinYaw + 180.0F, 2.85D, 4.60F, 6.55F, 215, 255, 238, 195);
+            drawSpinWindArc(arcVc, poseStack, spinYaw + 90.0F, 2.55D, 5.00F, 6.70F, 145, 255, 190, 95);
         } else if (anim == RuinGuardEntity.ANIM_CYCLONE_RECOVER && currSec < 1.15F) {
+            VertexConsumer arcVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SLASH_ARC_TEX));
             float p = currSec / 1.15F;
             float decay = 1.0F - p;
             float easeDecay = decay * decay;
             float coastYaw = (currSec * 1080.0F) * (1.0F - 0.48F * p);
-            int mainA = (int) (155 * easeDecay);
-            int subA = (int) (90 * easeDecay);
-            drawSpinWindArc(vc, poseStack, coastYaw, 2.80D - p * 0.55D, 4.50F, 6.45F - p * 0.85F, mainA, 255, 235, 185);
-            drawSpinWindArc(vc, poseStack, coastYaw + 180.0F, 2.80D - p * 0.55D, 4.50F, 6.45F - p * 0.85F, subA, 255, 210, 130);
+            int mainA = (int) (195 * easeDecay);
+            int subA = (int) (130 * easeDecay);
+            drawSpinWindArc(arcVc, poseStack, coastYaw, 2.80D - p * 0.55D, 4.50F, 6.45F - p * 0.85F, mainA, 255, 235, 185);
+            drawSpinWindArc(arcVc, poseStack, coastYaw + 180.0F, 2.80D - p * 0.55D, 4.50F, 6.45F - p * 0.85F, subA, 255, 210, 130);
         }
 
         if (anim == RuinGuardEntity.ANIM_MELEE_3HIT) {
-            // Exact fist-plane heights, outer radii, and +Z diagonal tilt (high +X -> low -X) at BOSS_SCALE 2.025
             if (currSec >= 1.98F && currSec <= 2.32F) {
-                drawMeleeCrescentSlash(vc, poseStack, bodyYaw, 4.15D, 5.95F, 20.0F, (currSec - 1.98F) / 0.34F);
+                VertexConsumer slashVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_ARC_TEX));
+                drawMeleeCrescentSlash(slashVc, poseStack, bodyYaw, 4.15D, 5.95F, 20.0F, (currSec - 1.98F) / 0.34F);
             } else if (currSec >= 3.02F && currSec <= 3.36F) {
-                drawMeleeCrescentSlash(vc, poseStack, bodyYaw, 4.35D, 6.15F, 28.0F, (currSec - 3.02F) / 0.34F);
+                VertexConsumer slashVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_ARC_TEX));
+                drawMeleeCrescentSlash(slashVc, poseStack, bodyYaw, 4.35D, 6.15F, 28.0F, (currSec - 3.02F) / 0.34F);
             } else if (currSec >= 5.38F && currSec <= 6.02F) {
-                drawExpandingShockwave(vc, poseStack, 6.0F, (currSec - 5.38F) / 0.64F);
+                drawExpandingShockwave(bufferSource, poseStack, 6.0F, (currSec - 5.38F) / 0.64F);
             }
         }
 
@@ -586,15 +643,14 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
             poseStack.translate(0.0D, 1.85D, -2.2D - p * 1.4D);
             poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-            Matrix4f m = poseStack.last().pose();
-            float rOut = 0.8F + p * 2.6F;
-            float rIn = Math.max(0.1F, rOut - 0.65F * (1.0F - p * 0.6F));
-            int alpha = (int) (220 * (1.0F - p));
-            drawHorizontalRing(vc, m, rIn, rOut, 24, 255, 230, 165, alpha);
+            float rOut = 0.85F + p * 2.65F;
+            int alpha = (int) (235 * (1.0F - p));
+            VertexConsumer ringVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+            GenshinVfxHelper.drawTexturedFlatRing(ringVc, poseStack.last().pose(), 0.0F, rOut, p * 0.8F, 255, 230, 165, alpha);
             poseStack.popPose();
         }
 
-        // Weakpoint Hit-1 & Hit-2 crisp blue-white head flash burst (matches Genshin Wiki Paralyzed preview)
+        // Weakpoint Hit-1 & Hit-2 crisp blue-white head flash burst
         if ((anim == RuinGuardEntity.ANIM_WEAKPOINT_FLINCH || anim == RuinGuardEntity.ANIM_STUNNED) && currSec <= 0.36F) {
             float p = Mth.clamp(currSec / 0.36F, 0.0F, 1.0F);
             boolean hit2 = (anim == RuinGuardEntity.ANIM_STUNNED);
@@ -602,17 +658,18 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             poseStack.translate(0.0D, 3.05D * BOSS_SCALE, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
             poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
-            float rOut = (hit2 ? 0.60F : 0.42F) + p * (hit2 ? 2.45F : 1.75F);
-            float rIn = Math.max(0.08F, rOut - (hit2 ? 0.45F : 0.32F) * (1.0F - p * 0.65F));
+            float rOut = (hit2 ? 0.65F : 0.45F) + p * (hit2 ? 2.55F : 1.85F);
             int alpha = (int) ((hit2 ? 245 : 225) * (1.0F - p));
-            drawHorizontalRing(vc, poseStack.last().pose(), rIn, rOut, 24, 175, 238, 255, alpha);
-            drawHorizontalRing(vc, poseStack.last().pose(), Math.max(0.06F, rOut - 0.14F), rOut, 24, 245, 252, 255, alpha);
+            VertexConsumer ringVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+            GenshinVfxHelper.drawTexturedFlatRing(ringVc, poseStack.last().pose(), 0.0F, rOut, p * 1.2F, 175, 238, 255, alpha);
+            GenshinVfxHelper.drawTexturedFlatRing(ringVc, poseStack.last().pose(), 0.02F, rOut * 0.90F, -p * 1.5F, 245, 252, 255, alpha);
             poseStack.popPose();
         }
 
-        // Paralyzed state: crackling blue-white electric arcs around shoulders & core (matches Genshin wiki)
+        // Paralyzed state: crackling blue-white electric plasma arcs around shoulders & core
         if (entity.getBossState() == RuinGuardEntity.STATE_STUNNED && anim == RuinGuardEntity.ANIM_STUNNED) {
             int arcSeed = (int) (liveTick * 0.55F);
+            VertexConsumer arcVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
             poseStack.pushPose();
             poseStack.translate(0.0D, 2.25D, 0.0D);
             Matrix4f arcMat = poseStack.last().pose();
@@ -627,15 +684,8 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
                 float mx = (ox + ex) * 0.5F + 0.22F * Mth.sin(liveTick * 4.5F + b * 2.3F);
                 float my = (oy + ey) * 0.5F + 0.20F * Mth.cos(liveTick * 3.8F + b);
                 float mz = (oz + ez) * 0.5F + 0.22F * Mth.cos(liveTick * 4.1F + b * 1.7F);
-                float w = 0.045F;
-                vc.addVertex(arcMat, ox - w, oy, oz).setColor(160, 225, 255, 220);
-                vc.addVertex(arcMat, ox + w, oy, oz).setColor(230, 248, 255, 220);
-                vc.addVertex(arcMat, mx + w, my, mz).setColor(230, 248, 255, 240);
-                vc.addVertex(arcMat, mx - w, my, mz).setColor(160, 225, 255, 240);
-                vc.addVertex(arcMat, mx - w, my, mz).setColor(160, 225, 255, 240);
-                vc.addVertex(arcMat, mx + w, my, mz).setColor(230, 248, 255, 240);
-                vc.addVertex(arcMat, ex + w, ey, ez).setColor(230, 248, 255, 180);
-                vc.addVertex(arcMat, ex - w, ey, ez).setColor(160, 225, 255, 180);
+                GenshinVfxHelper.drawTexturedCrossedSegment(arcVc, arcMat, ox, oy, oz, mx, my, mz, 0.095F, 0.0F, 0.5F, 185, 238, 255, 235);
+                GenshinVfxHelper.drawTexturedCrossedSegment(arcVc, arcMat, mx, my, mz, ex, ey, ez, 0.095F, 0.5F, 1.0F, 230, 248, 255, 225);
             }
             poseStack.popPose();
         }
@@ -644,25 +694,26 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         if (entity.isWeakpointHittable()) {
             if (anim == RuinGuardEntity.ANIM_LEAP_SLAM && currSec >= 0.52F && currSec <= 0.88F) {
                 int gr = 255, gg = entity.isPhase2() ? 42 : 190, gb = entity.isPhase2() ? 32 : 75;
-                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D * BOSS_SCALE, 1.05D * BOSS_SCALE, (currSec - 0.52F) / 0.36F, gr, gg, gb);
+                drawEyeGlintStar(bufferSource, poseStack, bodyYaw, 3.05D * BOSS_SCALE, 1.05D * BOSS_SCALE, (currSec - 0.52F) / 0.36F, gr, gg, gb);
             } else if (anim == RuinGuardEntity.ANIM_OVERDRIVE_FINISHER && currSec >= 0.58F && currSec <= 0.96F) {
-                drawEyeGlintStar(vc, poseStack, bodyYaw, 3.05D * BOSS_SCALE, 1.05D * BOSS_SCALE, (currSec - 0.58F) / 0.38F, 255, 38, 28);
+                drawEyeGlintStar(bufferSource, poseStack, bodyYaw, 3.05D * BOSS_SCALE, 1.05D * BOSS_SCALE, (currSec - 0.58F) / 0.38F, 255, 38, 28);
             }
         }
 
         if (anim == RuinGuardEntity.ANIM_STOMP_SHOCKWAVE && currSec >= 0.98F && currSec <= 1.46F) {
-            drawExpandingShockwave(vc, poseStack, 5.2F, (currSec - 0.98F) / 0.48F);
+            drawExpandingShockwave(bufferSource, poseStack, 5.2F, (currSec - 0.98F) / 0.48F);
         } else if (anim == RuinGuardEntity.ANIM_LEAP_SLAM && currSec >= 1.78F && currSec <= 2.42F) {
-            drawExpandingShockwave(vc, poseStack, 7.0F, (currSec - 1.78F) / 0.64F);
+            drawExpandingShockwave(bufferSource, poseStack, 7.0F, (currSec - 1.78F) / 0.64F);
         } else if (anim == RuinGuardEntity.ANIM_OVERDRIVE_FINISHER && currSec >= 1.23F && currSec <= 1.95F) {
             float p = (currSec - 1.23F) / 0.72F;
-            drawExpandingShockwave(vc, poseStack, 8.2F, p);
+            drawExpandingShockwave(bufferSource, poseStack, 8.2F, p);
             if (p < 0.75F) {
                 float p2 = p / 0.75F;
                 poseStack.pushPose();
                 poseStack.translate(0.0D, 0.35D + p2 * 0.8D, 0.0D);
                 float rOut = 1.4F + p2 * 6.4F;
-                drawHorizontalRing(vc, poseStack.last().pose(), Math.max(0.2F, rOut - 0.9F), rOut, 36, 255, 85, 35, (int) (215 * (1.0F - p2)));
+                VertexConsumer ringVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+                GenshinVfxHelper.drawTexturedFlatRing(ringVc, poseStack.last().pose(), 0.0F, rOut, p2 * 1.4F, 255, 85, 35, (int) (225 * (1.0F - p2)));
                 poseStack.popPose();
             }
         }
@@ -691,15 +742,10 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             int al1 = (int) (maxAlpha * f1);
             float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
             float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(cr, cg, cb, al0 / 4);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(cr, cg, cb, al0);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(cr, cg, cb, al1);
-            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(cr, cg, cb, al1 / 4);
-
-            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(cr, cg, cb, al1 / 4);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(cr, cg, cb, al1);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(cr, cg, cb, al0);
-            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(cr, cg, cb, al0 / 4);
+            GenshinVfxHelper.vfxVertex(vc, mat, c0 * rIn0, 0.0F, s0 * rIn0, f0, 1.0F, cr, cg, cb, al0 / 3);
+            GenshinVfxHelper.vfxVertex(vc, mat, c0 * rOut, 0.0F, s0 * rOut, f0, 0.0F, cr, cg, cb, al0);
+            GenshinVfxHelper.vfxVertex(vc, mat, c1 * rOut, 0.0F, s1 * rOut, f1, 0.0F, cr, cg, cb, al1);
+            GenshinVfxHelper.vfxVertex(vc, mat, c1 * rIn1, 0.0F, s1 * rIn1, f1, 1.0F, cr, cg, cb, al1 / 3);
         }
         poseStack.popPose();
     }
@@ -744,52 +790,31 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
             int al1 = (int) (maxAlpha * (1.0F - f1 * 0.85F));
             int aIn0 = (int) (al0 * 0.22F);
             int aIn1 = (int) (al1 * 0.22F);
-            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(255, 200, 105, aIn0);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(255, 248, 215, al0);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(255, 248, 215, al1);
-            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(255, 200, 105, aIn1);
-
-            vc.addVertex(mat, c1 * rIn1, 0.0F, s1 * rIn1).setColor(255, 200, 105, aIn1);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(255, 248, 215, al1);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(255, 248, 215, al0);
-            vc.addVertex(mat, c0 * rIn0, 0.0F, s0 * rIn0).setColor(255, 200, 105, aIn0);
+            GenshinVfxHelper.vfxVertex(vc, mat, c0 * rIn0, 0.0F, s0 * rIn0, f0, 1.0F, 255, 200, 105, aIn0);
+            GenshinVfxHelper.vfxVertex(vc, mat, c0 * rOut, 0.0F, s0 * rOut, f0, 0.0F, 255, 248, 215, al0);
+            GenshinVfxHelper.vfxVertex(vc, mat, c1 * rOut, 0.0F, s1 * rOut, f1, 0.0F, 255, 248, 215, al1);
+            GenshinVfxHelper.vfxVertex(vc, mat, c1 * rIn1, 0.0F, s1 * rIn1, f1, 1.0F, 255, 200, 105, aIn1);
         }
         poseStack.popPose();
     }
 
-    private static void drawExpandingShockwave(VertexConsumer vc, PoseStack poseStack, float maxRadius, float progress) {
+    private static void drawExpandingShockwave(MultiBufferSource bufferSource, PoseStack poseStack, float maxRadius, float progress) {
         float p = Mth.clamp(progress, 0.0F, 1.0F);
         float ease = 1.0F - (1.0F - p) * (1.0F - p);
         float rOut = 0.9F + ease * maxRadius;
-        float rIn = Math.max(0.2F, rOut - (1.15F * (1.0F - p * 0.55F)));
-        int alpha = (int) (235 * (1.0F - p));
+        int alpha = (int) (240 * (1.0F - p));
         poseStack.pushPose();
         poseStack.translate(0.0D, 0.16D, 0.0D);
         Matrix4f m = poseStack.last().pose();
-        drawHorizontalRing(vc, m, rIn, rOut, 36, 255, 200, 105, alpha);
-        drawHorizontalRing(vc, m, Math.max(0.1F, rOut - 0.25F), rOut, 36, 255, 245, 210, alpha);
+        VertexConsumer swVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+        GenshinVfxHelper.drawTexturedFlatRing(swVc, m, 0.0F, rOut, p * 0.6F, 255, 200, 105, alpha);
+        VertexConsumer thinVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+        GenshinVfxHelper.drawTexturedFlatRing(thinVc, m, 0.02F, rOut * 0.96F, -p * 0.9F, 255, 245, 210, alpha);
         poseStack.popPose();
     }
 
-    private static void drawHorizontalRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segs, int r, int g, int b, int a) {
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn, 0.0F, s0 * rIn).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rIn, 0.0F, s1 * rIn).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rIn, 0.0F, s1 * rIn).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * rIn, 0.0F, s0 * rIn).setColor(r, g, b, a);
-        }
-    }
-
     private static void drawEyeGlintStar(
-            VertexConsumer vc, PoseStack poseStack, float bodyYaw, double heightY, double fwdDist,
+            MultiBufferSource bufferSource, PoseStack poseStack, float bodyYaw, double heightY, double fwdDist,
             float progress, int r, int g, int b
     ) {
         float p = Mth.clamp(progress, 0.0F, 1.0F);
@@ -798,34 +823,8 @@ public class RuinGuardRenderer extends EntityRenderer<RuinGuardEntity> {
         float rad = bodyYaw * Mth.DEG_TO_RAD;
         double fx = -Mth.sin(rad) * fwdDist;
         double fz = Mth.cos(rad) * fwdDist;
-        poseStack.pushPose();
-        poseStack.translate(fx, heightY, fz);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        Matrix4f m = poseStack.last().pose();
-        float armH = (0.35F + 1.35F * env);
-        float armV = (0.25F + 0.85F * env);
-        float thick = 0.09F * env;
-        int aCore = (int) (245 * env);
-        int aTip = (int) (40 * env);
-        // Horizontal flare blade
-        vc.addVertex(m, -armH, 0.0F, 0.0F).setColor(r, g, b, aTip);
-        vc.addVertex(m, 0.0F, thick, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, armH, 0.0F, 0.0F).setColor(r, g, b, aTip);
-        vc.addVertex(m, 0.0F, -thick, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, 0.0F, -thick, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, armH, 0.0F, 0.0F).setColor(r, g, b, aTip);
-        vc.addVertex(m, 0.0F, thick, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, -armH, 0.0F, 0.0F).setColor(r, g, b, aTip);
-        // Vertical flare blade
-        vc.addVertex(m, 0.0F, -armV, 0.0F).setColor(r, g, b, aTip);
-        vc.addVertex(m, thick, 0.0F, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, 0.0F, armV, 0.0F).setColor(r, g, b, aTip);
-        vc.addVertex(m, -thick, 0.0F, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, -thick, 0.0F, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, 0.0F, armV, 0.0F).setColor(r, g, b, aTip);
-        vc.addVertex(m, thick, 0.0F, 0.0F).setColor(255, 252, 235, aCore);
-        vc.addVertex(m, 0.0F, -armV, 0.0F).setColor(r, g, b, aTip);
-        poseStack.popPose();
+        VertexConsumer flareVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.FLARE_STAR_TEX));
+        GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, fx, heightY, fz, 0.55F + 1.45F * env, p * 90.0F, r, g, b, (int) (245 * env));
     }
 
     @Override

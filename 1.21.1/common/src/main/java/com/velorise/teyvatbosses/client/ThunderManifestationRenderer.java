@@ -384,13 +384,21 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         // Pass 6: Lock-On Mark behind locked player when Enraged (Genshin 00:46+)
         renderLockOnMark(entity, partialTicks, clientSec, poseStack, buffer);
 
+        boolean isDash = (animState == ThunderManifestationEntity.STATE_SLICING_STORM
+                || animState == ThunderManifestationEntity.STATE_DIVE_BOMB
+                || animState == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT);
+        BossAfterimageHelper.record(entity, bodyYaw, isDash && showBossBody, 2);
+        BossAfterimageHelper.renderAfterimages(entity, partialTicks, summonScale * 2.0F, poseStack, buffer, TEXTURE, 0xB85BFF, 0.38F,
+                (ps, vc, r, g, b, a) -> bodyModel.renderToBuffer(ps, vc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        ((int) (a * 255.0F) << 24) | ((int) (r * 255.0F) << 16) | ((int) (g * 255.0F) << 8) | (int) (b * 255.0F)));
+
         super.render(entity, entityYaw, partialTicks, poseStack, buffer, packedLight);
     }
 
     private static void renderDormantDome(PoseStack poseStack, MultiBufferSource buffer, float clientSec, float chargeProg) {
         ElementalSigilRenderer.renderTelegraphSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
                 0.0D, 0.04D, 0.0D, 5.5F, 0.25F + 0.75F * chargeProg, clientSec, 200, 92, 255, 0.92F);
-        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ENERGY_DOME_TEX));
         Matrix4f mat = poseStack.last().pose();
 
         // Outer translucent hemisphere (r=2.95F) + inner denser plasma core hemisphere (r=1.65F)
@@ -399,7 +407,7 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
                 1.65F * (1.0F - 0.25F * chargeProg) + 0.08F * Mth.cos(clientSec * 4.2F)
         };
         float[] rotSpd = { 0.32F, -0.68F };
-        int[] baseA = { Mth.clamp((int) (46 + 68 * chargeProg), 40, 130), Mth.clamp((int) (85 + 95 * chargeProg), 75, 200) };
+        int[] baseA = { Mth.clamp((int) (96 + 88 * chargeProg), 85, 195), Mth.clamp((int) (125 + 95 * chargeProg), 115, 225) };
 
         int rings = 6;
         int segs = 18;
@@ -410,19 +418,25 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
             int g0 = layer == 0 ? 55  : 115;
             int r1 = layer == 0 ? 215 : 248;
             int g1 = layer == 0 ? 135 : 205;
+            float uScroll = clientSec * rotSpd[layer] * 0.45F;
+            float vScroll = -clientSec * (layer == 0 ? 0.18F : 0.34F);
             for (int ri = 0; ri < rings; ri++) {
                 float phi0 = (float) (Math.PI * 0.5D * ri / rings);
                 float phi1 = (float) (Math.PI * 0.5D * (ri + 1) / rings);
                 float y0 = Mth.sin(phi0) * r, rr0 = Mth.cos(phi0) * r;
                 float y1 = Mth.sin(phi1) * r, rr1 = Mth.cos(phi1) * r;
+                float v0 = (float) ri / rings * 1.5F + vScroll;
+                float v1 = (float) (ri + 1) / rings * 1.5F + vScroll;
                 for (int si = 0; si < segs; si++) {
-                    float th0 = (float) (Math.PI * 2.0D * si / segs + clientSec * rotSpd[layer]);
-                    float th1 = (float) (Math.PI * 2.0D * (si + 1) / segs + clientSec * rotSpd[layer]);
+                    float th0 = (float) (Math.PI * 2.0D * si / segs);
+                    float th1 = (float) (Math.PI * 2.0D * (si + 1) / segs);
+                    float u0 = (float) si / segs * 3.0F + uScroll;
+                    float u1 = (float) (si + 1) / segs * 3.0F + uScroll;
                     float c0 = Mth.cos(th0), s0 = Mth.sin(th0), c1 = Mth.cos(th1), s1 = Mth.sin(th1);
-                    lvc.addVertex(mat, c0 * rr0, y0, s0 * rr0).setColor(r0, g0, 255, alpha);
-                    lvc.addVertex(mat, c1 * rr0, y0, s1 * rr0).setColor(r0, g0, 255, alpha);
-                    lvc.addVertex(mat, c1 * rr1, y1, s1 * rr1).setColor(r1, g1, 255, alpha);
-                    lvc.addVertex(mat, c0 * rr1, y1, s0 * rr1).setColor(r1, g1, 255, alpha);
+                    GenshinVfxHelper.vfxVertex(lvc, mat, c0 * rr0, y0, s0 * rr0, u0, v0, r0, g0, 255, alpha);
+                    GenshinVfxHelper.vfxVertex(lvc, mat, c1 * rr0, y0, s1 * rr0, u1, v0, r0, g0, 255, alpha);
+                    GenshinVfxHelper.vfxVertex(lvc, mat, c1 * rr1, y1, s1 * rr1, u1, v1, r1, g1, 255, alpha);
+                    GenshinVfxHelper.vfxVertex(lvc, mat, c0 * rr1, y1, s0 * rr1, u0, v1, r1, g1, 255, alpha);
                 }
             }
         }
@@ -861,30 +875,48 @@ public class ThunderManifestationRenderer extends EntityRenderer<ThunderManifest
         int t = entity.getStateTicks();
         if (st == bst.lastShakeState && t == bst.lastShakeTick) return;
         Vec3 pos = entity.position();
+        Vec3 tele = entity.getSyncedTelegraphPos();
         if (st == ThunderManifestationEntity.STATE_LOCK_ON_ROAR && t == 20) {
-            BossCameraShake.triggerHitstop(pos, 3, 0.70F, 30.0D);
+            BossCameraShake.triggerHitstop(pos, 3, 0.72F, 34.0D);
+            BossWorldVfxManager.spawnElectroStrike(pos, 0.92F);
+            BossWorldVfxManager.spawnRoarWave(pos, 0xB85BFF, 0xF5D8FF, 1.18F);
+            BossAtmosphereManager.pulse(pos, 0x9E42FF, 0.40F, 80, 48.0D);
         } else if (st == ThunderManifestationEntity.STATE_WINGSLASH_LEFT && t == 20) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.42F, 22.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.45F, 24.0D);
+            BossWorldVfxManager.spawnSlashVfx(pos, 2.20D, entity.yBodyRot, 115.0F, -18.0F, 0xB85BFF, 0xF8E0FF, 7.4F);
         } else if (st == ThunderManifestationEntity.STATE_WINGSLASH_RIGHT && t == 20) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.42F, 22.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.45F, 24.0D);
+            BossWorldVfxManager.spawnSlashVfx(pos, 2.20D, entity.yBodyRot, -115.0F, 18.0F, 0xB85BFF, 0xF8E0FF, 7.4F);
         } else if (st == ThunderManifestationEntity.STATE_PROBE_ACTIVATE && t == 22) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 26.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.50F, 28.0D);
+            BossWorldVfxManager.spawnElectroStrike(pos, 0.90F);
         } else if (st == ThunderManifestationEntity.STATE_GROUND_REPULSE && t == 12) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.46F, 22.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.50F, 26.0D);
+            BossWorldVfxManager.spawnElectroStrike(pos, 0.90F);
+            BossWorldVfxManager.spawnRoarWave(pos, 0xB85BFF, 0xF5D8FF, 1.00F);
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && t == 18) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 28.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.50F, 30.0D);
+            BossWorldVfxManager.spawnFlash(pos.add(0.0D, 2.5D, 0.0D), 0xF8E0FF, 4.8F, 8.8F, 6);
+            BossWorldVfxManager.spawnElementMotes(pos.add(0.0D, 2.0D, 0.0D), com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_ELECTRO, 14, 1.2F, 0.28F);
+            BossAtmosphereManager.pulse(pos, 0x8C38FF, 0.38F, 76, 48.0D);
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && t == 68) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.54F, 30.0D);
+            BossCameraShake.triggerHitstop(tele, 2, 0.62F, 34.0D);
+            BossWorldVfxManager.spawnElectroStrike(tele, 1.30F);
         } else if (st == ThunderManifestationEntity.STATE_TORRENTIAL_DESCENT && t > 18 && t < 68 && (t - 18) % 10 == 0) {
-            BossCameraShake.triggerAt(pos, 0.45F, 28.0D);
+            BossCameraShake.triggerAt(pos, 0.46F, 28.0D);
+            BossWorldVfxManager.spawnElectroStrike(pos, 0.72F);
         } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB && t == 15) {
             BossCameraShake.triggerHitstop(pos, 2, 0.48F, 26.0D);
+            BossWorldVfxManager.spawnFlash(pos.add(0.0D, 2.2D, 0.0D), 0xF5D8FF, 4.0F, 7.2F, 5);
         } else if (st == ThunderManifestationEntity.STATE_DIVE_BOMB && t == 55) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.52F, 28.0D);
+            BossCameraShake.triggerHitstop(tele, 2, 0.66F, 34.0D);
+            BossWorldVfxManager.spawnElectroStrike(tele, 1.35F);
         } else if (st == ThunderManifestationEntity.STATE_SLICING_STORM && t == 35) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.44F, 24.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.46F, 26.0D);
+            BossWorldVfxManager.spawnSlashVfx(pos, 2.15D, entity.yBodyRot, 150.0F, -20.0F, 0xB85BFF, 0xF8E0FF, 7.4F);
         } else if (st == ThunderManifestationEntity.STATE_SLICING_STORM && t == 43) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.48F, 26.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.50F, 28.0D);
+            BossWorldVfxManager.spawnSlashVfx(pos, 2.45D, entity.yBodyRot + 180.0F, 150.0F, 20.0F, 0xB85BFF, 0xF8E0FF, 7.8F);
         } else if (st == ThunderManifestationEntity.STATE_DEATH_COLLAPSE && t == 20) {
             BossCameraShake.triggerHitstop(pos, 4, 0.85F, 36.0D);
         } else {

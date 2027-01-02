@@ -55,19 +55,11 @@ public class RuinTorpedoRenderer extends EntityRenderer<RuinTorpedoProjectile> {
         model.renderToBuffer(poseStack, evc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
         poseStack.popPose();
 
-        // Subtle additive Hydro plasma wake behind spinning tail propeller
-        Matrix4f m = poseStack.last().pose();
-        VertexConsumer lvc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        float r = 0.08F + 0.02F * Mth.sin(age * 0.9F);
-        lvc.vertex(m, -r, 0, -0.55F).color(90, 245, 255, 160).endVertex();
-        lvc.vertex(m,  r, 0, -0.55F).color(90, 245, 255, 160).endVertex();
-        lvc.vertex(m,  0.02F, 0, -1.45F).color(60, 220, 255, 18).endVertex();
-        lvc.vertex(m, -0.02F, 0, -1.45F).color(60, 220, 255, 18).endVertex();
-
-        lvc.vertex(m, 0, -r, -0.55F).color(90, 245, 255, 160).endVertex();
-        lvc.vertex(m, 0,  r, -0.55F).color(90, 245, 255, 160).endVertex();
-        lvc.vertex(m, 0,  0.02F, -1.45F).color(60, 220, 255, 18).endVertex();
-        lvc.vertex(m, 0, -0.02F, -1.45F).color(60, 220, 255, 18).endVertex();
+        // Subtle textured Hydro plasma wake behind spinning tail propeller
+        VertexConsumer lvc = buffers.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        float r = 0.14F + 0.03F * Mth.sin(age * 0.9F);
+        GenshinVfxHelper.drawTexturedCrossedSegment(lvc, poseStack.last().pose(),
+                0.0F, 0.0F, -0.52F, 0.0F, 0.0F, -1.65F, r, 0.0F, 1.0F, 82, 238, 255, 210);
 
         poseStack.popPose();
         super.render(entity, entityYaw, partialTicks, poseStack, buffers, packedLight);

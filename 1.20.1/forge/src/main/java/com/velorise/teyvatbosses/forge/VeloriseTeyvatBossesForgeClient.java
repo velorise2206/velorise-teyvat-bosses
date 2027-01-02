@@ -7,6 +7,7 @@ import com.velorise.teyvatbosses.client.AnemoMissileRenderer;
 import com.velorise.teyvatbosses.client.AnemoTornadoRenderer;
 import com.velorise.teyvatbosses.client.AnemoWindOrbRenderer;
 import com.velorise.teyvatbosses.client.BossCameraShake;
+import com.velorise.teyvatbosses.client.BossWorldVfxManager;
 import com.velorise.teyvatbosses.client.BossRespawnAnchorRenderer;
 import com.velorise.teyvatbosses.client.BossTrophyRenderer;
 import com.velorise.teyvatbosses.client.CryoIceSpikeRenderer;
@@ -198,6 +199,7 @@ public final class VeloriseTeyvatBossesForgeClient {
     @SubscribeEvent
     public static void onClientSetup(FMLClientSetupEvent event) {
         BossClientBridge.setShakeHandler(BossCameraShake::triggerAt);
+        BossClientBridge.setMoteHandler(BossWorldVfxManager::spawnElementMotes);
         event.enqueueWork(() -> {
             CompassItemPropertyFunction bossCompassProp = new CompassItemPropertyFunction(
                     (level, stack, entity) -> TeyvatBossLocatorItem.getLockedTarget(stack));

@@ -1,5 +1,7 @@
 package com.velorise.teyvatbosses.entity;
 
+import net.minecraft.world.phys.Vec3;
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
@@ -103,26 +105,19 @@ public class CryoIceSpikeEntity extends Entity {
             if (mode == MODE_PILLAR && tickCount < eruptTick && tickCount % 2 == 0) {
                 double ang = (tickCount * 0.65D);
                 double rad = 1.45D * getSpikeScale();
-                level().addParticle(ParticleTypes.SNOWFLAKE,
-                        getX() + Math.cos(ang) * rad, getY() + 0.12D, getZ() + Math.sin(ang) * rad,
-                        0.0D, 0.04D, 0.0D);
-                level().addParticle(ParticleTypes.SNOWFLAKE,
-                        getX() - Math.cos(ang) * rad, getY() + 0.12D, getZ() - Math.sin(ang) * rad,
-                        0.0D, 0.04D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + Math.cos(ang) * rad, getY() + 0.12D, getZ() + Math.sin(ang) * rad), BossClientBridge.ELEM_CRYO, 2, 0.4F, 0.05F);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() - Math.cos(ang) * rad, getY() + 0.12D, getZ() - Math.sin(ang) * rad), BossClientBridge.ELEM_CRYO, 2, 0.4F, 0.05F);
             } else if (tickCount == eruptTick) {
                 for (int i = 0; i < 14; i++) {
                     double ox = (random.nextDouble() - 0.5D) * 1.4D;
                     double oz = (random.nextDouble() - 0.5D) * 1.4D;
-                    level().addParticle(ParticleTypes.SNOWFLAKE, getX() + ox, getY() + 0.3D, getZ() + oz,
-                            ox * 0.15D, 0.18D + random.nextDouble() * 0.14D, oz * 0.15D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + ox, getY() + 0.3D, getZ() + oz), BossClientBridge.ELEM_CRYO, 2, 0.4F, 0.05F);
                 }
             }
             if (mode == MODE_PILLAR && tickCount >= PILLAR_LIFETIME_TICKS && tickCount % 4 == 0) {
                 double ang = random.nextDouble() * Math.PI * 2.0D;
                 double rad = random.nextDouble() * 2.1D;
-                level().addParticle(ParticleTypes.SNOWFLAKE,
-                        getX() + Math.cos(ang) * rad, getY() + 0.14D, getZ() + Math.sin(ang) * rad,
-                        0.0D, 0.03D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + Math.cos(ang) * rad, getY() + 0.14D, getZ() + Math.sin(ang) * rad), BossClientBridge.ELEM_CRYO, 2, 0.4F, 0.05F);
             }
             return;
         }
@@ -161,7 +156,7 @@ public class CryoIceSpikeEntity extends Entity {
         double hitH = (mode == MODE_PILLAR ? 3.8D : 2.6D) * sc;
 
         sl.sendParticles(ParticleTypes.SNOWFLAKE, getX(), getY() + 0.8D, getZ(), 28, hitR * 0.45D, 1.0D, hitR * 0.45D, 0.12D);
-        sl.sendParticles(ParticleTypes.ITEM_SNOWBALL, getX(), getY() + 0.4D, getZ(), 16, hitR * 0.4D, 0.5D, hitR * 0.4D, 0.16D);
+        {}
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE,
                 mode == MODE_PILLAR ? 1.05F : 0.75F, mode == MODE_PILLAR ? 0.95F : 1.2F);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.HOSTILE,

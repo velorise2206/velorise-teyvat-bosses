@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import java.util.List;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
@@ -120,9 +121,9 @@ public class HalfTulpaEntity extends PathfinderMob {
             sl.sendParticles(ParticleTypes.CLOUD, getX(), getY() + 0.8D, getZ(), 28, 0.7D, 0.6D, 0.7D, 0.10D);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.HOSTILE, 1.2F, 1.05F);
         } else if ("DENDRO".equalsIgnoreCase(breakerElem)) {
-            sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 0.8D, getZ(), 22, 0.7D, 0.6D, 0.7D, 0.10D);
+            {}
         } else if ("ELECTRO".equalsIgnoreCase(breakerElem)) {
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 0.8D, getZ(), 26, 0.7D, 0.6D, 0.7D, 0.14D);
+            {}
         }
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 1.35F, 1.25F);
         sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_SPLASH, SoundSource.HOSTILE, 1.15F, 1.10F);
@@ -238,11 +239,7 @@ public class HalfTulpaEntity extends PathfinderMob {
         super.tick();
         if (level().isClientSide()) {
             if (tickCount % 5 == 0) {
-                level().addParticle(ParticleTypes.SPLASH,
-                        getX() + (random.nextDouble() - 0.5D) * 0.7D,
-                        getY() + 0.3D,
-                        getZ() + (random.nextDouble() - 0.5D) * 0.7D,
-                        0.0D, 0.03D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 0.7D, getY() + 0.3D, getZ() + (random.nextDouble() - 0.5D) * 0.7D), BossClientBridge.ELEM_HYDRO, 1, 0.4F, 0.05F);
             }
             return;
         }

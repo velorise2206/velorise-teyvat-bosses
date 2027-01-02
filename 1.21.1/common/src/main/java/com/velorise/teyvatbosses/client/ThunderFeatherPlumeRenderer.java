@@ -52,22 +52,10 @@ public class ThunderFeatherPlumeRenderer extends EntityRenderer<ThunderFeatherPl
         model.renderToBuffer(poseStack, em, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 0xFFFFFFFF);
         poseStack.popPose();
 
-        // Pass 3: Tapered crossed magenta-lavender plasma streak trailing behind the dart (Genshin 00:56)
-        VertexConsumer tvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        Matrix4f mat = poseStack.last().pose();
-        float w = 0.24F;
-        float zHead = -0.35F;
-        float zTail = -2.45F;
-        // Horizontal ribbon
-        tvc.addVertex(mat, -w, 0.0F, zHead).setColor(252, 210, 255, 225);
-        tvc.addVertex(mat, w, 0.0F, zHead).setColor(252, 210, 255, 225);
-        tvc.addVertex(mat, 0.03F, 0.0F, zTail).setColor(175, 65, 255, 0);
-        tvc.addVertex(mat, -0.03F, 0.0F, zTail).setColor(175, 65, 255, 0);
-        // Vertical ribbon
-        tvc.addVertex(mat, 0.0F, -w, zHead).setColor(252, 210, 255, 225);
-        tvc.addVertex(mat, 0.0F, w, zHead).setColor(252, 210, 255, 225);
-        tvc.addVertex(mat, 0.0F, 0.03F, zTail).setColor(175, 65, 255, 0);
-        tvc.addVertex(mat, 0.0F, -0.03F, zTail).setColor(175, 65, 255, 0);
+        // Pass 3: Tapered crossed pixel plasma streak trailing behind the dart
+        VertexConsumer tvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        GenshinVfxHelper.drawTexturedCrossedSegment(tvc, poseStack.last().pose(),
+                0.0F, 0.0F, -0.30F, 0.0F, 0.0F, -2.55F, 0.32F, 0.0F, 1.0F, 240, 175, 255, 235);
 
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

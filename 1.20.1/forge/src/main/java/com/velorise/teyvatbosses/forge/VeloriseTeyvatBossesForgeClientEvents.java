@@ -2,7 +2,10 @@ package com.velorise.teyvatbosses.forge;
 
 import com.velorise.teyvatbosses.TeyvatBossesConstants;
 import com.velorise.teyvatbosses.client.AnemoBootsClientController;
+import com.velorise.teyvatbosses.client.BossAfterimageHelper;
+import com.velorise.teyvatbosses.client.BossAtmosphereManager;
 import com.velorise.teyvatbosses.client.BossCameraShake;
+import com.velorise.teyvatbosses.client.BossWorldVfxManager;
 import com.velorise.teyvatbosses.client.GeoDrillerClientController;
 import com.velorise.teyvatbosses.client.GoldflameQucusaurClientController;
 import com.velorise.teyvatbosses.client.JadeplumeMountClientController;
@@ -18,6 +21,7 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
@@ -47,6 +51,9 @@ public final class VeloriseTeyvatBossesForgeClientEvents {
         AnemoBootsClientController.setPacketSender(TeyvatBossesNetwork::sendToServer);
         AnemoBootsClientController.tick(Minecraft.getInstance());
         BossCameraShake.clientTick();
+        BossWorldVfxManager.clientTick();
+        BossAfterimageHelper.clientTick();
+        BossAtmosphereManager.clientTick();
     }
 
     @SubscribeEvent
@@ -102,6 +109,24 @@ public final class VeloriseTeyvatBossesForgeClientEvents {
             event.setYaw(event.getYaw() + off[0]);
             event.setPitch(event.getPitch() + off[1]);
             event.setRoll(event.getRoll() + off[2]);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onComputeFogColor(ViewportEvent.ComputeFogColor event) {
+        float[] rgb = new float[]{event.getRed(), event.getGreen(), event.getBlue()};
+        if (BossAtmosphereManager.applyFogTint(rgb, event.getCamera().getPosition(), (float) event.getPartialTick())) {
+            event.setRed(rgb[0]);
+            event.setGreen(rgb[1]);
+            event.setBlue(rgb[2]);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRenderLevelStage(RenderLevelStageEvent event) {
+        if (event.getStage() == RenderLevelStageEvent.Stage.AFTER_PARTICLES) {
+            Minecraft mc = Minecraft.getInstance();
+            BossWorldVfxManager.render(event.getPoseStack(), mc.renderBuffers().bufferSource(), event.getCamera(), event.getPartialTick());
         }
     }
 

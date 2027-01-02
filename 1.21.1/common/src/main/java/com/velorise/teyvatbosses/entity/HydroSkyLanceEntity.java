@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.core.BlockPos;
@@ -113,32 +114,16 @@ public class HydroSkyLanceEntity extends Entity {
             int age = getLanceAge();
             if (age < PLUNGE_START_TICK && tickCount % 2 == 0) {
                 // Dripping water droplets from the lance hovering high in mid-air
-                level().addParticle(ParticleTypes.FALLING_WATER,
-                        getX() + (random.nextDouble() - 0.5D) * 1.1D,
-                        getY() + 7.4D + random.nextDouble() * 2.2D,
-                        getZ() + (random.nextDouble() - 0.5D) * 1.1D,
-                        0.0D, -0.05D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 1.1D, getY() + 7.4D + random.nextDouble() * 2.2D, getZ() + (random.nextDouble() - 0.5D) * 1.1D), BossClientBridge.ELEM_HYDRO, 2, 0.35F, 0.06F);
                 if (tickCount % 4 == 0) {
-                    level().addParticle(ParticleTypes.SPLASH,
-                            getX() + (random.nextDouble() - 0.5D) * 1.4D,
-                            getY() + 8.0D + random.nextDouble() * 1.4D,
-                            getZ() + (random.nextDouble() - 0.5D) * 1.4D,
-                            0.0D, 0.04D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 1.4D, getY() + 8.0D + random.nextDouble() * 1.4D, getZ() + (random.nextDouble() - 0.5D) * 1.4D), BossClientBridge.ELEM_HYDRO, 2, 0.35F, 0.06F);
                 }
             } else if (age >= PLUNGE_START_TICK && age < IMPACT_TICK) {
                 float f = (age - PLUNGE_START_TICK) / (float) (IMPACT_TICK - PLUNGE_START_TICK);
                 double curY = getY() + 9.0D * (1.0D - f * f * f);
-                level().addParticle(ParticleTypes.SPLASH,
-                        getX() + (random.nextDouble() - 0.5D) * 1.0D,
-                        curY + 1.2D,
-                        getZ() + (random.nextDouble() - 0.5D) * 1.0D,
-                        0.0D, 0.14D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 1.0D, curY + 1.2D, getZ() + (random.nextDouble() - 0.5D) * 1.0D), BossClientBridge.ELEM_HYDRO, 2, 0.35F, 0.06F);
             } else if (age >= IMPACT_TICK && age < MAX_LIFE_TICKS && tickCount % 2 == 0) {
-                level().addParticle(ParticleTypes.SPLASH,
-                        getX() + (random.nextDouble() - 0.5D) * 1.6D,
-                        getY() + random.nextDouble() * 3.0D,
-                        getZ() + (random.nextDouble() - 0.5D) * 1.6D,
-                        0.0D, 0.09D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 1.6D, getY() + random.nextDouble() * 3.0D, getZ() + (random.nextDouble() - 0.5D) * 1.6D), BossClientBridge.ELEM_HYDRO, 2, 0.35F, 0.06F);
             }
             return;
         }

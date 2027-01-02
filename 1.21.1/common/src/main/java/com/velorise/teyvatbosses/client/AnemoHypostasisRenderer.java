@@ -93,52 +93,129 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
         }
         float dtSec = Mth.clamp(liveSec - sm.lastLiveSec, 0.0F, 0.1F);
         sm.lastLiveSec = liveSec;
+        int animTick = entity.getAnimTick();
         if (sm.lastEpoch != epoch) {
-            sm.lastImpactStep = -1;
+            sm.lastImpactStep = 0;
         }
         sm.lastClip = clip;
         sm.lastEpoch = epoch;
 
-        // Unified AAA hitstop & shake synced to exact crushing impact frames of Beth's clap, vacuum detonation, & pillar slams
-        if (entity.getBossState() == AnemoHypostasisEntity.STATE_DEATH && entity.getAnimTick() <= 2 && sm.lastImpactEpoch != epoch) {
+        // Unified AAA hitstop & shake + pixel Anemo VFX synced to exact server hit ticks & positions
+        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
+        float aRad = bodyYaw * Mth.DEG_TO_RAD;
+        net.minecraft.world.phys.Vec3 aFwd = new net.minecraft.world.phys.Vec3(-Mth.sin(aRad), 0.0D, Mth.cos(aRad));
+        net.minecraft.world.phys.Vec3 ePos = entity.position();
+        boolean p2 = entity.isPhase2();
+        if (entity.getBossState() == AnemoHypostasisEntity.STATE_DEATH && animTick <= 2 && sm.lastImpactEpoch != epoch) {
             sm.lastImpactEpoch = epoch;
-            BossCameraShake.triggerHitstop(entity.position(), 3, 0.48F, 42.0D);
-        } else if ("clap_slam".equals(clip) && sec >= 1.84F && sec <= 1.98F && sm.lastImpactEpoch != epoch) {
-            sm.lastImpactEpoch = epoch;
-            BossCameraShake.triggerHitstop(entity.position(), 3, 0.54F, 44.0D);
-        } else if ("vacuum_implosion".equals(clip) && sec >= 3.42F && sec <= 3.58F && sm.lastImpactEpoch != epoch) {
-            sm.lastImpactEpoch = epoch;
-            BossCameraShake.triggerHitstop(entity.position(), 4, 0.62F, 48.0D);
-        } else if ("pillar_eruption".equals(clip) && sec >= 0.96F && sec <= 1.12F && sm.lastImpactEpoch != epoch) {
-            sm.lastImpactEpoch = epoch;
-            BossCameraShake.triggerAt(entity.position(), 0.36F, 38.0D);
-        } else if ("palm_slam".equals(clip) && sec >= 1.76F && sec <= 1.90F && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
+            BossCameraShake.triggerHitstop(ePos, 3, 0.54F, 44.0D);
+        } else if ("awaken".equals(clip) && animTick >= 18 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
             sm.lastImpactEpoch = epoch;
             sm.lastImpactStep = 1;
-            BossCameraShake.triggerHitstop(entity.position(), 3, 0.58F, 46.0D);
-        } else if ("palm_slam".equals(clip) && entity.isPhase2() && sec >= 2.46F && sec <= 2.60F && sm.lastImpactStep < 2) {
+            BossCameraShake.triggerAt(ePos, 0.45F, 42.0D);
+            BossWorldVfxManager.spawnAnemoBurst(ePos.add(0.0D, 0.4D, 0.0D), 1.38F);
+            BossWorldVfxManager.spawnFlash(ePos.add(0.0D, 1.8D, 0.0D), 0xA6FFF0, 4.2F, 8.8F, 7);
+        } else if ("clap_slam".equals(clip) && animTick >= 37 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
+            sm.lastImpactEpoch = epoch;
+            sm.lastImpactStep = 1;
+            net.minecraft.world.phys.Vec3 hitPos = ePos.add(0.0D, 0.35D, 0.0D);
+            BossCameraShake.triggerHitstop(hitPos, 3, 0.58F, 44.0D);
+            BossWorldVfxManager.spawnAnemoBurst(hitPos, 1.25F);
+            BossWorldVfxManager.spawnSlashVfx(ePos, 2.2D, bodyYaw + 90.0F, 125.0F, 82.0F, 0x42F0C8, 0xE6FFFA, 5.2F);
+            BossWorldVfxManager.spawnSlashVfx(ePos, 2.2D, bodyYaw - 90.0F, 125.0F, -82.0F, 0x42F0C8, 0xE6FFFA, 5.2F);
+        } else if ("vacuum_implosion".equals(clip)) {
+            if (animTick >= 69 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
+                sm.lastImpactEpoch = epoch;
+                sm.lastImpactStep = 1;
+                BossCameraShake.triggerHitstop(ePos, 4, 0.68F, 48.0D);
+                BossWorldVfxManager.spawnAnemoBurst(ePos, 1.48F);
+                BossAtmosphereManager.pulse(ePos, 0x38E8C2, 0.36F, 68, 46.0D);
+            } else if (animTick >= 87 && sm.lastImpactStep < 2) {
+                sm.lastImpactStep = 2;
+                BossCameraShake.triggerHitstop(ePos, 3, 0.62F, 48.0D);
+                BossWorldVfxManager.spawnAnemoBurst(ePos, 1.65F);
+            } else if (animTick >= 105 && sm.lastImpactStep < 3) {
+                sm.lastImpactStep = 3;
+                BossCameraShake.triggerHitstop(ePos, 3, 0.66F, 50.0D);
+                BossWorldVfxManager.spawnAnemoBurst(ePos, 1.85F);
+            }
+        } else if ("pillar_eruption".equals(clip)) {
+            int step = p2
+                    ? (animTick >= 99 ? 4 : (animTick >= 75 ? 3 : (animTick >= 51 ? 2 : (animTick >= 27 ? 1 : 0))))
+                    : (animTick >= 89 ? 3 : (animTick >= 59 ? 2 : (animTick >= 29 ? 1 : 0)));
+            if (step > 0 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < step)) {
+                sm.lastImpactEpoch = epoch;
+                sm.lastImpactStep = step;
+                net.minecraft.world.phys.Vec3 tp = entity.getTelegraphPos();
+                BossCameraShake.triggerAt(tp, 0.48F, 42.0D);
+                BossWorldVfxManager.spawnAnemoBurst(tp.add(0.0D, 0.25D, 0.0D), p2 ? 1.38F : 1.24F);
+                BossWorldVfxManager.spawnFlash(tp.add(0.0D, 0.5D, 0.0D), 0x98FFEE, 3.2F, 7.6F, 7);
+                BossWorldVfxManager.spawnShards(tp.add(0.0D, 0.6D, 0.0D), 0x72FFE0, 0xE6FFF8, 12, 0.34F, 0.68F, 18, false);
+            }
+        } else if ("butterfly_sweep".equals(clip)) {
+            int step = animTick >= 65 ? 3 : (animTick >= 45 ? 2 : (animTick >= 25 ? 1 : 0));
+            if (step > 0 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < step)) {
+                sm.lastImpactEpoch = epoch;
+                sm.lastImpactStep = step;
+                net.minecraft.world.phys.Vec3 origin = ePos.add(aFwd.scale(-0.375D)).add(0.0D, 6.09D, 0.0D);
+                BossCameraShake.triggerAt(origin, 0.34F, 36.0D);
+                BossWorldVfxManager.spawnSlashVfx(ePos, 5.8D, bodyYaw, 130.0F, 22.0F, 0x52F2C8, 0xE6FFFA, 6.8F);
+                BossWorldVfxManager.spawnSlashVfx(ePos, 5.8D, bodyYaw, 130.0F, -22.0F, 0x52F2C8, 0xE6FFFA, 6.8F);
+                BossWorldVfxManager.spawnFlash(origin, 0x96FFEA, 2.8F, 6.4F, 6);
+                BossWorldVfxManager.spawnShards(origin, 0x52F2C8, 0xD8FFF5, 10, 0.28F, 0.56F, 16, false);
+            }
+        } else if ("missile_circle".equals(clip) && animTick >= 36 && animTick <= 116) {
+            int interval = p2 ? 11 : 16;
+            int shotIdx = (animTick - 36) / interval + 1;
+            if (sm.lastImpactEpoch != epoch || shotIdx > sm.lastImpactStep) {
+                sm.lastImpactEpoch = epoch;
+                sm.lastImpactStep = shotIdx;
+                net.minecraft.world.phys.Vec3 muzzle = ePos.add(0.0D, 4.3D, 0.0D);
+                BossWorldVfxManager.spawnFlash(muzzle, 0x8CFFE6, 1.9F, 4.0F, 5);
+            }
+        } else if ("palm_slam".equals(clip) && animTick >= 35 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
+            sm.lastImpactEpoch = epoch;
+            sm.lastImpactStep = 1;
+            net.minecraft.world.phys.Vec3 hitPos = ePos.add(0.0D, 0.25D, 0.0D);
+            BossCameraShake.triggerHitstop(hitPos, 3, 0.62F, 46.0D);
+            BossWorldVfxManager.spawnAnemoBurst(hitPos, p2 ? 1.32F : 1.18F);
+        } else if ("palm_slam".equals(clip) && p2 && animTick >= 49 && sm.lastImpactStep < 2) {
             sm.lastImpactEpoch = epoch;
             sm.lastImpactStep = 2;
-            BossCameraShake.triggerAt(entity.position(), 0.42F, 42.0D);
-        } else if ("scissor_snap".equals(clip) && sec >= 1.66F && sec <= 1.78F && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
+            net.minecraft.world.phys.Vec3 hitPos = ePos.add(0.0D, 0.30D, 0.0D);
+            BossCameraShake.triggerAt(hitPos, 0.50F, 44.0D);
+            BossWorldVfxManager.spawnAnemoBurst(hitPos, 1.55F);
+        } else if ("scissor_snap".equals(clip) && animTick >= 33 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
             sm.lastImpactEpoch = epoch;
             sm.lastImpactStep = 1;
-            BossCameraShake.triggerHitstop(entity.position(), 3, 0.48F, 42.0D);
-        } else if ("scissor_snap".equals(clip) && sec >= 2.96F && sec <= 3.08F && sm.lastImpactStep < 2) {
+            net.minecraft.world.phys.Vec3 strikePos = ePos.add(aFwd.scale(4.5D)).add(0.0D, 0.6D, 0.0D);
+            BossCameraShake.triggerHitstop(strikePos, 3, 0.52F, 42.0D);
+            BossWorldVfxManager.spawnAnemoBurst(strikePos, 1.05F);
+            BossWorldVfxManager.spawnSlashVfx(ePos, 2.45D, bodyYaw, 115.0F, -26.0F, 0x42F0C8, 0xE6FFFA, 6.8F);
+            BossWorldVfxManager.spawnSlashVfx(ePos, 2.45D, bodyYaw, -115.0F, 26.0F, 0x42F0C8, 0xE6FFFA, 6.8F);
+            BossWorldVfxManager.spawnFlash(strikePos.add(0.0D, 1.85D, 0.0D), 0xE6FFFA, 4.4F, 8.0F, 5);
+            BossWorldVfxManager.spawnShards(strikePos.add(0.0D, 1.85D, 0.0D), 0x42F0C8, 0xE6FFFA, 10, 0.30F, 0.56F, 14, false);
+        } else if ("scissor_snap".equals(clip) && animTick >= 59 && sm.lastImpactStep < 2) {
             sm.lastImpactEpoch = epoch;
             sm.lastImpactStep = 2;
-            BossCameraShake.triggerHitstop(entity.position(), 3, 0.52F, 44.0D);
-        } else if ("cyclone_drill".equals(clip) && sec >= 2.16F && sec <= 2.30F && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
+            net.minecraft.world.phys.Vec3 strikePos = ePos.add(aFwd.scale(4.5D)).add(0.0D, 0.6D, 0.0D);
+            BossCameraShake.triggerHitstop(strikePos, 3, 0.56F, 44.0D);
+            BossWorldVfxManager.spawnAnemoBurst(strikePos, 1.15F);
+            BossWorldVfxManager.spawnSlashVfx(ePos, 2.45D, bodyYaw, 115.0F, -26.0F, 0x42F0C8, 0xE6FFFA, 6.8F);
+            BossWorldVfxManager.spawnSlashVfx(ePos, 2.45D, bodyYaw, -115.0F, 26.0F, 0x42F0C8, 0xE6FFFA, 6.8F);
+            BossWorldVfxManager.spawnFlash(strikePos.add(0.0D, 1.85D, 0.0D), 0xE6FFFA, 4.8F, 8.6F, 5);
+            BossWorldVfxManager.spawnShards(strikePos.add(0.0D, 1.85D, 0.0D), 0x42F0C8, 0xE6FFFA, 10, 0.32F, 0.58F, 14, false);
+        } else if ("cyclone_drill".equals(clip) && animTick >= 43 && (sm.lastImpactEpoch != epoch || sm.lastImpactStep < 1)) {
             sm.lastImpactEpoch = epoch;
             sm.lastImpactStep = 1;
-            BossCameraShake.triggerHitstop(entity.position(), 3, 0.46F, 44.0D);
+            BossCameraShake.triggerHitstop(ePos, 3, 0.52F, 44.0D);
+            BossWorldVfxManager.spawnAnemoBurst(ePos, 1.15F);
         }
 
         // World-space VFX (Ground Telegraph Ring, Vacuum Vortex, Magic Circle, Butterfly Wing Glow)
         renderCombatVFX(entity, animTicksF, liveTick, partialTicks, poseStack, bufferSource);
 
         poseStack.pushPose();
-        float bodyYaw = Mth.rotLerp(partialTicks, entity.yBodyRotO, entity.yBodyRot);
         poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
         poseStack.scale(-RENDER_SCALE, -RENDER_SCALE, RENDER_SCALE);
         poseStack.translate(0.0D, -1.501D, 0.0D);
@@ -243,9 +320,46 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             poseStack.translate(0.0D, 0.0D, -10.0D * (RENDER_SCALE / 16.0D));
             poseStack.mulPose(Axis.ZP.rotationDegrees(liveTick * 3.0F));
             Matrix4f m = poseStack.last().pose();
-            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-            drawVerticalRing(vc, m, 1.85F * radScale, 2.08F * radScale, 28, 120, 252, 224, (int) (185 * fade));
-            drawVerticalRing(vc, m, 1.15F * radScale, 1.30F * radScale, 24, 210, 255, 246, (int) (165 * fade));
+            VertexConsumer runeVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RUNE_RING_TEX));
+            float ms = 2.45F * radScale;
+            GenshinVfxHelper.vfxVertex(runeVc, m, -ms, -ms, 0.0F, 0.0F, 1.0F, 120, 252, 224, (int) (205 * fade));
+            GenshinVfxHelper.vfxVertex(runeVc, m,  ms, -ms, 0.0F, 1.0F, 1.0F, 120, 252, 224, (int) (205 * fade));
+            GenshinVfxHelper.vfxVertex(runeVc, m,  ms,  ms, 0.0F, 1.0F, 0.0F, 210, 255, 246, (int) (220 * fade));
+            GenshinVfxHelper.vfxVertex(runeVc, m, -ms,  ms, 0.0F, 0.0F, 0.0F, 210, 255, 246, (int) (220 * fade));
+            boolean p2 = entity.isPhase2();
+            int interval = p2 ? 11 : 16;
+            if (animTick >= 36.0F && animTick <= 122.0F) {
+                float sinceShot = (animTick - 36.0F) % interval;
+                if (sinceShot >= 0.0F && sinceShot <= 6.0F) {
+                    float fp = sinceShot / 6.0F;
+                    float rs = (0.75F + fp * 1.45F) * radScale;
+                    VertexConsumer ringVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+                    GenshinVfxHelper.vfxVertex(ringVc, m, -rs, -rs, -0.05F, 0.0F, 1.0F, 185, 255, 242, (int) ((1.0F - fp) * 235.0F));
+                    GenshinVfxHelper.vfxVertex(ringVc, m,  rs, -rs, -0.05F, 1.0F, 1.0F, 185, 255, 242, (int) ((1.0F - fp) * 235.0F));
+                    GenshinVfxHelper.vfxVertex(ringVc, m,  rs,  rs, -0.05F, 1.0F, 0.0F, 185, 255, 242, (int) ((1.0F - fp) * 235.0F));
+                    GenshinVfxHelper.vfxVertex(ringVc, m, -rs,  rs, -0.05F, 0.0F, 0.0F, 185, 255, 242, (int) ((1.0F - fp) * 235.0F));
+                }
+            }
+            poseStack.popPose();
+        }
+
+        // 1b. Butterfly Sweep Wing-Halo Pulse Rings
+        if (anim == AnemoHypostasisEntity.ANIM_BUTTERFLY_SWEEP && animTick >= 10.0F && animTick <= 74.0F) {
+            float fade = animTick < 18.0F ? (animTick - 10.0F) / 8.0F
+                    : (animTick > 66.0F ? Math.max(0.0F, (74.0F - animTick) / 8.0F) : 1.0F);
+            float pulse = 0.88F + 0.16F * Mth.sin(liveTick * 0.45F);
+            poseStack.pushPose();
+            poseStack.translate(0.0D, 5.8D, 0.0D);
+            poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+            poseStack.translate(0.0D, 0.0D, 0.55D);
+            poseStack.mulPose(Axis.ZP.rotationDegrees(liveTick * 4.5F));
+            Matrix4f bm = poseStack.last().pose();
+            VertexConsumer ringVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+            float hr = 2.6F * pulse;
+            GenshinVfxHelper.vfxVertex(ringVc, bm, -hr, -hr, 0.0F, 0.0F, 1.0F, 110, 255, 224, (int) (180 * fade));
+            GenshinVfxHelper.vfxVertex(ringVc, bm,  hr, -hr, 0.0F, 1.0F, 1.0F, 110, 255, 224, (int) (180 * fade));
+            GenshinVfxHelper.vfxVertex(ringVc, bm,  hr,  hr, 0.0F, 1.0F, 0.0F, 215, 255, 246, (int) (195 * fade));
+            GenshinVfxHelper.vfxVertex(ringVc, bm, -hr,  hr, 0.0F, 0.0F, 0.0F, 215, 255, 246, (int) (195 * fade));
             poseStack.popPose();
         }
 
@@ -342,24 +456,44 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             GenshinVfxHelper.drawBillboardFlare(poseStack, flareVc, 0.0D, 2.2D, 0.0D,
                     3.6F * (1.0F - pr * 0.45F), liveTick * 16.0F, 224, 255, 248, (int) (env * 245.0F));
         } else if (anim == AnemoHypostasisEntity.ANIM_PILLAR_ERUPTION) {
-            float beatPhase = (animTick / 20.0F) % 1.35F;
-            if (beatPhase >= 0.96F && beatPhase <= 1.28F) {
-                float pr = (beatPhase - 0.96F) / 0.32F;
-                VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
-                GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
-                        1.4F + pr * 4.4F, 2.1F + pr * 4.9F, 1.4F * (1.0F - pr * 0.70F),
-                        3.0F, pr * 0.45F, 120, 255, 228, (int) ((1.0F - pr) * 220.0F), 24);
+            boolean p2 = entity.isPhase2();
+            float[] beats = p2 ? new float[]{28.0F, 52.0F, 76.0F, 100.0F} : new float[]{30.0F, 60.0F, 90.0F};
+            for (float b : beats) {
+                float age = animTick - b;
+                if (age >= 0.0F && age <= 12.0F) {
+                    float pr = age / 12.0F;
+                    float env = 1.0F - pr;
+                    Vec3 tp = entity.getTelegraphPos();
+                    double px = tp.x - Mth.lerp(partialTicks, entity.xo, entity.getX());
+                    double py = tp.y - Mth.lerp(partialTicks, entity.yo, entity.getY());
+                    double pz = tp.z - Mth.lerp(partialTicks, entity.zo, entity.getZ());
+                    float rBase = p2 ? 3.5F : 3.0F;
+                    VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, px, py + 0.14D, pz,
+                            rBase * (0.45F + 0.65F * pr), rBase * (0.65F + 0.65F * pr), 1.65F * (1.0F - pr * 0.55F),
+                            3.0F, pr * 0.45F, 120, 255, 228, (int) (env * 230.0F), 24);
+                    // Rising UV-scrolling Anemo wind pillar at exact telegraph target
+                    VertexConsumer streamVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ANEMO_STREAM_TEX));
+                    drawTexturedCylinder(poseStack, streamVc, px, py + 0.08D, pz, rBase * 0.42F, 5.2F * (1.0F - pr * 0.30F),
+                            12, -liveTick * 0.14F, 115, 255, 228, (int) (env * 215.0F));
+                    drawTexturedCylinder(poseStack, streamVc, px, py + 0.08D, pz, rBase * 0.22F, 5.8F * (1.0F - pr * 0.22F),
+                            10, -liveTick * 0.22F, 225, 255, 248, (int) (env * 230.0F));
+                    break;
+                }
             }
         }
 
         // 2f. Tornado Storm Ascending Emerald Wind Vortex Ribbons & Gust Rings
         if (anim == AnemoHypostasisEntity.ANIM_TORNADO_STORM && animTick >= 18.0F && animTick <= 265.0F) {
+            if (entity.tickCount % 30 == 0) {
+                BossAtmosphereManager.pulse(entity.position(), 0x38E8C2, 0.34F, 60, 46.0D);
+            }
             float fade = animTick < 34.0F ? (animTick - 18.0F) / 16.0F
                     : (animTick > 245.0F ? Math.max(0.0F, (265.0F - animTick) / 20.0F) : 1.0F);
-            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(TeyvatBossesConstants.id("textures/vfx/vfx_ring_thin.png")));
             for (int ri = 0; ri < 4; ri++) {
                 float baseAng = liveTick * 0.24F + ri * (Mth.PI * 0.5F);
-                drawSpiralWindRibbon(vc, poseStack.last().pose(), baseAng, 2.4F, 4.8F, 0.8F, 7.6F, 18, 120, 255, 228, (int) (175 * fade));
+                drawSpiralWindRibbon(vc, poseStack.last().pose(), baseAng, 2.4F, 4.8F, 0.8F, 7.6F, 18, 120, 255, 228, (int) (185 * fade));
             }
             for (int g = 0; g < 3; g++) {
                 float frac = ((liveTick * 0.045F) + g / 3.0F) % 1.0F;
@@ -367,27 +501,26 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
                 float rad = 2.6F + frac * 3.0F;
                 poseStack.pushPose();
                 poseStack.translate(0.0D, ry, 0.0D);
-                drawHorizontalRing(vc, poseStack.last().pose(), rad - 0.22F, rad, 24, 145, 255, 236, (int) (155 * fade * (1.0F - Math.abs(frac - 0.5F) * 1.6F)));
+                drawHorizontalRing(vc, poseStack.last().pose(), rad - 0.28F, rad + 0.12F, 24, 145, 255, 236, (int) (175 * fade * (1.0F - Math.abs(frac - 0.5F) * 1.6F)));
                 poseStack.popPose();
             }
         }
 
-        // 2d. Cyclone Drill Wind-Tunnel Rings & Brake Nova Skirt
+        // 2d. Cyclone Drill UV-Scrolling Conical Wind Sheath & Brake Nova Skirt
         if (anim == AnemoHypostasisEntity.ANIM_CYCLONE_DRILL) {
-            if (animTick >= 24.0F && animTick <= 46.0F) {
-                VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-                for (int rIdx = 0; rIdx < 3; rIdx++) {
-                    float stream = ((liveTick * 0.16F) + rIdx / 3.0F) % 1.0F;
-                    float zOff = 2.8F - stream * 5.8F;
-                    float rad = 1.65F + stream * 2.15F;
-                    poseStack.pushPose();
-                    poseStack.translate(0.0D, 2.15D, 0.0D);
-                    poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-                    poseStack.translate(0.0D, 0.0D, zOff);
-                    Matrix4f m = poseStack.last().pose();
-                    drawVerticalRing(vc, m, rad - 0.24F, rad, 28, 135, 255, 232, (int) ((1.0F - Math.abs(stream - 0.5F) * 1.8F) * 185.0F));
-                    poseStack.popPose();
-                }
+            if (animTick >= 22.0F && animTick <= 45.0F) {
+                float fade = animTick < 26.0F ? (animTick - 22.0F) / 4.0F
+                        : (animTick > 41.0F ? (45.0F - animTick) / 4.0F : 1.0F);
+                VertexConsumer funVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ANEMO_FUNNEL_TEX));
+                poseStack.pushPose();
+                poseStack.translate(0.0D, 2.15D, 0.0D);
+                poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
+                poseStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+                drawTexturedCone(poseStack.last().pose(), funVc, -2.6F, 2.8F, 0.35F, 2.65F, 16, liveTick * 0.18F,
+                        110, 255, 228, (int) (200 * fade));
+                drawTexturedCone(poseStack.last().pose(), funVc, -2.2F, 2.5F, 0.22F, 1.75F, 14, -liveTick * 0.26F,
+                        220, 255, 248, (int) (185 * fade));
+                poseStack.popPose();
             }
             if (animTick >= 44.0F && animTick <= 64.0F) {
                 float pr = (animTick - 44.0F) / 20.0F;
@@ -399,48 +532,66 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             }
         }
 
-        // 3. Vacuum Pull Vortex Rings + 6 Spiraling Inward Wind Ribbons + Explosive Emerald Skirt
-        if (anim == AnemoHypostasisEntity.ANIM_VACUUM_IMPLOSION && animTick >= 8.0F && animTick <= 84.0F) {
+        // 3. Vacuum Pull Vortex Rings + UV-Scrolling Suction Streams + Multi-Wave Explosive Skirts
+        if (anim == AnemoHypostasisEntity.ANIM_VACUUM_IMPLOSION && animTick >= 8.0F && animTick <= 122.0F) {
             if (animTick <= 68.0F) {
-                VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
+                VertexConsumer ringVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
                 poseStack.pushPose();
                 poseStack.translate(0.0D, 0.14D, 0.0D);
                 Matrix4f m = poseStack.last().pose();
                 for (int rIdx = 0; rIdx < 3; rIdx++) {
                     float frac = 1.0F - (((liveTick * 0.055F) + rIdx / 3.0F) % 1.0F);
-                    float rad = 1.8F + frac * 10.5F;
-                    drawHorizontalRing(vc, m, rad - 0.25F, rad, 32, 115, 248, 222, (int) (145 * (1.0F - Math.abs(frac - 0.5F) * 1.6F)));
+                    float rad = 1.8F + frac * 10.2F;
+                    int ra = (int) (155 * (1.0F - Math.abs(frac - 0.5F) * 1.6F));
+                    GenshinVfxHelper.drawTexturedFlatRing(ringVc, m, 0.02F * rIdx, rad, -liveTick * 0.12F + rIdx, 115, 248, 222, ra);
                 }
+                VertexConsumer streamVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ANEMO_STREAM_TEX));
                 for (int ri = 0; ri < 6; ri++) {
-                    float ang = -liveTick * 0.22F + ri * (Mth.TWO_PI / 6.0F);
-                    drawSpiralWindRibbon(vc, m, ang, 10.6F, 1.4F, 0.18F, 2.35F, 16, 130, 255, 232, 165);
+                    float ang = -liveTick * 0.16F + ri * (Mth.TWO_PI / 6.0F);
+                    drawSpiralWindRibbon(streamVc, m, ang, 10.6F, 1.4F, 0.25F, 2.35F, 14, liveTick * 0.10F, 130, 255, 232, 185);
                 }
                 poseStack.popPose();
-            } else {
-                float pr = (animTick - 68.0F) / 16.0F;
-                VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
-                GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
-                        2.0F + pr * 9.5F, 3.0F + pr * 10.2F, 2.4F * (1.0F - pr * 0.65F),
-                        4.0F, pr * 0.60F, 118, 255, 230, (int) ((1.0F - pr) * 240.0F), 32);
             }
+            float[] waves = {68.0F, 86.0F, 104.0F};
+            float[] rScales = {9.5F, 10.8F, 12.2F};
+            for (int w = 0; w < waves.length; w++) {
+                float age = animTick - waves[w];
+                if (age >= 0.0F && age <= 16.0F) {
+                    float pr = age / 16.0F;
+                    VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+                    GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
+                            2.0F + pr * rScales[w], 3.0F + pr * (rScales[w] + 0.8F), 2.4F * (1.0F - pr * 0.65F),
+                            4.0F, pr * 0.60F, 118, 255, 230, (int) ((1.0F - pr) * 240.0F), 32);
+                }
+            }
+        }
+
+        // 3b. Awaken Shockwave Skirt & Revival Sigil + Rising Wind Stream Column
+        if (anim == AnemoHypostasisEntity.ANIM_AWAKEN && animTick >= 18.0F && animTick <= 36.0F) {
+            float pr = (animTick - 18.0F) / 18.0F;
+            VertexConsumer skirtVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SHOCKWAVE_SKIRT_TEX));
+            GenshinVfxHelper.drawTexturedShockwaveSkirt(poseStack, skirtVc, 0.0D, 0.14D, 0.0D,
+                    1.6F + pr * 6.4F, 2.5F + pr * 7.0F, 1.9F * (1.0F - pr * 0.65F),
+                    3.0F, pr * 0.50F, 120, 255, 230, (int) ((1.0F - pr) * 230.0F), 28);
+        } else if (anim == AnemoHypostasisEntity.ANIM_REVIVAL) {
+            VertexConsumer runeVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RUNE_RING_TEX));
+            GenshinVfxHelper.drawTexturedFlatRing(runeVc, poseStack.last().pose(), 0.10F, 4.4F, liveTick * 0.05F, 115, 255, 224, 190);
+            VertexConsumer streamVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ANEMO_STREAM_TEX));
+            drawTexturedCylinder(poseStack, streamVc, 0.0D, 0.12D, 0.0D, 2.1F, 5.2F, 14, -liveTick * 0.08F, 115, 255, 228, 165);
         }
 
         // 4. Exposed Core DPS Halo on floor
         if (entity.isCoreExposed()) {
-            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-            poseStack.pushPose();
-            poseStack.translate(0.0D, 0.12D, 0.0D);
-            Matrix4f m = poseStack.last().pose();
+            VertexConsumer vc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RUNE_RING_TEX));
             float p = 0.9F + 0.1F * Mth.sin(liveTick * 0.35F);
-            drawHorizontalRing(vc, m, 1.35F * p, 1.65F * p, 24, 175, 255, 240, 150);
-            poseStack.popPose();
+            GenshinVfxHelper.drawTexturedFlatRing(vc, poseStack.last().pose(), 0.12F, 1.85F * p, liveTick * 0.04F, 175, 255, 240, 175);
         }
     }
 
     private static void drawSpiralWindRibbon(VertexConsumer vc, Matrix4f mat, float baseAng, float rStart, float rEnd,
-                                             float yStart, float yEnd, int segs, int r, int g, int b, int a) {
+                                             float yStart, float yEnd, int segs, float uScroll, int r, int g, int b, int a) {
         if (a <= 4) return;
-        float halfW = 0.22F;
+        float halfW = 0.28F;
         for (int i = 0; i < segs; i++) {
             float f0 = (float) i / segs;
             float f1 = (float) (i + 1) / segs;
@@ -454,38 +605,74 @@ public class AnemoHypostasisRenderer extends EntityRenderer<AnemoHypostasisEntit
             float x1 = Mth.cos(ang1) * rad1, z1 = Mth.sin(ang1) * rad1;
             int al0 = (int) (a * Mth.sin(f0 * Mth.PI));
             int al1 = (int) (a * Mth.sin(f1 * Mth.PI));
-            vc.addVertex(mat, x0, y0 - halfW, z0).setColor(r, g, b, al0 / 3);
-            vc.addVertex(mat, x0, y0 + halfW, z0).setColor(r, g, b, al0);
-            vc.addVertex(mat, x1, y1 + halfW, z1).setColor(r, g, b, al1);
-            vc.addVertex(mat, x1, y1 - halfW, z1).setColor(r, g, b, al1 / 3);
+            GenshinVfxHelper.vfxVertex(vc, mat, x0, y0 - halfW, z0, 0.0F, f0 + uScroll, r, g, b, al0 / 2);
+            GenshinVfxHelper.vfxVertex(vc, mat, x0, y0 + halfW, z0, 1.0F, f0 + uScroll, r, g, b, al0);
+            GenshinVfxHelper.vfxVertex(vc, mat, x1, y1 + halfW, z1, 1.0F, f1 + uScroll, r, g, b, al1);
+            GenshinVfxHelper.vfxVertex(vc, mat, x1, y1 - halfW, z1, 0.0F, f1 + uScroll, r, g, b, al1 / 2);
         }
     }
 
-    private static void drawHorizontalRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segs, int r, int g, int b, int a) {
-        if (a <= 2) return;
+    private static void drawTexturedCylinder(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
+                                             float radius, float height, int segs, float vScroll, int r, int g, int b, int a) {
+        if (a <= 4) return;
+        poseStack.pushPose();
+        poseStack.translate(ox, oy, oz);
+        Matrix4f mat = poseStack.last().pose();
         for (int i = 0; i < segs; i++) {
-            double a0 = (Math.PI * 2.0D * i) / segs;
-            double a1 = (Math.PI * 2.0D * (i + 1)) / segs;
-            float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
-            float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            vc.addVertex(mat, c0 * rIn, 0.0F, s0 * rIn).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rIn, 0.0F, s1 * rIn).setColor(r, g, b, a);
+            float u0 = (float) i / segs * 2.0F;
+            float u1 = (float) (i + 1) / segs * 2.0F;
+            float a0 = (float) (Math.PI * 2.0D * i / segs);
+            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
+            float x0 = Mth.cos(a0) * radius, z0 = Mth.sin(a0) * radius;
+            float x1 = Mth.cos(a1) * radius, z1 = Mth.sin(a1) * radius;
+            GenshinVfxHelper.vfxVertex(vc, mat, x0, 0.0F, z0, u0, 1.0F + vScroll, r, g, b, a);
+            GenshinVfxHelper.vfxVertex(vc, mat, x1, 0.0F, z1, u1, 1.0F + vScroll, r, g, b, a);
+            GenshinVfxHelper.vfxVertex(vc, mat, x1, height, z1, u1, vScroll, r, g, b, a / 3);
+            GenshinVfxHelper.vfxVertex(vc, mat, x0, height, z0, u0, vScroll, r, g, b, a / 3);
         }
+        poseStack.popPose();
+    }
+
+    private static void drawTexturedCone(Matrix4f mat, VertexConsumer vc, float y0, float y1, float r0, float r1,
+                                         int segs, float vScroll, int r, int g, int b, int a) {
+        if (a <= 4) return;
+        for (int i = 0; i < segs; i++) {
+            float u0 = (float) i / segs * 2.0F;
+            float u1 = (float) (i + 1) / segs * 2.0F;
+            float a0 = (float) (Math.PI * 2.0D * i / segs);
+            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
+            float c0 = Mth.cos(a0), s0 = Mth.sin(a0), c1 = Mth.cos(a1), s1 = Mth.sin(a1);
+            GenshinVfxHelper.vfxVertex(vc, mat, c0 * r0, y0, s0 * r0, u0, vScroll, r, g, b, a);
+            GenshinVfxHelper.vfxVertex(vc, mat, c1 * r0, y0, s1 * r0, u1, vScroll, r, g, b, a);
+            GenshinVfxHelper.vfxVertex(vc, mat, c1 * r1, y1, s1 * r1, u1, 1.0F + vScroll, r, g, b, a / 3);
+            GenshinVfxHelper.vfxVertex(vc, mat, c0 * r1, y1, s0 * r1, u0, 1.0F + vScroll, r, g, b, a / 3);
+        }
+    }
+
+    private static void drawSpiralWindRibbon(VertexConsumer vc, Matrix4f mat, float baseAng, float rStart, float rEnd,
+                                             float yStart, float yEnd, int segs, int r, int g, int b, int a) {
+        drawSpiralWindRibbon(vc, mat, baseAng, rStart, rEnd, yStart, yEnd, segs, 0.0F, r, g, b, a);
+    }
+
+    private static void drawHorizontalRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segs, int r, int g, int b, int a) {
+        GenshinVfxHelper.drawTexturedFlatRing(vc, mat, 0.0F, rOut, 0.0F, r, g, b, a);
     }
 
     private static void drawVerticalRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segs, int r, int g, int b, int a) {
         if (a <= 2) return;
+        int ov = OverlayTexture.NO_OVERLAY;
+        int lt = LightTexture.FULL_BRIGHT;
         for (int i = 0; i < segs; i++) {
+            float f0 = (float) i / segs;
+            float f1 = (float) (i + 1) / segs;
             double a0 = (Math.PI * 2.0D * i) / segs;
             double a1 = (Math.PI * 2.0D * (i + 1)) / segs;
             float c0 = (float) Math.cos(a0), s0 = (float) Math.sin(a0);
             float c1 = (float) Math.cos(a1), s1 = (float) Math.sin(a1);
-            vc.addVertex(mat, c0 * rIn, s0 * rIn, 0.0F).setColor(r, g, b, a);
-            vc.addVertex(mat, c0 * rOut, s0 * rOut, 0.0F).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rOut, s1 * rOut, 0.0F).setColor(r, g, b, a);
-            vc.addVertex(mat, c1 * rIn, s1 * rIn, 0.0F).setColor(r, g, b, a);
+            vc.addVertex(mat, c0 * rIn, s0 * rIn, 0.0F).setColor(r, g, b, a).setUv(f0, 0.5F).setOverlay(ov).setLight(lt).setNormal(0.0F, 0.0F, 1.0F);
+            vc.addVertex(mat, c0 * rOut, s0 * rOut, 0.0F).setColor(r, g, b, a).setUv(f0, 0.0F).setOverlay(ov).setLight(lt).setNormal(0.0F, 0.0F, 1.0F);
+            vc.addVertex(mat, c1 * rOut, s1 * rOut, 0.0F).setColor(r, g, b, a).setUv(f1, 0.0F).setOverlay(ov).setLight(lt).setNormal(0.0F, 0.0F, 1.0F);
+            vc.addVertex(mat, c1 * rIn, s1 * rIn, 0.0F).setColor(r, g, b, a).setUv(f1, 0.5F).setOverlay(ov).setLight(lt).setNormal(0.0F, 0.0F, 1.0F);
         }
     }
 

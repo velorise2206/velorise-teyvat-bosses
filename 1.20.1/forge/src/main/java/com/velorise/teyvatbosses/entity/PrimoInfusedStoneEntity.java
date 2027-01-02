@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -118,7 +119,7 @@ public class PrimoInfusedStoneEntity extends Entity {
     private ParticleOptions infusionParticle() {
         return switch (getInfusion()) {
             case PrimoGeovishapEntity.INFUSION_HYDRO -> ParticleTypes.SPLASH;
-            case PrimoGeovishapEntity.INFUSION_ELECTRO -> ParticleTypes.ELECTRIC_SPARK;
+            case PrimoGeovishapEntity.INFUSION_ELECTRO -> ParticleTypes.WITCH;
             case PrimoGeovishapEntity.INFUSION_CRYO -> ParticleTypes.SNOWFLAKE;
             default -> ParticleTypes.FLAME;
         };
@@ -138,20 +139,20 @@ public class PrimoInfusedStoneEntity extends Entity {
                 double rz = (random.nextDouble() - 0.5D) * 4.4D;
                 switch (getInfusion()) {
                     case PrimoGeovishapEntity.INFUSION_HYDRO -> {
-                        level().addParticle(ParticleTypes.SPLASH, getX() + rx, getY() + 0.18D, getZ() + rz, 0.0D, 0.06D, 0.0D);
-                        level().addParticle(ParticleTypes.BUBBLE_POP, getX() + rx, getY() + 0.24D, getZ() + rz, 0.0D, 0.04D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.18D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.24D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
                     }
                     case PrimoGeovishapEntity.INFUSION_CRYO -> {
-                        level().addParticle(ParticleTypes.SNOWFLAKE, getX() + rx, getY() + 0.22D, getZ() + rz, 0.0D, 0.03D, 0.0D);
-                        level().addParticle(ParticleTypes.CLOUD, getX() + rx, getY() + 0.14D, getZ() + rz, 0.0D, 0.015D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.22D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.14D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
                     }
                     case PrimoGeovishapEntity.INFUSION_ELECTRO -> {
-                        level().addParticle(ParticleTypes.ELECTRIC_SPARK, getX() + rx, getY() + 0.20D, getZ() + rz, 0.0D, 0.05D, 0.0D);
-                        level().addParticle(ParticleTypes.ENCHANTED_HIT, getX() + rx, getY() + 0.26D, getZ() + rz, 0.0D, 0.04D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.20D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.26D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
                     }
                     default -> {
-                        level().addParticle(ParticleTypes.LAVA, getX() + rx, getY() + 0.15D, getZ() + rz, 0.0D, 0.04D, 0.0D);
-                        level().addParticle(ParticleTypes.FLAME, getX() + rx, getY() + 0.25D, getZ() + rz, 0.0D, 0.03D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.15D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
+                        BossClientBridge.spawnElementMotes(new Vec3(getX() + rx, getY() + 0.25D, getZ() + rz), BossClientBridge.ELEM_GEO, 2, 0.4F, 0.07F);
                     }
                 }
             }
@@ -188,7 +189,7 @@ public class PrimoInfusedStoneEntity extends Entity {
         switch (getInfusion()) {
             case PrimoGeovishapEntity.INFUSION_PYRO -> {
                 sl.playSound(null, p.x, p.y, p.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 0.95F, 0.85F);
-                sl.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y + 0.4D, p.z, 2, 0.6D, 0.3D, 0.6D, 0.0D);
+                {}
                 sl.sendParticles(ParticleTypes.FLAME, p.x, p.y + 0.5D, p.z, 22, 1.3D, 0.6D, 1.3D, 0.09D);
                 dealRadialDamage(sl, 3.2D, 11.0F, 0.7D, 0.35D);
                 entityData.set(DATA_PHASE, PHASE_LAVA_POOL);

@@ -172,7 +172,7 @@ public class HydroTulpaModel<T extends Entity> extends EntityModel<T> {
         crest.addOrReplaceChild("cr_mid", CubeListBuilder.create().texOffs(61, 169).addBox(-1.700F, -4.800F, -3.500F, 3.400F, 9.600F, 7.000F, deform), PartPose.offsetAndRotation(0.000F, -8.200F, 2.800F, -0.580F, 0.000F, 0.000F));
         crest.addOrReplaceChild("cr_tip", CubeListBuilder.create().texOffs(61, 187).addBox(-0.900F, -4.200F, -2.100F, 1.800F, 8.400F, 4.200F, deform), PartPose.offsetAndRotation(0.000F, -14.400F, 5.800F, -0.660F, 0.000F, 0.000F));
         crest.addOrReplaceChild("cr_brow", CubeListBuilder.create().texOffs(56, 237).addBox(-1.000F, -2.800F, -1.000F, 2.000F, 5.600F, 2.000F, deform), PartPose.offsetAndRotation(0.000F, -2.000F, -4.200F, -0.440F, 0.000F, 0.000F));
-        crest.addOrReplaceChild("cr_water_veil", CubeListBuilder.create().texOffs(61, 169).addBox(-1.700F, -5.500F, 0.000F, 3.400F, 11.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -10.800F, 5.400F, -0.620F, 1.5708F, 0.000F));
+        crest.addOrReplaceChild("cr_water_veil", CubeListBuilder.create().texOffs(61, 169).addBox(-1.700F, -5.500F, 0.000F, 3.400F, 11.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -10.800F, 5.400F, -1.5708F, 0.9508F, -1.5708F));
 
         PartDefinition pauldron_l = chest.addOrReplaceChild("pauldron_l", CubeListBuilder.create(), PartPose.offset(-11.000F, -9.500F, -1.000F));
         pauldron_l.addOrReplaceChild("pl_l_core", CubeListBuilder.create().texOffs(198, 150).addBox(-4.200F, -3.200F, -4.800F, 8.400F, 6.400F, 9.600F, deform), PartPose.offsetAndRotation(-1.600F, -0.400F, -1.000F, 0.000F, 0.180F, 0.200F));

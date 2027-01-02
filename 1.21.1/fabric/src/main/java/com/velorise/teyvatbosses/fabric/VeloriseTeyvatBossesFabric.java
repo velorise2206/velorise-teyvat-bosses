@@ -821,11 +821,6 @@ public class VeloriseTeyvatBossesFabric implements ModInitializer {
                 () -> SOUND_PRIMO_ROAR, () -> SOUND_PRIMO_STEP, () -> SOUND_PRIMO_CLAW_SWIPE, () -> SOUND_PRIMO_SLAM, () -> SOUND_PRIMO_BURROW, () -> SOUND_PRIMO_EMERGE, () -> SOUND_PRIMO_SHOWER_CHARGE, () -> SOUND_PRIMO_SHOWER_BLAST, () -> SOUND_PRIMO_SHIELD_REFLECT, () -> SOUND_PRIMO_DEATH
         );
         TeyvatBossesSounds.bindHydro(() -> SOUND_HYDRO_HAMMER_WINDUP, () -> SOUND_HYDRO_HAMMER_SLASH, () -> SOUND_HYDRO_HAMMER_SLAM);
-        for (String sfxKey : TeyvatBossesSounds.BOSS_SFX_KEYS) {
-            SoundEvent ev = Registry.register(BuiltInRegistries.SOUND_EVENT, TeyvatBossesConstants.id(sfxKey),
-                    SoundEvent.createVariableRangeEvent(TeyvatBossesConstants.id(sfxKey)));
-            TeyvatBossesSounds.registerDynamic(sfxKey, () -> ev);
-        }
         TeyvatBossesItems.bind(
                 () -> MUSIC_DISC_CRYO_REGISVINE, () -> MUSIC_DISC_ANEMO_HYPOSTASIS, () -> MUSIC_DISC_RUIN_GUARD,
                 () -> MUSIC_DISC_PRIMO_GEOVISHAP,

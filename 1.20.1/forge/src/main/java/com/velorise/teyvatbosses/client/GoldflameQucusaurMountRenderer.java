@@ -429,14 +429,13 @@ public class GoldflameQucusaurMountRenderer extends EntityRenderer<GoldflameQucu
             LivingEntity rider = entity.getControllingPassenger();
             float beamYaw = (rider != null) ? Mth.rotLerp(partialTicks, rider.yRotO, rider.getYRot()) : bodyYaw;
             float beamPitch = (rider != null) ? Mth.lerp(partialTicks, rider.xRotO, rider.getXRot()) : smoothPitch;
-            VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
             if (liveMouth != null) {
                 poseStack.pushPose();
                 poseStack.translate(liveMouth.x, liveMouth.y, liveMouth.z);
-                GoldflameQucusaurRenderer.renderGoldflameBreathVfx(poseStack, lvc, beamYaw, beamPitch, 0.0D, 0.0D, length, clientSec, fade * 0.92F);
+                GoldflameQucusaurRenderer.renderGoldflameBreathVfx(poseStack, buffer, beamYaw, beamPitch, 0.0D, 0.0D, length, clientSec, fade * 0.92F);
                 poseStack.popPose();
             } else {
-                GoldflameQucusaurRenderer.renderGoldflameBreathVfx(poseStack, lvc, beamYaw, beamPitch, 4.1D, 3.9D, length, clientSec, fade * 0.92F);
+                GoldflameQucusaurRenderer.renderGoldflameBreathVfx(poseStack, buffer, beamYaw, beamPitch, 4.1D, 3.9D, length, clientSec, fade * 0.92F);
             }
         }
 

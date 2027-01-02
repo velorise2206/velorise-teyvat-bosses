@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.item.JadeplumeCrestItem;
 import com.velorise.teyvatbosses.network.JadeplumeMountControlPayload;
@@ -500,15 +501,15 @@ public class JadeplumeMountEntity extends PathfinderMob {
                     push = push.normalize().scale(0.65D);
                     e.push(push.x, 0.30D, push.z);
                 }
-                sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.6D, e.getZ(), 10, 0.4D, 0.3D, 0.4D, 0.14D);
+                {}
             }
         }
         sl.playSound(null, center.x, center.y + 1.0D, center.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.NEUTRAL, 1.25F, 1.35F);
         sl.playSound(null, center.x, center.y + 1.0D, center.z, SoundEvents.PHANTOM_BITE, SoundSource.NEUTRAL, 1.05F, 0.82F);
         sl.playSound(null, center.x, center.y + 1.0D, center.z, SoundEvents.BAMBOO_WOOD_BREAK, SoundSource.NEUTRAL, 1.10F, 0.88F);
-        sl.sendParticles(ParticleTypes.SWEEP_ATTACK, center.x, center.y + 0.85D, center.z, 2, 0.45D, 0.15D, 0.45D, 0.0D);
+        {}
         sl.sendParticles(themeDustLarge(), center.x, center.y + 0.65D, center.z, 24, 1.35D, 0.35D, 1.35D, 0.08D);
-        sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, center.x, center.y + 0.80D, center.z, 14, 1.25D, 0.35D, 1.25D, 0.06D);
+        {}
         sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, center.x, center.y + 0.90D, center.z, 16, 1.40D, 0.45D, 1.40D, 0.06D);
     }
 
@@ -535,9 +536,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         spawnDendroRing(sl, 4.4D, 28);
         for (int i = 0; i < 4; i++) {
             double ang = (Math.PI * 0.5D) * i;
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK,
-                    getX() + Math.cos(ang) * 2.8D, getY() + 0.95D, getZ() + Math.sin(ang) * 2.8D,
-                    1, 0.0D, 0.0D, 0.0D, 0.0D);
+            {}
         }
     }
 
@@ -590,7 +589,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.MOSS_BREAK, SoundSource.NEUTRAL, 1.30F, 0.80F);
         if (waveIdx == 3) {
             sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.NEUTRAL, 0.85F, 1.20F);
-            sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 0.9D, getZ(), 5, 2.4D, 0.4D, 2.4D, 0.0D);
+            {}
         }
         spawnDendroRing(sl, rad, 32);
     }
@@ -604,7 +603,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
             sl.sendParticles(dust, px, getY() + 0.55D, pz, 2, 0.20D, 0.18D, 0.20D, 0.03D);
             sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, px, getY() + 0.85D, pz, 2, 0.28D, 0.25D, 0.28D, 0.05D);
             if (i % 2 == 0) {
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, px, getY() + 0.65D, pz, 1, 0.20D, 0.20D, 0.20D, 0.04D);
+                {}
             }
         }
     }
@@ -617,7 +616,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
         if (level() instanceof ServerLevel sl) {
             sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.NEUTRAL, 0.65F, 1.75F);
             sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.2F, 1.3F);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.6D, getZ(), 32, 1.2D, 0.9D, 1.2D, 0.18D);
+            {}
             spawnDendroRing(sl, 3.2D, 24);
         }
         player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.jadeplume_mount.overdrive")
@@ -637,11 +636,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
 
         if (level().isClientSide()) {
             if (isOverdriveActive() && tickCount % 2 == 0) {
-                level().addParticle(ParticleTypes.ELECTRIC_SPARK,
-                        getX() + (random.nextDouble() - 0.5D) * 1.4D,
-                        getY() + 0.6D + random.nextDouble() * 1.4D,
-                        getZ() + (random.nextDouble() - 0.5D) * 1.4D,
-                        0.0D, 0.04D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 1.4D, getY() + 0.6D + random.nextDouble() * 1.4D, getZ() + (random.nextDouble() - 0.5D) * 1.4D), BossClientBridge.ELEM_DENDRO, 2, 0.55F, 0.05F);
                 if (tickCount % 4 == 0) {
                     level().addParticle(OVERDRIVE_DUST_MED,
                             getX() + (random.nextDouble() - 0.5D) * 1.6D,
@@ -757,8 +752,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                 sl.sendParticles(themeDustMed(), getX() - side.x, getY() + 0.75D, getZ() - side.z, 2, 0.12D, 0.20D, 0.12D, 0.03D);
                 sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, getX(), getY() + 0.85D, getZ(), 4, 0.7D, 0.35D, 0.7D, 0.04D);
                 if (ticks % 2 == 0) {
-                    sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() - chargeDir.x * 0.8D, getY() + 0.2D, getZ() - chargeDir.z * 0.8D,
-                            2, 0.35D, 0.08D, 0.35D, 0.02D);
+                    {}
                 }
                 if (ticks % 4 == 0) {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.MOSS_STEP, SoundSource.NEUTRAL, 1.20F, 0.95F);
@@ -773,12 +767,12 @@ public class JadeplumeMountEntity extends PathfinderMob {
                         if (!chargeHitTargets.add(e.getUUID())) continue;
                         StavesElementBridge.dealPlayerElementalDamage(e, sp, "DENDRO", dmg, 1.0F, false, 0.25F);
                         e.push(chargeDir.x * 1.15D, 0.38D, chargeDir.z * 1.15D);
-                        sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + e.getBbHeight() * 0.6D, e.getZ(), 10, 0.4D, 0.3D, 0.4D, 0.14D);
+                        {}
                         hitAny = true;
                     }
                     if (hitAny) {
                         sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.PHANTOM_BITE, SoundSource.NEUTRAL, 1.05F, 0.85F);
-                        sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX() + chargeDir.x * 1.2D, getY() + 1.0D, getZ() + chargeDir.z * 1.2D, 1, 0.0D, 0.0D, 0.0D, 0.0D);
+                        {}
                     }
                 }
             }
@@ -809,7 +803,7 @@ public class JadeplumeMountEntity extends PathfinderMob {
                     sl.playSound(null, mx, my, mz, SoundEvents.SHULKER_SHOOT, SoundSource.NEUTRAL, 0.80F, 1.35F);
                     sl.sendParticles(themeDustMed(), mx, my, mz, 14, 0.55D, 0.35D, 0.55D, 0.06D);
                     sl.sendParticles(ParticleTypes.SPORE_BLOSSOM_AIR, mx, my, mz, 10, 0.65D, 0.35D, 0.65D, 0.05D);
-                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, mx, my, mz, 8, 0.50D, 0.30D, 0.50D, 0.05D);
+                    {}
                 }
             }
         }

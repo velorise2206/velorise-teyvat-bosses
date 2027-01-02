@@ -124,17 +124,17 @@ public class ThunderCageRenderer extends EntityRenderer<ThunderCageEntity> {
         // Pass 4: Inazuma Electro Seal on cage floor + corner frame
         ElementalSigilRenderer.renderElementalSigil(poseStack, buffer, ElementalSigilRenderer.SigilStyle.ELECTRO_SEAL,
                 r * 1.05F, 0.03F, age * 0.05F, 198, 92, 255, 0.72F, false);
-        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        float rIn = r - 0.28F;
+        VertexConsumer lvc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        float rIn = r - 0.34F;
         for (int i = 0; i < 4; i++) {
             float x0 = corners[i][0], z0 = corners[i][1];
             float x1 = corners[(i + 1) % 4][0], z1 = corners[(i + 1) % 4][1];
             float ix0 = x0 * (rIn / r), iz0 = z0 * (rIn / r);
             float ix1 = x1 * (rIn / r), iz1 = z1 * (rIn / r);
-            lvc.addVertex(mat, ix0, 0.06F, iz0).setColor(235, 165, 255, 230);
-            lvc.addVertex(mat, ix1, 0.06F, iz1).setColor(235, 165, 255, 230);
-            lvc.addVertex(mat, x1, 0.06F, z1).setColor(255, 225, 255, 245);
-            lvc.addVertex(mat, x0, 0.06F, z0).setColor(255, 225, 255, 245);
+            GenshinVfxHelper.vfxVertex(lvc, mat, ix0, 0.06F, iz0, 0.0F, 1.0F, 235, 165, 255, 230);
+            GenshinVfxHelper.vfxVertex(lvc, mat, ix1, 0.06F, iz1, 1.0F, 1.0F, 235, 165, 255, 230);
+            GenshinVfxHelper.vfxVertex(lvc, mat, x1, 0.06F, z1, 1.0F, 0.0F, 255, 225, 255, 245);
+            GenshinVfxHelper.vfxVertex(lvc, mat, x0, 0.06F, z0, 0.0F, 0.0F, 255, 225, 255, 245);
         }
 
         super.render(entity, yaw, partialTicks, poseStack, buffer, packedLight);

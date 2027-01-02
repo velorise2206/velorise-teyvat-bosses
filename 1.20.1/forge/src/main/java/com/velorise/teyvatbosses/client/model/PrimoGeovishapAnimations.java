@@ -1334,13 +1334,13 @@ public final class PrimoGeovishapAnimations {
     }
 
     // =========================================================================
-    // 15. DORMANT SLEEP (4.40s C1-periodic — Genshin 1.mp4 00:00-00:03):
-    //     Curled flat on the arena stone, head resting on folded forepaws, hind legs folded cleanly above floor!
+    // 15. DORMANT SLEEP (4.40s C1-periodic):
+    //     Low sleeping crouch on arena stone with folded forepaws and compact standing-like hind-leg FK.
     // =========================================================================
     private static Clip build_dormant_sleep() {
         Clip c = new Clip("dormant_sleep", 4.40F, true);
         float[] t = f(0.0F, 1.10F, 2.20F, 3.30F, 4.40F);
-        c.pos("body", t, f(0, 0, 0, 0, 0), f(-11.6F, -11.6F, -11.6F, -11.6F, -11.6F), f(0, 0, 0, 0, 0));
+        c.pos("body", t, f(0, 0, 0, 0, 0), f(-8.4F, -8.4F, -8.4F, -8.4F, -8.4F), f(0, 0, 0, 0, 0));
         c.rot("pelvis", t, f(-4.0F, -4.0F, -4.0F, -4.0F, -4.0F), f(0, 0, 0, 0, 0), f(0, 0, 0, 0, 0));
         c.rot("waist", t, f(-2.0F, -1.2F, -2.0F, -2.8F, -2.0F), f(2.0F, 2.0F, 2.0F, 2.0F, 2.0F), f(0, 0, 0, 0, 0));
         c.rot("chest", t, f(-2.0F, -0.9F, -2.0F, -3.1F, -2.0F), f(3.0F, 3.0F, 3.0F, 3.0F, 3.0F), f(0, 0, 0, 0, 0));
@@ -1355,13 +1355,13 @@ public final class PrimoGeovishapAnimations {
         c.rot("arm_right", t, f(52.0F, 50.2F, 52.0F, 53.8F, 52.0F), f(14.0F, 14.0F, 14.0F, 14.0F, 14.0F), f(-26.0F, -26.0F, -26.0F, -26.0F, -26.0F));
         c.rot("forearm_right", t, f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F), f(0, 0, 0, 0, 0), f(20.0F, 20.0F, 20.0F, 20.0F, 20.0F));
         c.rot("paw_right", t, f(-58.0F, -58.0F, -58.0F, -58.0F, -58.0F), f(0, 0, 0, 0, 0), f(6.0F, 6.0F, 6.0F, 6.0F, 6.0F));
-        // Hind legs 100% static, tucked cleanly beside flanks right on stone floor (Y ~ 22.9)
-        c.rot("leg_left", t, f(94.0F, 94.0F, 94.0F, 94.0F, 94.0F), f(0, 0, 0, 0, 0), f(32.0F, 32.0F, 32.0F, 32.0F, 32.0F));
-        c.rot("shin_left", t, f(-52.0F, -52.0F, -52.0F, -52.0F, -52.0F), f(0, 0, 0, 0, 0), f(-22.0F, -22.0F, -22.0F, -22.0F, -22.0F));
-        c.rot("foot_left", t, f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F), f(0, 0, 0, 0, 0), f(-10.0F, -10.0F, -10.0F, -10.0F, -10.0F));
-        c.rot("leg_right", t, f(94.0F, 94.0F, 94.0F, 94.0F, 94.0F), f(0, 0, 0, 0, 0), f(-32.0F, -32.0F, -32.0F, -32.0F, -32.0F));
-        c.rot("shin_right", t, f(-52.0F, -52.0F, -52.0F, -52.0F, -52.0F), f(0, 0, 0, 0, 0), f(22.0F, 22.0F, 22.0F, 22.0F, 22.0F));
-        c.rot("foot_right", t, f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F), f(0, 0, 0, 0, 0), f(10.0F, 10.0F, 10.0F, 10.0F, 10.0F));
+        // Hind legs in a compact standing-like crouched FK pose flat on the floor (Y ~ 24.0)
+        c.rot("leg_left", t, f(42.0F, 42.0F, 42.0F, 42.0F, 42.0F), f(0, 0, 0, 0, 0), f(2.0F, 2.0F, 2.0F, 2.0F, 2.0F));
+        c.rot("shin_left", t, f(-112.5F, -112.5F, -112.5F, -112.5F, -112.5F), f(0, 0, 0, 0, 0), f(-1.5F, -1.5F, -1.5F, -1.5F, -1.5F));
+        c.rot("foot_left", t, f(74.5F, 74.5F, 74.5F, 74.5F, 74.5F), f(0, 0, 0, 0, 0), f(-0.5F, -0.5F, -0.5F, -0.5F, -0.5F));
+        c.rot("leg_right", t, f(42.0F, 42.0F, 42.0F, 42.0F, 42.0F), f(0, 0, 0, 0, 0), f(-2.0F, -2.0F, -2.0F, -2.0F, -2.0F));
+        c.rot("shin_right", t, f(-112.5F, -112.5F, -112.5F, -112.5F, -112.5F), f(0, 0, 0, 0, 0), f(1.5F, 1.5F, 1.5F, 1.5F, 1.5F));
+        c.rot("foot_right", t, f(74.5F, 74.5F, 74.5F, 74.5F, 74.5F), f(0, 0, 0, 0, 0), f(0.5F, 0.5F, 0.5F, 0.5F, 0.5F));
         // Heavy lotus tail curving smoothly DOWN onto the stone floor (positive vx bends +Z tail down to +Y)
         c.rot("tail_1", t, f(19.0F, 19.0F, 19.0F, 19.0F, 19.0F), f(-22.0F, -22.0F, -22.0F, -22.0F, -22.0F), f(0, 0, 0, 0, 0));
         c.rot("tail_2", t, f(6.0F, 6.0F, 6.0F, 6.0F, 6.0F), f(-26.0F, -26.0F, -26.0F, -26.0F, -26.0F), f(0, 0, 0, 0, 0));

@@ -396,12 +396,12 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             // Anchor at exact v15 back_reactor center: (0, -13.2/16, +10.6/16)
             poseStack.translate(0.0D, -13.2D / 16.0D, 10.6D / 16.0D);
             boolean eternal = entity.isRechargingEternal();
-            VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
-            // 1. Swirling air/energy vortex ribbons pulling from the spinning orb into the sealed back_reactor
+            // 1. UV-scrolling vortex streams pulling from the spinning orb into the sealed back_reactor
             if (vortexAlpha > 0.02F) {
+                VertexConsumer streamVc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.ANEMO_STREAM_TEX));
                 drawVortexAirStreams(
-                        lvc, poseStack.last().pose(),
+                        streamVc, poseStack.last().pose(),
                         cellPosX / 16.0F, cellPosY / 16.0F, cellPosZ / 16.0F,
                         spinAngleDeg * Mth.DEG_TO_RAD, vortexAlpha, eternal
                 );
@@ -411,7 +411,7 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
             if (corePulse > 0.02F) {
                 poseStack.pushPose();
                 poseStack.translate(0.0D, 0.0D, 1.55D / 16.0D);
-                drawCircularEnergyOrb(lvc, poseStack.last().pose(), 0.30F * corePulse, corePulse, spinAngleDeg * Mth.DEG_TO_RAD, eternal);
+                drawCircularEnergyOrb(bufferSource, poseStack.last().pose(), 0.30F * corePulse, corePulse, spinAngleDeg * Mth.DEG_TO_RAD, eternal);
                 poseStack.popPose();
             }
 
@@ -434,11 +434,11 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
                 poseStack.popPose();
             }
 
-            // 4. Blazing circular Energy Orb (multi-layered spherical aura + spinning air halo)
+            // 4. Blazing circular Energy Orb (textured starburst core + spinning pixel halo ring)
             if (orbAlpha > 0.02F && orbRadius > 0.01F) {
                 poseStack.pushPose();
                 poseStack.translate(cellPosX / 16.0D, cellPosY / 16.0D, cellPosZ / 16.0D);
-                drawCircularEnergyOrb(lvc, poseStack.last().pose(), orbRadius, orbAlpha, spinAngleDeg * Mth.DEG_TO_RAD, eternal);
+                drawCircularEnergyOrb(bufferSource, poseStack.last().pose(), orbRadius, orbAlpha, spinAngleDeg * Mth.DEG_TO_RAD, eternal);
                 poseStack.popPose();
             }
 
@@ -590,78 +590,46 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
     }
 
     /**
-     * Renders a luminous circular energy orb (multi-plane glowing discs + crisp outer air/energy ring)
-     * formed as the spinning battery block accelerates to infinite speed and dissolves.
+     * Renders a luminous circular energy orb using crossed {@code flare_star.png} core quads
+     * and a spinning outer {@code vfx_ring_thin.png} halo ring.
      */
-    private static void drawCircularEnergyOrb(VertexConsumer vc, Matrix4f m, float radius, float alpha, float spinRad, boolean eternal) {
+    private static void drawCircularEnergyOrb(MultiBufferSource buffer, Matrix4f m, float radius, float alpha, float spinRad, boolean eternal) {
         int coreR = eternal ? 235 : 255, coreG = eternal ? 195 : 230, coreB = eternal ? 255 : 155;
         int midR  = eternal ? 175 : 255, midG  = eternal ? 85  : 95,  midB  = eternal ? 255 : 35;
         int airR  = eternal ? 215 : 255, airG  = eternal ? 225 : 210, airB  = eternal ? 255 : 175;
-        int aCore = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 230.0F);
-        int aMid  = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 165.0F);
-        int aAir  = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 135.0F);
-        int segs = 16;
+        int aCore = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 245.0F);
+        int aAir  = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 195.0F);
 
-        // 3 orthogonal glowing circular discs -> reads as a smooth glowing sphere from every camera angle!
-        for (int plane = 0; plane < 3; plane++) {
-            float rIn = radius * 0.48F;
-            float rOut = radius;
-            for (int i = 0; i < segs; i++) {
-                float a0 = (float) (i * Math.PI * 2.0 / segs) + spinRad * (plane == 0 ? 1.0F : -0.7F);
-                float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs) + spinRad * (plane == 0 ? 1.0F : -0.7F);
-                float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-                float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-                drawOrbSector(vc, m, plane, c0, s0, c1, s1, 0.0F, rIn, coreR, coreG, coreB, aCore);
-                drawOrbSector(vc, m, plane, c0, s0, c1, s1, rIn, rOut, midR, midG, midB, aMid);
-            }
-        }
+        VertexConsumer flareVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.FLARE_STAR_TEX));
+        float r = radius * 1.15F;
+        // 3 orthogonal crossed flare quads -> glowing energy core from every angle
+        GenshinVfxHelper.vfxVertex(flareVc, m, -r, -r, 0.0F, 0.0F, 1.0F, coreR, coreG, coreB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m,  r, -r, 0.0F, 1.0F, 1.0F, coreR, coreG, coreB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m,  r,  r, 0.0F, 1.0F, 0.0F, midR, midG, midB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m, -r,  r, 0.0F, 0.0F, 0.0F, midR, midG, midB, aCore);
 
-        // Swirling outer circular wind-halo ring around the orb
-        float haloIn = radius * 1.04F;
-        float haloOut = radius * 1.38F;
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (i * Math.PI * 2.0 / segs) - spinRad * 1.4F;
-            float a1 = (float) ((i + 1) * Math.PI * 2.0 / segs) - spinRad * 1.4F;
-            if ((i & 1) == 0) {
-                drawOrbSector(vc, m, 0, Mth.cos(a0), Mth.sin(a0), Mth.cos(a1), Mth.sin(a1), haloIn, haloOut, airR, airG, airB, aAir);
-            }
-        }
-    }
+        GenshinVfxHelper.vfxVertex(flareVc, m, -r, 0.0F, -r, 0.0F, 1.0F, coreR, coreG, coreB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m,  r, 0.0F, -r, 1.0F, 1.0F, coreR, coreG, coreB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m,  r, 0.0F,  r, 1.0F, 0.0F, midR, midG, midB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m, -r, 0.0F,  r, 0.0F, 0.0F, midR, midG, midB, aCore);
 
-    private static void drawOrbSector(
-            VertexConsumer vc, Matrix4f m, int plane,
-            float c0, float s0, float c1, float s1,
-            float r0, float r1, int r, int g, int b, int a
-    ) {
-        float x0, y0, z0, x1, y1, z1, x2, y2, z2, x3, y3, z3;
-        if (plane == 0) {
-            x0 = c0 * r0; y0 = s0 * r0; z0 = 0.0F;
-            x1 = c1 * r0; y1 = s1 * r0; z1 = 0.0F;
-            x2 = c1 * r1; y2 = s1 * r1; z2 = 0.0F;
-            x3 = c0 * r1; y3 = s0 * r1; z3 = 0.0F;
-        } else if (plane == 1) {
-            x0 = c0 * r0; y0 = 0.0F; z0 = s0 * r0;
-            x1 = c1 * r0; y1 = 0.0F; z1 = s1 * r0;
-            x2 = c1 * r1; y2 = 0.0F; z2 = s1 * r1;
-            x3 = c0 * r1; y3 = 0.0F; z3 = s0 * r1;
-        } else {
-            x0 = 0.0F; y0 = c0 * r0; z0 = s0 * r0;
-            x1 = 0.0F; y1 = c1 * r0; z1 = s1 * r0;
-            x2 = 0.0F; y2 = c1 * r1; z2 = s1 * r1;
-            x3 = 0.0F; y3 = c0 * r1; z3 = s0 * r1;
-        }
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a).endVertex();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a).endVertex();
-        vc.vertex(m, x3, y3, z3).color(r, g, b, a).endVertex();
-        vc.vertex(m, x2, y2, z2).color(r, g, b, a).endVertex();
-        vc.vertex(m, x1, y1, z1).color(r, g, b, a).endVertex();
-        vc.vertex(m, x0, y0, z0).color(r, g, b, a).endVertex();
+        GenshinVfxHelper.vfxVertex(flareVc, m, 0.0F, -r, -r, 0.0F, 1.0F, coreR, coreG, coreB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m, 0.0F,  r, -r, 1.0F, 1.0F, coreR, coreG, coreB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m, 0.0F,  r,  r, 1.0F, 0.0F, midR, midG, midB, aCore);
+        GenshinVfxHelper.vfxVertex(flareVc, m, 0.0F, -r,  r, 0.0F, 0.0F, midR, midG, midB, aCore);
+
+        VertexConsumer ringVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+        float halo = radius * 1.42F;
+        float c = Mth.cos(-spinRad * 1.4F) * halo;
+        float s = Mth.sin(-spinRad * 1.4F) * halo;
+        GenshinVfxHelper.vfxVertex(ringVc, m, -c + s, -s - c, 0.0F, 0.0F, 1.0F, airR, airG, airB, aAir);
+        GenshinVfxHelper.vfxVertex(ringVc, m,  c + s,  s - c, 0.0F, 1.0F, 1.0F, airR, airG, airB, aAir);
+        GenshinVfxHelper.vfxVertex(ringVc, m,  c - s,  s + c, 0.0F, 1.0F, 0.0F, airR, airG, airB, aAir);
+        GenshinVfxHelper.vfxVertex(ringVc, m, -c - s, -s + c, 0.0F, 0.0F, 0.0F, airR, airG, airB, aAir);
     }
 
     /**
-     * Draws 6 spiraling air/energy vortex ribbons twisting from the spinning orb straight into the sealed back_reactor.
+     * Draws 6 UV-scrolling air/energy vortex ribbons twisting from the spinning orb straight into the sealed back_reactor.
      */
     private static void drawVortexAirStreams(
             VertexConsumer vc, Matrix4f m,
@@ -670,14 +638,14 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
     ) {
         int r1 = eternal ? 210 : 255, g1 = eternal ? 230 : 225, b1 = eternal ? 255 : 185;
         int r2 = eternal ? 170 : 255, g2 = eternal ? 75  : 95,  b2 = eternal ? 255 : 35;
-        int aBase = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 145.0F);
+        int aBase = (int) (Mth.clamp(alpha, 0.0F, 1.0F) * 205.0F);
         int streams = 6;
         int steps = 10;
         float zTarget = 1.4F / 16.0F;
 
         for (int s = 0; s < streams; s++) {
             float baseAngle = (float) (s * Math.PI * 2.0 / streams) + spinRad * 0.85F;
-            float ribbonHalfW = 0.032F;
+            float ribbonHalfW = 0.055F;
             for (int k = 0; k < steps; k++) {
                 float t0 = (float) k / steps;
                 float t1 = (float) (k + 1) / steps;
@@ -707,15 +675,13 @@ public class RuinMechRenderer extends EntityRenderer<RuinMechEntity> {
                 int cg = (int) Mth.lerp(t0, g1, g2);
                 int cb = (int) Mth.lerp(t0, b1, b2);
                 int ca = (int) (aBase * Mth.sin(t0 * Mth.PI * 0.85F + 0.15F));
+                float v0 = t0 - spinRad * 0.25F;
+                float v1 = t1 - spinRad * 0.25F;
 
-                vc.vertex(m, p0x - nx0, p0y - ny0, cz0).color(cr, cg, cb, ca).endVertex();
-                vc.vertex(m, p0x + nx0, p0y + ny0, cz0).color(cr, cg, cb, ca).endVertex();
-                vc.vertex(m, p1x + nx1, p1y + ny1, cz1).color(cr, cg, cb, ca).endVertex();
-                vc.vertex(m, p1x - nx1, p1y - ny1, cz1).color(cr, cg, cb, ca).endVertex();
-                vc.vertex(m, p1x - nx1, p1y - ny1, cz1).color(cr, cg, cb, ca).endVertex();
-                vc.vertex(m, p1x + nx1, p1y + ny1, cz1).color(cr, cg, cb, ca).endVertex();
-                vc.vertex(m, p0x + nx0, p0y + ny0, cz0).color(cr, cg, cb, ca).endVertex();
-                vc.vertex(m, p0x - nx0, p0y - ny0, cz0).color(cr, cg, cb, ca).endVertex();
+                GenshinVfxHelper.vfxVertex(vc, m, p0x - nx0, p0y - ny0, cz0, 0.0F, v0, cr, cg, cb, ca);
+                GenshinVfxHelper.vfxVertex(vc, m, p0x + nx0, p0y + ny0, cz0, 1.0F, v0, cr, cg, cb, ca);
+                GenshinVfxHelper.vfxVertex(vc, m, p1x + nx1, p1y + ny1, cz1, 1.0F, v1, cr, cg, cb, ca);
+                GenshinVfxHelper.vfxVertex(vc, m, p1x - nx1, p1y - ny1, cz1, 0.0F, v1, cr, cg, cb, ca);
             }
         }
     }

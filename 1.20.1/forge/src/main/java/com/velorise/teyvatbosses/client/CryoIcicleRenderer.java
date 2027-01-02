@@ -44,8 +44,8 @@ public class CryoIcicleRenderer extends EntityRenderer<CryoIcicleProjectile> {
         poseStack.mulPose(Axis.ZP.rotationDegrees(xRot));
         poseStack.mulPose(Axis.XP.rotationDegrees(spin));
 
-        // 1. Textured 6-sided crystalline lance body (fullbright translucent ice)
-        VertexConsumer tvc = bufferSource.getBuffer(RenderType.entityCutoutNoCull(TEXTURE));
+        // 1. Textured 6-sided crystalline lance body (backface-culled outward CCW eliminates thin-tip Z-fighting)
+        VertexConsumer tvc = bufferSource.getBuffer(RenderType.entityCutout(TEXTURE));
         PoseStack.Pose pose = poseStack.last();
         Matrix4f m = pose.pose();
 
@@ -76,30 +76,40 @@ public class CryoIcicleRenderer extends EntityRenderer<CryoIcicleProjectile> {
             addVert(tvc, pose, m, back, 0.0F, 0.0F, (u0 + u1) * 0.5F, 1.0F, -1.0F, 0.0F, 0.0F, 0xFF70C8FF);
         }
 
-        // 2. Glowing emissive core + 2 crossing frost blade fins + trailing energy ring
-        VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
-        float cr = 0.095F;
-        float[][] coreRing = { {0, cr}, {cr, 0}, {0, -cr}, {-cr, 0} };
-        for (int i = 0; i < 4; i++) {
-            float[] a = coreRing[i];
-            float[] b = coreRing[(i + 1) % 4];
-            lvc.vertex(m, front * 0.92F, 0, 0).color(240, 253, 255, 240).endVertex();
-            lvc.vertex(m, midX, a[0], a[1]).color(150, 235, 255, 210).endVertex();
-            lvc.vertex(m, midX, b[0], b[1]).color(150, 235, 255, 210).endVertex();
-            lvc.vertex(m, back * 0.85F, 0, 0).color(70, 185, 255, 165).endVertex();
+        // 2. Outer crystalline frost aura shell + 4 separate non-intersecting outer wing fins (UV-mapped pixel plasma)
+        VertexConsumer lvc = bufferSource.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        float auraFront = front + 0.045F;
+        float auraBack = back - 0.045F;
+        float auraR = r * 1.18F;
+        for (int i = 0; i < 6; i++) {
+            double a0 = (Math.PI * 2.0D * i) / 6;
+            double a1 = (Math.PI * 2.0D * (i + 1)) / 6;
+            float y0 = (float) Math.cos(a0) * auraR, z0 = (float) Math.sin(a0) * auraR;
+            float y1 = (float) Math.cos(a1) * auraR, z1 = (float) Math.sin(a1) * auraR;
+            // Front aura cone
+            GenshinVfxHelper.vfxVertex(lvc, m, midX, y0, z0, 0.5F, 0.0F, 135, 228, 255, 115);
+            GenshinVfxHelper.vfxVertex(lvc, m, midX, y1, z1, 0.5F, 1.0F, 135, 228, 255, 115);
+            GenshinVfxHelper.vfxVertex(lvc, m, auraFront, 0.0F, 0.0F, 0.0F, 0.5F, 235, 253, 255, 165);
+            GenshinVfxHelper.vfxVertex(lvc, m, auraFront, 0.0F, 0.0F, 0.0F, 0.5F, 235, 253, 255, 165);
+            // Rear aura cone
+            GenshinVfxHelper.vfxVertex(lvc, m, midX, y1, z1, 0.5F, 1.0F, 115, 212, 255, 105);
+            GenshinVfxHelper.vfxVertex(lvc, m, midX, y0, z0, 0.5F, 0.0F, 115, 212, 255, 105);
+            GenshinVfxHelper.vfxVertex(lvc, m, auraBack, 0.0F, 0.0F, 1.0F, 0.5F, 60, 175, 255, 85);
+            GenshinVfxHelper.vfxVertex(lvc, m, auraBack, 0.0F, 0.0F, 1.0F, 0.5F, 60, 175, 255, 85);
         }
 
-        // Crossed frost stabilizer fins at rear
-        float finSpan = 0.34F;
-        lvc.vertex(m, -0.05F, 0.0F, 0.0F).color(215, 248, 255, 210).endVertex();
-        lvc.vertex(m, -0.45F, finSpan, 0.0F).color(95, 210, 255, 170).endVertex();
-        lvc.vertex(m, -0.56F, 0.0F, 0.0F).color(60, 175, 255, 130).endVertex();
-        lvc.vertex(m, -0.45F, -finSpan, 0.0F).color(95, 210, 255, 170).endVertex();
-
-        lvc.vertex(m, -0.05F, 0.0F, 0.0F).color(215, 248, 255, 210).endVertex();
-        lvc.vertex(m, -0.45F, 0.0F, finSpan).color(95, 210, 255, 170).endVertex();
-        lvc.vertex(m, -0.56F, 0.0F, 0.0F).color(60, 175, 255, 130).endVertex();
-        lvc.vertex(m, -0.45F, 0.0F, -finSpan).color(95, 210, 255, 170).endVertex();
+        // 4 orthogonal outer frost stabilizer fins (start strictly outside rear cone r_in = 0.145F)
+        float finIn = 0.145F;
+        float finOut = 0.35F;
+        float[] dirY = { 1.0F, -1.0F, 0.0F, 0.0F };
+        float[] dirZ = { 0.0F, 0.0F, 1.0F, -1.0F };
+        for (int i = 0; i < 4; i++) {
+            float dy = dirY[i], dz = dirZ[i];
+            GenshinVfxHelper.vfxVertex(lvc, m, -0.14F, dy * finIn, dz * finIn, 0.0F, 0.5F, 200, 244, 255, 215);
+            GenshinVfxHelper.vfxVertex(lvc, m, -0.44F, dy * finOut, dz * finOut, 0.55F, 0.0F, 95, 210, 255, 195);
+            GenshinVfxHelper.vfxVertex(lvc, m, -0.56F, dy * (finIn + 0.07F), dz * (finIn + 0.07F), 1.0F, 0.5F, 60, 175, 255, 145);
+            GenshinVfxHelper.vfxVertex(lvc, m, -0.44F, dy * finIn, dz * finIn, 0.55F, 1.0F, 130, 224, 255, 170);
+        }
 
         poseStack.popPose();
         super.render(entity, yaw, partialTicks, poseStack, bufferSource, packedLight);

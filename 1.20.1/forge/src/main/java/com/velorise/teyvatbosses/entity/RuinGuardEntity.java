@@ -607,8 +607,8 @@ public class RuinGuardEntity extends Monster {
                     eyeResetTimer = isPhase2() ? 160 : 140;
                     sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, (TeyvatBossesSounds.mechMetalClank() != null ? TeyvatBossesSounds.mechMetalClank() : SoundEvents.IRON_GOLEM_DAMAGE), SoundSource.HOSTILE, 1.15F, 1.72F);
                     sl.playSound(null, hitPos.x, hitPos.y, hitPos.z, SoundEvents.GLASS_BREAK, SoundSource.HOSTILE, 0.95F, 1.35F);
-                    sl.sendParticles(ParticleTypes.CRIT, hitPos.x, hitPos.y, hitPos.z, 26, 0.35D, 0.35D, 0.35D, 0.16D);
-                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, hitPos.x, hitPos.y, hitPos.z, 22, 0.35D, 0.28D, 0.35D, 0.15D);
+                    {}
+                    {}
                     amount *= 1.35F;
                     if (eyeHits >= requiredHits) {
                         weakpointRearHit = false;
@@ -676,7 +676,7 @@ public class RuinGuardEntity extends Monster {
         sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 1.6F, 0.62F);
         sl.playSound(null, getX(), getY() + 2.5D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.HOSTILE, 1.35F, 0.78F);
         playPowerDownSpeech(sl);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 3.0D, getZ(), 36, 0.9D, 0.7D, 0.9D, 0.12D);
+        {}
         for (Player p : sl.getEntitiesOfClass(Player.class, getBoundingBox().inflate(32.0D))) {
             p.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.ruin_guard.weakpoint_stun")
                     .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD), true);
@@ -700,7 +700,7 @@ public class RuinGuardEntity extends Monster {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_DEATH, SoundSource.HOSTILE, 1.6F, 0.58F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.4F, 0.72F);
                 playPowerDownSpeech(sl);
-                sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 1.8D, getZ(), 2, 0.6D, 0.6D, 0.6D, 0.0D);
+                {}
                 if (!cause.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                     Vec3 pos = arenaInit ? arenaCenter : position();
                     TrounceBlossomEntity.spawn(sl, BossRespawnAnchorEntity.BOSS_RUIN_GUARD, pos, savedSpawnYaw);
@@ -799,7 +799,7 @@ public class RuinGuardEntity extends Monster {
             setDeltaMovement(Mth.lerp(0.55D, cur.x, dir.x * speed), jumpY, Mth.lerp(0.55D, cur.z, dir.z * speed));
             if (stateTick % 24 == 12) {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.15F, 0.48F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.08D, getZ(), 6, 0.50D, 0.05D, 0.50D, 0.02D);
+                {}
             }
             returnHelper.checkReturnProgress(sl, this, arenaCenter, hDist, 2.5D);
             return;
@@ -953,7 +953,7 @@ public class RuinGuardEntity extends Monster {
                         spawnGroundDustRing(sl, 3.6D, 24);
                     }
                     if (stateTick % 12 == 0) {
-                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 8, 0.7D, 0.5D, 0.7D, 0.05D);
+                        {}
                     }
                     if (stateTick >= (isPhase2() ? STUN_COLLAPSE_TICKS_P2 : STUN_COLLAPSE_TICKS_P1)) {
                         sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 1.25F, 0.85F);
@@ -1091,8 +1091,8 @@ public class RuinGuardEntity extends Monster {
                     if (clank != null) sl.playSound(null, getX(), getY() + 0.3D, getZ(), clank, SoundSource.HOSTILE, shouldWalk ? 0.78F : 0.45F, 0.86F);
                     net.minecraft.sounds.SoundEvent hiss = TeyvatBossesSounds.mechHydraulicHiss();
                     if (hiss != null && shouldWalk) sl.playSound(null, getX(), getY() + 0.6D, getZ(), hiss, SoundSource.HOSTILE, 0.45F, 0.92F);
-                    sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.08D, getZ(), shouldWalk ? 8 : 3, 0.55D, 0.05D, 0.55D, 0.02D);
-                    if (shouldWalk) sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.15D, getZ(), 5, 0.45D, 0.08D, 0.45D, 0.06D);
+                    {}
+                    if (shouldWalk) {}
                 }
             } else {
                 if (anim != ANIM_IDLE) transitionTo(STATE_COMBAT, ANIM_IDLE);
@@ -1132,7 +1132,7 @@ public class RuinGuardEntity extends Monster {
                 if (stateTick == 22) {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.5F, 0.50F);
                     sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 1.05F, 0.54F);
-                    sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.12D, getZ(), 12, 0.85D, 0.08D, 0.85D, 0.03D);
+                    {}
                 }
                 if (stateTick >= 44) {
                     if (isPhase2() && finisherCooldown <= 0) {
@@ -1328,43 +1328,127 @@ public class RuinGuardEntity extends Monster {
         }
     }
 
-    // Exact unscaled model-space nozzle mouths & outward axes for the 6 back launcher pods
-    // (back_cone_ur, back_cone_ul, back_cone_mr, back_cone_ml, back_cone_lr, back_cone_ll)
-    private static final double[][] BACK_POD_NOZZLES = {
-        { 0.5511D, 3.2028D, -0.9638D}, // 0: back_cone_ur (upper-right)
-        {-0.5511D, 3.2028D, -0.9638D}, // 1: back_cone_ul (upper-left)
-        { 0.7259D, 2.3223D, -1.1520D}, // 2: back_cone_mr (mid-right)
-        {-0.7259D, 2.3223D, -1.1520D}, // 3: back_cone_ml (mid-left)
-        { 0.5006D, 1.5905D, -0.9526D}, // 4: back_cone_lr (lower-right)
-        {-0.5006D, 1.5905D, -0.9526D}  // 5: back_cone_ll (lower-left)
+    // Exact RuinGuardModel.java back_cone_* transforms: {ox, oy, oz, rx, ry, rz, tipZ} (model px & rad)
+    private static final double[][] BACK_CONE_DEFS = {
+        { 6.60D, -20.60D, 7.60D,  0.6400D,  0.3800D, -0.1400D, 10.00D}, // 0: back_cone_ur
+        {-6.60D, -20.60D, 7.60D,  0.6400D, -0.3800D,  0.1400D, 10.00D}, // 1: back_cone_ul
+        { 7.60D, -12.60D, 9.40D,  0.0400D,  0.4200D, -0.0400D,  9.40D}, // 2: back_cone_mr
+        {-7.60D, -12.60D, 9.40D,  0.0400D, -0.4200D,  0.0400D,  9.40D}, // 3: back_cone_ml
+        { 5.80D,  -5.80D, 7.80D, -0.4800D,  0.3400D,  0.1000D,  8.40D}, // 4: back_cone_lr
+        {-5.80D,  -5.80D, 7.80D, -0.4800D, -0.3400D, -0.1000D,  8.40D}  // 5: back_cone_ll
     };
-    private static final double[][] BACK_POD_LAUNCH_DIRS = {
-        { 0.24D, 0.48D, -0.58D}, // upper-right: up-back-out
-        {-0.24D, 0.48D, -0.58D}, // upper-left
-        { 0.36D, 0.30D, -0.64D}, // mid-right: wide back-out with slight lift
-        {-0.36D, 0.30D, -0.64D}, // mid-left
-        { 0.28D, 0.18D, -0.60D}, // lower-right: clears ground cleanly while fanning back
-        {-0.28D, 0.18D, -0.60D}  // lower-left
-    };
+
+    private static double lerpKeyframe(double sec, double[] ts, double[] vs) {
+        if (sec <= ts[0]) return vs[0];
+        if (sec >= ts[ts.length - 1]) return vs[vs.length - 1];
+        for (int i = 0; i < ts.length - 1; i++) {
+            if (sec >= ts[i] && sec <= ts[i + 1]) {
+                double a = (sec - ts[i]) / Math.max(1.0E-6D, ts[i + 1] - ts[i]);
+                return vs[i] + (vs[i + 1] - vs[i]) * a;
+            }
+        }
+        return vs[vs.length - 1];
+    }
+
+    private static void rotX(double[] v, double rad) {
+        double c = Math.cos(rad), s = Math.sin(rad);
+        double ny = v[1] * c - v[2] * s;
+        double nz = v[1] * s + v[2] * c;
+        v[1] = ny;
+        v[2] = nz;
+    }
+
+    private static void rotY(double[] v, double rad) {
+        double c = Math.cos(rad), s = Math.sin(rad);
+        double nx = v[0] * c + v[2] * s;
+        double nz = -v[0] * s + v[2] * c;
+        v[0] = nx;
+        v[2] = nz;
+    }
+
+    private static void rotZ(double[] v, double rad) {
+        double c = Math.cos(rad), s = Math.sin(rad);
+        double nx = v[0] * c - v[1] * s;
+        double ny = v[0] * s + v[1] * c;
+        v[0] = nx;
+        v[1] = ny;
+    }
 
     private void launchPodMissile(ServerLevel sl, LivingEntity target, int idx, float damage) {
         int pod = Math.floorMod(idx, 6);
-        double scale = 2.025D;
-        double[] off = BACK_POD_NOZZLES[pod];
-        double[] dir = BACK_POD_LAUNCH_DIRS[pod];
-        float yawRad = getYRot() * Mth.DEG_TO_RAD;
-        Vec3 right = new Vec3(Math.cos(yawRad), 0.0D, Math.sin(yawRad));
-        Vec3 forward = Vec3.directionFromRotation(0.0F, getYRot());
-        Vec3 origin = position()
-                .add(right.scale(off[0] * scale))
-                .add(forward.scale(off[2] * scale))
-                .add(0.0D, off[1] * scale, 0.0D);
-        Vec3 launchVel = right.scale(dir[0])
-                .add(forward.scale(dir[2]))
-                .add(0.0D, dir[1], 0.0D);
+        double[] c = BACK_CONE_DEFS[pod];
+        double sec = stateTick / 20.0D;
+        int anim = getAnimId();
+
+        // Live animation pose matching ruin_guard_boss.animation.json exact keyframes
+        double pelvisY = -0.465D;
+        double pelvisZ = 0.0D;
+        double waistYDeg = 0.0D;
+        double torsoXDeg = 7.0D;
+        double torsoYDeg = 0.0D;
+        if (anim == ANIM_MISSILE_BARRAGE) {
+            pelvisY = -5.441D;
+            waistYDeg = 180.0D;
+            double[] ts = {0.85D, 1.20D, 1.40D, 1.60D, 1.80D, 2.25D};
+            torsoXDeg = lerpKeyframe(sec, ts, new double[]{28.0D, 35.0D, 28.0D, 35.0D, 28.0D, 26.0D});
+            torsoYDeg = lerpKeyframe(sec, ts, new double[]{0.0D, 3.5D, -3.5D, 3.5D, -3.5D, 0.0D});
+        } else if (anim == ANIM_OVERDRIVE_FINISHER) {
+            double[] pts = {1.25D, 1.42D, 1.90D};
+            pelvisY = lerpKeyframe(sec, pts, new double[]{-7.153D, -6.883D, -6.147D});
+            pelvisZ = lerpKeyframe(sec, pts, new double[]{-6.0D, -5.2D, -5.0D});
+            double[] tts = {1.25D, 1.45D, 1.90D};
+            torsoXDeg = lerpKeyframe(sec, tts, new double[]{54.0D, 46.0D, 44.0D});
+        }
+
+        double waistYRad = Math.toRadians(waistYDeg);
+        double torsoXRad = Math.toRadians(torsoXDeg);
+        double torsoYRad = Math.toRadians(torsoYDeg);
+        double bodyYawRad = Math.toRadians(180.0D - this.yBodyRot);
+        double pxToBlock = 2.025D / 16.0D;
+
+        // 1) Transform cone local tip (0, 0, tipZ) -> torso -> waist -> pelvis -> root -> model px
+        double[] tip = {0.0D, 0.0D, c[6]};
+        rotX(tip, c[3]);
+        rotY(tip, c[4]);
+        rotZ(tip, c[5]);
+        tip[0] += c[0]; tip[1] += c[1]; tip[2] += c[2];
+        rotX(tip, torsoXRad);
+        rotY(tip, torsoYRad);
+        tip[1] += -4.0D;
+        rotY(tip, waistYRad);
+        tip[1] += -5.0D;
+        tip[1] += (-26.0D - pelvisY);
+        tip[2] += pelvisZ;
+        tip[1] += -0.016D; // root(24.0) - translate(1.501 * 16 = 24.016)
+        double mx = -tip[0] * pxToBlock;
+        double my = -tip[1] * pxToBlock;
+        double mz =  tip[2] * pxToBlock;
+        double[] wTip = {mx, my, mz};
+        rotY(wTip, bodyYawRad);
+        Vec3 origin = new Vec3(getX() + wTip[0], getY() + wTip[1], getZ() + wTip[2]);
+
+        // 2) Transform cone local barrel axis (0, 0, 1) using pure rotations
+        double[] ax = {0.0D, 0.0D, 1.0D};
+        rotX(ax, c[3]);
+        rotY(ax, c[4]);
+        rotZ(ax, c[5]);
+        rotX(ax, torsoXRad);
+        rotY(ax, torsoYRad);
+        rotY(ax, waistYRad);
+        ax[0] = -ax[0];
+        ax[1] = -ax[1];
+        rotY(ax, bodyYawRad);
+        Vec3 launchAxis = new Vec3(ax[0], ax[1], ax[2]);
+        if (launchAxis.lengthSqr() > 1.0E-6D) {
+            launchAxis = launchAxis.normalize();
+        } else {
+            launchAxis = new Vec3(0.0D, 1.0D, 0.0D);
+        }
+
+        Vec3 launchVel = launchAxis.scale(0.78D);
         RuinMissileProjectile.launch(sl, this, target, origin, launchVel, damage);
         sl.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 10, 0.14D, 0.14D, 0.14D, 0.05D);
-        sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, origin.x, origin.y, origin.z, 4, 0.10D, 0.10D, 0.10D, 0.02D);
+        {}
     }
 
     /**
@@ -1408,7 +1492,7 @@ public class RuinGuardEntity extends Monster {
             if (stateTick == 86) {
                 sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 1.35F, 0.70F);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.5F, 0.48F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.15D, getZ(), 14, 0.8D, 0.08D, 0.8D, 0.05D);
+                {}
             }
             float f = (stateTick - 86) / 21.0F;
             float horizF = f * f * (3.0F - 2.0F * f);
@@ -1426,7 +1510,7 @@ public class RuinGuardEntity extends Monster {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 1.5F, 0.50F);
             sl.playSound(null, getX(), getY(), getZ(), (TeyvatBossesSounds.mechMetalClank() != null ? TeyvatBossesSounds.mechMetalClank() : SoundEvents.IRON_GOLEM_DAMAGE), SoundSource.HOSTILE, 1.15F, 0.46F);
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.25D, getZ(), 18, 1.8D, 0.15D, 1.8D, 0.08D);
-            sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.30D, getZ(), 22, 2.0D, 0.20D, 2.0D, 0.18D);
+            {}
             spawnGroundDustRing(sl, 5.0D, 38);
         } else {
             setDeltaMovement(cur.x * 0.65D, cur.y, cur.z * 0.65D);
@@ -1437,8 +1521,8 @@ public class RuinGuardEntity extends Monster {
             playAttackSpeech(sl, 0.75F);
             Vec3 clapSpot = position().add(forward.scale(1.35D));
             sl.sendParticles(ParticleTypes.FLAME, clapSpot.x, clapSpot.y + 2.05D, clapSpot.z, 12, 0.25D, 0.2D, 0.25D, 0.06D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, clapSpot.x, clapSpot.y + 2.05D, clapSpot.z, 10, 0.28D, 0.22D, 0.28D, 0.10D);
-            sl.sendParticles(ParticleTypes.CRIT, clapSpot.x, clapSpot.y + 2.05D, clapSpot.z, 10, 0.3D, 0.25D, 0.3D, 0.12D);
+            {}
+            {}
         } else if (stateTick == 35 || stateTick == 56) {
             sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 1.15F, 0.60F);
         } else if (stateTick == 44) {
@@ -1446,15 +1530,15 @@ public class RuinGuardEntity extends Monster {
             sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.65F, 0.52F);
             sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 1.35F, 0.64F);
             Vec3 front = position().add(forward.scale(4.2D));
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, front.x, front.y + 3.6D, front.z, 4, 1.8D, 0.35D, 1.8D, 0.0D);
+            {}
         } else if (stateTick == 64) {
             dealArcDamage(sl, 6.1D, 165.0F, 21.5F, 1.25D);
             sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.75F, 0.45F);
             sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.HOSTILE, 1.45F, 0.58F);
             Vec3 front = position().add(forward.scale(4.4D));
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, front.x, front.y + 3.5D, front.z, 5, 1.9D, 0.35D, 1.9D, 0.0D);
+            {}
             sl.sendParticles(ParticleTypes.FLAME, front.x, front.y + 3.4D, front.z, 12, 1.2D, 0.35D, 1.2D, 0.08D);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, front.x, front.y + 3.4D, front.z, 10, 1.2D, 0.35D, 1.2D, 0.12D);
+            {}
         } else if (stateTick == 130) {
             sl.playSound(null, getX(), getY() + 1.4D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.HOSTILE, 0.95F, 0.52F);
         }
@@ -1484,7 +1568,7 @@ public class RuinGuardEntity extends Monster {
             sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.45F, 0.74F);
             Vec3 clapPos = position().add(forward.scale(2.4D));
             sl.sendParticles(ParticleTypes.CLOUD, clapPos.x, clapPos.y + 1.7D, clapPos.z, 3, 0.8D, 0.4D, 0.8D, 0.0D);
-            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, clapPos.x, clapPos.y + 1.6D, clapPos.z, 20, 1.1D, 0.5D, 1.1D, 0.08D);
+            {}
         }
         if (stateTick >= 52) {
             transitionTo(STATE_COMBAT, ANIM_IDLE);
@@ -1589,7 +1673,7 @@ public class RuinGuardEntity extends Monster {
 
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.85F, 0.54F);
             sl.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.HOSTILE, 1.5F, 0.48F);
-            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 0.5D, center.z, 2, 1.2D, 0.3D, 1.2D, 0.0D);
+            {}
             spawnGroundDustRing(sl, 6.4D, 48);
             BossClientBridge.triggerCameraShake(center, 0.90F, 32.0D);
         }
@@ -1619,11 +1703,11 @@ public class RuinGuardEntity extends Monster {
             // Matches outstretched arm-tip sweep at BOSS_SCALE 2.025 (~6.45 blk fingertips + 0.20 blk margin)
             dealRadialDamage(sl, 6.65D, 12.5F, 0.90D, 0.36D);
             sl.playSound(null, getX(), getY() + 2.4D, getZ(), SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 1.4F, 0.68F);
-            sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 2.7D, getZ(), 6, 3.6D, 0.35D, 3.6D, 0.0D);
+            {}
         }
         if (stateTick % 10 == 5) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.2F, 0.54F);
-            sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.1D, getZ(), 5, 0.55D, 0.05D, 0.55D, 0.02D);
+            {}
         }
         // Exact integer multiples of the 20-tick (1.00s = 3 revs) spin clip so waist hands off at 0 deg to recovery
         int maxSpinTicks = isPhase2() ? 120 : 100;
@@ -1660,7 +1744,7 @@ public class RuinGuardEntity extends Monster {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.65F, 0.46F);
                 net.minecraft.sounds.SoundEvent hiss = TeyvatBossesSounds.mechHydraulicHiss();
                 if (hiss != null) sl.playSound(null, getX(), getY() + 0.5D, getZ(), hiss, SoundSource.HOSTILE, 1.05F, 0.85F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.15D, getZ(), 16, 0.9D, 0.1D, 0.9D, 0.05D);
+                {}
             }
             float f = (stateTick - 17) / 18.0F;
             float smoothF = f * f * (3.0F - 2.0F * f);
@@ -1678,7 +1762,7 @@ public class RuinGuardEntity extends Monster {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 1.85F, 0.52F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 1.55F, 0.48F);
             sl.playSound(null, getX(), getY(), getZ(), (TeyvatBossesSounds.mechMetalClank() != null ? TeyvatBossesSounds.mechMetalClank() : SoundEvents.IRON_GOLEM_DAMAGE), SoundSource.HOSTILE, 1.25F, 0.45F);
-            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5D, getZ(), 1, 0.5D, 0.2D, 0.5D, 0.0D);
+            {}
             spawnGroundDustRing(sl, 5.8D, 46);
         } else {
             setDeltaMovement(0.0D, getDeltaMovement().y, 0.0D);
@@ -1730,7 +1814,7 @@ public class RuinGuardEntity extends Monster {
             dealRadialDamage(sl, 8.0D, 34.0F, 1.80D, 0.75D);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.HOSTILE, 2.0F, 0.48F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_DAMAGE, SoundSource.HOSTILE, 1.6F, 0.50F);
-            sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5D, getZ(), 2, 1.2D, 0.3D, 1.2D, 0.0D);
+            {}
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.8D, getZ(), 48, 3.2D, 0.6D, 3.2D, 0.14D);
             spawnGroundDustRing(sl, 7.2D, 48);
         }
@@ -1750,7 +1834,7 @@ public class RuinGuardEntity extends Monster {
         setDeltaMovement(cur.x * 0.45D, cur.y, cur.z * 0.45D);
         if (stateTick == 1) {
             sl.playSound(null, getX(), getY() + 2.8D, getZ(), SoundEvents.IRON_GOLEM_HURT, SoundSource.HOSTILE, 1.35F, 0.72F);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 3.0D, getZ(), 14, 0.55D, 0.45D, 0.55D, 0.12D);
+            {}
         }
         if (weakpointRearHit && stateTick >= 4 && stateTick <= 16) {
             float newYaw = Mth.approachDegrees(getYRot(), weakpointSwivelTargetYaw, 16.5F);
@@ -1772,7 +1856,7 @@ public class RuinGuardEntity extends Monster {
             double ang = (Math.PI * 2.0D * i) / count;
             double ox = Math.cos(ang) * radius * (0.65D + random.nextDouble() * 0.35D);
             double oz = Math.sin(ang) * radius * (0.65D + random.nextDouble() * 0.35D);
-            sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX() + ox, getY() + 0.2D, getZ() + oz, 1, 0.1D, 0.12D, 0.1D, 0.04D);
+            {}
             if (i % 2 == 0) {
                 sl.sendParticles(ParticleTypes.CLOUD, getX() + ox * 0.7D, getY() + 0.15D, getZ() + oz * 0.7D, 1, 0.15D, 0.08D, 0.15D, 0.05D);
             }
@@ -1820,16 +1904,12 @@ public class RuinGuardEntity extends Monster {
 
     private void updateBossBar() {
         bossEvent.setProgress(Mth.clamp(getHealth() / getMaxHealth(), 0.0F, 1.0F));
-        Component base = Component.translatable("entity.velorise_teyvat_bosses.ruin_guard");
         if (getBossState() == STATE_STUNNED) {
             bossEvent.setColor(BossEvent.BossBarColor.WHITE);
-            bossEvent.setName(base.copy().append(Component.literal(" — CORE PARALYZED")));
         } else if (isPhase2()) {
             bossEvent.setColor(BossEvent.BossBarColor.RED);
-            bossEvent.setName(base.copy().append(Component.literal(" — GN/Hu-24601 [OVERDRIVE]")));
         } else {
             bossEvent.setColor(BossEvent.BossBarColor.YELLOW);
-            bossEvent.setName(base.copy().append(Component.literal(" — GN/Hu-24601")));
         }
     }
 

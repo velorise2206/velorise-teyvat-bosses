@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -57,18 +58,14 @@ public class ThunderWallEntity extends Entity {
             if (lifeTicks < COLLIDE_TICK && lifeTicks % 2 == 0) {
                 for (int i = 0; i < 3; i++) {
                     double off = (random.nextDouble() - 0.5D) * 2.0D * (WALL_HALF_LENGTH - 0.9D);
-                    level().addParticle(ParticleTypes.ELECTRIC_SPARK,
-                            getX() + along.x * off, getY() + 0.8D + random.nextDouble() * (WALL_HEIGHT - 1.4D), getZ() + along.z * off,
-                            0.0D, 0.06D, 0.0D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + along.x * off, getY() + 0.8D + random.nextDouble() * (WALL_HEIGHT - 1.4D), getZ() + along.z * off), BossClientBridge.ELEM_ELECTRO, 2, 0.35F, 0.08F);
                 }
             } else if (lifeTicks >= COLLIDE_TICK && lifeTicks < COLLIDE_TICK + 6) {
                 for (int i = 0; i < 6; i++) {
                     double off = (random.nextDouble() - 0.5D) * 2.0D * (WALL_HALF_LENGTH - 0.9D);
                     double ox = (random.nextDouble() - 0.5D) * 1.6D;
                     double oz = (random.nextDouble() - 0.5D) * 1.6D;
-                    level().addParticle(ParticleTypes.ELECTRIC_SPARK,
-                            getX() + along.x * off + ox, getY() + 0.6D + random.nextDouble() * 4.5D, getZ() + along.z * off + oz,
-                            ox * 0.08D, 0.30D + random.nextDouble() * 0.22D, oz * 0.08D);
+                    BossClientBridge.spawnElementMotes(new Vec3(getX() + along.x * off + ox, getY() + 0.6D + random.nextDouble() * 4.5D, getZ() + along.z * off + oz), BossClientBridge.ELEM_ELECTRO, 2, 0.35F, 0.08F);
                 }
             }
             return;
@@ -78,8 +75,8 @@ public class ThunderWallEntity extends Entity {
             for (double off : new double[]{-6.4D, -3.2D, 0.0D, 3.2D, 6.4D}) {
                 double sx = getX() + along.x * off;
                 double sz = getZ() + along.z * off;
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, sx, getY() + 2.8D, sz, 16, 1.1D, 2.8D, 1.1D, 0.24D);
-                sl.sendParticles(ParticleTypes.END_ROD, sx, getY() + 2.6D, sz, 6, 0.8D, 2.4D, 0.8D, 0.14D);
+                {}
+                {}
             }
         }
         if (lifeTicks >= DISCARD_TICK) {

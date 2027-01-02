@@ -14,8 +14,11 @@ import net.minecraft.client.model.geom.builders.MeshDefinition;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.world.entity.Entity;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Goldflame Qucusaur Tyrant v2.4 — Genshin-Matched Wyvern Model (33 exact ALL_BONES) + 512x512 HD Texture.
@@ -30,13 +33,42 @@ public class GoldflameQucusaurModel<T extends Entity> extends EntityModel<T> {
             "root", "pelvis", "torso", "chest", "neck_1", "neck_2", "neck_3", "neck_4", "head", "jaw", "crest_horn", "crest_mid", "crest_tip", "wing_l_upper", "wing_l_forearm", "wing_l_fan", "wing_r_upper", "wing_r_forearm", "wing_r_fan", "saddle", "leg_l_thigh", "leg_l_shin", "leg_l_meta", "leg_l_talon", "leg_r_thigh", "leg_r_shin", "leg_r_meta", "leg_r_talon", "tail_1", "tail_2", "tail_3", "tail_4", "tail_5"
     };
 
+    private static final Set<String> CUTOUT_PART_NAMES = Set.of(
+            "p_hip_plume_l", "p_hip_plume_r",
+            "t_dorsal_fin_l", "t_dorsal_fin_r",
+            "h_cheek_cyan_l", "h_ear_l", "h_jaw_tuft_l",
+            "h_cheek_cyan_r", "h_ear_r", "h_jaw_tuft_r",
+            "j_chin_fin",
+            "cr_casque_profile_l", "cr_casque_profile_r", "cr_tip_flame",
+            "wu_mem_l", "wf_mem_l", "wfn_scythe_l",
+            "wu_mem_r", "wf_mem_r", "wfn_scythe_r",
+            "leg_l_knee_fin_out", "leg_l_knee_fin_in", "leg_l_knee_cap_fin",
+            "leg_r_knee_fin_out", "leg_r_knee_fin_in", "leg_r_knee_cap_fin",
+            "tail_2_fin", "tail_3_fin", "tail_4_fin",
+            "tail_5_fan_l", "tail_5_fan_r", "tail_5_tip_fin"
+    );
+
     private final ModelPart root;
     private final Map<String, ModelPart> bones = new HashMap<>();
     private final Map<String, PartPose> initialPoses = new HashMap<>();
+    private final List<ModelPart> cutoutParts = new ArrayList<>();
 
     public GoldflameQucusaurModel(ModelPart rootPart) {
         this.root = rootPart.getChild("root");
         collectBones("root", this.root);
+        for (ModelPart bone : bones.values()) {
+            for (String cutName : CUTOUT_PART_NAMES) {
+                if (bone.hasChild(cutName)) {
+                    cutoutParts.add(bone.getChild(cutName));
+                }
+            }
+        }
+    }
+
+    public void setCutoutPartsVisible(boolean visible) {
+        for (ModelPart p : cutoutParts) {
+            p.visible = visible;
+        }
     }
 
     private void collectBones(String name, ModelPart part) {
@@ -217,21 +249,21 @@ public class GoldflameQucusaurModel<T extends Entity> extends EntityModel<T> {
         PartDefinition b_tail_2 = b_tail_1.addOrReplaceChild("tail_2", CubeListBuilder.create(), PartPose.offset(0.000F, 2.000F, 12.000F));
         b_tail_2.addOrReplaceChild("tail_2_top", CubeListBuilder.create().texOffs(98, 92).addBox(-3.800F, -3.100F, -6.750F, 7.500F, 4.500F, 13.500F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(0.000F, 0.600F, 6.000F, -0.0600F, 0.0000F, 0.0000F));
         b_tail_2.addOrReplaceChild("tail_2_bot", CubeListBuilder.create().texOffs(1, 131).addBox(-3.040F, 0.000F, -6.480F, 6.000F, 2.500F, 13.000F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(0.000F, 1.592F, 6.000F, -0.0600F, 0.0000F, 0.0000F));
-        b_tail_2.addOrReplaceChild("tail_2_fin", CubeListBuilder.create().texOffs(241, 195).addBox(-3.000F, -4.800F, 0.000F, 6.000F, 5.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.200F, 5.800F, -0.1800F, 1.5708F, 0.0000F));
+        b_tail_2.addOrReplaceChild("tail_2_fin", CubeListBuilder.create().texOffs(241, 195).addBox(-3.000F, -4.800F, 0.000F, 6.000F, 5.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.200F, 5.800F, -1.5708F, 1.3908F, -1.5708F));
         PartDefinition b_tail_3 = b_tail_2.addOrReplaceChild("tail_3", CubeListBuilder.create(), PartPose.offset(0.000F, 1.000F, 12.500F));
         b_tail_3.addOrReplaceChild("tail_3_top", CubeListBuilder.create().texOffs(192, 92).addBox(-2.900F, -2.400F, -6.750F, 6.000F, 3.500F, 13.500F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(0.000F, -0.200F, 6.200F, 0.0800F, 0.0000F, 0.0000F));
         b_tail_3.addOrReplaceChild("tail_3_bot", CubeListBuilder.create().texOffs(116, 131).addBox(-2.320F, 0.000F, -6.480F, 4.500F, 2.000F, 13.000F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(0.000F, 0.568F, 6.200F, 0.0800F, 0.0000F, 0.0000F));
-        b_tail_3.addOrReplaceChild("tail_3_fin", CubeListBuilder.create().texOffs(241, 195).addBox(-3.000F, -4.600F, 0.000F, 6.000F, 5.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.400F, 6.200F, -0.1000F, 1.5708F, 0.0000F));
+        b_tail_3.addOrReplaceChild("tail_3_fin", CubeListBuilder.create().texOffs(241, 195).addBox(-3.000F, -4.600F, 0.000F, 6.000F, 5.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.400F, 6.200F, -1.5708F, 1.4708F, -1.5708F));
         PartDefinition b_tail_4 = b_tail_3.addOrReplaceChild("tail_4", CubeListBuilder.create(), PartPose.offset(0.000F, -1.000F, 13.000F));
         b_tail_4.addOrReplaceChild("tail_4_top", CubeListBuilder.create().texOffs(79, 131).addBox(-2.100F, -1.800F, -6.750F, 4.000F, 2.500F, 13.500F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(0.000F, -0.800F, 6.200F, 0.1800F, 0.0000F, 0.0000F));
         b_tail_4.addOrReplaceChild("tail_4_bot", CubeListBuilder.create().texOffs(189, 131).addBox(-1.680F, 0.000F, -6.480F, 3.500F, 1.500F, 13.000F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(0.000F, -0.224F, 6.200F, 0.1800F, 0.0000F, 0.0000F));
-        b_tail_4.addOrReplaceChild("tail_4_fin", CubeListBuilder.create().texOffs(241, 195).addBox(-3.000F, -4.400F, 0.000F, 6.000F, 5.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.500F, 6.200F, -0.0400F, 1.5708F, 0.0000F));
+        b_tail_4.addOrReplaceChild("tail_4_fin", CubeListBuilder.create().texOffs(241, 195).addBox(-3.000F, -4.400F, 0.000F, 6.000F, 5.000F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.500F, 6.200F, -1.5708F, 1.5308F, -1.5708F));
         PartDefinition b_tail_5 = b_tail_4.addOrReplaceChild("tail_5", CubeListBuilder.create(), PartPose.offset(0.000F, -2.500F, 12.500F));
         b_tail_5.addOrReplaceChild("tail_5_top", CubeListBuilder.create().texOffs(35, 149).addBox(-1.300F, -1.200F, -6.500F, 2.500F, 1.500F, 13.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(0.000F, -1.200F, 5.800F, 0.2400F, 0.0000F, 0.0000F));
         b_tail_5.addOrReplaceChild("tail_5_bot", CubeListBuilder.create().texOffs(192, 149).addBox(-1.040F, 0.000F, -6.240F, 2.000F, 1.000F, 12.500F, new CubeDeformation(inflate + 0.012F)), PartPose.offsetAndRotation(0.000F, -0.816F, 5.800F, 0.2400F, 0.0000F, 0.0000F));
-        b_tail_5.addOrReplaceChild("tail_5_fan_l", CubeListBuilder.create().texOffs(1, 181).addBox(-2.200F, -8.000F, 0.000F, 4.400F, 8.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(-1.100F, -1.500F, 9.600F, -1.1800F, -0.3500F, -0.4600F));
-        b_tail_5.addOrReplaceChild("tail_5_fan_r", CubeListBuilder.create().texOffs(1, 181).mirror(true).addBox(-2.200F, -8.000F, 0.000F, 4.400F, 8.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(1.100F, -1.500F, 9.600F, -1.1800F, 0.3500F, 0.4600F));
-        b_tail_5.addOrReplaceChild("tail_5_tip_fin", CubeListBuilder.create().texOffs(1, 181).addBox(-2.200F, -8.000F, 0.000F, 4.400F, 8.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.000F, 10.600F, -1.2800F, 1.5708F, 0.0000F));
+        b_tail_5.addOrReplaceChild("tail_5_fan_l", CubeListBuilder.create().texOffs(1, 181).addBox(-2.200F, -8.000F, 0.000F, 4.400F, 8.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(-0.950F, -2.650F, 10.800F, -1.2400F, -0.3200F, -0.4000F));
+        b_tail_5.addOrReplaceChild("tail_5_fan_r", CubeListBuilder.create().texOffs(1, 181).mirror(true).addBox(-2.200F, -8.000F, 0.000F, 4.400F, 8.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.950F, -2.650F, 10.800F, -1.2400F, 0.3200F, 0.4000F));
+        b_tail_5.addOrReplaceChild("tail_5_tip_fin", CubeListBuilder.create().texOffs(1, 181).addBox(-2.200F, -8.000F, 0.000F, 4.400F, 8.200F, 0.000F, new CubeDeformation(inflate, inflate, inflate + 0.025F)), PartPose.offsetAndRotation(0.000F, -2.850F, 11.400F, -1.5708F, 0.2400F, -1.5708F));
         return LayerDefinition.create(mesh, 256, 256);
     }
 

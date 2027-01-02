@@ -264,7 +264,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.ANVIL_BREAK, SoundSource.PLAYERS, 1.25F, 0.72F);
         sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2F, 0.65F);
         sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.9D, getZ(), 24, 0.9D, 0.9D, 0.9D, 0.05D);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 22, 0.8D, 0.9D, 0.8D, 0.14D);
+        {}
     }
 
     public int getPartsMask() { return entityData.get(DATA_PARTS_MASK); }
@@ -364,7 +364,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             if (amount < 4.5F) {
                 if (!level().isClientSide() && level() instanceof ServerLevel sl) {
                     sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.ANVIL_PLACE, SoundSource.PLAYERS, 0.45F, 1.65F);
-                    sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.0D, getZ(), 4, 0.55D, 0.55D, 0.55D, 0.08D);
+                    {}
                 }
                 return false;
             }
@@ -676,11 +676,11 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 entityData.set(DATA_ARMOR, Math.min(MAX_ARMOR, getArmorIntegrity() + (isBlock ? 60.0F : 15.0F)));
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.3F, 1.05F);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 2.0D, getZ(), 20, 1.0D, 1.0D, 1.0D, 0.10D);
+                {}
                 if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
                     setDisabled(false);
                     sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
-                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 2.0D, getZ(), 18, 0.9D, 0.9D, 0.9D, 0.05D);
+                    {}
                     player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
                             .withStyle(ChatFormatting.GREEN), true);
                 }
@@ -704,7 +704,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 playAnim(ANIM_RECHARGE_BACK);
             }
             sl.playSound(null, getX(), getY() + 2.2D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.3F, 1.25F);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.2D, getZ(), 32, 0.9D, 1.0D, 0.9D, 0.10D);
+            {}
             player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.installed")
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
             return InteractionResult.CONSUME;
@@ -766,8 +766,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
         if (hasEternalBattery() && TeyvatBossesItems.eternalStormBattery() != null)
             spawnAtLocation(new ItemStack(TeyvatBossesItems.eternalStormBattery()));
         sl.playSound(null, getX(), getY() + 1.5D, getZ(), SoundEvents.ANVIL_BREAK, SoundSource.PLAYERS, 1.15F, 0.85F);
-        sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 1.6D, getZ(), 24, 1.0D, 1.2D, 1.0D, 0.06D);
-        sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.6D, getZ(), 18, 0.9D, 1.0D, 0.9D, 0.12D);
+        {}
+        {}
         discard();
     }
 
@@ -778,7 +778,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             SoundEvent clank = TeyvatBossesSounds.mechMetalClank();
             sl.playSound(null, getX(), getY() + 1.8D, getZ(), clank != null ? clank : SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.35F, pendingPartComplete ? 0.78F : 0.92F);
             sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 1.8D, getZ(), 18, 0.8D, 0.8D, 0.8D, 0.05D);
-            sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.8D, getZ(), 14, 0.8D, 0.8D, 0.8D, 0.10D);
+            {}
             pendingPartComplete = false;
         }
         if (level().isClientSide()) {
@@ -809,7 +809,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                     sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 2.2D, getZ(), 2, 0.65D, 0.55D, 0.65D, 0.02D);
                 }
                 if (tickCount % 26 == 0) {
-                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.0D, getZ(), 5, 0.70D, 0.60D, 0.70D, 0.08D);
+                    {}
                 }
             }
         }
@@ -842,7 +842,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             } else if (t == 13) {
                 // Phase 2: Armored shrouds split + rear reactor hatch unlatches
                 sl.playSound(null, bx, by, bz, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.PLAYERS, 1.4F, 0.54F);
-                sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, bx, by, bz, 6, 0.25D, 0.20D, 0.25D, 0.02D);
+                {}
             } else if (t == 27) {
                 // Phase 3a: Magnetic alignment hum at reactor rim
                 sl.playSound(null, bx, by, bz, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.9F, 0.72F);
@@ -855,7 +855,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 sl.playSound(null, bx, by, bz, SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 1.35F, 0.72F);
                 sl.playSound(null, bx, by, bz, SoundEvents.BEACON_POWER_SELECT, SoundSource.PLAYERS, 1.4F, 1.15F);
                 sl.sendParticles(DustParticleOptions.REDSTONE, bx, by, bz, 28, 0.45D, 0.40D, 0.45D, 0.08D);
-                sl.sendParticles(ParticleTypes.END_ROD, bx, by, bz, 14, 0.35D, 0.35D, 0.35D, 0.07D);
+                {}
             } else if (t == 46) {
                 // Phase 4: Rear hatch slams shut + pressure seal steam puff
                 sl.playSound(null, bx, by, bz, SoundEvents.IRON_TRAPDOOR_CLOSE, SoundSource.PLAYERS, 1.35F, 0.50F);
@@ -898,7 +898,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             boolean crit = getArmorIntegrity() <= 0.5F;
             sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 2.6D, getZ(), crit ? 3 : 1, 0.75D, 0.45D, 0.75D, 0.02D);
             if (tickCount % 8 == 0) {
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.3D, getZ(), crit ? 8 : 4, 0.85D, 0.55D, 0.85D, 0.08D);
+                {}
             }
         }
 
@@ -975,9 +975,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                         if (stepping) {
                             playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.6D, 0.48F, 0.95F + speedRatio * 0.08F);
                         }
-                        sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.12D, getZ(), stepping ? 10 : 4, 0.75D, 0.06D, 0.75D, 0.025D);
+                        {}
                         if (stepping) {
-                            sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.18D, getZ(), 6, 0.55D, 0.08D, 0.55D, 0.06D);
+                            {}
                         }
                     }
                 } else if (anim == ANIM_WALK) {
@@ -1024,7 +1024,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 playMechSfx(sl, TeyvatBossesSounds.mechServoWhir(), getY() + 2.2D, 1.05F, 0.72F);
                 sl.playSound(null, getX(), getY() + 2.0D, getZ(), SoundEvents.IRON_GOLEM_REPAIR, SoundSource.PLAYERS, 1.4F, 0.55F);
             } else if (t == 14) {
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 3.2D, getZ(), 14, 0.7D, 0.4D, 0.7D, 0.12D);
+                {}
             } else if (t == 21) { // Exact 1.05s two-handed seismic slam impact!
                 Vec3 fwd = Vec3.directionFromRotation(0.0F, getYRot()).scale(1.8D);
                 Vec3 center = new Vec3(getX() + fwd.x, getY(), getZ() + fwd.z);
@@ -1048,9 +1048,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.8F, 0.54F);
                 sl.playSound(null, center.x, center.y, center.z, SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 1.45F, 0.48F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), center.y + 0.5D, 1.25F, 0.72F);
-                sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 0.5D, center.z, 2, 1.2D, 0.3D, 1.2D, 0.0D);
-                sl.sendParticles(ParticleTypes.POOF, center.x, center.y + 0.2D, center.z, 36, 3.2D, 0.25D, 3.2D, 0.08D);
-                sl.sendParticles(ParticleTypes.CRIT, center.x, center.y + 0.6D, center.z, 24, 2.4D, 0.6D, 2.4D, 0.16D);
+                {}
+                {}
+                {}
                 BossClientBridge.triggerCameraShake(center, 0.85F, 26.0D);
             }
             if (t >= 48) playAnim(ANIM_IDLE);
@@ -1062,8 +1062,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 if (dealFrontAoE(sl, 5.8D, 30.0F, 1.35D)) rechargeMissileAmmo(sl, 1);
                 sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.2F, 0.78F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 1.8D, 1.15F, 0.80F);
-                sl.sendParticles(ParticleTypes.EXPLOSION, getX(), getY() + 1.6D, getZ(), 2, 1.2D, 0.5D, 1.2D, 0.01D);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.8D, getZ(), 14, 1.1D, 0.6D, 1.1D, 0.14D);
+                {}
+                {}
             }
             if (t >= 44) playAnim(ANIM_IDLE);
         } else if (anim == ANIM_MELEE_3HIT) {
@@ -1071,7 +1071,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
             // Clap @ t=8, Hit 1 Forehand @ t=43 (2.15s), Hit 2 Backhand @ t=64 (3.20s), Leap t=82..103, Superhero Slam @ t=104 (5.20s)
             if (t == 8) {
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 2.0D, 1.05F, 0.82F);
-                sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 2.1D, getZ(), 10, 0.45D, 0.25D, 0.45D, 0.10D);
+                {}
             } else if (t == 35 || t == 56 || t == 78) {
                 playMechSfx(sl, TeyvatBossesSounds.mechServoWhir(), getY() + 2.0D, 0.82F, t == 78 ? 0.82F : 1.02F);
                 playMechSfx(sl, TeyvatBossesSounds.mechJointCreak(), getY() + 1.8D, 0.68F, 0.85F);
@@ -1080,12 +1080,12 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 if (dealFrontAoE(sl, 5.2D, 22.0F, 0.95D)) rechargeMissileAmmo(sl, 1);
                 sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.PLAYERS, 1.4F, 0.65F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 1.8D, 0.90F, 0.95F);
-                sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 1.8D, getZ(), 3, 1.4D, 0.4D, 1.4D, 0.01D);
+                {}
             } else if (t == 64) {
                 if (dealFrontAoE(sl, 5.5D, 26.0F, 1.25D)) rechargeMissileAmmo(sl, 1);
                 sl.playSound(null, getX(), getY() + 1.8D, getZ(), SoundEvents.IRON_GOLEM_ATTACK, SoundSource.PLAYERS, 1.5F, 0.55F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 1.8D, 1.00F, 0.85F);
-                sl.sendParticles(ParticleTypes.SWEEP_ATTACK, getX(), getY() + 1.5D, getZ(), 4, 1.5D, 0.4D, 1.5D, 0.01D);
+                {}
             } else if (t == 85) {
                 // Crouch takeoff @ 4.05s -> compute synced parabolic leap arc for Hit 3 Finisher Slam
                 LivingEntity locked = getHardLockedEntity();
@@ -1111,7 +1111,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 entityData.set(DATA_LEAP_TZ, (float) leapTarget.z);
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, 1.5F, 0.48F);
                 playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.5D, 1.05F, 0.92F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.15D, getZ(), 14, 0.85D, 0.1D, 0.85D, 0.05D);
+                {}
             } else if (t >= 86 && t <= 107) {
                 float f = (t - 86) / 21.0F;
                 float sf = f * f * (3.0F - 2.0F * f);
@@ -1124,9 +1124,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 sl.playSound(null, getX(), getY() + 1.2D, getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.6F, 0.60F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 1.0D, 1.20F, 0.72F);
                 playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 1.0D, 0.95F, 0.85F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.18D, getZ(), 28, 2.4D, 0.12D, 2.4D, 0.09D);
+                {}
                 sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.25D, getZ(), 18, 1.8D, 0.15D, 1.8D, 0.08D);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.30D, getZ(), 22, 2.0D, 0.20D, 2.0D, 0.18D);
+                {}
             }
             if (t >= 156) playAnim(ANIM_IDLE);
         } else if (anim == ANIM_STOMP) {
@@ -1137,8 +1137,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.4F, 0.65F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 0.3D, 1.10F, 0.76F);
                 playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.5D, 0.88F, 0.88F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.3D, getZ(), 28, 2.3D, 0.2D, 2.3D, 0.08D);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.3D, getZ(), 16, 1.8D, 0.25D, 1.8D, 0.12D);
+                {}
+                {}
             }
             if (t >= 38) playAnim(ANIM_IDLE);
         } else if (anim == ANIM_CYCLONE_WINDUP) {
@@ -1217,7 +1217,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                         RuinMissileProjectile.launchFreeAim(sl, this, aimPoint, origin, vel, 16.0F, delayTicks, false);
                     }
                     sl.sendParticles(ParticleTypes.FLAME, origin.x, origin.y, origin.z, 8, 0.12D, 0.12D, 0.12D, 0.05D);
-                    sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, origin.x, origin.y, origin.z, 4, 0.08D, 0.10D, 0.08D, 0.02D);
+                    {}
                 }
                 sl.playSound(null, getX(), getY() + 3.5D, getZ(), SoundEvents.FIREWORK_ROCKET_LAUNCH, SoundSource.PLAYERS, 1.25F, 0.85F);
             }
@@ -1231,7 +1231,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 if (t == 17) {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, 1.65F, 0.46F);
                     playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.5D, 1.10F, 0.88F);
-                    sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.15D, getZ(), 16, 0.9D, 0.1D, 0.9D, 0.05D);
+                    {}
                 }
                 float f = (t - 17) / 18.0F;
                 float sf = f * f * (3.0F - 2.0F * f);
@@ -1247,9 +1247,9 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.85F, 0.52F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 0.4D, 1.30F, 0.72F);
                 playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.6D, 1.05F, 0.82F);
-                sl.sendParticles(ParticleTypes.EXPLOSION_EMITTER, getX(), getY() + 0.5D, getZ(), 1, 0.6D, 0.2D, 0.6D, 0.01D);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.25D, getZ(), 32, 2.8D, 0.2D, 2.8D, 0.09D);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.35D, getZ(), 22, 2.2D, 0.3D, 2.2D, 0.16D);
+                {}
+                {}
+                {}
             } else if (t == 53) {
                 playMechSfx(sl, TeyvatBossesSounds.mechJointCreak(), getY() + 1.5D, 0.85F, 0.84F);
                 playMechSfx(sl, TeyvatBossesSounds.mechServoWhir(), getY() + 1.8D, 0.78F, 0.90F);
@@ -1263,7 +1263,7 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 if (t == 6) {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, 1.35F, 0.52F);
                     playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.5D, 1.05F, 1.05F);
-                    sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.15D, getZ(), 14, 0.8D, 0.1D, 0.8D, 0.05D);
+                    {}
                     sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.3D, getZ(), 10, 0.5D, 0.15D, 0.5D, 0.06D);
                 }
                 float f = (t - 6) / 16.0F;
@@ -1278,8 +1278,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, 1.55F, 0.44F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 0.3D, 1.05F, 0.80F);
                 playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.6D, 0.90F, 0.90F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.18D, getZ(), 20, 1.6D, 0.15D, 1.6D, 0.06D);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.22D, getZ(), 10, 1.1D, 0.2D, 1.1D, 0.10D);
+                {}
+                {}
             } else if (t == 30) {
                 playMechSfx(sl, TeyvatBossesSounds.mechJointCreak(), getY() + 1.4D, 0.65F, 0.92F);
             }
@@ -1293,11 +1293,11 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                     sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, 1.75F, 0.42F);
                     sl.playSound(null, getX(), getY() + 0.5D, getZ(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1.15F, 0.72F);
                     playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.5D, 1.35F, 0.82F);
-                    sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.2D, getZ(), 26, 1.3D, 0.15D, 1.3D, 0.08D);
+                    {}
                     sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.3D, getZ(), 24, 0.75D, 0.25D, 0.75D, 0.10D);
                 } else if (t % 2 == 0) {
                     sl.sendParticles(ParticleTypes.FLAME, getX(), getY() + 0.4D, getZ(), 6, 0.35D, 0.15D, 0.35D, 0.04D);
-                    sl.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, getX(), getY() + 0.3D, getZ(), 2, 0.25D, 0.10D, 0.25D, 0.02D);
+                    {}
                 }
                 float f = (t - 6) / 24.0F;
                 float sf = f * f * (3.0F - 2.0F * f);
@@ -1311,8 +1311,8 @@ public class RuinMechEntity extends Mob implements PlayerRideableJumping {
                 sl.playSound(null, getX(), getY(), getZ(), SoundEvents.IRON_GOLEM_STEP, SoundSource.PLAYERS, 1.85F, 0.38F);
                 playMechSfx(sl, TeyvatBossesSounds.mechMetalClank(), getY() + 0.3D, 1.30F, 0.72F);
                 playMechSfx(sl, TeyvatBossesSounds.mechHydraulicHiss(), getY() + 0.6D, 1.15F, 0.80F);
-                sl.sendParticles(ParticleTypes.POOF, getX(), getY() + 0.2D, getZ(), 30, 2.2D, 0.18D, 2.2D, 0.08D);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 0.25D, getZ(), 16, 1.5D, 0.25D, 1.5D, 0.12D);
+                {}
+                {}
             } else if (t == 38) {
                 playMechSfx(sl, TeyvatBossesSounds.mechJointCreak(), getY() + 1.4D, 0.78F, 0.86F);
             }

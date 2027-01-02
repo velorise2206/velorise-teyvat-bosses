@@ -44,7 +44,7 @@ public class ThunderElytraModel<T extends LivingEntity> extends AgeableListModel
         right.addOrReplaceChild("spar_mid_1", CubeListBuilder.create().texOffs(12, 2).mirror().addBox(-1.000F, 0.000F, 0.000F, 2.000F, 20.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(2.800F, 20.000F, 1.800F, 0.1745F, 0.1047F, -0.1484F));
         right.addOrReplaceChild("blade_upper_2", CubeListBuilder.create().texOffs(20, 2).mirror().addBox(-11.000F, 0.000F, 0.000F, 22.000F, 24.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(11.000F, -1.500F, 1.400F, 0.0785F, 0.0960F, -0.0349F));
         right.addOrReplaceChild("blade_lower_3", CubeListBuilder.create().texOffs(68, 2).mirror().addBox(-11.000F, 0.000F, 0.000F, 22.000F, 28.000F, 1.000F, new CubeDeformation(inflate)), PartPose.offsetAndRotation(12.000F, 21.000F, 3.600F, 0.2182F, 0.1484F, -0.0960F));
-        return LayerDefinition.create(mesh, 256, 256);
+        return LayerDefinition.create(mesh, 128, 64);
     }
 
     @Override

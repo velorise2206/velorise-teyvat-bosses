@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import net.minecraft.world.level.GameRules;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import com.velorise.teyvatbosses.item.GeoDrillerPartItem;
@@ -216,7 +217,7 @@ public class GeoDrillerEntity extends Mob {
         sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.ANVIL_BREAK, SoundSource.PLAYERS, 1.25F, 0.70F);
         sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_DEACTIVATE, SoundSource.PLAYERS, 1.2F, 0.65F);
         sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.2D, getZ(), 22, 0.9D, 0.6D, 0.9D, 0.05D);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 20, 0.8D, 0.5D, 0.8D, 0.12D);
+        {}
     }
 
     public void initAssemblyChassis() {
@@ -387,7 +388,7 @@ public class GeoDrillerEntity extends Mob {
                 entityData.set(DATA_CHEST_COUNT, next);
                 if (!player.getAbilities().instabuild) stack.shrink(1);
                 sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.WOOD_PLACE, SoundSource.PLAYERS, 1.2F, 0.95F);
-                sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.4D, getZ(), 10, 0.6D, 0.4D, 0.6D, 0.02D);
+                {}
                 String key = next == 1
                         ? "message.velorise_teyvat_bosses.geo_driller.chest_single"
                         : "message.velorise_teyvat_bosses.geo_driller.chest_double";
@@ -432,7 +433,7 @@ public class GeoDrillerEntity extends Mob {
                     entityData.set(DATA_FUEL, getMaxFuel());
                     level().playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.1F, 1.30F);
                     if (level() instanceof ServerLevel sl) {
-                        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.1D, getZ(), 28, 0.7D, 0.5D, 0.7D, 0.08D);
+                        {}
                     }
                     player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.eternal_battery.installed")
                             .withStyle(ChatFormatting.LIGHT_PURPLE), true);
@@ -462,7 +463,7 @@ public class GeoDrillerEntity extends Mob {
                 if (isDisabled() && getHealth() >= getMaxHealth() * DeviceEnergyHelper.DISABLED_RECOVERY_RATIO) {
                     setDisabled(false);
                     sl.playSound(null, getX(), getY() + 1.1D, getZ(), SoundEvents.BEACON_ACTIVATE, SoundSource.PLAYERS, 1.15F, 1.25F);
-                    sl.sendParticles(ParticleTypes.HAPPY_VILLAGER, getX(), getY() + 1.2D, getZ(), 16, 0.8D, 0.6D, 0.8D, 0.05D);
+                    {}
                     player.displayClientMessage(Component.translatable("message.velorise_teyvat_bosses.vehicle.repaired_online")
                             .withStyle(ChatFormatting.GREEN), true);
                 } else {
@@ -559,7 +560,7 @@ public class GeoDrillerEntity extends Mob {
         if (!source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !source.is(DamageTypeTags.BYPASSES_ARMOR) && amount < 4.0F) {
             if (!level().isClientSide() && level() instanceof ServerLevel sl) {
                 sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.PLAYERS, 0.70F, 0.72F);
-                sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.0D, getZ(), 4, 0.45D, 0.45D, 0.45D, 0.06D);
+                {}
             }
             return false;
         }
@@ -681,7 +682,7 @@ public class GeoDrillerEntity extends Mob {
                     : SoundEvents.IRON_GOLEM_REPAIR;
             sl.playSound(null, getX(), getY() + 1.0D, getZ(), heavySfx, SoundSource.PLAYERS, 1.15F, 0.56F);
             sl.playSound(null, getX(), getY() + 1.0D, getZ(), SoundEvents.PISTON_CONTRACT, SoundSource.PLAYERS, 0.85F, 0.52F);
-            sl.sendParticles(ParticleTypes.CRIT, getX(), getY() + 1.2D, getZ(), 20, 0.8D, 0.6D, 0.8D, 0.08D);
+            {}
         }
         prevWheelSpinL = wheelSpinL;
         prevWheelSpinR = wheelSpinR;
@@ -765,21 +766,9 @@ public class GeoDrillerEntity extends Mob {
                     for (int side = -1; side <= 1; side += 2) {
                         double sx = getX() + fwd.x * backOffset + right.x * (side * sideOffset);
                         double sz = getZ() + fwd.z * backOffset + right.z * (side * sideOffset);
-                        level().addParticle(
-                                engineLoad > 0.35F ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE,
-                                sx, stackTopY, sz,
-                                (random.nextDouble() - 0.5D) * 0.015D,
-                                0.055D + engineLoad * 0.05D,
-                                (random.nextDouble() - 0.5D) * 0.015D
-                        );
+                        BossClientBridge.spawnElementMotes(new Vec3(sx, stackTopY, sz), BossClientBridge.ELEM_GEO, 1, 0.45F, 0.06F);
                         if (engineLoad > 0.55F && random.nextFloat() < 0.35F) {
-                            level().addParticle(
-                                    ParticleTypes.FLAME,
-                                    sx, stackTopY - 0.04D, sz,
-                                    (random.nextDouble() - 0.5D) * 0.01D,
-                                    0.04D,
-                                    (random.nextDouble() - 0.5D) * 0.01D
-                            );
+                            BossClientBridge.spawnElementMotes(new Vec3(sx, stackTopY - 0.04D, sz), BossClientBridge.ELEM_GEO, 1, 0.45F, 0.06F);
                         }
                     }
                 }
@@ -801,7 +790,7 @@ public class GeoDrillerEntity extends Mob {
                     sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.3D, getZ(), 2, 0.7D, 0.45D, 0.7D, 0.02D);
                 }
                 if (tickCount % 26 == 0) {
-                    sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.2D, getZ(), 4, 0.7D, 0.45D, 0.7D, 0.08D);
+                    {}
                 }
             }
         }
@@ -1129,7 +1118,7 @@ public class GeoDrillerEntity extends Mob {
             if (e.hurt(sl.damageSources().mobAttack(this), damage)) {
                 BossPhysicsHelper.applyKnockbackImpulse(e, fwd.x * knockback, 0.36D, fwd.z * knockback, false);
                 sl.playSound(null, e.getX(), e.getY() + 0.8D, e.getZ(), SoundEvents.NETHERITE_BLOCK_HIT, SoundSource.PLAYERS, 0.70F, 0.68F);
-                sl.sendParticles(ParticleTypes.CRIT, e.getX(), e.getY() + 0.8D, e.getZ(), 10, 0.35D, 0.35D, 0.35D, 0.12D);
+                {}
             }
         }
     }

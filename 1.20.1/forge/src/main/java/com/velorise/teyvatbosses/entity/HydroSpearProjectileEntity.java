@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.compat.StavesElementBridge;
 import com.velorise.teyvatbosses.config.TeyvatBossesConfig;
 import net.minecraft.core.BlockPos;
@@ -114,11 +115,7 @@ public class HydroSpearProjectileEntity extends Projectile {
                 Vec3 imp = getImpactPos();
                 if (stuck >= (hasStuckBlock() ? STUCK_HOLD_TICKS : 2)) {
                     for (int i = 0; i < 4; i++) {
-                        level().addParticle(ParticleTypes.SPLASH,
-                                imp.x + (random.nextDouble() - 0.5D) * 1.8D,
-                                imp.y + 0.2D + random.nextDouble() * 1.2D,
-                                imp.z + (random.nextDouble() - 0.5D) * 1.8D,
-                                0.0D, 0.14D, 0.0D);
+                        BossClientBridge.spawnElementMotes(new Vec3(imp.x + (random.nextDouble() - 0.5D) * 1.8D, imp.y + 0.2D + random.nextDouble() * 1.2D, imp.z + (random.nextDouble() - 0.5D) * 1.8D), BossClientBridge.ELEM_HYDRO, 2, 0.28F, 0.06F);
                     }
                 }
             } else {
@@ -187,14 +184,10 @@ public class HydroSpearProjectileEntity extends Projectile {
         if (level().isClientSide()) {
             for (int i = 0; i < 3; i++) {
                 double along = (i / 2.0D) * (1.60D * s);
-                level().addParticle(ParticleTypes.SPLASH,
-                        getX() + dir.x * along + (random.nextDouble() - 0.5D) * 0.40D,
-                        getY() + dir.y * along + (random.nextDouble() - 0.5D) * 0.40D,
-                        getZ() + dir.z * along + (random.nextDouble() - 0.5D) * 0.40D,
-                        -v.x * 0.14D, 0.05D, -v.z * 0.14D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + dir.x * along + (random.nextDouble() - 0.5D) * 0.40D, getY() + dir.y * along + (random.nextDouble() - 0.5D) * 0.40D, getZ() + dir.z * along + (random.nextDouble() - 0.5D) * 0.40D), BossClientBridge.ELEM_HYDRO, 2, 0.28F, 0.06F);
             }
-            level().addParticle(ParticleTypes.FALLING_WATER, getX(), getY(), getZ(), 0.0D, -0.05D, 0.0D);
-            level().addParticle(ParticleTypes.BUBBLE_POP, getX() + dir.x * s, getY() + dir.y * s, getZ() + dir.z * s, 0.0D, 0.02D, 0.0D);
+            BossClientBridge.spawnElementMotes(new Vec3(getX(), getY(), getZ()), BossClientBridge.ELEM_HYDRO, 2, 0.28F, 0.06F);
+            BossClientBridge.spawnElementMotes(new Vec3(getX() + dir.x * s, getY() + dir.y * s, getZ() + dir.z * s), BossClientBridge.ELEM_HYDRO, 2, 0.28F, 0.06F);
         }
     }
 

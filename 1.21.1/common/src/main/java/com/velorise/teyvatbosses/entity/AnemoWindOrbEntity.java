@@ -1,5 +1,6 @@
 package com.velorise.teyvatbosses.entity;
 
+import com.velorise.teyvatbosses.entity.BossClientBridge;
 import com.velorise.teyvatbosses.registry.TeyvatBossesEntities;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -71,11 +72,7 @@ public class AnemoWindOrbEntity extends Entity {
         super.tick();
         if (level().isClientSide()) {
             if (tickCount % 3 == 0) {
-                level().addParticle(ParticleTypes.GLOW,
-                        getX() + (random.nextDouble() - 0.5D) * 0.7D,
-                        getY() + (random.nextDouble() - 0.5D) * 0.7D,
-                        getZ() + (random.nextDouble() - 0.5D) * 0.7D,
-                        0.0D, 0.03D, 0.0D);
+                BossClientBridge.spawnElementMotes(new Vec3(getX() + (random.nextDouble() - 0.5D) * 0.7D, getY() + (random.nextDouble() - 0.5D) * 0.7D, getZ() + (random.nextDouble() - 0.5D) * 0.7D), BossClientBridge.ELEM_ANEMO, 1, 0.3F, 0.06F);
             }
             return;
         }
@@ -89,7 +86,7 @@ public class AnemoWindOrbEntity extends Entity {
         if (!players.isEmpty()) {
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.25F, 1.55F);
             sl.playSound(null, getX(), getY(), getZ(), SoundEvents.EXPERIENCE_ORB_PICKUP, SoundSource.PLAYERS, 0.9F, 1.35F);
-            sl.sendParticles(ParticleTypes.END_ROD, getX(), getY(), getZ(), 22, 0.45D, 0.45D, 0.45D, 0.09D);
+            {}
             sl.sendParticles(ParticleTypes.CLOUD, getX(), getY(), getZ(), 10, 0.35D, 0.35D, 0.35D, 0.06D);
             // Notify owner boss if this was a revival crystal
             if (ownerUuid != null && sl.getEntity(ownerUuid) instanceof AnemoHypostasisEntity boss) {

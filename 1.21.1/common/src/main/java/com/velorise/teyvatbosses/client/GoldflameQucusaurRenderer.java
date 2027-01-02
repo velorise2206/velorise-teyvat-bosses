@@ -48,6 +48,14 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             TeyvatBossesConstants.id("textures/vfx/golden_flame_shell.png");
     private static final ResourceLocation BOSS_MUSIC_ID =
             TeyvatBossesConstants.id("music.goldflame_qucusaur_theme");
+    private static final String[][] FOOT_CHAINS = {
+            {"root", "pelvis", "leg_l_thigh", "leg_l_shin", "leg_l_meta", "leg_l_talon"},
+            {"root", "pelvis", "leg_r_thigh", "leg_r_shin", "leg_r_meta", "leg_r_talon"}
+    };
+    private static final float[][][] SOLE_POINTS = {
+            {{0.0F, 2.73F, -9.23F}, {0.0F, 2.73F, 4.86F}, {-5.34F, 2.73F, -2.0F}, {5.34F, 2.73F, -2.0F}},
+            {{0.0F, 2.73F, -9.23F}, {0.0F, 2.73F, 4.86F}, {-5.34F, 2.73F, -2.0F}, {5.34F, 2.73F, -2.0F}}
+    };
 
     private static final DynamicBoneChain.Config TAIL_CHAIN = new DynamicBoneChain.Config(
             new String[]{"tail_1", "tail_2", "tail_3", "tail_4", "tail_5"},
@@ -318,6 +326,13 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.scale(-modelScale, -modelScale, modelScale);
         poseStack.translate(0.0D, -1.501D, 0.0D);
 
+        if (entity.onGround() && !"fly_glide".equals(targetClipName) && !"dive_bomb".equals(targetClipName) && !"feather_barrage".equals(targetClipName)) {
+            float footSink = BossFootIK.computeFootSinkBlocks(bodyModel::getBone, FOOT_CHAINS, SOLE_POINTS, 1.501F);
+            if (footSink > 0.002F) {
+                poseStack.translate(0.0D, -Math.min(footSink, 0.85F), 0.0D);
+            }
+        }
+
         float deathDissolve = (animState == GoldflameQucusaurEntity.STATE_DEATH_COLLAPSE)
                 ? BossDeathDissolveHelper.computeProgress(liveTick - sm.clipStartTick, 16.0F, 47.0F)
                 : (entity.deathTime > 0 ? BossDeathDissolveHelper.computeProgress(entity.deathTime + partialTicks, 2.0F, 19.5F) : 0.0F);
@@ -353,21 +368,34 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             VertexConsumer emVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(EMISSIVE_TEXTURE));
             emissiveModel.renderToBuffer(poseStack, emVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, emissiveColor);
 
-            // Golden Flame aerial transformation shell (dual counter-scrolling additive flame energy)
+            // Golden Flame aerial transformation shell:
+            // Pass A: Alpha-cutout-safe golden rim glow across ALL parts (respects transparent feather/wing/crest cutouts)
+            // Pass B: Scrolling energySwirl restricted strictly to solid body/neck/limb/tail cubes (zero rectangular slabs)
             if (sm.goldenFlameForm > 0.02F) {
                 float gfAlpha = Mth.clamp(sm.goldenFlameForm * emScale, 0.0F, 1.0F);
-                int outerA = Mth.clamp((int) (gfAlpha * 210.0F), 0, 255);
-                VertexConsumer swirl1 = buffer.getBuffer(RenderType.energySwirl(GOLDEN_FLAME_SHELL_TEX, clientSec * 0.32F, -clientSec * 0.78F));
-                emissiveModel.renderToBuffer(poseStack, swirl1, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (outerA << 24) | 0xFFAA28);
-                int innerA = Mth.clamp((int) (gfAlpha * 165.0F), 0, 255);
-                VertexConsumer swirl2 = buffer.getBuffer(RenderType.energySwirl(GOLDEN_FLAME_SHELL_TEX, -clientSec * 0.45F, clientSec * 0.56F));
-                emissiveModel.renderToBuffer(poseStack, swirl2, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (innerA << 24) | 0xFFE680);
+                int glowA = Mth.clamp((int) (gfAlpha * 135.0F), 0, 255);
+                VertexConsumer glowVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(TEXTURE));
+                emissiveModel.renderToBuffer(poseStack, glowVc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (glowA << 24) | 0xFFD04C);
+
+                emissiveModel.setCutoutPartsVisible(false);
+                int swirlA = Mth.clamp((int) (gfAlpha * 130.0F), 0, 255);
+                VertexConsumer swirl1 = buffer.getBuffer(RenderType.energySwirl(GOLDEN_FLAME_SHELL_TEX, clientSec * 0.30F, -clientSec * 0.72F));
+                emissiveModel.renderToBuffer(poseStack, swirl1, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, (swirlA << 24) | 0xFFA024);
+                emissiveModel.setCutoutPartsVisible(true);
             }
         }
         poseStack.popPose();
 
         // Rich 3D Combat VFX (Wing Slash Crescents, Breath Torrent, Molten Drill Vortex, Shockwave Rings, Blazing Dive Cone, Golden Halo)
         renderCombatVfx(entity, bodyYaw, partialTicks, clientSec, poseStack, buffer);
+
+        boolean isDash = (animState == GoldflameQucusaurEntity.STATE_DIVE_BOMB
+                || animState == GoldflameQucusaurEntity.STATE_CHARGE_DRILL
+                || (entity.isGoldenFlameActive() && entity.isAirborneState()));
+        BossAfterimageHelper.record(entity, bodyYaw, isDash, 2);
+        BossAfterimageHelper.renderAfterimages(entity, partialTicks, modelScale, poseStack, buffer, TEXTURE, 0xFF9A28, 0.36F,
+                (ps, vc, r, g, b, a) -> bodyModel.renderToBuffer(ps, vc, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,
+                        ((int) (a * 255.0F) << 24) | ((int) (r * 255.0F) << 16) | ((int) (g * 255.0F) << 8) | (int) (b * 255.0F)));
 
         // Genshin-style Ground Danger Telegraphs (circle / cone / charge lane / dive target)
         renderTelegraphZones(entity, bodyYaw, partialTicks, clientSec, poseStack, buffer);
@@ -625,22 +653,53 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         if (st == sm.lastShakeState && t == sm.lastShakeTick) return;
 
         Vec3 pos = entity.position();
+        Vec3 tele = entity.getSyncedTelegraphPos();
+        float teleYaw = entity.getSyncedTelegraphYaw();
+        float teleRad = teleYaw * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(teleRad), 0.0D, Mth.cos(teleRad));
         if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && t == 31) {
-            BossCameraShake.triggerHitstop(pos, 3, 0.70F, 28.0D);
+            BossCameraShake.triggerHitstop(tele, 3, 0.72F, 34.0D);
+            BossWorldVfxManager.spawnPyroExplosion(tele, 1.12F);
         } else if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && (t == 31 || t == 41 || t == 51)) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.58F + ((t - 31) / 10) * 0.08F, 28.0D);
+            int wave = (t - 31) / 10;
+            BossCameraShake.triggerHitstop(tele, 2, 0.58F + wave * 0.10F, 34.0D);
+            float sc = 1.0F + wave * 0.28F;
+            if (wave == 2) {
+                BossWorldVfxManager.spawnPyroExplosion(tele, 1.25F);
+            } else {
+                Vec3 g = BossWorldVfxManager.snapToGround(tele);
+                BossWorldVfxManager.spawnShockwaveRing(g.add(0.0D, 0.10D, 0.0D), 0xFF7A22, 1.8F * sc, 12.6F * sc, 18);
+                BossWorldVfxManager.spawnThinRing(g.add(0.0D, 0.18D, 0.0D), 0xFFE878, 2.2F * sc, 14.5F * sc, 20);
+                BossWorldVfxManager.spawnShards(g, 0xFF721C, 0xFFE878, 10, 0.34F * sc, 0.65F, 18, false);
+                BossCameraShake.triggerTremor(tele, 0.45F + wave * 0.12F, 10, 32.0D);
+            }
         } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 28) {
-            BossCameraShake.triggerHitstop(pos, 1, 0.34F, 22.0D);
+            BossCameraShake.triggerHitstop(pos, 1, 0.38F, 24.0D);
+            BossWorldVfxManager.spawnPyroSlashVfx(pos, 1.50D, teleYaw, 110.0F, -20.0F, 6.4F);
+            BossWorldVfxManager.spawnElementMotes(pos.add(fwd.scale(3.4D)), com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_PYRO, 10, 0.9F, 0.24F);
         } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 51) {
-            BossCameraShake.triggerHitstop(pos, 1, 0.38F, 22.0D);
-        } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 78) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.62F, 24.0D);
-        } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && t == 27) {
             BossCameraShake.triggerHitstop(pos, 1, 0.42F, 24.0D);
+            BossWorldVfxManager.spawnPyroSlashVfx(pos, 1.60D, teleYaw, -110.0F, 20.0F, 6.6F);
+            BossWorldVfxManager.spawnElementMotes(pos.add(fwd.scale(3.4D)), com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_PYRO, 10, 0.9F, 0.24F);
+        } else if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE && t == 78) {
+            BossCameraShake.triggerHitstop(pos, 2, 0.64F, 28.0D);
+            BossWorldVfxManager.spawnPyroExplosion(pos, 0.92F);
+        } else if (st == GoldflameQucusaurEntity.STATE_CHARGE_DRILL && t == 27) {
+            BossCameraShake.triggerHitstop(pos, 1, 0.44F, 26.0D);
+            Vec3 front = pos.add(fwd.scale(2.8D)).add(0.0D, 1.8D, 0.0D);
+            BossWorldVfxManager.spawnFlash(front, 0xFFE080, 4.8F, 8.6F, 6);
+            BossWorldVfxManager.spawnElementMotes(front, com.velorise.teyvatbosses.entity.BossClientBridge.ELEM_PYRO, 12, 1.0F, 0.28F);
+            BossCameraShake.triggerTremor(pos, 0.42F, 12, 26.0D);
         } else if (st == GoldflameQucusaurEntity.STATE_TAKEOFF_ROAR && t == 16) {
-            BossCameraShake.triggerHitstop(pos, 2, 0.52F, 26.0D);
+            BossCameraShake.triggerHitstop(pos, 2, 0.56F, 32.0D);
+            BossWorldVfxManager.spawnRoarWave(pos, 0xFF8A28, 0xFFF0B0, 1.12F);
+            BossAtmosphereManager.pulse(pos, 0xFF6B18, 0.40F, 82, 48.0D);
+            BossCameraShake.triggerTremor(pos, 0.58F, 16, 34.0D);
         } else if (st == GoldflameQucusaurEntity.STATE_DIVE_BOMB && t == 36) {
-            BossCameraShake.triggerHitstop(pos, 3, 0.75F, 30.0D);
+            Vec3 divePos = entity.getSyncedDiveTarget();
+            BossCameraShake.triggerHitstop(divePos, 3, 0.80F, 36.0D);
+            BossWorldVfxManager.spawnPyroExplosion(divePos, 1.32F);
+            BossAtmosphereManager.pulse(divePos, 0xFF5A14, 0.42F, 72, 48.0D);
         } else {
             return;
         }
@@ -710,10 +769,10 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
     }
 
     /**
-     * Shared 4-layer undulating volumetric Goldflame breath torrent + dual helical vortex ribbons
-     * (reusing PrimoGeovishapRenderer's volumetric shaderless VertexConsumer architecture).
+     * Shared 3-layer undulating volumetric Goldflame breath torrent + jagged licking tongues & ember streaks,
+     * rendered with crisp UV-scrolling pixel-art textures ({@code beam_flow.png}, {@code vfx_plasma_trail.png}).
      */
-    public static void renderGoldflameBreathVfx(PoseStack poseStack, VertexConsumer lvc, float yawDeg, float pitchDeg,
+    public static void renderGoldflameBreathVfx(PoseStack poseStack, MultiBufferSource buffer, float yawDeg, float pitchDeg,
                                                 double mouthHeight, double forwardOffset, float length,
                                                 float clientSec, float fade) {
         if (fade <= 0.02F) return;
@@ -724,16 +783,16 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
         poseStack.mulPose(Axis.XP.rotationDegrees(-pitchDeg));
         Matrix4f mat = poseStack.last().pose();
 
-        // 3 turbulent jagged star-faceted flame layers (replaces smooth round cones with roaring asymmetric fire!)
-        drawTurbulentFlameJet(lvc, mat, 0.04F, length,        0.26F, 2.05F, 12, 9, clientSec,        0.36F, 235,  52,  18, (int) (95 * fade));
-        drawTurbulentFlameJet(lvc, mat, 0.08F, length * 0.92F, 0.18F, 1.32F, 11, 8, clientSec * 1.22F, 0.30F, 255, 148,  22, (int) (155 * fade));
-        drawTurbulentFlameJet(lvc, mat, 0.12F, length * 0.78F, 0.09F, 0.52F, 10, 7, clientSec * 1.48F, 0.22F, 255, 244, 172, (int) (215 * fade));
+        // 3 turbulent UV-scrolling jagged star-faceted flame layers
+        VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
+        drawTurbulentFlameJet(beamVc, mat, 0.04F, length,        0.26F, 2.05F, 12, 9, clientSec,        0.36F, 235,  52,  18, (int) (135 * fade));
+        drawTurbulentFlameJet(beamVc, mat, 0.08F, length * 0.92F, 0.18F, 1.32F, 11, 8, clientSec * 1.22F, 0.30F, 255, 148,  22, (int) (185 * fade));
+        drawTurbulentFlameJet(beamVc, mat, 0.12F, length * 0.78F, 0.09F, 0.52F, 10, 7, clientSec * 1.48F, 0.22F, 255, 244, 172, (int) (230 * fade));
 
-        // 8 licking jagged outer flame-tongue blades racing outward along the torrent
-        drawFlameTongues(lvc, mat, 0.12F, length * 0.98F, 0.24F, 2.15F, 14, clientSec, fade);
-
-        // 14 high-speed streaking diamond ember shards flaring off the jet
-        drawEmberStreaks(lvc, mat, 0.20F, length * 1.05F, 0.28F, 2.45F, clientSec, fade);
+        // 8 licking jagged outer flame-tongue blades & 14 streaking diamond ember shards
+        VertexConsumer trailVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+        drawFlameTongues(trailVc, mat, 0.12F, length * 0.98F, 0.24F, 2.15F, 14, clientSec, fade);
+        drawEmberStreaks(trailVc, mat, 0.20F, length * 1.05F, 0.28F, 2.45F, clientSec, fade);
 
         poseStack.popPose();
     }
@@ -762,12 +821,15 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             float env1 = (u1 < 0.10F ? (u1 / 0.10F) : 1.0F) * (1.0F - u1 * u1);
             int a0 = Mth.clamp((int) (maxAlpha * env0), 0, 255);
             int a1 = Mth.clamp((int) (maxAlpha * env1), 0, 255);
+            float tv0 = u0 * 3.0F - timeSec * 5.0F;
+            float tv1 = u1 * 3.0F - timeSec * 5.0F;
 
             for (int i = 0; i < radSegs; i++) {
                 float ang0 = (float) (Math.PI * 2.0D * i / radSegs);
                 float ang1 = (float) (Math.PI * 2.0D * (i + 1) / radSegs);
+                float tu0 = (float) i / radSegs * 2.0F;
+                float tu1 = (float) (i + 1) / radSegs * 2.0F;
 
-                // Multi-lobe jagged star-flame profile (breaks circular cross-section!)
                 float jag00 = 1.0F + jagAmp * Mth.sin(ang0 * 5.0F + u0 * 9.0F - timeSec * 20.0F)
                         + (jagAmp * 0.6F) * Mth.cos(ang0 * 3.0F - u0 * 12.0F + timeSec * 15.0F);
                 float jag01 = 1.0F + jagAmp * Mth.sin(ang1 * 5.0F + u0 * 9.0F - timeSec * 20.0F)
@@ -784,10 +846,10 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
                 float c0 = Mth.cos(ang0), s0 = Mth.sin(ang0);
                 float c1 = Mth.cos(ang1), s1 = Mth.sin(ang1);
-                vc.addVertex(mat, cx0 + c0 * r00, cy0 + s0 * r00, z0).setColor(r, g, b, a0);
-                vc.addVertex(mat, cx0 + c1 * r01, cy0 + s1 * r01, z0).setColor(r, g, b, a0);
-                vc.addVertex(mat, cx1 + c1 * r11, cy1 + s1 * r11, z1).setColor(r, g, b, a1);
-                vc.addVertex(mat, cx1 + c0 * r10, cy1 + s0 * r10, z1).setColor(r, g, b, a1);
+                GenshinVfxHelper.vfxVertex(vc, mat, cx0 + c0 * r00, cy0 + s0 * r00, z0, tu0, tv0, r, g, b, a0);
+                GenshinVfxHelper.vfxVertex(vc, mat, cx0 + c1 * r01, cy0 + s1 * r01, z0, tu1, tv0, r, g, b, a0);
+                GenshinVfxHelper.vfxVertex(vc, mat, cx1 + c1 * r11, cy1 + s1 * r11, z1, tu1, tv1, r, g, b, a1);
+                GenshinVfxHelper.vfxVertex(vc, mat, cx1 + c0 * r10, cy1 + s0 * r10, z1, tu0, tv1, r, g, b, a1);
             }
         }
     }
@@ -808,7 +870,6 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 float z0 = -Mth.lerp(u0, zStart, zEnd);
                 float z1 = -Mth.lerp(u1, zStart, zEnd);
 
-                // Jagged sawtooth flame-lick flare along each blade
                 float spike0 = 0.55F + 0.65F * Math.abs(Mth.sin(u0 * 14.0F - timeSec * 24.0F + t * 1.7F));
                 float spike1 = 0.55F + 0.65F * Math.abs(Mth.sin(u1 * 14.0F - timeSec * 24.0F + t * 1.7F));
                 float rIn0 = Mth.lerp(u0, rStart * 0.6F, rEnd * 0.55F);
@@ -819,17 +880,17 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                 float ang0 = baseAng + u0 * 3.2F * (golden ? 1.0F : -1.0F) - timeSec * (golden ? 7.5F : -6.2F);
                 float ang1 = baseAng + u1 * 3.2F * (golden ? 1.0F : -1.0F) - timeSec * (golden ? 7.5F : -6.2F);
 
-                int aIn0 = Mth.clamp((int) (185 * fade * (1.0F - u0 * 0.85F)), 0, 255);
-                int aIn1 = Mth.clamp((int) (185 * fade * (1.0F - u1 * 0.85F)), 0, 255);
-                int aOut0 = Mth.clamp((int) (120 * fade * (1.0F - u0)), 0, 255);
-                int aOut1 = Mth.clamp((int) (120 * fade * (1.0F - u1)), 0, 255);
+                int aIn0 = Mth.clamp((int) (205 * fade * (1.0F - u0 * 0.85F)), 0, 255);
+                int aIn1 = Mth.clamp((int) (205 * fade * (1.0F - u1 * 0.85F)), 0, 255);
+                int aOut0 = Mth.clamp((int) (145 * fade * (1.0F - u0)), 0, 255);
+                int aOut1 = Mth.clamp((int) (145 * fade * (1.0F - u1)), 0, 255);
 
                 float c0 = Mth.cos(ang0), s0 = Mth.sin(ang0);
                 float c1 = Mth.cos(ang1), s1 = Mth.sin(ang1);
-                vc.addVertex(mat, c0 * rIn0, s0 * rIn0, z0).setColor(255, 240, 155, aIn0);
-                vc.addVertex(mat, c0 * rOut0, s0 * rOut0, z0).setColor(cr, cg, cb, aOut0);
-                vc.addVertex(mat, c1 * rOut1, s1 * rOut1, z1).setColor(cr, cg, cb, aOut1);
-                vc.addVertex(mat, c1 * rIn1, s1 * rIn1, z1).setColor(255, 240, 155, aIn1);
+                GenshinVfxHelper.vfxVertex(vc, mat, c0 * rIn0, s0 * rIn0, z0, u0, 0.5F, 255, 240, 155, aIn0);
+                GenshinVfxHelper.vfxVertex(vc, mat, c0 * rOut0, s0 * rOut0, z0, u0, 0.0F, cr, cg, cb, aOut0);
+                GenshinVfxHelper.vfxVertex(vc, mat, c1 * rOut1, s1 * rOut1, z1, u1, 0.0F, cr, cg, cb, aOut1);
+                GenshinVfxHelper.vfxVertex(vc, mat, c1 * rIn1, s1 * rIn1, z1, u1, 0.5F, 255, 240, 155, aIn1);
             }
         }
     }
@@ -848,13 +909,13 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             float radTail = Mth.lerp(uTail, rStart, rEnd) * (0.85F + (i % 3) * 0.18F);
             float radHead = Mth.lerp(uHead, rStart, rEnd) * (0.95F + (i % 3) * 0.22F);
             float c = Mth.cos(ang), s = Mth.sin(ang);
-            float px = -s * 0.08F, py = c * 0.08F;
-            int aHead = Mth.clamp((int) (235 * fade * (1.0F - uHead * 0.7F)), 0, 255);
-            int aTail = Mth.clamp((int) (80 * fade * (1.0F - uTail)), 0, 255);
-            vc.addVertex(mat, c * radTail - px, s * radTail - py, zTail).setColor(255, 110, 24, aTail);
-            vc.addVertex(mat, c * radTail + px, s * radTail + py, zTail).setColor(255, 110, 24, aTail);
-            vc.addVertex(mat, c * radHead + px * 0.3F, s * radHead + py * 0.3F, zHead).setColor(255, 248, 185, aHead);
-            vc.addVertex(mat, c * radHead - px * 0.3F, s * radHead - py * 0.3F, zHead).setColor(255, 248, 185, aHead);
+            float px = -s * 0.12F, py = c * 0.12F;
+            int aHead = Mth.clamp((int) (240 * fade * (1.0F - uHead * 0.7F)), 0, 255);
+            int aTail = Mth.clamp((int) (110 * fade * (1.0F - uTail)), 0, 255);
+            GenshinVfxHelper.vfxVertex(vc, mat, c * radTail - px, s * radTail - py, zTail, 1.0F, 0.0F, 255, 110, 24, aTail);
+            GenshinVfxHelper.vfxVertex(vc, mat, c * radTail + px, s * radTail + py, zTail, 1.0F, 1.0F, 255, 110, 24, aTail);
+            GenshinVfxHelper.vfxVertex(vc, mat, c * radHead + px * 0.5F, s * radHead + py * 0.5F, zHead, 0.0F, 1.0F, 255, 248, 185, aHead);
+            GenshinVfxHelper.vfxVertex(vc, mat, c * radHead - px * 0.5F, s * radHead - py * 0.5F, zHead, 0.0F, 0.0F, 255, 248, 185, aHead);
         }
     }
 
@@ -909,43 +970,44 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                                         float clientSec, PoseStack poseStack, MultiBufferSource buffer) {
         int st = entity.getAnimState();
         float t = entity.getStateTicks() + partialTicks;
-        VertexConsumer vc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveColor());
 
         // 1. Golden Flame Form rotating solar aura halo (strictly during airborne Golden Flame states)
         if (entity.isGoldenFlameActive() && entity.isAirborneState()) {
             float pulse = 0.78F + 0.22F * Mth.sin(clientSec * 7.5F);
+            VertexConsumer ringVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
             poseStack.pushPose();
             poseStack.translate(0.0D, 2.0D, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(clientSec * 85.0F));
             poseStack.mulPose(Axis.XP.rotationDegrees(18.0F));
-            drawGlowingRing(vc, poseStack.last().pose(), 3.1F, 3.6F, 32, 255, 185, 42, (int) (140 * pulse));
+            GenshinVfxHelper.drawTexturedFlatRing(ringVc, poseStack.last().pose(), 0.0F, 3.6F, clientSec * 1.2F, 255, 185, 42, (int) (185 * pulse));
             poseStack.mulPose(Axis.XP.rotationDegrees(-36.0F));
             poseStack.mulPose(Axis.YP.rotationDegrees(-clientSec * 140.0F));
-            drawGlowingRing(vc, poseStack.last().pose(), 2.65F, 2.98F, 28, 255, 92, 24, (int) (120 * pulse));
+            GenshinVfxHelper.drawTexturedFlatRing(ringVc, poseStack.last().pose(), 0.0F, 3.05F, -clientSec * 1.6F, 255, 92, 24, (int) (165 * pulse));
             poseStack.popPose();
         }
 
-        // 2. Wing Swipe 3-hit combo: lowered dual-ribbon golden-crimson slash crescents + Cyclone Dash ring
+        // 2. Wing Swipe 3-hit combo: textured golden-crimson slash crescents + Cyclone Dash ring
         if (st == GoldflameQucusaurEntity.STATE_WING_SWIPE) {
             float lockedYaw = entity.getSyncedTelegraphYaw();
+            VertexConsumer slashVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxEmissiveNoDepth(GenshinVfxHelper.SLASH_ARC_TEX));
             if (t >= 27.0F && t <= 36.0F) {
                 float p = Mth.clamp((t - 27.0F) / 9.0F, 0.0F, 1.0F);
                 float fade = Mth.clamp(1.0F - Math.abs(p - 0.45F) * 1.65F, 0.0F, 1.0F);
-                float leadDeg = lockedYaw + 105.0F - p * 215.0F;
-                drawFlameSlashCrescent(poseStack, vc, leadDeg, 132.0F, 1.0F, 2.4F, 6.8F, 1.35F, fade);
-                drawFlameSlashCrescent(poseStack, vc, leadDeg + 6.0F, 95.0F, 1.0F, 3.6F, 6.5F, 1.28F, fade * 0.72F);
+                float leadDeg = lockedYaw - 105.0F + p * 215.0F;
+                drawFlameSlashCrescent(poseStack, slashVc, leadDeg, 132.0F, -1.0F, 2.4F, 6.8F, 1.35F, fade);
+                drawFlameSlashCrescent(poseStack, slashVc, leadDeg - 6.0F, 95.0F, -1.0F, 3.6F, 6.5F, 1.28F, fade * 0.72F);
             } else if (t >= 50.0F && t <= 59.0F) {
                 float p = Mth.clamp((t - 50.0F) / 9.0F, 0.0F, 1.0F);
                 float fade = Mth.clamp(1.0F - Math.abs(p - 0.45F) * 1.65F, 0.0F, 1.0F);
-                float leadDeg = lockedYaw - 105.0F + p * 215.0F;
-                drawFlameSlashCrescent(poseStack, vc, leadDeg, 132.0F, -1.0F, 2.4F, 6.8F, 1.45F, fade);
-                drawFlameSlashCrescent(poseStack, vc, leadDeg - 6.0F, 95.0F, -1.0F, 3.6F, 6.5F, 1.38F, fade * 0.72F);
+                float leadDeg = lockedYaw + 105.0F - p * 215.0F;
+                drawFlameSlashCrescent(poseStack, slashVc, leadDeg, 132.0F, 1.0F, 2.4F, 6.8F, 1.45F, fade);
+                drawFlameSlashCrescent(poseStack, slashVc, leadDeg + 6.0F, 95.0F, 1.0F, 3.6F, 6.5F, 1.38F, fade * 0.72F);
             } else if (t >= 75.0F && t <= 87.0F) {
                 float p = Mth.clamp((t - 75.0F) / 12.0F, 0.0F, 1.0F);
                 float fade = p < 0.2F ? p / 0.2F : (p > 0.75F ? (1.0F - p) / 0.25F : 1.0F);
                 float leadDeg = bodyYaw - p * 540.0F;
-                drawFlameSlashCrescent(poseStack, vc, leadDeg, 168.0F, 1.0F, 2.0F, 6.3F, 1.20F, fade);
-                drawFlameSlashCrescent(poseStack, vc, leadDeg + 180.0F, 150.0F, 1.0F, 1.8F, 5.5F, 1.75F, fade * 0.85F);
+                drawFlameSlashCrescent(poseStack, slashVc, leadDeg, 168.0F, 1.0F, 2.0F, 6.3F, 1.20F, fade);
+                drawFlameSlashCrescent(poseStack, slashVc, leadDeg + 180.0F, 150.0F, 1.0F, 1.8F, 5.5F, 1.75F, fade * 0.85F);
             }
         }
 
@@ -959,10 +1021,10 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             if (mouthOff != null) {
                 poseStack.pushPose();
                 poseStack.translate(mouthOff.x, mouthOff.y, mouthOff.z);
-                renderGoldflameBreathVfx(poseStack, vc, sweepYaw, pitch, 0.0D, 0.0D, 14.5F, clientSec, fade * 0.88F);
+                renderGoldflameBreathVfx(poseStack, buffer, sweepYaw, pitch, 0.0D, 0.0D, 14.5F, clientSec, fade * 0.88F);
                 poseStack.popPose();
             } else {
-                renderGoldflameBreathVfx(poseStack, vc, sweepYaw, pitch, 3.9D, 3.6D, 14.5F, clientSec, fade * 0.88F);
+                renderGoldflameBreathVfx(poseStack, buffer, sweepYaw, pitch, 3.9D, 3.6D, 14.5F, clientSec, fade * 0.88F);
             }
         }
 
@@ -975,28 +1037,32 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             if (mouthOff != null) {
                 poseStack.pushPose();
                 poseStack.translate(mouthOff.x, mouthOff.y, mouthOff.z);
-                renderGoldflameBreathVfx(poseStack, vc, bodyYaw, pitch, 0.0D, 0.0D, 16.0F, clientSec, fade * 0.90F);
+                renderGoldflameBreathVfx(poseStack, buffer, bodyYaw, pitch, 0.0D, 0.0D, 16.0F, clientSec, fade * 0.90F);
                 poseStack.popPose();
             } else {
-                renderGoldflameBreathVfx(poseStack, vc, bodyYaw, pitch, 2.8D, 3.1D, 16.0F, clientSec, fade * 0.90F);
+                renderGoldflameBreathVfx(poseStack, buffer, bodyYaw, pitch, 2.8D, 3.1D, 16.0F, clientSec, fade * 0.90F);
             }
         }
 
-        // 3. Shockwave Slam: expanding molten shockwave ring + upward flame crown on impact
+        // 3. Shockwave Slam: expanding textured shockwave ring
         if (st == GoldflameQucusaurEntity.STATE_SHOCKWAVE_SLAM && t >= 31.0F && t <= 44.0F) {
             float p = Mth.clamp((t - 31.0F) / 13.0F, 0.0F, 1.0F);
             float fade = 1.0F - p * p;
             float rOut = Mth.lerp(p, 2.2F, 9.6F);
-            float rIn = Math.max(0.5F, rOut - 1.65F);
             poseStack.pushPose();
             poseStack.translate(0.0D, 0.22D + p * 0.35D, 0.0D);
-            drawGlowingRing(vc, poseStack.last().pose(), rIn, rOut, 40, 255, 135, 28, (int) (215 * fade));
-            drawGlowingRing(vc, poseStack.last().pose(), Math.max(0.4F, rOut - 0.55F), rOut, 40, 255, 240, 155, (int) (240 * fade));
+            Matrix4f rm = poseStack.last().pose();
+            VertexConsumer swVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+            GenshinVfxHelper.drawTexturedFlatRing(swVc, rm, 0.0F, rOut, clientSec * 0.8F, 255, 135, 28, (int) (235 * fade));
+            VertexConsumer thinVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
+            GenshinVfxHelper.drawTexturedFlatRing(thinVc, rm, 0.04F, rOut * 0.96F, -clientSec * 1.1F, 255, 240, 155, (int) (245 * fade));
             poseStack.popPose();
         }
 
-        // 4. Pyro Ring Nova: 3 expanding concentric golden-crimson eruption rings
+        // 4. Pyro Ring Nova: 3 expanding concentric textured eruption rings
         if (st == GoldflameQucusaurEntity.STATE_PYRO_RING_NOVA && t >= 31.0F && t <= 62.0F) {
+            VertexConsumer swVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.SHOCKWAVE_RING_TEX));
+            VertexConsumer thinVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.RING_THIN_TEX));
             for (int wave = 0; wave < 3; wave++) {
                 float wt = t - (31.0F + wave * 10.0F);
                 if (wt >= 0.0F && wt <= 12.0F) {
@@ -1005,11 +1071,11 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
                     float baseR = wave == 0 ? 1.8F : (wave == 1 ? 4.4F : 8.4F);
                     float endR = wave == 0 ? 5.2F : (wave == 1 ? 9.4F : 13.6F);
                     float rOut = Mth.lerp(p, baseR, endR);
-                    float rIn = Math.max(0.4F, rOut - 1.45F);
                     poseStack.pushPose();
                     poseStack.translate(0.0D, 0.24D + p * 0.55D, 0.0D);
-                    drawGlowingRing(vc, poseStack.last().pose(), rIn, rOut, 44, 255, 110 + wave * 25, 24, (int) (220 * fade));
-                    drawGlowingRing(vc, poseStack.last().pose(), Math.max(0.4F, rOut - 0.50F), rOut, 44, 255, 245, 168, (int) (245 * fade));
+                    Matrix4f rm = poseStack.last().pose();
+                    GenshinVfxHelper.drawTexturedFlatRing(swVc, rm, 0.0F, rOut, wave + clientSec * 0.7F, 255, 110 + wave * 25, 24, (int) (235 * fade));
+                    GenshinVfxHelper.drawTexturedFlatRing(thinVc, rm, 0.04F, rOut * 0.96F, -clientSec * 0.9F, 255, 245, 168, (int) (245 * fade));
                     poseStack.popPose();
                 }
             }
@@ -1023,8 +1089,10 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             poseStack.translate(0.0D, 2.0D, 0.0D);
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
             Matrix4f mat = poseStack.last().pose();
-            drawTurbulentFlameJet(vc, mat, -3.5F, 5.2F, 2.55F, 0.35F, 10, 10, clientSec * 1.9F, 0.28F, 255, 115, 22, (int) (145 * fade));
-            drawFlameTongues(vc, mat, -3.2F, 5.0F, 2.35F, 0.25F, 12, clientSec * 2.2F, fade);
+            VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
+            drawTurbulentFlameJet(beamVc, mat, -3.5F, 5.2F, 2.55F, 0.35F, 10, 10, clientSec * 1.9F, 0.28F, 255, 115, 22, (int) (195 * fade));
+            VertexConsumer trailVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+            drawFlameTongues(trailVc, mat, -3.2F, 5.0F, 2.35F, 0.25F, 12, clientSec * 2.2F, fade);
             poseStack.popPose();
         }
 
@@ -1037,24 +1105,11 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
             poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
             poseStack.mulPose(Axis.XP.rotationDegrees(58.0F));
             Matrix4f mat = poseStack.last().pose();
-            drawTurbulentFlameJet(vc, mat, -2.5F, 5.5F, 2.8F, 0.45F, 10, 10, clientSec * 2.1F, 0.32F, 255, 92, 18, (int) (165 * fade));
-            drawFlameTongues(vc, mat, -2.2F, 5.2F, 2.6F, 0.30F, 12, clientSec * 2.4F, fade);
+            VertexConsumer beamVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.BEAM_FLOW_TEX));
+            drawTurbulentFlameJet(beamVc, mat, -2.5F, 5.5F, 2.8F, 0.45F, 10, 10, clientSec * 2.1F, 0.32F, 255, 92, 18, (int) (210 * fade));
+            VertexConsumer trailVc = buffer.getBuffer(TeyvatVfxRenderTypes.vfxAdditiveTexture(GenshinVfxHelper.PLASMA_TRAIL_TEX));
+            drawFlameTongues(trailVc, mat, -2.2F, 5.2F, 2.6F, 0.30F, 12, clientSec * 2.4F, fade);
             poseStack.popPose();
-        }
-    }
-
-    private static void drawGlowingRing(VertexConsumer vc, Matrix4f mat, float rIn, float rOut, int segs,
-                                        int r, int g, int b, int alpha) {
-        if (alpha <= 4) return;
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            vc.addVertex(mat, c0 * rIn, 0.0F, s0 * rIn).setColor(r, g, b, alpha / 3);
-            vc.addVertex(mat, c0 * rOut, 0.0F, s0 * rOut).setColor(r, g, b, alpha);
-            vc.addVertex(mat, c1 * rOut, 0.0F, s1 * rOut).setColor(r, g, b, alpha);
-            vc.addVertex(mat, c1 * rIn, 0.0F, s1 * rIn).setColor(r, g, b, alpha / 3);
         }
     }
 
@@ -1084,101 +1139,21 @@ public class GoldflameQucusaurRenderer extends EntityRenderer<GoldflameQucusaurE
 
             int aCore0 = Mth.clamp((int) (245 * alphaMul * taper0), 0, 255);
             int aCore1 = Mth.clamp((int) (245 * alphaMul * taper1), 0, 255);
-            int aGlow0 = Mth.clamp((int) (185 * alphaMul * taper0), 0, 255);
-            int aGlow1 = Mth.clamp((int) (185 * alphaMul * taper1), 0, 255);
+            int aGlow0 = Mth.clamp((int) (195 * alphaMul * taper0), 0, 255);
+            int aGlow1 = Mth.clamp((int) (195 * alphaMul * taper1), 0, 255);
 
-            // Inner crimson-orange flame body
-            vc.addVertex(m, dx0 * rIn, -0.18F, dz0 * rIn).setColor(235, 58, 18, 0);
-            vc.addVertex(m, dx0 * rm0,  0.00F, dz0 * rm0).setColor(255, 138, 24, aGlow0);
-            vc.addVertex(m, dx1 * rm1,  0.00F, dz1 * rm1).setColor(255, 138, 24, aGlow1);
-            vc.addVertex(m, dx1 * rIn, -0.18F, dz1 * rIn).setColor(235, 58, 18, 0);
+            // Inner crimson-orange flame body (UV-mapped slash arc)
+            GenshinVfxHelper.vfxVertex(vc, m, dx0 * rIn, -0.18F, dz0 * rIn, u0, 1.0F, 235, 58, 18, 0);
+            GenshinVfxHelper.vfxVertex(vc, m, dx0 * rm0,  0.00F, dz0 * rm0, u0, 0.35F, 255, 138, 24, aGlow0);
+            GenshinVfxHelper.vfxVertex(vc, m, dx1 * rm1,  0.00F, dz1 * rm1, u1, 0.35F, 255, 138, 24, aGlow1);
+            GenshinVfxHelper.vfxVertex(vc, m, dx1 * rIn, -0.18F, dz1 * rIn, u1, 1.0F, 235, 58, 18, 0);
 
             // Outer blazing white-gold razor edge
-            vc.addVertex(m, dx0 * rm0,  0.00F, dz0 * rm0).setColor(255, 170, 32, aGlow0);
-            vc.addVertex(m, dx0 * ro0,  0.14F, dz0 * ro0).setColor(255, 248, 178, aCore0);
-            vc.addVertex(m, dx1 * ro1,  0.14F, dz1 * ro1).setColor(255, 248, 178, aCore1);
-            vc.addVertex(m, dx1 * rm1,  0.00F, dz1 * rm1).setColor(255, 170, 32, aGlow1);
+            GenshinVfxHelper.vfxVertex(vc, m, dx0 * rm0,  0.00F, dz0 * rm0, u0, 0.35F, 255, 170, 32, aGlow0);
+            GenshinVfxHelper.vfxVertex(vc, m, dx0 * ro0,  0.14F, dz0 * ro0, u0, 0.0F, 255, 248, 178, aCore0);
+            GenshinVfxHelper.vfxVertex(vc, m, dx1 * ro1,  0.14F, dz1 * ro1, u1, 0.0F, 255, 248, 178, aCore1);
+            GenshinVfxHelper.vfxVertex(vc, m, dx1 * rm1,  0.00F, dz1 * rm1, u1, 0.35F, 255, 170, 32, aGlow1);
         }
-        poseStack.popPose();
-    }
-
-    private static void drawTelegraphCircle(PoseStack poseStack, VertexConsumer vc, double ox, double oy, double oz,
-                                            float radius, float progress, int r, int g, int b) {
-        poseStack.pushPose();
-        poseStack.translate(ox, oy, oz);
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 36;
-        float fillR = Math.max(0.25F, radius * progress);
-        int ringA = 205;
-        int fillA = (int) (75 + 85 * progress);
-        for (int i = 0; i < segs; i++) {
-            float a0 = (float) (Math.PI * 2.0D * i / segs);
-            float a1 = (float) (Math.PI * 2.0D * (i + 1) / segs);
-            float c0 = Mth.cos(a0), s0 = Mth.sin(a0);
-            float c1 = Mth.cos(a1), s1 = Mth.sin(a1);
-            // Outer border ring
-            float rIn = Math.max(0.1F, radius - 0.35F);
-            vc.addVertex(mat, c0 * rIn, 0.0F, s0 * rIn).setColor(r, g, b, ringA);
-            vc.addVertex(mat, c1 * rIn, 0.0F, s1 * rIn).setColor(r, g, b, ringA);
-            vc.addVertex(mat, c1 * radius, 0.0F, s1 * radius).setColor(255, 226, 118, ringA);
-            vc.addVertex(mat, c0 * radius, 0.0F, s0 * radius).setColor(255, 226, 118, ringA);
-            // Expanding inner warning fill
-            vc.addVertex(mat, 0.0F, 0.01F, 0.0F).setColor(r, g, b, fillA / 2);
-            vc.addVertex(mat, c0 * fillR, 0.01F, s0 * fillR).setColor(r, g, b, fillA);
-            vc.addVertex(mat, c1 * fillR, 0.01F, s1 * fillR).setColor(r, g, b, fillA);
-            vc.addVertex(mat, 0.0F, 0.01F, 0.0F).setColor(r, g, b, fillA / 2);
-        }
-        poseStack.popPose();
-    }
-
-    private static void drawTelegraphCone(PoseStack poseStack, VertexConsumer vc, float bodyYaw,
-                                          float radius, float halfAngleDeg, float progress) {
-        poseStack.pushPose();
-        poseStack.translate(0.0D, 0.06D, 0.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        Matrix4f mat = poseStack.last().pose();
-        int segs = 18;
-        float halfRad = (float) Math.toRadians(halfAngleDeg);
-        float fillR = Math.max(0.5F, radius * progress);
-        int fillA = (int) (75 + 95 * progress);
-        for (int i = 0; i < segs; i++) {
-            float a0 = Mth.lerp(i / (float) segs, -halfRad, halfRad);
-            float a1 = Mth.lerp((i + 1) / (float) segs, -halfRad, halfRad);
-            float x0 = Mth.sin(a0), z0 = -Mth.cos(a0);
-            float x1 = Mth.sin(a1), z1 = -Mth.cos(a1);
-            // Outer arc
-            float rIn = radius - 0.35F;
-            vc.addVertex(mat, x0 * rIn, 0.0F, z0 * rIn).setColor(255, 92, 24, 210);
-            vc.addVertex(mat, x1 * rIn, 0.0F, z1 * rIn).setColor(255, 92, 24, 210);
-            vc.addVertex(mat, x1 * radius, 0.0F, z1 * radius).setColor(255, 224, 112, 215);
-            vc.addVertex(mat, x0 * radius, 0.0F, z0 * radius).setColor(255, 224, 112, 215);
-            // Inner progress wedge
-            vc.addVertex(mat, 0.0F, 0.01F, 0.0F).setColor(255, 72, 20, fillA / 2);
-            vc.addVertex(mat, x0 * fillR, 0.01F, z0 * fillR).setColor(255, 112, 28, fillA);
-            vc.addVertex(mat, x1 * fillR, 0.01F, z1 * fillR).setColor(255, 112, 28, fillA);
-            vc.addVertex(mat, 0.0F, 0.01F, 0.0F).setColor(255, 72, 20, fillA / 2);
-        }
-        poseStack.popPose();
-    }
-
-    private static void drawTelegraphLane(PoseStack poseStack, VertexConsumer vc, float bodyYaw,
-                                          float halfWidth, float length, float progress) {
-        poseStack.pushPose();
-        poseStack.translate(0.0D, 0.06D, 0.0D);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F - bodyYaw));
-        Matrix4f mat = poseStack.last().pose();
-        float curL = Math.max(1.0F, length * progress);
-        int fillA = (int) (80 + 100 * progress);
-        // Outer outline rectangle
-        vc.addVertex(mat, -halfWidth, 0.0F, 0.0F).setColor(255, 80, 22, 110);
-        vc.addVertex(mat,  halfWidth, 0.0F, 0.0F).setColor(255, 80, 22, 110);
-        vc.addVertex(mat,  halfWidth, 0.0F, -length).setColor(255, 218, 96, 150);
-        vc.addVertex(mat, -halfWidth, 0.0F, -length).setColor(255, 218, 96, 150);
-        // Advancing charge progress fill
-        vc.addVertex(mat, -halfWidth * 0.85F, 0.015F, 0.0F).setColor(255, 110, 28, fillA);
-        vc.addVertex(mat,  halfWidth * 0.85F, 0.015F, 0.0F).setColor(255, 110, 28, fillA);
-        vc.addVertex(mat,  halfWidth * 0.85F, 0.015F, -curL).setColor(255, 240, 140, fillA);
-        vc.addVertex(mat, -halfWidth * 0.85F, 0.015F, -curL).setColor(255, 240, 140, fillA);
         poseStack.popPose();
     }
 }
